@@ -50,6 +50,7 @@ framework/    组件、端口、存储、触发
 examples/min_app/   相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
+examples/continue_app/ 检测线程同线程接续解算和瞄准（ContinuationTrigger）
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
@@ -72,3 +73,5 @@ docs/               设计约束
 `examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 `this->Trigger::period()` / `this->Port::send`。`main` 里 `app.spin()`，超时后 `request_stop()`。
 
 `examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackToPlan` / `TrackToInfo` / `TrackToDebug`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
+
+`examples/continue_app` 演示 `ContinuationTrigger`：`Camera → Detector → Solver → Aimer → Uart` 中，`SolverModule` 与 `AimerModule` 是接续触发，没有自己的线程，也不会被 `Application::spin()` 拉起。示例里的 `ChainLoop` 在检测线程上 `detector.wait()` 之后依次调用 `detector.run()`、`solver.run()`、`aimer.run()`，所以本帧指令在线程回到 `wait` 前就已写入串口槽，不会错位到下一帧。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。

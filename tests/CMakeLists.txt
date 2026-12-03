@@ -42,6 +42,9 @@ target_link_libraries(port_line_test PRIVATE port_line_lib)
 auto_aim_gtest(fanout_app_test integration/fanout_app_test.cpp)
 target_link_libraries(fanout_app_test PRIVATE fanout_app_lib)
 
+auto_aim_gtest(continue_app_test integration/continue_app_test.cpp)
+target_link_libraries(continue_app_test PRIVATE continue_app_lib)
+
 auto_aim_gtest(full_app_test integration/full_app_test.cpp)
 target_link_libraries(full_app_test PRIVATE full_app_headers)
 
