@@ -10,7 +10,7 @@ namespace refactor
 ///
 /// InputTrigger 的 wait 转到 Derived 的 wait_for_input（唯一 InPort 门铃）。
 /// SignalTrigger 的 wait / notify / request_stop 在基类上，可跨线程。
-/// SelfTrigger / ContinuationTrigger 的 wait 为空操作。
+/// SelfTrigger / ContinuationTrigger 的 wait 为空操作。Timer 派生覆盖 wait。
 ///
 /// @tparam Derived 完整组件（CRTP，通常是 Module）
 /// @tparam Trig 四种 Trigger 之一

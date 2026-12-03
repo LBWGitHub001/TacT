@@ -41,7 +41,7 @@ constexpr bool module_pack_ok()
   static_assert(check_trigger<Trig>(), "Trig 必须是四种 Trigger 之一");
   static_assert((is_port_v<Ports> && ... && true), "Ports 必须是 InPort 或 OutPort");
   static_assert(ports_unique<Ports...>(), "同一 Module 内 Topic 不能重复");
-  if constexpr (std::is_same_v<Trig, InputTrigger>) {
+  if constexpr (std::is_base_of_v<InputTrigger, Trig>) {
     static_assert(count_in<Ports...>() == 1, "InputTrigger 恰好一个 InPort");
   }
   return true;

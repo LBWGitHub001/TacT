@@ -45,7 +45,7 @@ loop.request_stop();
 loop.join();
 ```
 
-`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。
+`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。周期源用 `Timer<Duration>`（SelfTrigger 派生）：`wait` 睡一个 period，可被 `request_stop` 叫醒，`run()` 里不要再 sleep。
 
 也可以从 Application 一次拉起：
 
@@ -67,6 +67,12 @@ class ITrigger {
 };
 
 class SelfTrigger : public ITrigger {};
+template <typename Duration>
+class Timer : public SelfTrigger {            // wait 一个 period；request_stop 可叫醒
+  void set_period(Duration);
+  void wait();
+  void request_stop();
+};
 class InputTrigger : public ITrigger {};      // wait → wait_for_input（恰好一个 InPort）
 class ContinuationTrigger : public ITrigger {};
 class SignalTrigger : public ITrigger {

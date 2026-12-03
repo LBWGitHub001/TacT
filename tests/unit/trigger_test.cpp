@@ -1,7 +1,10 @@
+#include <atomic>
 #include <chrono>
 #include <thread>
+#include <type_traits>
 
 #include "framework/module/module.hpp"
+#include "framework/trigger/timer.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -112,6 +115,75 @@ TEST(Trigger, SelfWaitReturnsImmediately)
   Self self(app);
   self.wait();
   SUCCEED();
+}
+
+TEST(Trigger, TimerIsAcceptedAsModuleTrig)
+{
+  struct Tick : refactor::Module<FakeApp, refactor::Timer<std::chrono::milliseconds>>
+  {
+    using Module::Module;
+    void run() {}
+  };
+
+  static_assert(
+    std::is_base_of_v<refactor::Timer<std::chrono::milliseconds>, Tick>, "");
+  FakeApp app;
+  Tick tick(app);
+  tick.set_period(std::chrono::milliseconds{5});
+  EXPECT_EQ(tick.period(), std::chrono::milliseconds{5});
+}
+
+TEST(Trigger, TimerWaitWakesOnRequestStop)
+{
+  struct Tick : refactor::Module<FakeApp, refactor::Timer<std::chrono::milliseconds>>
+  {
+    using Module::Module;
+    void run() {}
+  };
+
+  FakeApp app;
+  Tick tick(app);
+  tick.set_period(std::chrono::seconds{5});
+  std::thread stopper([&] {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    tick.request_stop();
+  });
+  tick.wait();
+  stopper.join();
+  EXPECT_TRUE(tick.stopped());
+}
+
+TEST(Trigger, TimerSpinDeliversToInput)
+{
+  struct TopicTick {};
+  struct Src : refactor::Module<
+                 FakeApp,
+                 refactor::Timer<std::chrono::milliseconds>,
+                 refactor::OutPort<int, TopicTick>>
+  {
+    using Module::Module;
+    int n = 0;
+    void run() override { this->template send<TopicTick>(++n); }
+  };
+  struct Dst : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<int, TopicTick>>
+  {
+    using Module::Module;
+    std::atomic<int> runs{0};
+    void run() override { runs.fetch_add(1); }
+  };
+
+  FakeApp app;
+  Src src(app);
+  Dst dst(app);
+  src.set_period(std::chrono::milliseconds{5});
+  std::thread spinner([&] { app.spin(); });
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+  while (dst.runs.load() < 1 && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  app.request_stop();
+  spinner.join();
+  EXPECT_GE(dst.runs.load(), 1);
 }
 
 TEST(Trigger, ContinuationRunsOnSameThread)

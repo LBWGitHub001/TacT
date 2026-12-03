@@ -9,13 +9,13 @@ namespace refactor
 {
 
 /// @tparam Trig 候选触发类型
-/// @return 是否为四种 Trigger 之一
+/// @return 是否为四种 Trigger 或其派生
 template <typename Trig>
 constexpr bool is_trigger_v =
-  std::is_same_v<Trig, SelfTrigger> || std::is_same_v<Trig, InputTrigger> ||
-  std::is_same_v<Trig, ContinuationTrigger> || std::is_same_v<Trig, SignalTrigger>;
+  std::is_base_of_v<SelfTrigger, Trig> || std::is_base_of_v<InputTrigger, Trig> ||
+  std::is_base_of_v<ContinuationTrigger, Trig> || std::is_base_of_v<SignalTrigger, Trig>;
 
-/// 编译期检查 Trig 必须是四种 Trigger 之一。
+/// 编译期检查 Trig 必须是四种 Trigger 或其派生。
 /// @tparam Trig Module 的第一模板参数
 /// @return 恒为 true；失败则 static_assert
 template <typename Trig>

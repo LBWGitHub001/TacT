@@ -79,4 +79,6 @@ class SignalTrigger : public ITrigger
 
 }  // namespace refactor
 
+#include "framework/trigger/timer.hpp"
+
 #endif  // REFACTOR_FRAMEWORK_TRIGGER_TRIGGERS_HPP
