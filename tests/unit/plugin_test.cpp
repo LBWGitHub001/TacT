@@ -89,6 +89,38 @@ TEST(Plugin, ParentChainAndHighest)
   EXPECT_EQ(static_cast<void *>(&app.highest()), static_cast<void *>(&app));
 }
 
+TEST(Plugin, RegistersChildrenOnParent)
+{
+  AppHost app;
+  EXPECT_TRUE(app.children().empty());
+  EXPECT_EQ(app.parent_plugin(), nullptr);
+  {
+    ModHost mod(app);
+    ASSERT_EQ(app.children().size(), 1u);
+    EXPECT_EQ(app.children()[0], static_cast<refactor::IPlugin *>(&mod));
+    EXPECT_EQ(mod.parent_plugin(), static_cast<refactor::IPlugin *>(&app));
+
+    Stg stage(mod);
+    ASSERT_EQ(mod.children().size(), 1u);
+    EXPECT_EQ(mod.children()[0], static_cast<refactor::IPlugin *>(&stage));
+    EXPECT_EQ(stage.parent_plugin(), static_cast<refactor::IPlugin *>(&mod));
+    EXPECT_EQ(app.children().size(), 1u);
+  }
+  EXPECT_TRUE(app.children().empty());
+}
+
+TEST(Plugin, TwoApplicationsDoNotShareChildren)
+{
+  AppHost a;
+  AppHost b;
+  ModHost ma(a);
+  ModHost mb(b);
+  ASSERT_EQ(a.children().size(), 1u);
+  ASSERT_EQ(b.children().size(), 1u);
+  EXPECT_EQ(a.children()[0], static_cast<refactor::IPlugin *>(&ma));
+  EXPECT_EQ(b.children()[0], static_cast<refactor::IPlugin *>(&mb));
+}
+
 TEST(Plugin, StageSharesParentSlots)
 {
   AppHost app;

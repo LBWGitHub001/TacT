@@ -31,9 +31,13 @@ class Plugin : public IPlugin, public Mixins...
   {
     // 成员声明时 Parent 可能还不完整（App 含 Module<App>），故放在构造里检查。
     static_assert(std::is_base_of_v<IPlugin, Parent>, "Parent 必须是组件");
+    parent.add_child(*this);
   }
   Plugin(const Plugin &) = delete;
   Plugin & operator=(const Plugin &) = delete;
+
+  /// 从父节点的子表摘掉。成员析构时父 Application / Module 仍在。
+  ~Plugin() override { parent_.remove_child(*this); }
 
   /// @return 直接上层
   Parent & parent() { return parent_; }
@@ -62,6 +66,7 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   Plugin() = default;
   Plugin(const Plugin &) = delete;
   Plugin & operator=(const Plugin &) = delete;
+  ~Plugin() override = default;
 
   /// @return 本组件（链顶实例）
   auto & highest() { return *this; }
