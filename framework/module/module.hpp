@@ -1,6 +1,8 @@
 #ifndef REFACTOR_FRAMEWORK_MODULE_MODULE_HPP
 #define REFACTOR_FRAMEWORK_MODULE_MODULE_HPP
 
+#include <type_traits>
+
 #include "framework/check/check_module.hpp"
 #include "framework/plugin/enable_bus.hpp"
 #include "framework/plugin/enable_memory.hpp"
@@ -42,6 +44,7 @@ class Module : public Plugin<
  public:
   using TriggerType = Trig;
   using PortsTuple = typename enable_port<Ports...>::PortsTuple;
+  using TriggerBase = enable_trigger<Module<Parent, Trig, Ports...>, Trig>;
 
   /// @param parent 直接上层
   explicit Module(Parent & parent) : Base(parent)
@@ -51,6 +54,37 @@ class Module : public Plugin<
   }
   Module(const Module &) = delete;
   Module & operator=(const Module &) = delete;
+
+  /// 一拍：只调用户 `run()`。Stage 仍由 `run()` 内部使用，不在这里递归。
+  void spin_once() override { this->run(); }
+
+  /// 与 TaskLoop 相同：`wait` → `run`，直到 Trigger `request_stop`。
+  /// SelfTrigger 的 wait 为空；若 `run()` 自己不阻塞会空转。
+  void spin() override
+  {
+    while (!this->stopped()) {
+      this->wait();
+      if (this->stopped()) {
+        break;
+      }
+      this->run();
+    }
+  }
+
+  /// 先叫醒 Trigger 上的 wait，再递归停子 Stage。
+  ///
+  /// 同时覆盖 IPlugin 与 ITrigger 两侧的 `request_stop`，避免调用处二义。
+  void request_stop() override
+  {
+    TriggerBase::request_stop();
+    IPlugin::request_stop();
+  }
+
+  /// 接续不占自己的内核线程，由上游同线程调用 `run`。
+  bool owns_thread() const override
+  {
+    return !std::is_same_v<Trig, ContinuationTrigger>;
+  }
 };
 
 /// Stage 层组件：仅两种 enable_bus，向父组件追溯。
