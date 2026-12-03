@@ -1,0 +1,73 @@
+#ifndef AUTO_AIM_EXAMPLES_FULL_APP_BUFF_TRACKER_MODULE_HPP
+#define AUTO_AIM_EXAMPLES_FULL_APP_BUFF_TRACKER_MODULE_HPP
+
+#include <atomic>
+
+#include "bus_util.hpp"
+#include "framework/data/timestamp.hpp"
+#include "framework/module/module.hpp"
+#include "stages.hpp"
+#include "topics.hpp"
+
+namespace full_app
+{
+
+/// 能量机关后端跟踪器：符叶观测 → 目标。输入触发，内含状态机（LocalBus）。
+/// 小符 / 大符由裁判模式决定，决定使用匀速还是正弦预测。
+///
+/// @tparam App 上层 App 层组件
+template <typename App>
+struct BuffTrackerModule : refactor::Module<
+                             App,
+                             refactor::InputTrigger,
+                             refactor::InPort<RuneObs, BuffDetToTrack>,
+                             refactor::OutPort<BuffTarget, BuffToGimbal>>
+{
+  using Base = refactor::Module<
+    App,
+    refactor::InputTrigger,
+    refactor::InPort<RuneObs, BuffDetToTrack>,
+    refactor::OutPort<BuffTarget, BuffToGimbal>>;
+
+  refactor::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
+  refactor::GlobalBus<RefereeState, RefereeLatest> & referee;
+  refactor::LocalBus<BuffFsmState, BuffFsm> & fsm;
+  BuffTrackStage<BuffTrackerModule<App>> track;
+
+  std::atomic<int> runs{0};
+  std::atomic<int> imu_hits{0};
+  std::atomic<int> imu_misses{0};
+
+  explicit BuffTrackerModule(App & app)
+      : Base(app),
+        gimbal(this->template CreateGlobalBus<GimbalPose, GimbalFrame>()),
+        referee(this->template CreateGlobalBus<RefereeState, RefereeLatest>()),
+        fsm(this->template CreateLocalBus<BuffFsmState, BuffFsm>()),
+        track(*this)
+  {}
+
+  void run()
+  {
+    const RuneObs * obs = this->template get<BuffDetToTrack>();
+    if (obs == nullptr) {
+      return;
+    }
+    runs.fetch_add(1);
+
+    const auto pose_handle = gimbal.at(refactor::Timestamp{obs->t});
+    GimbalPose pose{};
+    if (pose_handle.has_value()) {
+      pose = *pose_handle->get();
+      imu_hits.fetch_add(1);
+    } else {
+      imu_misses.fetch_add(1);
+    }
+    const bool big = get_latest(referee).value_or(RefereeState{}).mode == Mode::BigBuff;
+
+    this->template send<BuffToGimbal>(track.process.apply(*obs, pose, pose_handle.has_value(), big));
+  }
+};
+
+}  // namespace full_app
+
+#endif  // AUTO_AIM_EXAMPLES_FULL_APP_BUFF_TRACKER_MODULE_HPP

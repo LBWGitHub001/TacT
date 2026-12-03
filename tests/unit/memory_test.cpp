@@ -1,4 +1,6 @@
+#include <atomic>
 #include <stdexcept>
+#include <thread>
 
 #include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
@@ -174,6 +176,76 @@ TEST(Memory, LocalEmptyHandlePutClears)
   ASSERT_NE(fsm.get(), nullptr);
   fsm.put(refactor::DataHandle<int>{});
   EXPECT_EQ(fsm.get(), nullptr);
+}
+
+TEST(Memory, GlobalConcurrentPutAt)
+{
+  constexpr int kPuts = 20000;
+  refactor::GlobalMemory<int, GimbalFrame> gimbal{16};
+  std::atomic<bool> writer_done{false};
+  std::atomic<int> bad_reads{0};
+
+  std::thread writer([&] {
+    for (int i = 1; i <= kPuts; ++i) {
+      gimbal.put(refactor::Timestamp{i}, refactor::DataHandle<int>(i * 2));
+    }
+    writer_done.store(true);
+  });
+
+  auto reader = [&] {
+    while (!writer_done.load()) {
+      for (int t = 1; t <= 64; ++t) {
+        auto hit = gimbal.at(refactor::Timestamp{t});
+        if (hit.has_value() && *hit->get() != t * 2) {
+          bad_reads.fetch_add(1);
+        }
+      }
+    }
+  };
+  std::thread r1(reader);
+  std::thread r2(reader);
+
+  writer.join();
+  r1.join();
+  r2.join();
+
+  EXPECT_EQ(bad_reads.load(), 0);
+  ASSERT_TRUE(gimbal.at(refactor::Timestamp{kPuts}).has_value());
+  EXPECT_EQ(*gimbal.at(refactor::Timestamp{kPuts})->get(), kPuts * 2);
+}
+
+TEST(Memory, GlobalLatestKeyOverwritesConcurrently)
+{
+  refactor::GlobalMemory<int, GimbalFrame> latest{16};
+  const refactor::Timestamp key{0};
+  std::atomic<bool> stop{false};
+  std::atomic<int> bad_reads{0};
+
+  std::thread writer([&] {
+    for (int i = 1; i <= 20000; ++i) {
+      latest.put(key, refactor::DataHandle<int>(i));
+    }
+    stop.store(true);
+  });
+  std::thread reader([&] {
+    int last = 0;
+    while (!stop.load()) {
+      auto hit = latest.at(key);
+      if (!hit.has_value()) {
+        continue;
+      }
+      const int v = *hit->get();
+      if (v < last) {
+        bad_reads.fetch_add(1);
+      }
+      last = v;
+    }
+  });
+  writer.join();
+  reader.join();
+
+  EXPECT_EQ(bad_reads.load(), 0);
+  EXPECT_EQ(*latest.at(key)->get(), 20000);
 }
 
 }  // namespace

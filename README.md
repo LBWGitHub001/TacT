@@ -1,0 +1,66 @@
+# auto_aim_frame
+
+RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热路径按编译期类型访问，不按 Topic 名字查找。
+
+装配单位都是组件：`Application` → `Module` → `Stage`。数据走三条路：
+
+| 路 | 用户写的类型 | 用途 |
+|----|----------------|------|
+| 直连 | `InPort` / `OutPort` | Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 |
+| 跨 Module 存储 | `GlobalBus<Type, Topic> &` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
+| 模块内存储 | `LocalBus<Type, Topic> &` | 状态机等。只保留当前值 |
+
+何时调用 `run` 由 Trigger 决定：自触发、输入触发（恰好一个 InPort）、接续、信号触发。
+
+设计约束见 [docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)。
+
+## 依赖
+
+- CMake 3.16 或更高
+- C++17 编译器
+- 线程库
+- 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用）
+
+## 构建与测试
+
+本仓库是独立 CMake 工程 `auto_aim_frame`，不是给别的工程 `add_subdirectory` 的子模块。
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/examples/min_app/min_app
+```
+
+示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。
+
+可选开关：
+
+| 选项 | 默认 | 作用 |
+|------|------|------|
+| `AUTO_AIM_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
+| `AUTO_AIM_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
+
+契约用例在 `ctest` 里跑，不在配置阶段 `try_compile`。CLion 打开本目录即可。
+
+## 目录
+
+```
+framework/    组件、端口、存储、触发
+examples/min_app/   相机 → 检测 / 录制 → 瞄准
+tests/unit/         端口、存储、插件、触发
+tests/integration/  最小应用，含线程版 TaskLoop
+tests/compile_fail/ 违反契约时必须编译失败
+docs/               设计约束
+```
+
+## 最小应用
+
+`examples/min_app` 把一条管线装进 `Application`：
+
+- `CameraModule`：自触发，同一帧分别 `send` 到 `CamToDet` 和 `CamToRec`
+- `DetectorModule`：输入触发。`GlobalBus` 取云台角，`LocalBus` 推进状态机，算法不绑存储
+- `RecorderModule`：输入触发，收录制路
+- `AimModule`：输入触发，收检测结果
+
+同一 Port Topic 必须恰好一个 `OutPort` 和一个 `InPort`，否则 `check_application` 在编译期失败。两路下游是两个 Topic、两次 `send`。

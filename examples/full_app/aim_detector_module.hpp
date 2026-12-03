@@ -1,0 +1,47 @@
+#ifndef AUTO_AIM_EXAMPLES_FULL_APP_AIM_DETECTOR_MODULE_HPP
+#define AUTO_AIM_EXAMPLES_FULL_APP_AIM_DETECTOR_MODULE_HPP
+
+#include <atomic>
+
+#include "framework/module/module.hpp"
+#include "stages.hpp"
+#include "topics.hpp"
+
+namespace full_app
+{
+
+/// 自瞄前端：图像 → 装甲板列表。输入触发。即使没有装甲板也发空列表，让后端状态机推进。
+///
+/// @tparam App 上层 App 层组件
+template <typename App>
+struct AimDetectorModule : refactor::Module<
+                             App,
+                             refactor::InputTrigger,
+                             refactor::InPort<ImageFrame, SwitchToAim>,
+                             refactor::OutPort<ArmorList, AimDetToTrack>>
+{
+  using Base = refactor::Module<
+    App,
+    refactor::InputTrigger,
+    refactor::InPort<ImageFrame, SwitchToAim>,
+    refactor::OutPort<ArmorList, AimDetToTrack>>;
+
+  YoloStage<AimDetectorModule<App>> detect;
+  std::atomic<int> runs{0};
+
+  explicit AimDetectorModule(App & app) : Base(app), detect(*this) {}
+
+  void run()
+  {
+    const ImageFrame * image = this->template get<SwitchToAim>();
+    if (image == nullptr) {
+      return;
+    }
+    runs.fetch_add(1);
+    this->template send<AimDetToTrack>(detect.process.apply(*image));
+  }
+};
+
+}  // namespace full_app
+
+#endif  // AUTO_AIM_EXAMPLES_FULL_APP_AIM_DETECTOR_MODULE_HPP

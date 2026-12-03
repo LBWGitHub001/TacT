@@ -6,6 +6,7 @@
 #undef REFACTOR_FRAMEWORK_MEMORY_SKIP_GLOBAL
 
 #include <cstddef>
+#include <mutex>
 #include <utility>
 #include <vector>
 
@@ -15,6 +16,7 @@ namespace refactor
 /// Application Bank 持有的跨模块存储。对用户呈现为 GlobalBus（同一对象）。
 ///
 /// 时间表只属于本类型：容量在构造时固定，运行时不扩容。满则丢掉最旧的一条。
+/// put / at 各持一把短锁，拷完句柄即释放，可被多个 Module 线程并发访问。
 /// 用户不写这个类型，由 CreateGlobalBus 第一次申请时创建。
 ///
 /// @tparam Type 载荷
@@ -36,6 +38,7 @@ class GlobalMemory : public GlobalBus<Type, Topic>
     DataHandle<Type> handle;
   };
 
+  mutable std::mutex mu_;
   std::size_t capacity_;
   std::vector<Sample> samples_;
   Timestamp last_t_{};
@@ -56,6 +59,7 @@ void GlobalBus<Type, Topic>::put(Timestamp t, DataHandle<Type> handle)
   if (!handle) {
     return;
   }
+  std::lock_guard<std::mutex> lock(mem.mu_);
   if (mem.has_last_ && t < mem.last_t_) {
     return;
   }
@@ -75,6 +79,7 @@ template <typename Type, typename Topic>
 std::optional<DataHandle<Type>> GlobalBus<Type, Topic>::at(Timestamp t) const
 {
   const auto & mem = static_cast<const GlobalMemory<Type, Topic> &>(*this);
+  std::lock_guard<std::mutex> lock(mem.mu_);
   for (const auto & sample : mem.samples_) {
     if (sample.t == t) {
       return sample.handle;

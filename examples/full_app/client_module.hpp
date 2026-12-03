@@ -1,0 +1,56 @@
+#ifndef AUTO_AIM_EXAMPLES_FULL_APP_CLIENT_MODULE_HPP
+#define AUTO_AIM_EXAMPLES_FULL_APP_CLIENT_MODULE_HPP
+
+#include <atomic>
+
+#include "bus_util.hpp"
+#include "framework/module/module.hpp"
+#include "topics.hpp"
+
+namespace full_app
+{
+
+/// 自定义客户端。输入触发，只在 CameraSwitch 把图像分给它（Idle）时跑。
+/// 每次读最新目标信息，发布给客户端；同一帧的目标信息只发布一次。
+///
+/// @tparam App 上层 App 层组件
+template <typename App>
+struct ClientModule : refactor::Module<
+                        App,
+                        refactor::InputTrigger,
+                        refactor::InPort<ImageFrame, SwitchToClient>>
+{
+  using Base =
+    refactor::Module<App, refactor::InputTrigger, refactor::InPort<ImageFrame, SwitchToClient>>;
+
+  refactor::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
+
+  std::atomic<int> frames{0};
+  std::atomic<int> last_frame_id{-1};
+  std::atomic<int> published{0};
+  std::atomic<int> last_info_frame{-1};
+
+  explicit ClientModule(App & app)
+      : Base(app), target_info(this->template CreateGlobalBus<TargetInfo, TargetInfoLatest>())
+  {}
+
+  void run()
+  {
+    const ImageFrame * image = this->template get<SwitchToClient>();
+    if (image == nullptr) {
+      return;
+    }
+    frames.fetch_add(1);
+    last_frame_id.store(image->id);
+
+    const auto info = get_latest(target_info);
+    if (info.has_value() && info->valid && info->frame_id != last_info_frame.load()) {
+      last_info_frame.store(info->frame_id);
+      published.fetch_add(1);
+    }
+  }
+};
+
+}  // namespace full_app
+
+#endif  // AUTO_AIM_EXAMPLES_FULL_APP_CLIENT_MODULE_HPP
