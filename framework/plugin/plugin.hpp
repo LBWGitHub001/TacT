@@ -53,6 +53,19 @@ class Plugin : public IPlugin, public Mixins...
   /// @return 链顶 Application 实例
   const auto & highest() const { return parent_.highest(); }
 
+  const char * layer_name() const override
+  {
+    if constexpr (std::is_same_v<Layer, layer::Application>) {
+      return "Application";
+    } else if constexpr (std::is_same_v<Layer, layer::Module>) {
+      return "Module";
+    } else if constexpr (std::is_same_v<Layer, layer::Stage>) {
+      return "Stage";
+    } else {
+      return "Plugin";
+    }
+  }
+
  private:
   Parent & parent_;
 };
@@ -75,6 +88,19 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
 
   /// @return 本组件（链顶实例）
   const auto & highest() const { return *this; }
+
+  const char * layer_name() const override
+  {
+    if constexpr (std::is_same_v<Layer, layer::Application>) {
+      return "Application";
+    } else if constexpr (std::is_same_v<Layer, layer::Module>) {
+      return "Module";
+    } else if constexpr (std::is_same_v<Layer, layer::Stage>) {
+      return "Stage";
+    } else {
+      return "Plugin";
+    }
+  }
 };
 
 /// App 层组件：全局 Memory + GlobalBus + 本实例上的 Port 接线表。

@@ -4,9 +4,12 @@
 #include <cstdint>
 #include <tuple>
 #include <type_traits>
+#include <typeinfo>
 #include <utility>
+#include <vector>
 
 #include "framework/plugin/enable_wire.hpp"
+#include "framework/plugin/iplugin.hpp"
 #include "framework/port/ports.hpp"
 
 namespace refactor
@@ -157,7 +160,32 @@ class enable_port : public Ports...
     }
   }
 
+  /// 把各端口的方向和 Topic typeid 名写入 `out`，供 `info()` 用。
+  /// @param out 追加目标
+  void collect_ports(std::vector<PortInfo> & out) const
+  {
+    (emit_port<Ports>(out), ...);
+  }
+
  private:
+  template <typename Type, typename Topic>
+  static void emit_port_impl(std::vector<PortInfo> & out, const OutPort<Type, Topic> *)
+  {
+    out.push_back(PortInfo{true, typeid(Topic).name(), ""});
+  }
+
+  template <typename Type, typename Topic>
+  static void emit_port_impl(std::vector<PortInfo> & out, const InPort<Type, Topic> *)
+  {
+    out.push_back(PortInfo{false, typeid(Topic).name(), ""});
+  }
+
+  template <typename Port>
+  static void emit_port(std::vector<PortInfo> & out)
+  {
+    emit_port_impl(out, static_cast<const Port *>(nullptr));
+  }
+
   std::uint64_t last_input_generation_ = 0;
 };
 

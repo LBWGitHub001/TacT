@@ -4,11 +4,24 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <cstddef>
 #include <mutex>
+#include <string>
+#include <typeinfo>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace refactor
 {
+
+/// `info()` 里一条端口：方向 + Topic 的 typeid 名。
+struct PortInfo
+{
+  bool is_out = false;
+  const char * topic = "";
+  const char * owner = "";
+};
 
 /// 组件：可独立构造、可被上一层包含的装配单位。
 ///
@@ -105,12 +118,101 @@ class IPlugin
   /// @return 是否已 request_stop（IPlugin 自己的停机旗，不是 Trigger 的 stop_）
   bool stopping() const { return stop_.load(); }
 
+  /// 层级标签，供 `info()` 打印。Plugin 按 Layer 覆盖。
+  virtual const char * layer_name() const { return "Plugin"; }
+
+  /// Trigger 名。仅 Module 覆盖；其它层为空串。
+  virtual const char * trigger_name() const { return ""; }
+
+  /// 把本组件的 In/Out Topic 追加到 `out`。默认没有端口。
+  virtual void collect_ports(std::vector<PortInfo> & out) const { (void)out; }
+
+  /// 组级树 +（仅链顶）数据流：同一 Topic 的 Out → In。
+  ///
+  /// Topic / 类型名用 `typeid(...).name()`，不必可读 demangle。
+  ///
+  /// @return 多行文本
+  virtual std::string info() const
+  {
+    std::string text;
+    append_tree(text, 0);
+    if (parent_plugin_ == nullptr) {
+      text += "Dataflow:\n";
+      append_dataflow(text);
+    }
+    return text;
+  }
+
  protected:
   /// Application::spin 阻塞到 `request_stop`。
   void wait_until_stop()
   {
     std::unique_lock<std::mutex> lock(mu_);
     cv_.wait(lock, [this] { return stop_.load(); });
+  }
+
+  /// 把本节点及子树写成缩进文本。
+  void append_tree(std::string & text, int indent) const
+  {
+    text.append(static_cast<std::size_t>(indent) * 2, ' ');
+    text += layer_name();
+    text += ' ';
+    text += typeid(*this).name();
+    if (trigger_name()[0] != '\0') {
+      text += " [";
+      text += trigger_name();
+      text += ']';
+    }
+    text += '\n';
+    std::vector<PortInfo> ports;
+    collect_ports(ports);
+    for (const PortInfo & p : ports) {
+      text.append(static_cast<std::size_t>(indent + 1) * 2, ' ');
+      text += p.is_out ? "Out " : "In ";
+      text += p.topic;
+      text += '\n';
+    }
+    for (const IPlugin * child : children_) {
+      child->append_tree(text, indent + 1);
+    }
+  }
+
+  /// 收集子树端口，按 Topic 把唯一 Out 与唯一 In 写成一行。
+  void append_dataflow(std::string & text) const
+  {
+    std::vector<PortInfo> ports;
+    gather_ports(ports);
+    std::unordered_map<std::string, std::pair<const char *, const char *>> edges;
+    for (const PortInfo & p : ports) {
+      auto & edge = edges[p.topic];
+      if (p.is_out) {
+        edge.first = p.owner;
+      } else {
+        edge.second = p.owner;
+      }
+    }
+    for (const auto & kv : edges) {
+      text += "  ";
+      text += kv.first;
+      text += ": ";
+      text += kv.second.first != nullptr ? kv.second.first : "?";
+      text += " -> ";
+      text += kv.second.second != nullptr ? kv.second.second : "?";
+      text += '\n';
+    }
+  }
+
+  void gather_ports(std::vector<PortInfo> & ports) const
+  {
+    const std::size_t begin = ports.size();
+    collect_ports(ports);
+    const char * owner = typeid(*this).name();
+    for (std::size_t i = begin; i < ports.size(); ++i) {
+      ports[i].owner = owner;
+    }
+    for (const IPlugin * child : children_) {
+      child->gather_ports(ports);
+    }
   }
 
  private:

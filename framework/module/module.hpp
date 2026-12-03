@@ -85,6 +85,19 @@ class Module : public Plugin<
   {
     return !std::is_same_v<Trig, ContinuationTrigger>;
   }
+
+  const char * trigger_name() const override { return trigger_label(static_cast<Trig *>(nullptr)); }
+
+  void collect_ports(std::vector<PortInfo> & out) const override
+  {
+    enable_port<Ports...>::collect_ports(out);
+  }
+
+ private:
+  static const char * trigger_label(SelfTrigger *) { return "SelfTrigger"; }
+  static const char * trigger_label(InputTrigger *) { return "InputTrigger"; }
+  static const char * trigger_label(ContinuationTrigger *) { return "ContinuationTrigger"; }
+  static const char * trigger_label(SignalTrigger *) { return "SignalTrigger"; }
 };
 
 /// Stage 层组件：仅两种 enable_bus，向父组件追溯。
