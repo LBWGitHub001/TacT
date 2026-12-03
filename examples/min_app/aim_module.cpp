@@ -9,7 +9,7 @@ AimModule::AimModule(Application & parent) : Base(parent) {}
 
 void AimModule::run()
 {
-  const DetectionList * det = this->get<DetToAim>();
+  const DetectionList * det = this->Port::get<DetToAim>();
   if (det != nullptr) {
     last = *det;
   }

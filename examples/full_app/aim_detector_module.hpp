@@ -25,6 +25,7 @@ struct AimDetectorModule : ckyf::Module<
     ckyf::InputTrigger,
     ckyf::InPort<ImageFrame, SwitchToAim>,
     ckyf::OutPort<ArmorList, AimDetToTrack>>;
+  using typename Base::Port;
 
   YoloStage<AimDetectorModule<App>> detect;
   std::atomic<int> runs{0};
@@ -33,12 +34,12 @@ struct AimDetectorModule : ckyf::Module<
 
   void run()
   {
-    const ImageFrame * image = this->template get<SwitchToAim>();
+    const ImageFrame * image = this->Port::template get<SwitchToAim>();
     if (image == nullptr) {
       return;
     }
     runs.fetch_add(1);
-    this->template send<AimDetToTrack>(detect.process.apply(*image));
+    this->Port::template send<AimDetToTrack>(detect.process.apply(*image));
   }
 };
 

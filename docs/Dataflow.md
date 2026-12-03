@@ -49,8 +49,8 @@ flowchart TB
 
 - 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 配成 Wire（1-1）。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
 - 相机既给检测又给录制：两个 Topic（`CamToDet`、`CamToRec`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
-- 有 GlobalBus 能力的组件在构造函数里 `this->CreateGlobalBus<Type, Topic>()`，引用绑到那份 GlobalMemory；带时间戳，读时查表。
-- LocalBus：构造时 `this->CreateLocalBus<Type, Topic>()`；当前槽，不查时间。
+- 有 GlobalBus 能力的组件在构造函数里 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()`，引用绑到那份 GlobalMemory；带时间戳，读时查表。
+- LocalBus：构造时 `this->LocalAccess::CreateLocalBus<Type, Topic>()`；当前槽，不查时间。
 
 ## 通信方式 1：直连
 
@@ -164,8 +164,8 @@ class Module : public Plugin<Parent, layer::Module,
 
 `run` 是 Module 的入口。Trigger 等到条件满足后调用它。
 
-- **参数**：无。继承端口上的 `this->get<Topic>()` / `this->send<Topic>()` 来自 `enable_port`。没有 InPort = 自触发源。用户 `run()` **必须**带 `this->`，不要省略。
-- **返回值**：`void`。用 `this->send<Topic>` 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。
+- **参数**：无。继承端口上的 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` 来自 `enable_port`。没有 InPort = 自触发源。用户 `run()` **必须**写 `this->Port::`，不要只写 `this->get` / `this->send`。
+- **返回值**：`void`。用 `this->Port::send<Topic>` 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。
 
 ```cpp
 struct CameraModule : Module<
@@ -183,7 +183,7 @@ struct RecorderModule : Module<Application, InputTrigger, InPort<ImageFrame, Cam
 
 带 Bus、Stage、Process 的 Detector 只写在 [Encapsulation.md](Encapsulation.md)。
 
-`run` 可以 `get` 已声明的 InPort。门铃目前只听 **恰好一个 InPort**（InputTrigger 的 `wait()`）。标明听哪一个留后期。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
+`run` 可以 `this->Port::get<Topic>()` 已声明的 InPort。门铃目前只听 **恰好一个 InPort**（InputTrigger 的 `wait()`）。标明听哪一个留后期。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
 
 ```mermaid
 sequenceDiagram
@@ -203,7 +203,7 @@ sequenceDiagram
 
 运行时：Module 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module）不接线。
 
-Bus 是另一条路：有对应 `enable_bus` 的组件在构造函数里 `Create*Bus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
+Bus 是另一条路：有对应 `enable_bus` 的组件在构造函数里 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 
 ## 通信方式 2：跨 Module 存储
 

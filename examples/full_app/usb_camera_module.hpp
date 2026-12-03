@@ -22,6 +22,7 @@ struct UsbCameraModule : ckyf::Module<
 {
   using Base = ckyf::Module<App, ckyf::SelfTrigger, ckyf::OutPort<ImageFrame, OutTopic>>;
   using Base::Base;
+  using typename Base::Port;
 
   std::atomic<int> next_id{0};
   std::atomic<int> scene_armors{0};
@@ -33,7 +34,7 @@ struct UsbCameraModule : ckyf::Module<
     frame.t = frame.id;
     frame.source = Source;
     frame.scene_armors = scene_armors.load();
-    this->template send<OutTopic>(frame);
+    this->Port::template send<OutTopic>(frame);
   }
 };
 

@@ -25,6 +25,8 @@ struct OmniDetModule : ckyf::Module<
                          ckyf::InPort<ImageFrame, InTopic>>
 {
   using Base = ckyf::Module<App, ckyf::InputTrigger, ckyf::InPort<ImageFrame, InTopic>>;
+  using typename Base::Port;
+  using typename Base::GlobalAccess;
 
   ckyf::GlobalBus<OmniDetection, ResultTopic> & result;
   YoloStage<OmniDetModule<App, InTopic, ResultTopic, Source>> detect;
@@ -33,13 +35,13 @@ struct OmniDetModule : ckyf::Module<
 
   explicit OmniDetModule(App & app)
       : Base(app),
-        result(this->template CreateGlobalBus<OmniDetection, ResultTopic>()),
+        result(this->GlobalAccess::template CreateGlobalBus<OmniDetection, ResultTopic>()),
         detect(*this)
   {}
 
   void run()
   {
-    const ImageFrame * image = this->template get<InTopic>();
+    const ImageFrame * image = this->Port::template get<InTopic>();
     if (image == nullptr) {
       return;
     }

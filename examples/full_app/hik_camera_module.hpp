@@ -23,6 +23,7 @@ struct HikCameraModule : ckyf::Module<
   using Base =
     ckyf::Module<App, ckyf::SelfTrigger, ckyf::OutPort<ImageFrame, HikToSwitch>>;
   using Base::Base;
+  using typename Base::Port;
 
   std::atomic<int> next_id{0};
   std::atomic<int> scene_armors{0};
@@ -43,7 +44,7 @@ struct HikCameraModule : ckyf::Module<
     frame.scene_rune = scene_rune.load();
     frame.scene_yaw = scene_yaw.load();
     frame.scene_pitch = scene_pitch.load();
-    this->template send<HikToSwitch>(frame);
+    this->Port::template send<HikToSwitch>(frame);
   }
 
  private:

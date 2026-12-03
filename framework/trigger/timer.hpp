@@ -61,7 +61,7 @@ struct period_ratio<Period, true>
 /// 默认单位是 `std::milli`（和 `2ms` / `std::chrono::milliseconds` 同一套 period）。
 /// 第二参数可以是 `std::ratio`，也可以是 `std::chrono::milliseconds` 这类 duration。
 /// `wait` 睡满一个周期，或被 `request_stop` 叫醒。给 Module 当 Trig 用，`run()` 里不要再 sleep。
-/// 用户 `run()` 读周期必须写 `this->period()`，不要省略 `this->`，也不要再放 Timer 成员。
+/// 用户 `run()` 读周期必须写 `this->Trigger::period()`，标清来自 Trigger，不要只写 `this->period()`。
 ///
 /// @tparam Count 周期长度
 /// @tparam Period `std::ratio` 或 chrono duration，默认毫秒
@@ -75,7 +75,7 @@ class Timer : public SelfTrigger
   using duration = std::chrono::duration<std::intmax_t, ratio>;
 
   /// @return 写在类型上的周期（`Count` 个 `ratio`）
-  /// @note 用户 Module 的 `run()` 必须写成 `this->period()`。
+  /// @note 用户 Module 的 `run()` 必须写成 `this->Trigger::period()`。
   static constexpr duration period() { return duration{Count}; }
 
   Timer() = default;

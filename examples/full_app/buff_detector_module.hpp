@@ -25,6 +25,7 @@ struct BuffDetectorModule : ckyf::Module<
     ckyf::InputTrigger,
     ckyf::InPort<ImageFrame, SwitchToBuff>,
     ckyf::OutPort<RuneObs, BuffDetToTrack>>;
+  using typename Base::Port;
 
   BuffYoloStage<BuffDetectorModule<App>> detect;
   std::atomic<int> runs{0};
@@ -33,12 +34,12 @@ struct BuffDetectorModule : ckyf::Module<
 
   void run()
   {
-    const ImageFrame * image = this->template get<SwitchToBuff>();
+    const ImageFrame * image = this->Port::template get<SwitchToBuff>();
     if (image == nullptr) {
       return;
     }
     runs.fetch_add(1);
-    this->template send<BuffDetToTrack>(detect.process.apply(*image));
+    this->Port::template send<BuffDetToTrack>(detect.process.apply(*image));
   }
 };
 

@@ -28,6 +28,9 @@ struct BuffTrackerModule : ckyf::Module<
     ckyf::InputTrigger,
     ckyf::InPort<RuneObs, BuffDetToTrack>,
     ckyf::OutPort<BuffTarget, BuffToGimbal>>;
+  using typename Base::Port;
+  using typename Base::GlobalAccess;
+  using typename Base::LocalAccess;
 
   ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
   ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
@@ -40,15 +43,15 @@ struct BuffTrackerModule : ckyf::Module<
 
   explicit BuffTrackerModule(App & app)
       : Base(app),
-        gimbal(this->template CreateGlobalBus<GimbalPose, GimbalFrame>()),
-        referee(this->template CreateGlobalBus<RefereeState, RefereeLatest>()),
-        fsm(this->template CreateLocalBus<BuffFsmState, BuffFsm>()),
+        gimbal(this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>()),
+        referee(this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>()),
+        fsm(this->LocalAccess::template CreateLocalBus<BuffFsmState, BuffFsm>()),
         track(*this)
   {}
 
   void run()
   {
-    const RuneObs * obs = this->template get<BuffDetToTrack>();
+    const RuneObs * obs = this->Port::template get<BuffDetToTrack>();
     if (obs == nullptr) {
       return;
     }
@@ -64,7 +67,7 @@ struct BuffTrackerModule : ckyf::Module<
     }
     const bool big = get_latest(referee).value_or(RefereeState{}).mode == Mode::BigBuff;
 
-    this->template send<BuffToGimbal>(track.process.apply(*obs, pose, pose_handle.has_value(), big));
+    this->Port::template send<BuffToGimbal>(track.process.apply(*obs, pose, pose_handle.has_value(), big));
   }
 };
 

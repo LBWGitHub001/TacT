@@ -10,8 +10,8 @@ CameraModule::CameraModule(Application & parent) : Base(parent) {}
 void CameraModule::run()
 {
   ImageFrame frame{next_id++};
-  this->send<CamToDet>(frame);
-  this->send<CamToRec>(frame);
+  this->Port::send<CamToDet>(frame);
+  this->Port::send<CamToRec>(frame);
 }
 
 }  // namespace min_app

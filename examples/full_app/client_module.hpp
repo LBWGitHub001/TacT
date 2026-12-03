@@ -22,6 +22,8 @@ struct ClientModule : ckyf::Module<
 {
   using Base =
     ckyf::Module<App, ckyf::InputTrigger, ckyf::InPort<ImageFrame, SwitchToClient>>;
+  using typename Base::Port;
+  using typename Base::GlobalAccess;
 
   ckyf::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
 
@@ -31,12 +33,12 @@ struct ClientModule : ckyf::Module<
   std::atomic<int> last_info_frame{-1};
 
   explicit ClientModule(App & app)
-      : Base(app), target_info(this->template CreateGlobalBus<TargetInfo, TargetInfoLatest>())
+      : Base(app), target_info(this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>())
   {}
 
   void run()
   {
-    const ImageFrame * image = this->template get<SwitchToClient>();
+    const ImageFrame * image = this->Port::template get<SwitchToClient>();
     if (image == nullptr) {
       return;
     }

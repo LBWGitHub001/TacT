@@ -17,12 +17,12 @@ constexpr float kHertz = 5.0f;
 
 void GenerateModule::run()
 {
-  const float dt = std::chrono::duration<float>(this->period()).count();
+  const float dt = std::chrono::duration<float>(this->Trigger::period()).count();
   Sample sample;
   sample.n = n_;
   sample.x = std::sin(2.0f * kPi * kHertz * static_cast<float>(n_) * dt);
   ++n_;
-  this->send<GenToLpf>(sample);
+  this->Port::send<GenToLpf>(sample);
 }
 
 }  // namespace port_line

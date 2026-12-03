@@ -19,6 +19,7 @@ template <typename App>
 struct OmniDeciderModule : ckyf::Module<App, ckyf::SelfTrigger>
 {
   using Base = ckyf::Module<App, ckyf::SelfTrigger>;
+  using typename Base::GlobalAccess;
 
   ckyf::GlobalBus<OmniDetection, Omni0Latest> & omni0;
   ckyf::GlobalBus<OmniDetection, Omni1Latest> & omni1;
@@ -30,9 +31,9 @@ struct OmniDeciderModule : ckyf::Module<App, ckyf::SelfTrigger>
 
   explicit OmniDeciderModule(App & app)
       : Base(app),
-        omni0(this->template CreateGlobalBus<OmniDetection, Omni0Latest>()),
-        omni1(this->template CreateGlobalBus<OmniDetection, Omni1Latest>()),
-        decided(this->template CreateGlobalBus<OmniDecision, DecidedOmniLatest>()),
+        omni0(this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni0Latest>()),
+        omni1(this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni1Latest>()),
+        decided(this->GlobalAccess::template CreateGlobalBus<OmniDecision, DecidedOmniLatest>()),
         decide(*this)
   {}
 

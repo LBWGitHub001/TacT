@@ -31,6 +31,9 @@ struct AimTrackerModule : ckyf::Module<
     ckyf::InputTrigger,
     ckyf::InPort<ArmorList, AimDetToTrack>,
     ckyf::OutPort<AimTarget, AimToGimbal>>;
+  using typename Base::Port;
+  using typename Base::GlobalAccess;
+  using typename Base::LocalAccess;
 
   ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
   ckyf::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
@@ -44,16 +47,16 @@ struct AimTrackerModule : ckyf::Module<
 
   explicit AimTrackerModule(App & app)
       : Base(app),
-        gimbal(this->template CreateGlobalBus<GimbalPose, GimbalFrame>()),
-        decided(this->template CreateGlobalBus<OmniDecision, DecidedOmniLatest>()),
-        target_info(this->template CreateGlobalBus<TargetInfo, TargetInfoLatest>()),
-        fsm(this->template CreateLocalBus<AimFsmState, AimFsm>()),
+        gimbal(this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>()),
+        decided(this->GlobalAccess::template CreateGlobalBus<OmniDecision, DecidedOmniLatest>()),
+        target_info(this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>()),
+        fsm(this->LocalAccess::template CreateLocalBus<AimFsmState, AimFsm>()),
         track(*this)
   {}
 
   void run()
   {
-    const ArmorList * armors = this->template get<AimDetToTrack>();
+    const ArmorList * armors = this->Port::template get<AimDetToTrack>();
     if (armors == nullptr) {
       return;
     }
@@ -79,7 +82,7 @@ struct AimTrackerModule : ckyf::Module<
     info.distance = out.distance;
     put_latest(target_info, info);
 
-    this->template send<AimToGimbal>(out);
+    this->Port::template send<AimToGimbal>(out);
   }
 };
 

@@ -33,6 +33,8 @@ struct GimbalControllerModule : ckyf::Module<
     ckyf::ContinuationTrigger,
     ckyf::InPort<AimTarget, AimToGimbal>,
     ckyf::InPort<BuffTarget, BuffToGimbal>>;
+  using typename Base::Port;
+  using typename Base::GlobalAccess;
 
   ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
   ckyf::GlobalBus<Command, LatestCommand> & command;
@@ -45,8 +47,8 @@ struct GimbalControllerModule : ckyf::Module<
 
   explicit GimbalControllerModule(App & app)
       : Base(app),
-        referee(this->template CreateGlobalBus<RefereeState, RefereeLatest>()),
-        command(this->template CreateGlobalBus<Command, LatestCommand>()),
+        referee(this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>()),
+        command(this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>()),
         plan(*this)
   {}
 
@@ -56,7 +58,7 @@ struct GimbalControllerModule : ckyf::Module<
     runs.fetch_add(1);
     const Mode mode = get_latest(referee).value_or(RefereeState{}).mode;
 
-    const AimTarget * aim = this->template get<AimToGimbal>();
+    const AimTarget * aim = this->Port::template get<AimToGimbal>();
     if (aim != nullptr && aim->frame_id != last_aim_id_) {
       last_aim_id_ = aim->frame_id;
       if (mode == Mode::AutoAim) {
@@ -67,7 +69,7 @@ struct GimbalControllerModule : ckyf::Module<
       }
     }
 
-    const BuffTarget * buff = this->template get<BuffToGimbal>();
+    const BuffTarget * buff = this->Port::template get<BuffToGimbal>();
     if (buff != nullptr && buff->frame_id != last_buff_id_) {
       last_buff_id_ = buff->frame_id;
       if (mode == Mode::SmallBuff || mode == Mode::BigBuff) {

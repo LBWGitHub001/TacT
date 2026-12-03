@@ -19,7 +19,7 @@ struct FakeApp : ckyf::Application<>
 struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicSpin>>
 {
   using Module::Module;
-  void run() override { this->template send<TopicSpin>(1); }
+  void run() override { this->Port::template send<TopicSpin>(1); }
 };
 
 struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicSpin>>

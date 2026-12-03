@@ -15,7 +15,8 @@ namespace ckyf
 
 /// Module 层组件：Port + Trigger + 模块 Memory + GlobalBus + LocalBus。
 ///
-/// 仍是 Plugin。构造收上层。run 无 Port 参数，用继承的 get / send。
+/// 仍是 Plugin。构造收上层。run 无 Port 参数。调用 mixin 函数必须写
+/// `this->Trigger::` / `this->Port::` / `this->GlobalAccess::` / `this->LocalAccess::`。
 ///
 /// @tparam Parent 上层组件（通常是 Application）
 /// @tparam Trig 四种 Trigger 之一
@@ -42,15 +43,23 @@ class Module : public Plugin<
     enable_bus<Module<Parent, Trig, Ports...>, Local>>;
 
  public:
-  using TriggerType = Trig;
-  using PortsTuple = typename enable_port<Ports...>::PortsTuple;
+  /// 本 Module 的 Trigger。`wait` / `period` / `notify` 必须写 `this->Trigger::`。
+  using Trigger = Trig;
+  using TriggerType = Trigger;
+  /// 端口 mixin。`get` / `send` 必须写 `this->Port::`。
+  using Port = enable_port<Ports...>;
+  using PortsTuple = typename Port::PortsTuple;
   using TriggerBase = enable_trigger<Module<Parent, Trig, Ports...>, Trig>;
+  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  using GlobalAccess = enable_bus<Module<Parent, Trig, Ports...>, Global>;
+  /// LocalBus 能力。`CreateLocalBus` 必须写 `this->LocalAccess::`。
+  using LocalAccess = enable_bus<Module<Parent, Trig, Ports...>, Local>;
 
   /// @param parent 直接上层
   explicit Module(Parent & parent) : Base(parent)
   {
     // mixin 端口构造时 parent_ 还没赋值，必须在基类构造完成后才登记。
-    this->install_ports(this->highest());
+    this->Port::install_ports(this->highest());
   }
   Module(const Module &) = delete;
   Module & operator=(const Module &) = delete;
@@ -62,9 +71,11 @@ class Module : public Plugin<
   /// SelfTrigger 的 wait 为空；若 `run()` 自己不阻塞会空转。
   void spin() override
   {
-    while (!this->stopped()) {
-      this->wait();
-      if (this->stopped()) {
+    while (!this->TriggerBase::stopped()) {
+      // wait 在 enable_trigger 上：InputTrigger 特化会转到 wait_for_input，
+      // 不能写 Trigger::wait()，那会落到 ITrigger 空操作。
+      this->TriggerBase::wait();
+      if (this->TriggerBase::stopped()) {
         break;
       }
       this->run();
@@ -94,7 +105,7 @@ class Module : public Plugin<
 
   void collect_ports(std::vector<plugin_detail::PortInfo> & out) const override
   {
-    enable_port<Ports...>::collect_ports(out);
+    Port::collect_ports(out);
   }
 
  private:
@@ -123,6 +134,11 @@ class Stage : public Plugin<
     enable_bus<Stage<Parent>, Local>>;
 
  public:
+  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  using GlobalAccess = enable_bus<Stage<Parent>, Global>;
+  /// LocalBus 能力。`CreateLocalBus` 必须写 `this->LocalAccess::`。
+  using LocalAccess = enable_bus<Stage<Parent>, Local>;
+
   /// @param parent 父组件
   explicit Stage(Parent & parent) : Base(parent) {}
   Stage(const Stage &) = delete;

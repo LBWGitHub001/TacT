@@ -9,12 +9,12 @@ LowPassModule::LowPassModule(Application & parent) : Base(parent) {}
 
 void LowPassModule::run()
 {
-  const Sample * in = this->get<GenToLpf>();
+  const Sample * in = this->Port::get<GenToLpf>();
   if (in == nullptr) {
     return;
   }
   y_ = alpha_ * in->x + (1.0f - alpha_) * y_;
-  this->send<LpfToConv>(Sample{in->n, y_});
+  this->Port::send<LpfToConv>(Sample{in->n, y_});
 }
 
 }  // namespace port_line

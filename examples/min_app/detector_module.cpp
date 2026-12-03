@@ -27,19 +27,19 @@ DetectionList DetectProcess::apply(const ImageFrame & image, const Transform & t
 
 DetectStage::DetectStage(DetectorModule & m)
     : ckyf::Stage<DetectorModule>(m),
-      process{m.CreateLocalBus<FsmState, DetectFsm>(), algo}
+      process{m.LocalAccess::CreateLocalBus<FsmState, DetectFsm>(), algo}
 {}
 
 DetectorModule::DetectorModule(Application & app)
     : Base(app),
-      gimbal(this->CreateGlobalBus<Transform, GimbalFrame>()),
-      fsm(this->CreateLocalBus<FsmState, DetectFsm>()),
+      gimbal(this->GlobalAccess::CreateGlobalBus<Transform, GimbalFrame>()),
+      fsm(this->LocalAccess::CreateLocalBus<FsmState, DetectFsm>()),
       detect(*this)
 {}
 
 void DetectorModule::run()
 {
-  const ImageFrame * image = this->get<CamToDet>();
+  const ImageFrame * image = this->Port::get<CamToDet>();
   if (image == nullptr) {
     return;
   }
@@ -48,7 +48,7 @@ void DetectorModule::run()
   if (tf_h) {
     tf = *tf_h->get();
   }
-  this->send<DetToAim>(detect.process.apply(*image, tf));
+  this->Port::send<DetToAim>(detect.process.apply(*image, tf));
 }
 
 }  // namespace min_app

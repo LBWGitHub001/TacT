@@ -45,6 +45,8 @@ struct CameraSwitchModule : ckyf::Module<
     ckyf::OutPort<ImageFrame, SwitchToAim>,
     ckyf::OutPort<ImageFrame, SwitchToBuff>,
     ckyf::OutPort<ImageFrame, SwitchToClient>>;
+  using typename Base::Port;
+  using typename Base::GlobalAccess;
 
   ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
 
@@ -54,12 +56,12 @@ struct CameraSwitchModule : ckyf::Module<
   std::atomic<int> last_route{static_cast<int>(Route::None)};
 
   explicit CameraSwitchModule(App & app)
-      : Base(app), referee(this->template CreateGlobalBus<RefereeState, RefereeLatest>())
+      : Base(app), referee(this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>())
   {}
 
   void run()
   {
-    const ImageFrame * frame = this->template get<HikToSwitch>();
+    const ImageFrame * frame = this->Port::template get<HikToSwitch>();
     if (frame == nullptr) {
       return;
     }
@@ -67,15 +69,15 @@ struct CameraSwitchModule : ckyf::Module<
     const Route route = route_for(mode);
     switch (route) {
       case Route::Aim:
-        this->template send<SwitchToAim>(*frame);
+        this->Port::template send<SwitchToAim>(*frame);
         to_aim.fetch_add(1);
         break;
       case Route::Buff:
-        this->template send<SwitchToBuff>(*frame);
+        this->Port::template send<SwitchToBuff>(*frame);
         to_buff.fetch_add(1);
         break;
       case Route::Client:
-        this->template send<SwitchToClient>(*frame);
+        this->Port::template send<SwitchToClient>(*frame);
         to_client.fetch_add(1);
         break;
       case Route::None:

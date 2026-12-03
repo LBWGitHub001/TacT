@@ -133,12 +133,15 @@ struct AimTrackProcess
 template <typename Parent>
 struct AimTrackStage : ckyf::Stage<Parent>
 {
+  using Base = ckyf::Stage<Parent>;
+  using typename Base::LocalAccess;
+
   FakeEkf algo;
   AimTrackProcess process;
 
   explicit AimTrackStage(Parent & m)
-      : ckyf::Stage<Parent>(m),
-        process{m.template CreateLocalBus<AimFsmState, AimFsm>(), algo}
+      : Base(m),
+        process{this->LocalAccess::template CreateLocalBus<AimFsmState, AimFsm>(), algo}
   {}
 };
 
@@ -205,12 +208,15 @@ struct BuffTrackProcess
 template <typename Parent>
 struct BuffTrackStage : ckyf::Stage<Parent>
 {
+  using Base = ckyf::Stage<Parent>;
+  using typename Base::LocalAccess;
+
   FakeBuffEkf algo;
   BuffTrackProcess process;
 
   explicit BuffTrackStage(Parent & m)
-      : ckyf::Stage<Parent>(m),
-        process{m.template CreateLocalBus<BuffFsmState, BuffFsm>(), algo}
+      : Base(m),
+        process{this->LocalAccess::template CreateLocalBus<BuffFsmState, BuffFsm>(), algo}
   {}
 };
 

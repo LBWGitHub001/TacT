@@ -135,8 +135,8 @@ TEST(Trigger, TimerIsAcceptedAsModuleTrig)
   FakeApp app;
   Tick tick(app);
   TickMs tick_ms(app);
-  EXPECT_EQ(tick.period(), std::chrono::milliseconds{5});
-  EXPECT_EQ(tick_ms.period(), std::chrono::milliseconds{20});
+  EXPECT_EQ(tick.Trigger::period(), std::chrono::milliseconds{5});
+  EXPECT_EQ(tick_ms.Trigger::period(), std::chrono::milliseconds{20});
   EXPECT_EQ(
     (ckyf::Timer<1, std::chrono::seconds>::period()), std::chrono::seconds{1});
 }
@@ -170,7 +170,7 @@ TEST(Trigger, TimerSpinDeliversToInput)
   {
     using Module::Module;
     int n = 0;
-    void run() override { this->template send<TopicTick>(++n); }
+    void run() override { this->Port::template send<TopicTick>(++n); }
   };
   struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicTick>>
   {

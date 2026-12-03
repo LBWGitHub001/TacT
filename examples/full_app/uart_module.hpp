@@ -28,6 +28,7 @@ template <typename App>
 struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
 {
   using Base = ckyf::Module<App, ckyf::SelfTrigger>;
+  using typename Base::GlobalAccess;
 
   ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
   ckyf::GlobalBus<ChassisState, ChassisFrame> & chassis;
@@ -39,10 +40,10 @@ struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
 
   explicit UartModule(App & app)
       : Base(app),
-        gimbal(this->template CreateGlobalBus<GimbalPose, GimbalFrame>()),
-        chassis(this->template CreateGlobalBus<ChassisState, ChassisFrame>()),
-        referee(this->template CreateGlobalBus<RefereeState, RefereeLatest>()),
-        command(this->template CreateGlobalBus<Command, LatestCommand>())
+        gimbal(this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>()),
+        chassis(this->GlobalAccess::template CreateGlobalBus<ChassisState, ChassisFrame>()),
+        referee(this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>()),
+        command(this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>())
   {}
 
   /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在线程启动前调用。

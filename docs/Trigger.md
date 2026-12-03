@@ -45,7 +45,7 @@ loop.request_stop();
 loop.join();
 ```
 
-`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。周期源用 `Timer<Count, Period>`（SelfTrigger 派生）：`Timer<2>` / `Timer<2, std::chrono::milliseconds>` 为 2ms，`Timer<1, std::ratio<1>>` / `Timer<1, std::chrono::seconds>` 为 1s。`Period` 可以是 `std::ratio` 或 chrono duration。`wait` 可被 `request_stop` 叫醒，`run()` 里不要再 sleep。读周期 **必须**写 `this->period()`，见下节。
+`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。周期源用 `Timer<Count, Period>`（SelfTrigger 派生）：`Timer<2>` / `Timer<2, std::chrono::milliseconds>` 为 2ms，`Timer<1, std::ratio<1>>` / `Timer<1, std::chrono::seconds>` 为 1s。`Period` 可以是 `std::ratio` 或 chrono duration。`wait` 可被 `request_stop` 叫醒，`run()` 里不要再 sleep。读周期 **必须**写 `this->Trigger::period()`，见下节。
 
 也可以从 Application 一次拉起：
 
@@ -69,7 +69,7 @@ class ITrigger {
 class SelfTrigger : public ITrigger {};
 template <intmax_t Count, typename Period = std::milli>
 class Timer : public SelfTrigger {            // Timer<2> = 2ms；也可 Timer<2, milliseconds>
-  static constexpr duration period();         // 用户 run() 必须写 this->period()
+  static constexpr duration period();         // 用户 run() 必须写 this->Trigger::period()
   void wait();
   void request_stop();
 };
@@ -123,16 +123,23 @@ classDiagram
 
 `Timer` 公开继承 `SelfTrigger`，再经 `enable_trigger` 混进 Module。没有单独的 Timer 成员。`spin()` 调的是继承来的 `wait()`；用户 `run()` 里不要再 sleep。
 
-**规范（必须）：** 读周期写成 `this->period()`。不要省略 `this->`，不要 `Trigger::period()`，不要再做一个 Timer 对象去调。`period()` 是写在 Timer 类型上的静态周期，经公开继承出现在 Module 上；`this->` 标明这是 mixin API，不是业务成员。
+**规范（必须）：** mixin 上来的函数必须用 `this->来源::函数` 标清来源。`this->period()` 能编过，但看不出是 Trigger 的 API。不要省略限定，不要再放 Timer / Port 成员。类模板里先 `using typename Base::Trigger` / `using typename Base::Port`。
+
+| 来源 | 写法 |
+|------|------|
+| Trigger（含 Timer） | `this->Trigger::period()` / `this->Trigger::wait()` / `this->Trigger::notify()` |
+| Port | `this->Port::get<Topic>()` / `this->Port::send<Topic>()` |
+| GlobalBus | `this->GlobalAccess::CreateGlobalBus<Type, Topic>()` |
+| LocalBus | `this->LocalAccess::CreateLocalBus<Type, Topic>()` |
 
 ```cpp
 void GenerateModule::run() {
-  const float dt = std::chrono::duration<float>(this->period()).count();
-  this->send<GenToLpf>(sample);
+  const float dt = std::chrono::duration<float>(this->Trigger::period()).count();
+  this->Port::send<GenToLpf>(sample);
 }
 ```
 
-Port 的 `this->get<Topic>()` / `this->send<Topic>()` 同一条规范，见 [Encapsulation.md](Encapsulation.md) 契约。
+完整契约见 [Encapsulation.md](Encapsulation.md)。
 
 ### 输入触发
 
