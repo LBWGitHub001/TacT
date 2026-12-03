@@ -22,7 +22,7 @@ struct DetectFsm {};
 TEST(Memory, GlobalAtHitAndMiss)
 {
   ckyf::GlobalMemory<int, GimbalFrame> gimbal{4};
-  gimbal.put(ckyf::Timestamp{10}, ckyf::DataHandle<int>(3));
+  gimbal.put(ckyf::Timestamp{10}, 3);
   auto hit = gimbal.at(ckyf::Timestamp{10});
   ASSERT_TRUE(hit.has_value());
   EXPECT_EQ(*hit->get(), 3);
@@ -52,9 +52,13 @@ TEST(Memory, LocalPutGet)
 {
   ckyf::LocalMemory<int, DetectFsm> fsm;
   EXPECT_EQ(fsm.get(), nullptr);
-  fsm.put(ckyf::DataHandle<int>(5));
+  EXPECT_THROW(fsm.value(), std::logic_error);
+  EXPECT_EQ(fsm.get_or(-1), -1);
+  fsm.put(5);
   ASSERT_NE(fsm.get(), nullptr);
   EXPECT_EQ(*fsm.get(), 5);
+  EXPECT_EQ(fsm.value(), 5);
+  EXPECT_EQ(fsm.get_or(-1), 5);
 }
 
 TEST(Memory, PickMemoryByTopic)

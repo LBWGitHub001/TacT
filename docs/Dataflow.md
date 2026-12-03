@@ -294,13 +294,13 @@ class GlobalMemory : public GlobalBus<Type, Topic> {
 | 方法 | 做什么 |
 |------|--------|
 | 构造 `capacity` | 分配这一份时间表（Bank 第一次申请时） |
-| `put(t, h)` | 写入。`t` 必须非递减，否则拒绝、不写环 |
+| `put(t, value)` / `put(t, h)` | 写入。`t` 必须非递减，否则拒绝、不写环 |
 | `at(t)` | **精确匹配** `t`。没有相等样本返回空（查时间损失） |
 
 邻近 / 夹逼不在本期。锁在 `put` / `at` 内，拷完句柄再释放。谁 `put` 由带该 GlobalBus 的组件负责。
 
 ```cpp
-gimbal.put(t, handle);
+gimbal.put(t, pose);
 auto tf = gimbal.at(t);  // 可能空
 ```
 
@@ -323,7 +323,8 @@ Local **也是 Bus**。访问口是 `LocalBus`；槽在 `LocalMemory` 里，二�
 ```cpp
 template <typename Type, typename Topic>
 class LocalBus : public IMemory<Type, Topic> {
-  void put(DataHandle<Type> h);
+  void put(Type value);           // 常用：直接写值
+  void put(DataHandle<Type> h);   // 空句柄清空；已有句柄零拷贝
   const Type * get() const;
 };
 
@@ -335,11 +336,14 @@ class LocalMemory : public LocalBus<Type, Topic> {};
 
 | 方法 | 做什么 |
 |------|--------|
-| `put(h)` | 覆盖当前句柄 |
-| `get()` | 读当前值，不查时间；未 put 过为空 |
+| `put(value)` | 覆盖当前槽 |
+| `put(h)` | 覆盖当前句柄；空句柄清空 |
+| `get()` | 读当前值指针；未 put 过为空 |
+| `value()` | 读 `const Type &`；未 put 过抛异常 |
+| `get_or(x)` | 有值则拷贝，否则返回 `x` |
 
 ```cpp
-fsm.put(handle);
+fsm.put(next);
 const FsmState *s = fsm.get();
 ```
 

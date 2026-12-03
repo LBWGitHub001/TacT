@@ -1,7 +1,6 @@
 #include "detector_module.hpp"
 
 #include "application.hpp"
-#include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
 
 namespace min_app
@@ -19,10 +18,9 @@ DetectionList YoloDetect::apply(
 DetectionList DetectProcess::apply(const ImageFrame & image, const Transform & tf)
 {
   FsmState state{};
-  const FsmState * prev = fsm.get();
-  state.n = (prev == nullptr ? 0 : prev->n) + 1;
-  fsm.put(ckyf::DataHandle<FsmState>(state));
-  return algo.apply(image, tf, fsm.get());
+  state.n = fsm.get_or({}).n + 1;
+  fsm.put(state);
+  return algo.apply(image, tf, &fsm.value());
 }
 
 DetectStage::DetectStage(DetectorModule & m)

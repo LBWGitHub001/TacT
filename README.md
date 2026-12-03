@@ -49,6 +49,7 @@ ctest --test-dir build --output-on-failure
 framework/    组件、端口、存储、触发
 examples/min_app/   相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
+examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
@@ -69,3 +70,5 @@ docs/               设计约束
 `main` 里 `app.spin_once()` 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 `run()`。
 
 `examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 `this->Trigger::period()` / `this->Port::send`。`main` 里 `app.spin()`，超时后 `request_stop()`。
+
+`examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackToPlan` / `TrackToInfo` / `TrackToDebug`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。

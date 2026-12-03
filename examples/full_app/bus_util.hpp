@@ -3,7 +3,6 @@
 
 #include <optional>
 
-#include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
 #include "framework/memory/bus.hpp"
 
@@ -17,7 +16,7 @@ inline const ckyf::Timestamp kLatest{0};
 template <typename T, typename Topic>
 void put_latest(ckyf::GlobalBus<T, Topic> & bus, const T & value)
 {
-  bus.put(kLatest, ckyf::DataHandle<T>(value));
+  bus.put(kLatest, value);
 }
 
 template <typename T, typename Topic>

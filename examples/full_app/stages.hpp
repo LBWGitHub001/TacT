@@ -2,7 +2,6 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_STAGES_HPP
 
 #include "algorithms.hpp"
-#include "framework/data/data_handle.hpp"
 #include "framework/module/module.hpp"
 #include "topics.hpp"
 
@@ -104,9 +103,7 @@ struct AimTrackProcess
   AimTarget apply(
     const ArmorList & armors, const GimbalPose & pose, bool imu_hit, const OmniDecision & omni)
   {
-    const AimFsmState * cur = fsm.get();
-    const AimFsmState prev = cur == nullptr ? AimFsmState{} : *cur;
-    const AimFsmState next = step(prev, armors.count > 0, omni.valid);
+    const AimFsmState next = step(fsm.get_or({}), armors.count > 0, omni.valid);
 
     Estimate est = armors.count > 0 ? estimator.update(armors.items[0], pose) : estimator.predict();
     if (next.state == TrackState::Lost) {
@@ -125,7 +122,7 @@ struct AimTrackProcess
     out.distance = est.distance;
     out.omni = omni;
 
-    fsm.put(ckyf::DataHandle<AimFsmState>(next));
+    fsm.put(next);
     return out;
   }
 };
@@ -181,9 +178,7 @@ struct BuffTrackProcess
 
   BuffTarget apply(const RuneObs & obs, const GimbalPose & pose, bool imu_hit, bool big)
   {
-    const BuffFsmState * cur = fsm.get();
-    const BuffFsmState prev = cur == nullptr ? BuffFsmState{} : *cur;
-    const BuffFsmState next = step(prev, obs.visible);
+    const BuffFsmState next = step(fsm.get_or({}), obs.visible);
 
     Estimate est = obs.visible ? estimator.update(obs, pose, big) : estimator.hold();
     if (next.state == BuffState::Lose) {
@@ -200,7 +195,7 @@ struct BuffTrackProcess
     out.yaw = est.yaw;
     out.pitch = est.pitch;
 
-    fsm.put(ckyf::DataHandle<BuffFsmState>(next));
+    fsm.put(next);
     return out;
   }
 };

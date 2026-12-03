@@ -31,6 +31,11 @@ class GlobalBus : public IMemory<Type, Topic>
   /// @param handle 只读句柄；空句柄忽略
   void put(Timestamp t, DataHandle<Type> handle);
 
+  /// 把值写进时间表。等价于 `put(t, DataHandle<Type>(value))`。
+  /// @param t 必须 >= 上一次成功 put 的 t，否则不写
+  /// @param value 本拍载荷
+  void put(Timestamp t, Type value) { put(t, DataHandle<Type>(std::move(value))); }
+
   /// 精确匹配 t。
   /// @return 句柄或空（查时间损失）
   std::optional<DataHandle<Type>> at(Timestamp t) const;

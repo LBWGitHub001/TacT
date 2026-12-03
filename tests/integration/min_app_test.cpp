@@ -5,7 +5,6 @@
 #include <typeinfo>
 
 #include "application.hpp"
-#include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
 #include "framework/trigger/task_loop.hpp"
 #include "gtest/gtest.h"
@@ -14,7 +13,7 @@ TEST(MinApp, OneFrameCameraToDetectAndRecord)
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    ckyf::Timestamp{0}, ckyf::DataHandle<min_app::Transform>(min_app::Transform{5}));
+    ckyf::Timestamp{0}, min_app::Transform{5});
   app.spin_once();
   EXPECT_EQ(app.recorder.last_id, 0);
   EXPECT_EQ(app.aim.last.count, 5);
@@ -44,7 +43,7 @@ TEST(MinApp, ThreadedCameraAndTaskLoops)
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    ckyf::Timestamp{0}, ckyf::DataHandle<min_app::Transform>(min_app::Transform{5}));
+    ckyf::Timestamp{0}, min_app::Transform{5});
 
   ckyf::TaskLoop<min_app::DetectorModule> det(app.detector);
   ckyf::TaskLoop<min_app::RecorderModule> rec(app.recorder);

@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "bus_util.hpp"
-#include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
 #include "framework/module/module.hpp"
 #include "topics.hpp"
@@ -89,10 +88,10 @@ struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
     for (const Frame & f : batch) {
       switch (f.kind) {
         case Kind::Gimbal:
-          gimbal.put(ckyf::Timestamp{f.t}, ckyf::DataHandle<GimbalPose>(f.gimbal));
+          gimbal.put(ckyf::Timestamp{f.t}, f.gimbal);
           break;
         case Kind::Chassis:
-          chassis.put(ckyf::Timestamp{f.t}, ckyf::DataHandle<ChassisState>(f.chassis));
+          chassis.put(ckyf::Timestamp{f.t}, f.chassis);
           break;
         case Kind::Referee:
           put_latest(referee, f.referee);
@@ -105,8 +104,7 @@ struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
       const std::int64_t ahead = clock_->now.load() + 2;
       while (next_auto_t_ <= ahead) {
         gimbal.put(
-          ckyf::Timestamp{next_auto_t_},
-          ckyf::DataHandle<GimbalPose>(GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0}));
+          ckyf::Timestamp{next_auto_t_}, GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0});
         ++next_auto_t_;
       }
     }

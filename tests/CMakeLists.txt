@@ -39,8 +39,11 @@ target_link_libraries(min_app_test PRIVATE min_app_lib)
 auto_aim_gtest(port_line_test integration/port_line_test.cpp)
 target_link_libraries(port_line_test PRIVATE port_line_lib)
 
+auto_aim_gtest(fanout_app_test integration/fanout_app_test.cpp)
+target_link_libraries(fanout_app_test PRIVATE fanout_app_lib)
+
 auto_aim_gtest(full_app_test integration/full_app_test.cpp)
-target_include_directories(full_app_test PRIVATE ${PROJECT_SOURCE_DIR}/examples/full_app)
+target_link_libraries(full_app_test PRIVATE full_app_headers)
 
 function(auto_aim_compile_fail name src needle)
   add_test(
