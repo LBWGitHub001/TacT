@@ -10,7 +10,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> &` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> &` | 状态机等。只保留当前值 |
 
-何时调用 `run` 由 Trigger 决定：自触发、输入触发（恰好一个 InPort）、接续、信号触发。
+何时调用一拍 `run` 由 Trigger 决定：自触发、输入触发（恰好一个 InPort）、接续、信号触发。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 按 Module 开线程直到 `request_stop()`。`info()` 打印 App/Module/Stage 树和 Port 数据流。
 
 设计约束见 [docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)。
 
@@ -48,7 +48,7 @@ ctest --test-dir build --output-on-failure
 ```
 framework/    组件、端口、存储、触发
 examples/min_app/   相机 → 检测 / 录制 → 瞄准
-tests/unit/         端口、存储、插件、触发
+tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
 docs/               设计约束
@@ -64,3 +64,5 @@ docs/               设计约束
 - `AimModule`：输入触发，收检测结果
 
 同一 Port Topic 必须恰好一个 `OutPort` 和一个 `InPort`。派生 App 里写 `static_assert(check_application<模块...>())`，否则编译失败。运行时端口登记到**该 Application** 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 `send`。
+
+`main` 里 `app.spin_once()` 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 `run()`。

@@ -45,9 +45,18 @@ loop.request_stop();
 loop.join();
 ```
 
-`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机线程自己 `while (!stop) run()`。
+`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。
 
-`request_stop()` 叫醒正在 `wait` 的线程。InputTrigger 还会 `stop_wait` 唯一 InPort 对端的门铃。
+也可以从 Application 一次拉起：
+
+```cpp
+app.spin();            // 每个 owns_thread 的 Module 一条线程
+app.request_stop();    // 递归停子组件并叫醒 wait
+```
+
+`ContinuationTrigger` 的 `owns_thread()` 为 false：`Application::spin()` 不开它的线程。接续仍写在上游同线程，或用 `spin_once()` 按声明顺序跑到它。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop。
+
+`request_stop()` 叫醒正在 `wait` 的线程。InputTrigger 还会 `stop_wait` 唯一 InPort 对端的门铃。IPlugin 的 `request_stop` 还会递归子组件。
 
 ## 四种触发器
 

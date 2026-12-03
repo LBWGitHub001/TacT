@@ -74,9 +74,11 @@ class Application : public Plugin<Highest, layer::Application,
 - 打开 `enable_wire`：本实例一份 PortBank，Module 构造时把端口登记进来
 - 各 Module 构造都收 `*this`
 - **不**手写 `connect()`：PortBank 按 Topic 把唯一 Out 与唯一 In 配成 Wire。派生 App 里 `static_assert(check_application<模块...>())`
-- 启动有独立线程的 Task：输入 / 信号用 `TaskLoop`（`wait` 再 `run`，`request_stop` 时停）。自触发自己 `while (!stop) run()`
-- 接续不另开线程：写在上游循环里 `a.run(); b.run();`
+- 一拍跑整棵树：`app.spin_once()`（按成员构造顺序调各 Module 的 `run`）。Stage 仍由用户 `run()` 内部调用
+- 持续跑：`app.spin()` 给自触发 / 输入 / 信号各开一条线程；`app.request_stop()` 再返回。接续 Module `owns_thread()==false`，不开线程（两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop）
+- 仍可用 `TaskLoop`：输入 / 信号 `wait` 再 `run`。自触发不要套 TaskLoop（wait 为空会空转）
 - 信号：持有目标 Module 引用后调继承来的 `notify()`
+- 诊断：`app.info()` 打印层级树和 Port 谁连谁
 
 ```cpp
 struct Application : refactor::Application<> {
@@ -95,6 +97,12 @@ static_assert(
 ```
 
 Port 的 Wire 不走构造参数，也不走进程级表。用户不写 `GlobalMemory gimbal{16}`，不写 `PortBank`。
+
+一拍不必手写每个 `run()`：
+
+```cpp
+app.spin_once();
+```
 
 有独立线程的循环（输入 / 信号）用 `TaskLoop`，对 Module 调继承来的 `wait()`，不要另放一个 Trigger 成员：
 
@@ -239,9 +247,9 @@ class Stage : public Plugin<Parent, layer::Stage,
 ### 契约
 
 1. **端口**：基类列表 = 跨 Module 的 In/Out。同一 Topic 恰好一对：`check_application` 编译期校验，Module 构造时登记到本 App 的 PortBank。Stage 无 Port。见 Dataflow。
-2. **`run`**：入口。无 Port 参数；`get<Topic>` / `send<Topic>` 来自 `enable_port`。输入触发听恰好一个 InPort。内部 Stage 由 `run` 顺序调用。
+2. **`run`**：一拍入口（IPlugin 虚函数）。无 Port 参数；`get<Topic>` / `send<Topic>` 来自 `enable_port`。输入触发听恰好一个 InPort。内部 Stage 由 `run` 顺序调用。`spin_once` 在 Application 上按子 Module 调 `run`，在 Module 上等于 `run()`。
 3. **Trigger**：`enable_trigger<Module<...>, Trig>` 是组件能力。写在 `Module<Parent, Trig, Ports...>` 里并公开继承。`wait` / `notify` / `request_stop` 在 Module 上。见 Trigger.md。
-4. **潜在线程**：自触发 / 输入 / 信号有 `idle / busy / shutdown`。输入 / 信号用 `TaskLoop`。接续没有自己的线程，占用上游线程直到 `run` 返回。
+4. **潜在线程**：自触发 / 输入 / 信号有 `idle / busy / shutdown`。`Application::spin()` 给这些 Module 开线程；也可用 `TaskLoop`。接续 `owns_thread()==false`，不开线程，占用上游直到 `run` 返回。
 5. **Bus**：`CreateGlobalBus` / `CreateLocalBus` 是 `enable_bus` 成员。Process 拿 LocalBus 引用。`gimbal.at(t)` 在 Module；`fsm.get()` 在 Process。
 6. **Process / Algorithm**：Process 固定；算法由 `IAlgorithm` 派生、可替换。Stage 本身无虚基框架。算法不绑 Bus。
 
