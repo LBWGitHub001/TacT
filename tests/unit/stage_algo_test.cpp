@@ -1,3 +1,4 @@
+#include "application.hpp"
 #include "detector_module.hpp"
 #include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
@@ -60,13 +61,14 @@ TEST(StageAlgo, StageBusSameObjectAsModule)
 
 TEST(StageAlgo, DetectorStageSharesModuleLocal)
 {
-  Host app;
-  min_app::DetectorModule<Host> det(app);
-  EXPECT_EQ(&det.fsm, &det.detect.process.fsm);
-  auto & from_stage = det.detect.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
-  EXPECT_EQ(&det.fsm, &from_stage);
-  auto & g_mod = det.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
-  auto & g_stg = det.detect.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
+  min_app::Application app;
+  EXPECT_EQ(&app.detector.fsm, &app.detector.detect.process.fsm);
+  auto & from_stage =
+    app.detector.detect.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
+  EXPECT_EQ(&app.detector.fsm, &from_stage);
+  auto & g_mod = app.detector.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
+  auto & g_stg =
+    app.detector.detect.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
   EXPECT_EQ(&g_mod, &g_stg);
 }
 

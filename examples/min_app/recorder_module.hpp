@@ -7,27 +7,23 @@
 namespace min_app
 {
 
+struct Application;
+
 /// 只收相机录制路。
-///
-/// @tparam App 上层 App 层组件
-template <typename App>
 struct RecorderModule : refactor::Module<
-                          App,
+                          Application,
                           refactor::InputTrigger,
                           refactor::InPort<ImageFrame, CamToRec>>
 {
-  using Base = refactor::Module<App, refactor::InputTrigger, refactor::InPort<ImageFrame, CamToRec>>;
-  using Base::Base;
+  using Base =
+    refactor::Module<Application, refactor::InputTrigger, refactor::InPort<ImageFrame, CamToRec>>;
+
+  /// @param parent 装配根
+  explicit RecorderModule(Application & parent);
 
   int last_id = -1;
 
-  void run() override
-  {
-    const ImageFrame * image = this->template get<CamToRec>();
-    if (image != nullptr) {
-      last_id = image->id;
-    }
-  }
+  void run() override;
 };
 
 }  // namespace min_app

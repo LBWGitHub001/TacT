@@ -7,28 +7,25 @@
 namespace min_app
 {
 
+struct Application;
+
 /// 检测结果的 1-1 下游，让 Application 端口表闭合。
-///
-/// @tparam App 上层 App 层组件
-template <typename App>
 struct AimModule : refactor::Module<
-                     App,
+                     Application,
                      refactor::InputTrigger,
                      refactor::InPort<DetectionList, DetToAim>>
 {
-  using Base =
-    refactor::Module<App, refactor::InputTrigger, refactor::InPort<DetectionList, DetToAim>>;
-  using Base::Base;
+  using Base = refactor::Module<
+    Application,
+    refactor::InputTrigger,
+    refactor::InPort<DetectionList, DetToAim>>;
+
+  /// @param parent 装配根
+  explicit AimModule(Application & parent);
 
   DetectionList last{};
 
-  void run() override
-  {
-    const DetectionList * det = this->template get<DetToAim>();
-    if (det != nullptr) {
-      last = *det;
-    }
-  }
+  void run() override;
 };
 
 }  // namespace min_app

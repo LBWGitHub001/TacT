@@ -168,26 +168,16 @@ class Module : public Plugin<Parent, layer::Module,
 - **返回值**：`void`。用 `send<Topic>` 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。
 
 ```cpp
-template <typename App>
 struct CameraModule : Module<
-    App,
+    Application,
     SelfTrigger,
     OutPort<ImageFrame, CamToDet>,
     OutPort<ImageFrame, CamToRec>> {
-  void run() {
-    send<CamToDet>(frame);
-    send<CamToRec>(frame);
-  }
+  void run() override;
 };
 
-template <typename App>
-struct RecorderModule : Module<App, InputTrigger, InPort<ImageFrame, CamToRec>> {
-  void run() {
-    const ImageFrame * image = get<CamToRec>();
-    if (image != nullptr) {
-      record(*image);
-    }
-  }
+struct RecorderModule : Module<Application, InputTrigger, InPort<ImageFrame, CamToRec>> {
+  void run() override;
 };
 ```
 

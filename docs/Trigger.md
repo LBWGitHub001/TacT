@@ -39,7 +39,7 @@ stateDiagram
 
 ```cpp
 // idle → wait → busy/run → idle，直到 request_stop
-TaskLoop<DetectorModule<App>> loop(detector);
+TaskLoop<DetectorModule> loop(detector);
 loop.start();
 loop.request_stop();
 loop.join();
@@ -136,15 +136,14 @@ b.run();  // 接续：同线程阻塞跑 B
 外界必须持有该 Module 引用：`foo.notify()`。没有引用就唤不醒。不按名字广播。`notify` **不带载荷**；状态经 GlobalBus 或 LocalBus。可从其它线程调用（唤醒 idle 上的 `wait`）。同一边沿要叫醒多个 Module：调用方挨个 `notify()`。Reset 无 Bus 成员，仍收父 App。
 
 ```cpp
-template <typename App>
-struct ResetModule : Module<App, SignalTrigger> {
-  using Module::Module;
-  void run();
+struct ResetModule : Module<Application, SignalTrigger> {
+  explicit ResetModule(Application & parent);
+  void run() override;
 };
 
 struct Application : refactor::Application<> {
-  ResetModule<Application> reset;
-  Application() : reset(*this) {}
+  ResetModule reset;
+  Application();
   void on_key() { reset.notify(); }
 };
 ```

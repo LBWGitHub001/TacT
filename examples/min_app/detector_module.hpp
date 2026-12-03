@@ -1,15 +1,15 @@
 #ifndef REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 #define REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 
-#include "framework/data/data_handle.hpp"
-#include "framework/data/timestamp.hpp"
+#include "framework/memory/bus.hpp"
+#include "framework/memory/local_bus.hpp"
 #include "framework/module/module.hpp"
 #include "topics.hpp"
 
 namespace min_app
 {
 
-template <typename App>
+struct Application;
 struct DetectorModule;
 
 /// 可替换检测算法。不绑 Bus / Memory。
@@ -28,13 +28,7 @@ struct IAlgorithm
 struct YoloDetect : IAlgorithm
 {
   DetectionList apply(
-    const ImageFrame & image, const Transform & tf, const FsmState * fsm) override
-  {
-    (void)fsm;
-    DetectionList out{};
-    out.count = image.id + static_cast<int>(tf.yaw);
-    return out;
-  }
+    const ImageFrame & image, const Transform & tf, const FsmState * fsm) override;
 };
 
 /// Stage 里固定部分：取 LocalBus、调算法。
@@ -43,73 +37,43 @@ struct DetectProcess
   refactor::LocalBus<FsmState, DetectFsm> & fsm;
   IAlgorithm & algo;
 
-  DetectionList apply(const ImageFrame & image, const Transform & tf)
-  {
-    FsmState state{};
-    const FsmState * prev = fsm.get();
-    state.n = (prev == nullptr ? 0 : prev->n) + 1;
-    fsm.put(refactor::DataHandle<FsmState>(state));
-    return algo.apply(image, tf, fsm.get());
-  }
+  /// @param image 当前帧
+  /// @param tf 云台角
+  /// @return 算法输出
+  DetectionList apply(const ImageFrame & image, const Transform & tf);
 };
 
 /// 检测一步。无 Port，经 parent() 追溯 Bus。
-///
-/// @tparam App App 层组件
-template <typename App>
-struct DetectStage : refactor::Stage<DetectorModule<App>>
+struct DetectStage : refactor::Stage<DetectorModule>
 {
   YoloDetect algo;
   DetectProcess process;
 
   /// @param m 父 Module
-  explicit DetectStage(DetectorModule<App> & m)
-      : refactor::Stage<DetectorModule<App>>(m),
-        process{m.template CreateLocalBus<FsmState, DetectFsm>(), algo}
-  {}
+  explicit DetectStage(DetectorModule & m);
 };
 
 /// Module 层检测组件。构造期 Create*Bus，run 把值交给 Process。
-///
-/// @tparam App App 层组件
-template <typename App>
 struct DetectorModule : refactor::Module<
-                          App,
+                          Application,
                           refactor::InputTrigger,
                           refactor::InPort<ImageFrame, CamToDet>,
                           refactor::OutPort<DetectionList, DetToAim>>
 {
   using Base = refactor::Module<
-    App,
+    Application,
     refactor::InputTrigger,
     refactor::InPort<ImageFrame, CamToDet>,
     refactor::OutPort<DetectionList, DetToAim>>;
 
   refactor::GlobalBus<Transform, GimbalFrame> & gimbal;
   refactor::LocalBus<FsmState, DetectFsm> & fsm;
-  DetectStage<App> detect;
+  DetectStage detect;
 
   /// @param app 装配根
-  explicit DetectorModule(App & app)
-      : Base(app),
-        gimbal(this->template CreateGlobalBus<Transform, GimbalFrame>()),
-        fsm(this->template CreateLocalBus<FsmState, DetectFsm>()),
-        detect(*this)
-  {}
+  explicit DetectorModule(Application & app);
 
-  void run() override
-  {
-    const ImageFrame * image = this->template get<CamToDet>();
-    if (image == nullptr) {
-      return;
-    }
-    auto tf_h = gimbal.at(refactor::Timestamp{image->id});
-    Transform tf{};
-    if (tf_h) {
-      tf = *tf_h->get();
-    }
-    this->template send<DetToAim>(detect.process.apply(*image, tf));
-  }
+  void run() override;
 };
 
 }  // namespace min_app

@@ -31,10 +31,10 @@ auto_aim_gtest(task_loop_test unit/task_loop_test.cpp)
 auto_aim_gtest(spin_test unit/spin_test.cpp)
 
 auto_aim_gtest(stage_algo_test unit/stage_algo_test.cpp)
-target_include_directories(stage_algo_test PRIVATE ${PROJECT_SOURCE_DIR}/examples/min_app)
+target_link_libraries(stage_algo_test PRIVATE min_app_lib)
 
 auto_aim_gtest(min_app_test integration/min_app_test.cpp)
-target_include_directories(min_app_test PRIVATE ${PROJECT_SOURCE_DIR}/examples/min_app)
+target_link_libraries(min_app_test PRIVATE min_app_lib)
 
 auto_aim_gtest(full_app_test integration/full_app_test.cpp)
 target_include_directories(full_app_test PRIVATE ${PROJECT_SOURCE_DIR}/examples/full_app)

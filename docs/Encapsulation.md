@@ -82,17 +82,14 @@ class Application : public Plugin<Highest, layer::Application,
 
 ```cpp
 struct Application : refactor::Application<> {
-  CameraModule<Application> camera;
-  DetectorModule<Application> detector;
-  RecorderModule<Application> recorder;
-  Application() : camera(*this), detector(*this), recorder(*this) {}
+  CameraModule camera;
+  DetectorModule detector;
+  RecorderModule recorder;
+  Application();
 };
 
 static_assert(
-  refactor::check_application<
-    CameraModule<Application>,
-    DetectorModule<Application>,
-    RecorderModule<Application>>(),
+  refactor::check_application<CameraModule, DetectorModule, RecorderModule>(),
   "端口必须 1-1");
 ```
 
@@ -107,7 +104,7 @@ app.spin_once();
 有独立线程的循环（输入 / 信号）用 `TaskLoop`，对 Module 调继承来的 `wait()`，不要另放一个 Trigger 成员：
 
 ```cpp
-TaskLoop<DetectorModule<Application>> loop(detector);
+TaskLoop<DetectorModule> loop(detector);
 loop.start();
 loop.request_stop();
 loop.join();
@@ -152,17 +149,14 @@ struct DetectProcess {
   }
 };
 
-struct DetectStage : Stage<DetectorModule<Application>> {
+struct DetectStage : Stage<DetectorModule> {
   YoloDetect algo;
   DetectProcess process;
-  explicit DetectStage(DetectorModule<Application> & m)
-      : Stage(m),
-        process{m.template CreateLocalBus<FsmState, DetectFsm>(), algo} {}
+  explicit DetectStage(DetectorModule & m);
 };
 
-template <typename App>
 struct DetectorModule : Module<
-    App,
+    Application,
     InputTrigger,
     InPort<ImageFrame, CamToDet>,
     OutPort<DetectionList, DetToAim>> {
@@ -170,56 +164,30 @@ struct DetectorModule : Module<
   LocalBus<FsmState, DetectFsm> & fsm;
   DetectStage detect;
 
-  explicit DetectorModule(App & app)
-      : Module(app),
-        gimbal(this->template CreateGlobalBus<Transform, GimbalFrame>()),
-        fsm(this->template CreateLocalBus<FsmState, DetectFsm>()),
-        detect(*this) {}
-
-  void run() {
-    const ImageFrame * image = get<CamToDet>();
-    if (image == nullptr) {
-      return;
-    }
-    auto tf = gimbal.at(t);
-    send<DetToAim>(detect.process.apply(*image, *tf));
-  }
+  explicit DetectorModule(Application & app);
+  void run() override;
 };
 
-template <typename App>
 struct CameraModule : Module<
-    App,
+    Application,
     SelfTrigger,
     OutPort<ImageFrame, CamToDet>,
     OutPort<ImageFrame, CamToRec>> {
-  using Base = Module<App, SelfTrigger, OutPort<ImageFrame, CamToDet>, OutPort<ImageFrame, CamToRec>>;
-  using Base::Base;
-  void run() {
-    send<CamToDet>(frame);
-    send<CamToRec>(frame);
-  }
+  explicit CameraModule(Application & parent);
+  void run() override;
 };
 
-template <typename App>
 struct RecorderModule : Module<
-    App,
+    Application,
     InputTrigger,
     InPort<ImageFrame, CamToRec>> {
-  using Base = Module<App, InputTrigger, InPort<ImageFrame, CamToRec>>;
-  using Base::Base;
-  void run() {
-    const ImageFrame * image = get<CamToRec>();
-    if (image != nullptr) {
-      record(*image);
-    }
-  }
+  explicit RecorderModule(Application & parent);
+  void run() override;
 };
 
-template <typename App>
-struct ResetModule : Module<App, SignalTrigger> {
-  using Base = Module<App, SignalTrigger>;
-  using Base::Base;
-  void run();
+struct ResetModule : Module<Application, SignalTrigger> {
+  explicit ResetModule(Application & parent);
+  void run() override;
 };
 ```
 

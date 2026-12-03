@@ -7,31 +7,27 @@
 namespace min_app
 {
 
+struct Application;
+
 /// 自触发相机。两路下游用两个 Topic，各 send 一次。
-///
-/// @tparam App 上层 App 层组件
-template <typename App>
 struct CameraModule : refactor::Module<
-                        App,
+                        Application,
                         refactor::SelfTrigger,
                         refactor::OutPort<ImageFrame, CamToDet>,
                         refactor::OutPort<ImageFrame, CamToRec>>
 {
   using Base = refactor::Module<
-    App,
+    Application,
     refactor::SelfTrigger,
     refactor::OutPort<ImageFrame, CamToDet>,
     refactor::OutPort<ImageFrame, CamToRec>>;
-  using Base::Base;
+
+  /// @param parent 装配根
+  explicit CameraModule(Application & parent);
 
   int next_id = 0;
 
-  void run() override
-  {
-    ImageFrame frame{next_id++};
-    this->template send<CamToDet>(frame);
-    this->template send<CamToRec>(frame);
-  }
+  void run() override;
 };
 
 }  // namespace min_app

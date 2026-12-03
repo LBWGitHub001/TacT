@@ -56,7 +56,7 @@ docs/               设计约束
 
 ## 最小应用
 
-`examples/min_app` 把一条管线装进 `Application`：
+`examples/min_app` 把一条管线装进 `Application`。用户 Module 钉死 Parent 为该 App，声明在 `.hpp`、`run` / 构造在 `.cpp`：
 
 - `CameraModule`：自触发，同一帧分别 `send` 到 `CamToDet` 和 `CamToRec`
 - `DetectorModule`：输入触发。`GlobalBus` 取云台角，`LocalBus` 推进状态机，算法不绑存储

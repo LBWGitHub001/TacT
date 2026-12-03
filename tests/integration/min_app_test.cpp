@@ -40,9 +40,9 @@ TEST(MinApp, ThreadedCameraAndTaskLoops)
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
     refactor::Timestamp{0}, refactor::DataHandle<min_app::Transform>(min_app::Transform{5}));
 
-  refactor::TaskLoop<min_app::DetectorModule<min_app::Application>> det(app.detector);
-  refactor::TaskLoop<min_app::RecorderModule<min_app::Application>> rec(app.recorder);
-  refactor::TaskLoop<min_app::AimModule<min_app::Application>> aim(app.aim);
+  refactor::TaskLoop<min_app::DetectorModule> det(app.detector);
+  refactor::TaskLoop<min_app::RecorderModule> rec(app.recorder);
+  refactor::TaskLoop<min_app::AimModule> aim(app.aim);
   det.start();
   rec.start();
   aim.start();

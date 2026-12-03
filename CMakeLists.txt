@@ -12,9 +12,8 @@ target_compile_features(auto_aim_frame INTERFACE cxx_std_17)
 find_package(Threads REQUIRED)
 target_link_libraries(auto_aim_frame INTERFACE Threads::Threads)
 
-if(AUTO_AIM_BUILD_EXAMPLES)
-  add_subdirectory(examples)
-endif()
+# min_app_lib 给测试链接；full_app 仍受 AUTO_AIM_BUILD_EXAMPLES 控制。
+add_subdirectory(examples)
 
 if(AUTO_AIM_BUILD_TESTS)
   enable_testing()

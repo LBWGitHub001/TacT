@@ -14,20 +14,16 @@ namespace min_app
 /// App 层组件：enable_memory<Global> + enable_bus Global，再组合下一层 Module。
 struct Application : refactor::Application<>
 {
-  CameraModule<Application> camera;
-  DetectorModule<Application> detector;
-  RecorderModule<Application> recorder;
-  AimModule<Application> aim;
+  CameraModule camera;
+  DetectorModule detector;
+  RecorderModule recorder;
+  AimModule aim;
 
-  Application() : camera(*this), detector(*this), recorder(*this), aim(*this) {}
+  Application();
 };
 
 static_assert(
-  refactor::check_application<
-    CameraModule<Application>,
-    DetectorModule<Application>,
-    RecorderModule<Application>,
-    AimModule<Application>>(),
+  refactor::check_application<CameraModule, DetectorModule, RecorderModule, AimModule>(),
   "min_app 端口必须 1-1");
 
 }  // namespace min_app
