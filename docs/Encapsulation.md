@@ -78,7 +78,7 @@ class Application : public Plugin<Highest, layer::Application,
 - 持续跑：`app.spin()` 给自触发 / 输入 / 信号各开一条线程；`app.request_stop()` 再返回。接续 Module 不开线程（两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop）
 - 仍可用 `TaskLoop`：输入 / 信号 `wait` 再 `run`。自触发不要套 TaskLoop（wait 为空会空转）
 - 信号：持有目标 Module 引用后调继承来的 `notify()`
-- 诊断：`app.struct_info()` 打印可读的层级树和 Port 谁连谁；`app.struct_symbol()` 用 `typeid().name()` 原串。`info()` 同 `struct_info()`。子组件表、接线登记、`owns_thread` 不是用户 API
+- 诊断：`app.struct_info()` 可读树；`app.struct_symbol()` 为 mangled 名；`app.struct_for_view()` 为带 `id` 的 JSON，给后续可视化。`info()` 已弃用。子组件表、接线登记、`owns_thread` 不是用户 API
 
 ```cpp
 struct Application : ckyf::Application<> {

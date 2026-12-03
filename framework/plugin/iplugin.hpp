@@ -26,6 +26,7 @@ namespace ckyf
 
 template <typename Parent, typename Layer, typename... Mixins>
 class Plugin;
+class IPlugin;
 
 namespace plugin_detail
 {
@@ -36,6 +37,7 @@ struct PortInfo
   bool is_out = false;
   const std::type_info * topic = nullptr;
   const std::type_info * owner = nullptr;
+  const IPlugin * node = nullptr;
 };
 
 /// `struct_info` 用人话（demangle），`struct_symbol` 用 `typeid().name()` 原串。
@@ -63,6 +65,49 @@ inline std::string type_label(const std::type_info & ti, bool readable)
 #endif
 }
 
+/// JSON 字符串转义，给 `struct_for_view` 用。
+///
+/// @param s 原文
+/// @return 已转义、不含两端引号
+inline std::string json_escape(const std::string & s)
+{
+  std::string out;
+  out.reserve(s.size() + 8);
+  for (unsigned char c : s) {
+    switch (c) {
+      case '"':
+        out += "\\\"";
+        break;
+      case '\\':
+        out += "\\\\";
+        break;
+      case '\n':
+        out += "\\n";
+        break;
+      case '\r':
+        out += "\\r";
+        break;
+      case '\t':
+        out += "\\t";
+        break;
+      default:
+        if (c < 0x20) {
+          break;
+        }
+        out += static_cast<char>(c);
+        break;
+    }
+  }
+  return out;
+}
+
+/// @param s 原文
+/// @return JSON 字符串字面量
+inline std::string json_quote(const std::string & s)
+{
+  return "\"" + json_escape(s) + "\"";
+}
+
 #undef CKYF_HAS_CXA_DEMANGLE
 
 }  // namespace plugin_detail
@@ -73,8 +118,8 @@ inline std::string type_label(const std::type_info & ti, bool readable)
 /// 能力决定；未打开的能力在该类型上不存在。
 ///
 /// 用户只调：`run` / `spin_once` / `spin` / `request_stop` / `struct_info` /
-/// `struct_symbol` / `info`，以及 Plugin 上的 `parent()` / `highest()`。
-/// 子表、登记、层级标签不是公开接口。
+/// `struct_symbol` / `struct_for_view`，以及 Plugin 上的 `parent()` / `highest()`。
+/// `info()` 已弃用。子表、登记、层级标签不是公开接口。
 ///
 /// - 是组件：App、Module、Stage（同一类事物的不同层级）。
 /// - 不是组件：Port、Trigger、Memory、Bus、Wire、Highest（能力、实现细节或哨兵）。
@@ -140,10 +185,22 @@ class IPlugin
   /// @return 多行文本，如 `N9port_line14GenerateModuleE`
   std::string struct_symbol() const { return format_structure(false); }
 
-  /// 同 `struct_info()`。给人看的默认入口。
+  /// 组级树 + 数据流的 JSON，节点有稳定 `id`，给后续可视化。
+  ///
+  /// 字段：`id` / `layer` / `name`（demangle）/ `symbol`（mangled）/ `trigger` /
+  /// `ports` / `children`；链顶另有 `dataflow`（`from` / `to` 引用节点 `id`）。
+  ///
+  /// @return JSON 对象文本
+  std::string struct_for_view() const { return format_view(); }
+
+  /// 已弃用，等价于 `struct_info()`。
   ///
   /// @return 多行文本
-  virtual std::string info() const { return struct_info(); }
+  [[deprecated("改用 struct_info()、struct_symbol() 或 struct_for_view()")]]
+  virtual std::string info() const
+  {
+    return struct_info();
+  }
 
  protected:
   IPlugin() = default;
@@ -156,7 +213,7 @@ class IPlugin
   /// @return 默认 false（App / Stage）；Module 覆盖
   virtual bool owns_thread() const { return false; }
 
-  /// 层级标签，供 `info()` 打印。Plugin 按 Layer 覆盖。
+  /// 层级标签，供 `struct_info` / `struct_for_view` 打印。Plugin 按 Layer 覆盖。
   virtual const char * layer_name() const { return "Plugin"; }
 
   /// Trigger 名。仅 Module 覆盖；其它层为空串。
@@ -276,6 +333,7 @@ class IPlugin
     const std::type_info * owner = &typeid(*this);
     for (std::size_t i = begin; i < ports.size(); ++i) {
       ports[i].owner = owner;
+      ports[i].node = this;
     }
     for (const IPlugin * child : children_) {
       child->gather_ports(ports);
@@ -292,6 +350,157 @@ class IPlugin
       text += "Dataflow:\n";
       append_dataflow(text, readable);
     }
+    return text;
+  }
+
+  /// 把本节点写成 JSON 对象（含 children；链顶再带 dataflow）。
+  ///
+  /// @param text 追加目标
+  /// @param indent 层数
+  /// @param id 本节点路径 id，如 `0.1`
+  /// @param ids 组件到 id
+  /// @param with_dataflow 是否写 `dataflow` 数组
+  void append_view_node(
+    std::string & text,
+    int indent,
+    const std::string & id,
+    std::unordered_map<const IPlugin *, std::string> & ids,
+    bool with_dataflow) const
+  {
+    ids[this] = id;
+    const std::string pad(static_cast<std::size_t>(indent) * 2, ' ');
+    const std::string pad1(static_cast<std::size_t>(indent + 1) * 2, ' ');
+    const std::string pad2(static_cast<std::size_t>(indent + 2) * 2, ' ');
+    text += pad;
+    text += "{\n";
+    text += pad1;
+    text += "\"id\": ";
+    text += plugin_detail::json_quote(id);
+    text += ",\n";
+    text += pad1;
+    text += "\"layer\": ";
+    text += plugin_detail::json_quote(layer_name());
+    text += ",\n";
+    text += pad1;
+    text += "\"name\": ";
+    text += plugin_detail::json_quote(plugin_detail::type_label(typeid(*this), true));
+    text += ",\n";
+    text += pad1;
+    text += "\"symbol\": ";
+    text += plugin_detail::json_quote(plugin_detail::type_label(typeid(*this), false));
+    text += ",\n";
+    text += pad1;
+    text += "\"trigger\": ";
+    text += plugin_detail::json_quote(trigger_name());
+    text += ",\n";
+    text += pad1;
+    text += "\"ports\": [";
+    std::vector<plugin_detail::PortInfo> ports;
+    collect_ports(ports);
+    if (!ports.empty()) {
+      text += '\n';
+      for (std::size_t i = 0; i < ports.size(); ++i) {
+        const plugin_detail::PortInfo & p = ports[i];
+        text += pad2;
+        text += "{\"dir\": ";
+        text += plugin_detail::json_quote(p.is_out ? "out" : "in");
+        text += ", \"topic\": ";
+        text += plugin_detail::json_quote(
+          p.topic != nullptr ? plugin_detail::type_label(*p.topic, true) : "?");
+        text += ", \"symbol\": ";
+        text += plugin_detail::json_quote(
+          p.topic != nullptr ? plugin_detail::type_label(*p.topic, false) : "?");
+        text += '}';
+        if (i + 1 < ports.size()) {
+          text += ',';
+        }
+        text += '\n';
+      }
+      text += pad1;
+    }
+    text += "],\n";
+    text += pad1;
+    text += "\"children\": [";
+    if (!children_.empty()) {
+      text += '\n';
+      for (std::size_t i = 0; i < children_.size(); ++i) {
+        const std::string child_id = id + "." + std::to_string(i);
+        children_[i]->append_view_node(text, indent + 2, child_id, ids, false);
+        if (i + 1 < children_.size()) {
+          text += ',';
+        }
+        text += '\n';
+      }
+      text += pad1;
+    }
+    text += ']';
+    if (with_dataflow) {
+      text += ",\n";
+      text += pad1;
+      text += "\"dataflow\": [";
+      std::vector<plugin_detail::PortInfo> all;
+      gather_ports(all);
+      struct Edge
+      {
+        const std::type_info * topic = nullptr;
+        const IPlugin * from = nullptr;
+        const IPlugin * to = nullptr;
+      };
+      std::unordered_map<std::string, Edge> edges;
+      for (const plugin_detail::PortInfo & p : all) {
+        if (p.topic == nullptr) {
+          continue;
+        }
+        Edge & edge = edges[p.topic->name()];
+        edge.topic = p.topic;
+        if (p.is_out) {
+          edge.from = p.node;
+        } else {
+          edge.to = p.node;
+        }
+      }
+      const auto owner_id = [&ids](const IPlugin * node) {
+        if (node == nullptr) {
+          return std::string{"?"};
+        }
+        const auto it = ids.find(node);
+        return it != ids.end() ? it->second : std::string{"?"};
+      };
+      bool first_edge = true;
+      for (const auto & kv : edges) {
+        if (!first_edge) {
+          text += ',';
+        }
+        first_edge = false;
+        text += '\n';
+        text += pad2;
+        text += "{\"topic\": ";
+        text += plugin_detail::json_quote(
+          plugin_detail::type_label(*kv.second.topic, true));
+        text += ", \"from\": ";
+        text += plugin_detail::json_quote(owner_id(kv.second.from));
+        text += ", \"to\": ";
+        text += plugin_detail::json_quote(owner_id(kv.second.to));
+        text += '}';
+      }
+      if (!edges.empty()) {
+        text += '\n';
+        text += pad1;
+      }
+      text += ']';
+    }
+    text += '\n';
+    text += pad;
+    text += '}';
+  }
+
+  /// @return 可视化用 JSON
+  std::string format_view() const
+  {
+    std::string text;
+    std::unordered_map<const IPlugin *, std::string> ids;
+    append_view_node(text, 0, "0", ids, parent_plugin_ == nullptr);
+    text += '\n';
     return text;
   }
 

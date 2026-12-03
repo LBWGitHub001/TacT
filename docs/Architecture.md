@@ -2,7 +2,7 @@
 
 本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)。
 
-装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。`spin` / `spin_once` / `struct_info` / `struct_symbol` 是 IPlugin 的装配与生命周期，不进 send/get。
+装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。`spin` / `spin_once` / `struct_info` / `struct_symbol` / `struct_for_view` 是 IPlugin 的装配与生命周期，不进 send/get。
 
 ## 组件
 
@@ -10,7 +10,7 @@
 
 - **是组件**：App、Module、Stage。能被上一层包含。
 - **不是组件**：Port、Trigger、Memory、Bus、Wire、Highest。它们是能力、实现细节或哨兵。
-- **链条**：`Highest`（无实例）→ Application → Module → Stage。`parent()` 得直接上层，`highest()` 得链顶 Application。Plugin 构造时把子组件登记到父节点，供 `spin` / `info` 递归；子表不是用户 API。
+- **链条**：`Highest`（无实例）→ Application → Module → Stage。`parent()` 得直接上层，`highest()` 得链顶 Application。Plugin 构造时把子组件登记到父节点，供 `spin` / `struct_info` 递归；子表不是用户 API。
 - **层级标签**：`layer::Application` / `layer::Module` / `layer::Stage`。
 - **能力**：`enable_port` / `enable_trigger` / `enable_memory<Global|Local>` / `enable_bus<Derived, Global|Local>` / `enable_wire`。未打开的能力在该类型上不存在。能力函数只在对应 enable_* 上。
 - **Memory** 是 `enable_memory` 产生的功能，不是第四层组件。用户不写 `GlobalMemory` / `LocalMemory` 成员；第一次 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 时在对应 Bank 里懒创建。
@@ -102,7 +102,7 @@ flowchart TB
 
 | 层 | 职责 |
 |----|------|
-| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`spin_once` / `spin` / `info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<模块...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<模块...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()` / `this->GlobalAccess::CreateGlobalBus`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。四种：自触发、输入触发（恰好一个 InPort）、接续（同线程阻塞）、信号触发。见 [Trigger.md](Trigger.md)。 |
 | Task | 即 `run` 及其内部 Stage。潜在线程：idle / busy / shutdown。输入 / 信号用 `TaskLoop`；接续不另开线程。不是独立抽象类。 |
@@ -202,7 +202,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | 类型 | 角色 |
 |------|------|
 | Topic | 标签。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。 |
-| IPlugin | 组件基类。用户虚函数：`run`（一拍）、`spin_once` / `spin`（生命周期）、`request_stop`。诊断：`struct_info`（可读树+数据流）、`struct_symbol`（mangled 名）、`info` 同 `struct_info`。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。 |
+| IPlugin | 组件基类。用户虚函数：`run`（一拍）、`spin_once` / `spin`（生命周期）、`request_stop`。诊断：`struct_info`（可读）、`struct_symbol`（mangled）、`struct_for_view`（可视化 JSON）。`info` 已弃用。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。 |
 | Highest | 链顶哨兵。不是组件，没有实例。Application 的 ParentType。 |
 | Plugin | `Plugin<Parent, Layer, Mixins...>`。聚合 IPlugin 与各 enable_*。`parent()` / `highest()`。 |
 | enable_memory | `enable_memory<Global>` → `memory<Type, Topic>()`；`enable_memory<Local>` → `local<Type, Topic>()`。 |
@@ -219,7 +219,8 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | spin | Application：给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation 不占线程。 |
 | struct_info | 多行字符串：App/Module/Stage 树 + 链顶 Port 数据流。类型名 demangle，方便人读。 |
 | struct_symbol | 同结构，类型名用 `typeid().name()` 原串（如 `N9port_line14GenerateModuleE`）。 |
-| info | 同 `struct_info`。 |
+| struct_for_view | JSON：节点 `id` / `name` / `symbol` / `ports` / `children`，链顶 `dataflow` 用 `from`/`to` 引用 `id`。给后续可视化。 |
+| info | 已弃用，等价 `struct_info`。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
 | TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |

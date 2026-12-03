@@ -34,6 +34,10 @@ TEST(MinApp, InfoHasStageAndDataflow)
   EXPECT_NE(readable.find("min_app::CamToDet"), std::string::npos);
   EXPECT_NE(readable.find("->"), std::string::npos);
   EXPECT_NE(symbol.find(typeid(min_app::CamToDet).name()), std::string::npos);
+  const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"name\": \"min_app::CameraModule\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Stage\""), std::string::npos);
+  EXPECT_NE(view.find("min_app::CamToDet"), std::string::npos);
 }
 
 TEST(MinApp, ThreadedCameraAndTaskLoops)

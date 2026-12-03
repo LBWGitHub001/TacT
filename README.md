@@ -10,7 +10,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> &` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> &` | 状态机等。只保留当前值 |
 
-何时调用一拍 `run` 由 Trigger 决定：自触发、输入触发（恰好一个 InPort）、接续、信号触发。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 按 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读的 App/Module/Stage 树和 Port 数据流，`struct_symbol()` 打印 mangled 类型名。
+何时调用一拍 `run` 由 Trigger 决定：自触发、输入触发（恰好一个 InPort）、接续、信号触发。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 按 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON。`info()` 已弃用。
 
 设计约束见 [docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)。
 
