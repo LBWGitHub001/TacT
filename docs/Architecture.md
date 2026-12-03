@@ -9,17 +9,17 @@
 **装配单位都是组件**：`IPlugin`，经 `Plugin<Parent, Layer, 能力...>` 打开一组能力。App / Module / Stage 是同一类事物的不同层级，不是三套对象模型。
 
 - **是组件**：App、Module、Stage。能被上一层包含。
-- **不是组件**：Port、Trigger、Memory、Bus、Highest。它们是能力、实现细节或哨兵。
+- **不是组件**：Port、Trigger、Memory、Bus、Wire、Highest。它们是能力、实现细节或哨兵。
 - **链条**：`Highest`（无实例）→ Application → Module → Stage。`parent()` 得直接上层，`highest()` 得链顶 Application。
 - **层级标签**：`layer::Application` / `layer::Module` / `layer::Stage`。
-- **能力**：`enable_port` / `enable_trigger` / `enable_memory<Global|Local>` / `enable_bus<Derived, Global|Local>`。未打开的能力在该类型上不存在。能力函数只在对应 enable_* 上。
+- **能力**：`enable_port` / `enable_trigger` / `enable_memory<Global|Local>` / `enable_bus<Derived, Global|Local>` / `enable_wire`。未打开的能力在该类型上不存在。能力函数只在对应 enable_* 上。
 - **Memory** 是 `enable_memory` 产生的功能，不是第四层组件。用户不写 `GlobalMemory` / `LocalMemory` 成员；第一次 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 时在对应 Bank 里懒创建。
 
 默认能力包：
 
 | 层级 | 默认 mixin |
 |------|------------|
-| App | `enable_memory<Global>` + `enable_bus<Application, Global>` |
+| App | `enable_memory<Global>` + `enable_bus<Application, Global>` + `enable_wire` |
 | Module | `enable_port` + `enable_trigger` + `enable_memory<Local>` + 两种 `enable_bus` |
 | Stage | 两种 `enable_bus`（无 Memory 能力，沿 `parent()` 追溯） |
 
@@ -53,7 +53,7 @@
 
 ## 计算分层
 
-从外到内。App 层组件带全局 Memory 能力，再**组合**下一层 Module 组件。每个 Module / Stage 构造时收 `Parent &`。Module 经 mixin 带 Trigger 与端口；`run` 是入口，无 Port 参数。相同 Port Topic 的 In/Out 在编译期接成 Wire。Stage 之间 **没有 Port**，经 `parent()` 追溯 Bus。见 [Encapsulation.md](Encapsulation.md)。
+从外到内。App 层组件带全局 Memory 与 `enable_wire`，再**组合**下一层 Module 组件。每个 Module / Stage 构造时收 `Parent &`。Module 经 mixin 带 Trigger 与端口；`run` 是入口，无 Port 参数。相同 Port Topic 的 In/Out 由 `check_application` 在编译期校验 1-1，Module 构造时登记到本 Application 的 PortBank 配成 Wire。Stage 之间 **没有 Port**，经 `parent()` 追溯 Bus。见 [Encapsulation.md](Encapsulation.md)。
 
 ```mermaid
 flowchart TB
@@ -102,7 +102,7 @@ flowchart TB
 
 | 层 | 职责 |
 |----|------|
-| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>>`。组合各 Module，构造时全部收 `*this`。Port 按 Topic 接成 Wire，不手写 `connect()`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。派生 App 里写 `static_assert(check_application<模块...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`，用继承的 `get` / `send<Topic>`。`CreateGlobalBus` / `CreateLocalBus` 懒创建槽。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。四种：自触发、输入触发（恰好一个 InPort）、接续（同线程阻塞）、信号触发。见 [Trigger.md](Trigger.md)。 |
 | Task | 即 `run` 及其内部 Stage。潜在线程：idle / busy / shutdown。输入 / 信号用 `TaskLoop`；接续不另开线程。不是独立抽象类。 |
@@ -163,7 +163,7 @@ flowchart LR
 
 ## 设计原则
 
-编译期按 Port Topic 把一对 `InPort` / `OutPort` 接成 Wire。初始化不手写 Memory 成员；有 Bus 能力的组件在构造函数里 `Create*Bus`。运行时走最短数据访问路径。
+编译期 `check_application` 按 Port Topic 校验一对 `InPort` / `OutPort`；运行时在该 Application 的 PortBank 上配对成 Wire。初始化不手写 Memory 成员；有 Bus 能力的组件在构造函数里 `Create*Bus`。运行时走最短数据访问路径。
 
 取舍顺序，前者压过后者：
 
@@ -183,8 +183,8 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 
 **初始化**：
 
-1. 各 Module 经 `enable_port` 公开继承 `InPort` / `OutPort`，并实现无参 `run`。同一 Port Topic 恰好一对，用户不写 `connect()`、不写 Wire。
-2. App 层组件带 `enable_memory<Global>`。每个 Module 构造收父 App（`camera(*this)`）。构造函数写 `this->CreateGlobalBus<Type, Topic>()` / `CreateLocalBus`。缺能力则编译失败。不能先默认构造再绑引用。
+1. 各 Module 经 `enable_port` 公开继承 `InPort` / `OutPort`，并实现无参 `run`。同一 Port Topic 恰好一对。用户不写 `connect()`、不写 Wire；派生 App 里 `static_assert(check_application<模块...>())`。Module 构造后把端口登记到本 App 的 PortBank。
+2. App 层组件带 `enable_memory<Global>` 与 `enable_wire`。每个 Module 构造收父 App（`camera(*this)`）。构造函数写 `this->CreateGlobalBus<Type, Topic>()` / `CreateLocalBus`。缺能力则编译失败。不能先默认构造再绑引用。
 3. Stage 只带两种 `enable_bus`，构造 `stage(parent)`，用 `parent()` 追溯。不写 Memory 成员。
 
 **运行时**：
@@ -207,10 +207,13 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | Plugin | `Plugin<Parent, Layer, Mixins...>`。聚合 IPlugin 与各 enable_*。`parent()` / `highest()`。 |
 | enable_memory | `enable_memory<Global>` → `memory<Type, Topic>()`；`enable_memory<Local>` → `local<Type, Topic>()`。 |
 | enable_bus | `CreateGlobalBus` / `CreateLocalBus` 成员。沿 `parent()` 追溯到对应 Memory。 |
-| Module | `Module<Parent, Trig, Ports...>`。以无参 `run` 为契约。 |
-| IPort | 直连设计基类。当前槽 + generation。无虚函数、无历史。门铃 `wait_until` 用 OutPort 上的锁。 |
+| enable_wire | Application 的接线能力。持有本实例 PortBank。不是第四层组件。 |
+| PortBank | 按 Topic 登记唯一 Out / In。用户不写这个类型。两个 Application 各有一份。 |
+| Module | `Module<Parent, Trig, Ports...>`。以无参 `run` 为契约。构造时 `install_ports(highest())`。 |
+| IPort | 直连设计基类。当前槽 + generation。无虚函数、无历史。门铃 `wait_until` 用 OutPort 上的锁；未配对时在 InPort 上等 attach 或 `stop_wait`。 |
 | Port | `InPort<Type, Topic>` / `OutPort<Type, Topic>`，从 IPort 派生。只出现在 Module 的 `enable_port`。 |
-| Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。 |
+| Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |
+| check_application | 编译期从 Module 类型列表收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里 `static_assert`。 |
 | run | Module 的入口。无 Port 参数。`get<Topic>` / `send<Topic>` 来自 `enable_port`。不要叫 main。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |

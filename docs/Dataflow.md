@@ -47,14 +47,14 @@ flowchart TB
   DetRun -->|"DetToAim"| AimRun
 ```
 
-- 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 在编译期接成 Wire（1-1）。用户不写 `connect()`、不写 Wire。
+- 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 配成 Wire（1-1）。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
 - 相机既给检测又给录制：两个 Topic（`CamToDet`、`CamToRec`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
 - 有 GlobalBus 能力的组件在构造函数里 `this->CreateGlobalBus<Type, Topic>()`，引用绑到那份 GlobalMemory；带时间戳，读时查表。
 - LocalBus：构造时 `this->CreateLocalBus<Type, Topic>()`；当前槽，不查时间。
 
 ## 通信方式 1：直连
 
-顺序：**Port（Type + Topic）→ Module 的 enable_port → 无参 run → 按 Topic 接成 Wire**。
+顺序：**Port（Type + Topic）→ Module 的 enable_port → 无参 run → 登记到本 App 的 PortBank 配成 Wire**。
 
 ### IPort
 
@@ -80,7 +80,7 @@ template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic> {
   const Type * get() const;          // 当前句柄，未到达为空
   std::uint64_t generation() const;  // 门铃，Trigger 用
-  void wait_until(uint64_t last);    // 等到 generation > last
+  void wait_until(uint64_t last);    // 未配对先等 attach；再等 generation > last
 };
 
 template <typename Type, typename Topic>
@@ -95,14 +95,14 @@ class OutPort : public IPort<Type, Topic> {
 |------|----------|--------|
 | `get()` | InPort | 读当前句柄，空则尚未到达 |
 | `generation()` | InPort | 门铃代数；输入触发听恰好一个 InPort |
-| `wait_until(last)` | InPort / OutPort | 等到代数更新或 `stop_wait` |
+| `wait_until(last)` | InPort / OutPort | 等到代数更新或 `stop_wait`；In 未配对则等到 attach 或 `stop_wait` |
 | `send(value)` | OutPort | 写入槽、`generation++`、叫醒等待的 In |
 | `wait_for_input()` | enable_port | 听唯一 InPort 门铃；InputTrigger 的 `wait` 转到这里 |
 | `input_generation()` | enable_port | 唯一 InPort 的代数 |
 
-同一 `Topic` 在整个 Application 里必须恰好一个 `OutPort<T, Topic>` 和一个 `InPort<T, Topic>`，且 `T` 相同，否则编译失败。一对多 / 多对一不允许：两路下游 = 两个 Topic。左右相机是 `LeftToDet` / `RightToDet`，类型都可以是 `ImageFrame`。
+同一 `Topic` 在整个 Application 里必须恰好一个 `OutPort<T, Topic>` 和一个 `InPort<T, Topic>`，且 `T` 相同。派生 App 里 `static_assert(check_application<模块...>())`，否则编译失败。一对多 / 多对一不允许：两路下游 = 两个 Topic。左右相机是 `LeftToDet` / `RightToDet`，类型都可以是 `ImageFrame`。两个 Application 实例各有一份 PortBank，Topic 互不抢。
 
-用户 **无** `connect()`。Application 从 Module 基类列表按 Topic 把唯一 Out 的槽与唯一 In 的槽接成同一句柄（Wire）。
+用户 **无** `connect()`。Module 构造后把端口登记到本 Application 的 PortBank；两端齐了就把 In 接到唯一 Out 的槽（Wire）。不是进程级扫描。
 
 `run` 无 Port 参数。`get<Topic>()` / `send<Topic>(value)` 来自 `enable_port`。多个 Out 各写各的 Topic。漏写某一端就是漏线，不隐式扇出。
 
@@ -210,7 +210,9 @@ sequenceDiagram
 
 ### 接线（Wire）
 
-用户不写 `connect()`，也不声明 `Wire`。Application 持有全部 Module 实例，编译期从基类列表收齐 `InPort` / `OutPort`，按 Topic 配对成 Wire。根在 Application，不是无根扫描整个程序。Port 不走构造参数。
+用户不写 `connect()`，也不声明 `Wire`。Application 持有全部 Module 实例，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<模块...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++17 不能反射成员，无法把 Module 列表塞进 `Application<>` 模板参数。
+
+运行时：Module 构造在 `parent_` 就绪后 `install_ports(highest())`，把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就 `attach`。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module）不接线。
 
 Bus 是另一条路：有对应 `enable_bus` 的组件在构造函数里 `Create*Bus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 
@@ -362,9 +364,9 @@ const FsmState *s = fsm.get();
 | 实现 | Wire | GlobalMemory（与 GlobalBus 同一对象） | LocalMemory（与 LocalBus 同一对象） |
 | 硬件类比 | wire | 带时间的寄存器文件 | 当前值寄存器 |
 | 基类 | IPort | IMemory；GlobalBus 是访问口 | IMemory；LocalBus 是访问口 |
-| 能力 | `enable_port` | `enable_bus` 的 `CreateGlobalBus` → `enable_memory<Global>` | `enable_bus` 的 `CreateLocalBus` → `enable_memory<Local>` |
+| 能力 | `enable_port` + App 的 `enable_wire` | `enable_bus` 的 `CreateGlobalBus` → `enable_memory<Global>` | `enable_bus` 的 `CreateLocalBus` → `enable_memory<Local>` |
 | 标识符 | Topic（谁连谁，如 CamToDet） | Topic（哪一份量，如 GimbalFrame） | Topic（如 DetectFsm） |
-| 载体 | Module 公开继承端口 | App 的 Bank 懒创建；`CreateGlobalBus` | Module 的 Bank 懒创建；`CreateLocalBus` |
+| 载体 | Module 公开继承端口；App 的 PortBank 构造期登记 | App 的 Bank 懒创建；`CreateGlobalBus` | Module 的 Bank 懒创建；`CreateLocalBus` |
 | 方法 | `get<Topic>` / `send<Topic>` / `wait_for_input` | `put(t,h)` / `at(t)` | `put(h)` / `get()` |
 | 入口 | 无参 `run`；`get` / `send<Topic>` | Module / Process 经 GlobalBus | Process 对该实例 |
 | 记忆 | 无。边不保存，只传递 | 有，按时间 | 有，当前一份 |

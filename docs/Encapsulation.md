@@ -2,7 +2,7 @@
 
 本文约束装配。分层见 [Architecture.md](Architecture.md)，端口与存储见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)。完整装配示例只在本文。
 
-**装配单位都是组件。** App 是 `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>>`，再**组合**下一层 Module 组件。每个 Module 构造收 `Parent &`。Stage 用 `parent()` 追溯。Process / `IAlgorithm` 仍可写：算法不绑 Bus。
+**装配单位都是组件。** App 是 `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`，再**组合**下一层 Module 组件。每个 Module 构造收 `Parent &`。Stage 用 `parent()` 追溯。Process / `IAlgorithm` 仍可写：算法不绑 Bus。
 
 构造：全部 Module `camera(*this)`。构造函数里 `this->CreateGlobalBus<Type, Topic>()` / `CreateLocalBus`。Application 不罗列各份 GlobalMemory。用户不写 Memory 成员。
 
@@ -11,6 +11,7 @@ classDiagram
   class Application {
     enable_memory Global
     enable_bus Global
+    enable_wire
     compose modules
   }
   class Module {
@@ -56,21 +57,23 @@ classDiagram
 
 ## Application
 
-进程里的装配根。类型上是带全局 Memory 与 GlobalBus 能力的组件，成员是下一层 Module。不继承 Module。
+进程里的装配根。类型上是带全局 Memory、GlobalBus 与接线表的组件，成员是下一层 Module。不继承 Module。
 
 ```cpp
 template <typename... Extra>
 class Application : public Plugin<Highest, layer::Application,
                                   enable_memory<Global>,
                                   enable_bus<Application<Extra...>, Global>,
+                                  enable_wire,
                                   Extra...> {};
 ```
 
 职责：
 
 - 打开 `enable_memory<Global>`：第一次 `CreateGlobalBus` 时 Bank 懒创建槽（坐标系、底盘状态等，一份量一个实例）
+- 打开 `enable_wire`：本实例一份 PortBank，Module 构造时把端口登记进来
 - 各 Module 构造都收 `*this`
-- **不**手写 `connect()`：从各 Module 的端口基类按 Port Topic 接成 Wire
+- **不**手写 `connect()`：PortBank 按 Topic 把唯一 Out 与唯一 In 配成 Wire。派生 App 里 `static_assert(check_application<模块...>())`
 - 启动有独立线程的 Task：输入 / 信号用 `TaskLoop`（`wait` 再 `run`，`request_stop` 时停）。自触发自己 `while (!stop) run()`
 - 接续不另开线程：写在上游循环里 `a.run(); b.run();`
 - 信号：持有目标 Module 引用后调继承来的 `notify()`
@@ -82,9 +85,16 @@ struct Application : refactor::Application<> {
   RecorderModule<Application> recorder;
   Application() : camera(*this), detector(*this), recorder(*this) {}
 };
+
+static_assert(
+  refactor::check_application<
+    CameraModule<Application>,
+    DetectorModule<Application>,
+    RecorderModule<Application>>(),
+  "端口必须 1-1");
 ```
 
-Port 的 Wire 不走构造参数。用户不写 `GlobalMemory gimbal{16}`。
+Port 的 Wire 不走构造参数，也不走进程级表。用户不写 `GlobalMemory gimbal{16}`，不写 `PortBank`。
 
 有独立线程的循环（输入 / 信号）用 `TaskLoop`，对 Module 调继承来的 `wait()`，不要另放一个 Trigger 成员：
 
@@ -228,7 +238,7 @@ class Stage : public Plugin<Parent, layer::Stage,
 
 ### 契约
 
-1. **端口**：基类列表 = 跨 Module 的 In/Out。同一 Topic 恰好一对，Application 接成 Wire。Stage 无 Port。见 Dataflow。
+1. **端口**：基类列表 = 跨 Module 的 In/Out。同一 Topic 恰好一对：`check_application` 编译期校验，Module 构造时登记到本 App 的 PortBank。Stage 无 Port。见 Dataflow。
 2. **`run`**：入口。无 Port 参数；`get<Topic>` / `send<Topic>` 来自 `enable_port`。输入触发听恰好一个 InPort。内部 Stage 由 `run` 顺序调用。
 3. **Trigger**：`enable_trigger<Module<...>, Trig>` 是组件能力。写在 `Module<Parent, Trig, Ports...>` 里并公开继承。`wait` / `notify` / `request_stop` 在 Module 上。见 Trigger.md。
 4. **潜在线程**：自触发 / 输入 / 信号有 `idle / busy / shutdown`。输入 / 信号用 `TaskLoop`。接续没有自己的线程，占用上游线程直到 `run` 返回。
