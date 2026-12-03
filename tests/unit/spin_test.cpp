@@ -88,14 +88,16 @@ TEST(Spin, InfoHasLayersAndDataflow)
   FakeApp app;
   Src src(app);
   Dst dst(app);
-  const std::string text = app.info();
-  EXPECT_NE(text.find("Application"), std::string::npos);
-  EXPECT_NE(text.find("Module"), std::string::npos);
-  EXPECT_NE(text.find("SelfTrigger"), std::string::npos);
-  EXPECT_NE(text.find("InputTrigger"), std::string::npos);
-  EXPECT_NE(text.find("Dataflow:"), std::string::npos);
-  EXPECT_NE(text.find("->"), std::string::npos);
-  EXPECT_NE(text.find(typeid(TopicSpin).name()), std::string::npos);
+  const std::string readable = app.struct_info();
+  const std::string symbol = app.struct_symbol();
+  EXPECT_NE(readable.find("Application"), std::string::npos);
+  EXPECT_NE(readable.find("Module"), std::string::npos);
+  EXPECT_NE(readable.find("SelfTrigger"), std::string::npos);
+  EXPECT_NE(readable.find("InputTrigger"), std::string::npos);
+  EXPECT_NE(readable.find("Dataflow:"), std::string::npos);
+  EXPECT_NE(readable.find("->"), std::string::npos);
+  EXPECT_NE(readable.find("TopicSpin"), std::string::npos);
+  EXPECT_NE(symbol.find(typeid(TopicSpin).name()), std::string::npos);
 }
 
 }  // namespace

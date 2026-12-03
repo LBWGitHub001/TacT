@@ -168,7 +168,7 @@ class enable_port : public Ports...
     }
   }
 
-  /// 把各端口的方向和 Topic typeid 名写入 `out`，供 `info()` 用。
+  /// 把各端口的方向和 Topic 的 `type_info` 写入 `out`，供 `struct_info` 用。
   /// @param out 追加目标
   void collect_ports(std::vector<plugin_detail::PortInfo> & out) const
   {
@@ -180,14 +180,14 @@ class enable_port : public Ports...
   static void emit_port_impl(
     std::vector<plugin_detail::PortInfo> & out, const OutPort<Type, Topic> *)
   {
-    out.push_back(plugin_detail::PortInfo{true, typeid(Topic).name(), ""});
+    out.push_back(plugin_detail::PortInfo{true, &typeid(Topic), nullptr});
   }
 
   template <typename Type, typename Topic>
   static void emit_port_impl(
     std::vector<plugin_detail::PortInfo> & out, const InPort<Type, Topic> *)
   {
-    out.push_back(plugin_detail::PortInfo{false, typeid(Topic).name(), ""});
+    out.push_back(plugin_detail::PortInfo{false, &typeid(Topic), nullptr});
   }
 
   template <typename Port>

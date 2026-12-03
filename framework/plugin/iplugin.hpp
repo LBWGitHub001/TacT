@@ -5,6 +5,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdlib>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -12,6 +13,13 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#if defined(__has_include)
+#if __has_include(<cxxabi.h>)
+#include <cxxabi.h>
+#define CKYF_HAS_CXA_DEMANGLE 1
+#endif
+#endif
 
 namespace ckyf
 {
@@ -22,13 +30,40 @@ class Plugin;
 namespace plugin_detail
 {
 
-/// `info()` 收集用的一条端口，不是用户 API。
+/// 诊断收集用的一条端口，不是用户 API。
 struct PortInfo
 {
   bool is_out = false;
-  const char * topic = "";
-  const char * owner = "";
+  const std::type_info * topic = nullptr;
+  const std::type_info * owner = nullptr;
 };
+
+/// `struct_info` 用人话（demangle），`struct_symbol` 用 `typeid().name()` 原串。
+///
+/// @param ti 类型
+/// @param readable true 则 demangle
+/// @return 展示用名字；demangle 失败则退回原串
+inline std::string type_label(const std::type_info & ti, bool readable)
+{
+  const char * raw = ti.name();
+  if (raw == nullptr || raw[0] == '\0') {
+    return {};
+  }
+  if (!readable) {
+    return raw;
+  }
+#if defined(CKYF_HAS_CXA_DEMANGLE)
+  int status = 0;
+  char * demangled = abi::__cxa_demangle(raw, nullptr, nullptr, &status);
+  std::string out = (status == 0 && demangled != nullptr) ? demangled : raw;
+  std::free(demangled);
+  return out;
+#else
+  return raw;
+#endif
+}
+
+#undef CKYF_HAS_CXA_DEMANGLE
 
 }  // namespace plugin_detail
 
@@ -37,8 +72,9 @@ struct PortInfo
 /// 类型上即本基类（经 Plugin<Parent, Layer, 能力...>）。行为完全由打开的
 /// 能力决定；未打开的能力在该类型上不存在。
 ///
-/// 用户只调：`run` / `spin_once` / `spin` / `request_stop` / `info`，以及
-/// Plugin 上的 `parent()` / `highest()`。子表、登记、层级标签不是公开接口。
+/// 用户只调：`run` / `spin_once` / `spin` / `request_stop` / `struct_info` /
+/// `struct_symbol` / `info`，以及 Plugin 上的 `parent()` / `highest()`。
+/// 子表、登记、层级标签不是公开接口。
 ///
 /// - 是组件：App、Module、Stage（同一类事物的不同层级）。
 /// - 不是组件：Port、Trigger、Memory、Bus、Wire、Highest（能力、实现细节或哨兵）。
@@ -94,21 +130,20 @@ class IPlugin
     }
   }
 
-  /// 组级树 +（仅链顶）数据流：同一 Topic 的 Out → In。
+  /// 组级树 +（仅链顶）数据流，类型名 demangle，方便人读。
   ///
-  /// Topic / 类型名用 `typeid(...).name()`，不必可读 demangle。
+  /// @return 多行文本，如 `port_line::GenerateModule`
+  std::string struct_info() const { return format_structure(true); }
+
+  /// 组级树 +（仅链顶）数据流，类型名用 `typeid().name()` 原串。
+  ///
+  /// @return 多行文本，如 `N9port_line14GenerateModuleE`
+  std::string struct_symbol() const { return format_structure(false); }
+
+  /// 同 `struct_info()`。给人看的默认入口。
   ///
   /// @return 多行文本
-  virtual std::string info() const
-  {
-    std::string text;
-    append_tree(text, 0);
-    if (parent_plugin_ == nullptr) {
-      text += "Dataflow:\n";
-      append_dataflow(text);
-    }
-    return text;
-  }
+  virtual std::string info() const { return struct_info(); }
 
  protected:
   IPlugin() = default;
@@ -163,12 +198,16 @@ class IPlugin
   }
 
   /// 把本节点及子树写成缩进文本。
-  void append_tree(std::string & text, int indent) const
+  ///
+  /// @param text 追加目标
+  /// @param indent 层数，每层两个空格
+  /// @param readable true 则类型名 demangle
+  void append_tree(std::string & text, int indent, bool readable) const
   {
     text.append(static_cast<std::size_t>(indent) * 2, ' ');
     text += layer_name();
     text += ' ';
-    text += typeid(*this).name();
+    text += plugin_detail::type_label(typeid(*this), readable);
     if (trigger_name()[0] != '\0') {
       text += " [";
       text += trigger_name();
@@ -180,35 +219,52 @@ class IPlugin
     for (const plugin_detail::PortInfo & p : ports) {
       text.append(static_cast<std::size_t>(indent + 1) * 2, ' ');
       text += p.is_out ? "Out " : "In ";
-      text += p.topic;
+      text += p.topic != nullptr ? plugin_detail::type_label(*p.topic, readable) : "?";
       text += '\n';
     }
     for (const IPlugin * child : children_) {
-      child->append_tree(text, indent + 1);
+      child->append_tree(text, indent + 1, readable);
     }
   }
 
   /// 收集子树端口，按 Topic 把唯一 Out 与唯一 In 写成一行。
-  void append_dataflow(std::string & text) const
+  ///
+  /// @param text 追加目标
+  /// @param readable true 则类型名 demangle
+  void append_dataflow(std::string & text, bool readable) const
   {
     std::vector<plugin_detail::PortInfo> ports;
     gather_ports(ports);
-    std::unordered_map<std::string, std::pair<const char *, const char *>> edges;
+    struct Edge
+    {
+      const std::type_info * topic = nullptr;
+      const std::type_info * out_owner = nullptr;
+      const std::type_info * in_owner = nullptr;
+    };
+    std::unordered_map<std::string, Edge> edges;
     for (const plugin_detail::PortInfo & p : ports) {
-      auto & edge = edges[p.topic];
+      if (p.topic == nullptr) {
+        continue;
+      }
+      Edge & edge = edges[p.topic->name()];
+      edge.topic = p.topic;
       if (p.is_out) {
-        edge.first = p.owner;
+        edge.out_owner = p.owner;
       } else {
-        edge.second = p.owner;
+        edge.in_owner = p.owner;
       }
     }
+    const auto label = [readable](const std::type_info * ti) {
+      return ti != nullptr ? plugin_detail::type_label(*ti, readable)
+                           : std::string{"?"};
+    };
     for (const auto & kv : edges) {
       text += "  ";
-      text += kv.first;
+      text += label(kv.second.topic);
       text += ": ";
-      text += kv.second.first != nullptr ? kv.second.first : "?";
+      text += label(kv.second.out_owner);
       text += " -> ";
-      text += kv.second.second != nullptr ? kv.second.second : "?";
+      text += label(kv.second.in_owner);
       text += '\n';
     }
   }
@@ -217,13 +273,26 @@ class IPlugin
   {
     const std::size_t begin = ports.size();
     collect_ports(ports);
-    const char * owner = typeid(*this).name();
+    const std::type_info * owner = &typeid(*this);
     for (std::size_t i = begin; i < ports.size(); ++i) {
       ports[i].owner = owner;
     }
     for (const IPlugin * child : children_) {
       child->gather_ports(ports);
     }
+  }
+
+  /// @param readable true 则 demangle
+  /// @return 树 + 链顶数据流
+  std::string format_structure(bool readable) const
+  {
+    std::string text;
+    append_tree(text, 0, readable);
+    if (parent_plugin_ == nullptr) {
+      text += "Dataflow:\n";
+      append_dataflow(text, readable);
+    }
+    return text;
   }
 
  private:

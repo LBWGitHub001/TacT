@@ -94,20 +94,21 @@ TEST(Plugin, ParentChainAndHighest)
 TEST(Plugin, RegistersChildrenOnParent)
 {
   AppHost app;
-  EXPECT_EQ(app.info().find("Module"), std::string::npos);
-  EXPECT_EQ(app.info().find("Stage"), std::string::npos);
+  EXPECT_EQ(app.struct_info().find("Module"), std::string::npos);
+  EXPECT_EQ(app.struct_info().find("Stage"), std::string::npos);
   {
     ModHost mod(app);
     Stg stage(mod);
-    const std::string text = app.info();
-    EXPECT_NE(text.find("Application"), std::string::npos);
-    EXPECT_NE(text.find("Module"), std::string::npos);
-    EXPECT_NE(text.find("Stage"), std::string::npos);
-    EXPECT_NE(text.find(typeid(mod).name()), std::string::npos);
-    EXPECT_NE(text.find(typeid(stage).name()), std::string::npos);
+    const std::string readable = app.struct_info();
+    const std::string symbol = app.struct_symbol();
+    EXPECT_NE(readable.find("Application"), std::string::npos);
+    EXPECT_NE(readable.find("Module"), std::string::npos);
+    EXPECT_NE(readable.find("Stage"), std::string::npos);
+    EXPECT_NE(symbol.find(typeid(mod).name()), std::string::npos);
+    EXPECT_NE(symbol.find(typeid(stage).name()), std::string::npos);
   }
-  EXPECT_EQ(app.info().find("Module"), std::string::npos);
-  EXPECT_EQ(app.info().find("Stage"), std::string::npos);
+  EXPECT_EQ(app.struct_info().find("Module"), std::string::npos);
+  EXPECT_EQ(app.struct_info().find("Stage"), std::string::npos);
 }
 
 TEST(Plugin, TwoApplicationsDoNotShareChildren)
@@ -125,8 +126,8 @@ TEST(Plugin, TwoApplicationsDoNotShareChildren)
   AppHost b;
   ModA ma(a);
   ModB mb(b);
-  const std::string ta = a.info();
-  const std::string tb = b.info();
+  const std::string ta = a.struct_symbol();
+  const std::string tb = b.struct_symbol();
   EXPECT_NE(ta.find(typeid(ma).name()), std::string::npos);
   EXPECT_EQ(ta.find(typeid(mb).name()), std::string::npos);
   EXPECT_NE(tb.find(typeid(mb).name()), std::string::npos);

@@ -1,6 +1,7 @@
 #include <chrono>
 #include <string>
 #include <thread>
+#include <typeinfo>
 
 #include "application.hpp"
 #include "gtest/gtest.h"
@@ -21,7 +22,13 @@ TEST(PortLine, SpinDeliversConvolvedSamples)
 TEST(PortLine, InfoHasLinearDataflow)
 {
   port_line::Application app;
-  const std::string text = app.info();
-  EXPECT_NE(text.find("Dataflow:"), std::string::npos);
-  EXPECT_NE(text.find("->"), std::string::npos);
+  const std::string readable = app.struct_info();
+  const std::string symbol = app.struct_symbol();
+  EXPECT_NE(readable.find("Dataflow:"), std::string::npos);
+  EXPECT_NE(readable.find("->"), std::string::npos);
+  EXPECT_NE(readable.find("port_line::GenerateModule"), std::string::npos);
+  EXPECT_NE(readable.find("port_line::GenToLpf"), std::string::npos);
+  EXPECT_EQ(readable.find(typeid(port_line::GenToLpf).name()), std::string::npos);
+  EXPECT_NE(symbol.find(typeid(port_line::GenerateModule).name()), std::string::npos);
+  EXPECT_NE(symbol.find(typeid(port_line::GenToLpf).name()), std::string::npos);
 }

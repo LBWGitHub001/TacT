@@ -25,13 +25,15 @@ TEST(MinApp, OneFrameCameraToDetectAndRecord)
 TEST(MinApp, InfoHasStageAndDataflow)
 {
   min_app::Application app;
-  const std::string text = app.info();
-  EXPECT_NE(text.find("Application"), std::string::npos);
-  EXPECT_NE(text.find("Module"), std::string::npos);
-  EXPECT_NE(text.find("Stage"), std::string::npos);
-  EXPECT_NE(text.find("Dataflow:"), std::string::npos);
-  EXPECT_NE(text.find(typeid(min_app::CamToDet).name()), std::string::npos);
-  EXPECT_NE(text.find("->"), std::string::npos);
+  const std::string readable = app.struct_info();
+  const std::string symbol = app.struct_symbol();
+  EXPECT_NE(readable.find("Application"), std::string::npos);
+  EXPECT_NE(readable.find("Module"), std::string::npos);
+  EXPECT_NE(readable.find("Stage"), std::string::npos);
+  EXPECT_NE(readable.find("Dataflow:"), std::string::npos);
+  EXPECT_NE(readable.find("min_app::CamToDet"), std::string::npos);
+  EXPECT_NE(readable.find("->"), std::string::npos);
+  EXPECT_NE(symbol.find(typeid(min_app::CamToDet).name()), std::string::npos);
 }
 
 TEST(MinApp, ThreadedCameraAndTaskLoops)

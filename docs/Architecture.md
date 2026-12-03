@@ -2,7 +2,7 @@
 
 本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)。
 
-装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。`spin` / `spin_once` / `info` 是 IPlugin 的装配与生命周期，不进 send/get。
+装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。`spin` / `spin_once` / `struct_info` / `struct_symbol` 是 IPlugin 的装配与生命周期，不进 send/get。
 
 ## 组件
 
@@ -202,7 +202,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | 类型 | 角色 |
 |------|------|
 | Topic | 标签。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。 |
-| IPlugin | 组件基类。用户虚函数：`run`（一拍）、`spin_once` / `spin`（生命周期）、`info`（树+数据流）、`request_stop`。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。 |
+| IPlugin | 组件基类。用户虚函数：`run`（一拍）、`spin_once` / `spin`（生命周期）、`request_stop`。诊断：`struct_info`（可读树+数据流）、`struct_symbol`（mangled 名）、`info` 同 `struct_info`。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。 |
 | Highest | 链顶哨兵。不是组件，没有实例。Application 的 ParentType。 |
 | Plugin | `Plugin<Parent, Layer, Mixins...>`。聚合 IPlugin 与各 enable_*。`parent()` / `highest()`。 |
 | enable_memory | `enable_memory<Global>` → `memory<Type, Topic>()`；`enable_memory<Local>` → `local<Type, Topic>()`。 |
@@ -217,7 +217,9 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | run | 一拍计算。IPlugin 虚函数，默认空；用户 Module::run() 覆盖。无 Port 参数。不要叫 main。 |
 | spin_once | Application：按登记顺序对每个子 Module 调 `spin_once`（即 `run` 一拍）。Module：只调 `run()`，不自动跑 Stage。 |
 | spin | Application：给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation 不占线程。 |
-| info | 多行字符串：App/Module/Stage 树 + 链顶的 Port 数据流（Out → In）。 |
+| struct_info | 多行字符串：App/Module/Stage 树 + 链顶 Port 数据流。类型名 demangle，方便人读。 |
+| struct_symbol | 同结构，类型名用 `typeid().name()` 原串（如 `N9port_line14GenerateModuleE`）。 |
+| info | 同 `struct_info`。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
 | TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |
