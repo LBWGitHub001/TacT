@@ -62,6 +62,16 @@ auto_aim_compile_fail(
 auto_aim_compile_fail(
   app_two_in compile_fail/app_two_in.cpp "check_application Topic 必须 1-1")
 auto_aim_compile_fail(
+  app_missing_in compile_fail/app_missing_in.cpp "check_application Topic 必须 1-1")
+auto_aim_compile_fail(
+  app_missing_out compile_fail/app_missing_out.cpp "check_application Topic 必须 1-1")
+auto_aim_compile_fail(
+  app_type_mismatch compile_fail/app_type_mismatch.cpp
+  "check_application 同一 Topic 的 Type 必须相同")
+auto_aim_compile_fail(
+  module_duplicate_topic compile_fail/module_duplicate_topic.cpp
+  "同一 Module 内 Topic 不能重复")
+auto_aim_compile_fail(
   pick_memory_missing compile_fail/pick_memory_missing.cpp "pick_memory 缺 Topic")
 auto_aim_compile_fail(
   send_unknown_topic compile_fail/send_unknown_topic.cpp "send 未声明的 Topic")
