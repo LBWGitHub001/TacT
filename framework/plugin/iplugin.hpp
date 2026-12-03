@@ -10,10 +10,11 @@ namespace refactor
 /// 能力决定；未打开的能力在该类型上不存在。
 ///
 /// - 是组件：App、Module、Stage（同一类事物的不同层级）。
-/// - 不是组件：Port、Trigger、Memory、Bus、Highest（能力、实现细节或哨兵）。
+/// - 不是组件：Port、Trigger、Memory、Bus、Wire、Highest（能力、实现细节或哨兵）。
 /// - 链条：Highest（无实例）→ Application → Module → Stage。
 /// - 能力：enable_port / enable_trigger / enable_memory<Global|Local> /
-///   enable_bus<Derived, Global|Local>。能力函数只在对应 enable_* 上。
+///   enable_bus<Derived, Global|Local> / enable_wire。能力函数只在对应
+///   enable_* 上。
 /// - Memory 是 enable_memory 产生的功能，不是第四层组件。
 ///
 /// 热路径无虚函数。判定：能作为另一组件的成员被持有，并能按能力被

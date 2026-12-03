@@ -51,6 +51,7 @@ TEST(Plugin, ApplicationHasGlobalBusNotLocal)
 {
   static_assert(std::is_base_of_v<refactor::enable_memory<refactor::Global>, AppHost>, "");
   static_assert(std::is_base_of_v<refactor::bus_capability<refactor::Global>, AppHost>, "");
+  static_assert(std::is_base_of_v<refactor::enable_wire, AppHost>, "");
   static_assert(!std::is_base_of_v<refactor::bus_capability<refactor::Local>, AppHost>, "");
   static_assert(!std::is_base_of_v<refactor::enable_memory<refactor::Local>, AppHost>, "");
   static_assert(std::is_same_v<typename AppHost::LayerType, refactor::layer::Application>, "");
