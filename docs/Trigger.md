@@ -45,7 +45,7 @@ loop.request_stop();
 loop.join();
 ```
 
-`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。周期源用 `Timer<Count, Period>`（SelfTrigger 派生）：`Timer<2>` 为 2ms，`Timer<1, std::ratio<1>>` 为 1s。`wait` 可被 `request_stop` 叫醒，`run()` 里不要再 sleep。
+`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。`Module::spin()` 与此相同。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机 `run()` 若自己不阻塞，`spin()` 也会空转。周期源用 `Timer<Count, Period>`（SelfTrigger 派生）：`Timer<2>` / `Timer<2, std::chrono::milliseconds>` 为 2ms，`Timer<1, std::ratio<1>>` / `Timer<1, std::chrono::seconds>` 为 1s。`Period` 可以是 `std::ratio` 或 chrono duration。`wait` 可被 `request_stop` 叫醒，`run()` 里不要再 sleep。
 
 也可以从 Application 一次拉起：
 
@@ -68,7 +68,7 @@ class ITrigger {
 
 class SelfTrigger : public ITrigger {};
 template <intmax_t Count, typename Period = std::milli>
-class Timer : public SelfTrigger {            // Timer<2> = 2ms；Timer<1, ratio<1>> = 1s
+class Timer : public SelfTrigger {            // Timer<2> = 2ms；也可 Timer<2, milliseconds>
   void wait();
   void request_stop();
 };

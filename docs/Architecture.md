@@ -222,7 +222,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
 | TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |
 | SelfTrigger | 自触发。框架不管 wait；相机/串口自己循环。 |
-| Timer | `Timer<Count, Period=milli>`，SelfTrigger 派生。`Timer<2>` 为 2ms，`Timer<1, ratio<1>>` 为 1s。 |
+| Timer | `Timer<Count, Period=milli>`，SelfTrigger 派生。`Period` 可以是 ratio 或 chrono duration。`Timer<2>` / `Timer<2, milliseconds>` 为 2ms，`Timer<1, ratio<1>>` / `Timer<1, seconds>` 为 1s。 |
 | InputTrigger | 输入触发。`wait` 听恰好一个 InPort 的 generation。 |
 | ContinuationTrigger | 接续。上游线程里阻塞调用下游 `run`，不开新线程。 |
 | SignalTrigger | 信号触发。Module 公开 `notify()`；`wait` 可跨线程被叫醒。 |

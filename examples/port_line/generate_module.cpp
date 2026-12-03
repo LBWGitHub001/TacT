@@ -15,8 +15,6 @@ constexpr float kHertz = 5.0f;
 
 }  // namespace
 
-GenerateModule::GenerateModule(Application & parent) : Base(parent) {}
-
 void GenerateModule::run()
 {
   const float dt = std::chrono::duration<float>(this->period()).count();

@@ -125,11 +125,20 @@ TEST(Trigger, TimerIsAcceptedAsModuleTrig)
     using Module::Module;
     void run() {}
   };
+  struct TickMs : ckyf::Module<FakeApp, ckyf::Timer<20, std::chrono::milliseconds>>
+  {
+    using Module::Module;
+    void run() {}
+  };
 
   static_assert(std::is_base_of_v<ckyf::Timer<5>, Tick>, "");
   FakeApp app;
   Tick tick(app);
+  TickMs tick_ms(app);
   EXPECT_EQ(tick.period(), std::chrono::milliseconds{5});
+  EXPECT_EQ(tick_ms.period(), std::chrono::milliseconds{20});
+  EXPECT_EQ(
+    (ckyf::Timer<1, std::chrono::seconds>::period()), std::chrono::seconds{1});
 }
 
 TEST(Trigger, TimerWaitWakesOnRequestStop)
