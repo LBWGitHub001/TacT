@@ -44,7 +44,11 @@ class Module : public Plugin<
   using PortsTuple = typename enable_port<Ports...>::PortsTuple;
 
   /// @param parent 直接上层
-  explicit Module(Parent & parent) : Base(parent) {}
+  explicit Module(Parent & parent) : Base(parent)
+  {
+    // mixin 端口构造时 parent_ 还没赋值，必须在基类构造完成后才登记。
+    this->install_ports(this->highest());
+  }
   Module(const Module &) = delete;
   Module & operator=(const Module &) = delete;
 };

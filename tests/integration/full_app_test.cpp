@@ -402,18 +402,18 @@ TEST(FullApp, ImuHitAndMissAreCountedPerFrame)
 
 TEST(FullApp, TwoApplicationsDoNotInterfere)
 {
-  // Port 登记按 Topic 进程级；一个 Application 析构后，下一个能重新接线
-  {
-    Rig a;
-    a.app.uart.inject_mode(Mode::AutoAim);
-    a.steps(3, 1);
-    EXPECT_EQ(a.aim_state(), TrackState::Tracking);
-  }
+  // Port 接线挂在 Application 实例上；两个 App 可同时活着，Topic 互不抢
+  Rig a;
   Rig b;
+  a.app.uart.inject_mode(Mode::AutoAim);
+  a.steps(3, 1);
+  EXPECT_EQ(a.aim_state(), TrackState::Tracking);
+
   b.app.uart.inject_mode(Mode::SmallBuff);
   b.steps(2, 0, true);
   EXPECT_EQ(b.buff_state(), BuffState::Track);
   EXPECT_EQ(b.app.aim_tracker.runs.load(), 0);
+  EXPECT_EQ(a.aim_state(), TrackState::Tracking);
 }
 
 // ---------------------------------------------------------------------------

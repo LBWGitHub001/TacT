@@ -1,17 +1,21 @@
 #ifndef REFACTOR_FRAMEWORK_PORT_IN_PORT_HPP
 #define REFACTOR_FRAMEWORK_PORT_IN_PORT_HPP
 
+#include <condition_variable>
 #include <cstdint>
-#include <stdexcept>
+#include <mutex>
 
-#include "framework/port/iport.hpp"
+#include "framework/data/data_handle.hpp"
 #include "framework/port/out_port.hpp"
-#include "framework/port/port_binding.hpp"
+#include "framework/port/port_bank.hpp"
 
 namespace refactor
 {
 
-/// 直连输入端。同一 Topic 只能有一个 InPort。构造时自动接到已有 Out 的槽。
+/// 直连输入端。同一 Application、同一 Topic 只能有一个 InPort。
+///
+/// 构造时不接线；`bind(PortBank &)` 由 Module 在 `parent_` 就绪后调用。
+/// 未配对时 `wait_until` 阻塞到 `attach` 或 `stop_wait`，避免 TaskLoop 空转。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
@@ -19,102 +23,119 @@ template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic>
 {
  public:
-  /// 登记为该 Topic 唯一 In。若已有 In 则抛错（多对一不允许）。
-  /// @throws std::logic_error Topic 上已有 InPort
-  InPort()
-  {
-    auto & binding = port_binding<Type, Topic>();
-    if (binding.in != nullptr) {
-      throw std::logic_error("同一 Topic 只能有一个 InPort");
-    }
-    binding.in = this;
-    if (binding.out != nullptr) {
-      attach(binding.out);
-    }
-  }
-
+  InPort() = default;
   InPort(const InPort &) = delete;
   InPort & operator=(const InPort &) = delete;
 
+  /// 从本实例的接线表注销。
   ~InPort()
   {
-    auto & binding = port_binding<Type, Topic>();
-    if (binding.in == this) {
-      binding.in = nullptr;
+    if (bank_ != nullptr) {
+      bank_->unregister_in(*this);
+      bank_ = nullptr;
     }
     out_ = nullptr;
   }
 
-  /// 由 OutPort 在配对或注销时调用。用户不要调。
+  /// 登记到 Application 的 PortBank。两端齐了就 attach。
+  ///
+  /// 用户不要调；`enable_port::install_ports` 在 Module 构造里调用。
+  ///
+  /// @param bank 本 Application 的接线表
+  /// @throws std::logic_error 该 App 上 Topic 已有另一个 In，或 Type 不一致
+  void bind(PortBank & bank)
+  {
+    bank_ = &bank;
+    bank.register_in(*this);
+  }
+
+  /// 由 PortBank 在配对或注销时调用。用户不要调。
+  ///
+  /// 未配对的 `wait_until` 等在本端 cv 上；attach 后必须 notify，否则会一直睡。
+  ///
   /// @param out 对端；空指针表示断开
-  void attach(OutPort<Type, Topic> * out) { out_ = out; }
+  void attach(OutPort<Type, Topic> * out)
+  {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out_ = out;
+    }
+    cv_.notify_all();
+  }
 
   /// @return 当前载荷；尚未到达或未配对为空
   const Type * get() const
   {
-    if (out_ == nullptr) {
+    OutPort<Type, Topic> * out = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out = out_;
+    }
+    if (out == nullptr) {
       return nullptr;
     }
-    last_handle_ = out_->handle();
+    last_handle_ = out->handle();
     return last_handle_.get();
   }
 
   /// @return 对端 generation；未配对为 0
   std::uint64_t generation() const
   {
-    if (out_ == nullptr) {
+    OutPort<Type, Topic> * out = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out = out_;
+    }
+    if (out == nullptr) {
       return 0;
     }
-    return out_->generation();
+    return out->generation();
   }
 
-  /// 等到对端 generation > last。未配对则立即返回。
+  /// 等到对端 generation > last。未配对则等到 attach 或 stop_wait。
+  ///
+  /// 先在本端等齐对端，再转入 OutPort 门铃；两把锁不嵌套，避免和 send 死锁。
+  ///
   /// @param last 上次见到的代数
   void wait_until(std::uint64_t last)
   {
-    if (out_ == nullptr) {
-      return;
+    OutPort<Type, Topic> * out = nullptr;
+    {
+      std::unique_lock<std::mutex> lock(mu_);
+      cv_.wait(lock, [&] { return stop_ || out_ != nullptr; });
+      if (stop_) {
+        return;
+      }
+      out = out_;
     }
-    out_->wait_until(last);
+    if (out != nullptr) {
+      out->wait_until(last);
+    }
   }
 
-  /// 转给对端 OutPort，唤醒 wait_until。不与 Module 的 request_stop 同名。
+  /// 叫醒未配对等待，并转给对端 OutPort。不与 Module 的 request_stop 同名。
   void stop_wait()
   {
-    if (out_ != nullptr) {
-      out_->stop_wait();
+    OutPort<Type, Topic> * out = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      stop_ = true;
+      out = out_;
+    }
+    cv_.notify_all();
+    if (out != nullptr) {
+      out->stop_wait();
     }
   }
 
  private:
+  PortBank * bank_ = nullptr;
   OutPort<Type, Topic> * out_ = nullptr;
   mutable DataHandle<Type> last_handle_;
+  mutable std::mutex mu_;
+  std::condition_variable cv_;
+  bool stop_ = false;
 };
-
-template <typename Type, typename Topic>
-OutPort<Type, Topic>::OutPort()
-{
-  auto & binding = port_binding<Type, Topic>();
-  if (binding.out != nullptr) {
-    throw std::logic_error("同一 Topic 只能有一个 OutPort");
-  }
-  binding.out = this;
-  if (binding.in != nullptr) {
-    binding.in->attach(this);
-  }
-}
-
-template <typename Type, typename Topic>
-OutPort<Type, Topic>::~OutPort()
-{
-  auto & binding = port_binding<Type, Topic>();
-  if (binding.out == this) {
-    if (binding.in != nullptr) {
-      binding.in->attach(nullptr);
-    }
-    binding.out = nullptr;
-  }
-}
 
 }  // namespace refactor
 

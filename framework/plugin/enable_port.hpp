@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "framework/plugin/enable_wire.hpp"
 #include "framework/port/ports.hpp"
 
 namespace refactor
@@ -87,6 +88,24 @@ class enable_port : public Ports...
 {
  public:
   using PortsTuple = std::tuple<Ports...>;
+
+  /// 把本组件的端口登记到 Application 的 PortBank。
+  ///
+  /// 必须在 Plugin 记下 `parent_` 之后调用：端口是 mixin 基类，构造时还走不到
+  /// `highest()`。用户不要调；`Module` 构造函数会调。
+  ///
+  /// @tparam Host 链顶 Application（须带 `enable_wire`）
+  /// @param host `highest()` 返回的 Application
+  /// @throws std::logic_error 该 App 上 Topic 重复或 Type 不一致
+  template <typename Host>
+  void install_ports(Host & host)
+  {
+    static_assert(
+      std::is_base_of_v<enable_wire, std::remove_reference_t<Host>>,
+      "Port 必须接到带 enable_wire 的 Application");
+    auto & bank = static_cast<enable_wire &>(host);
+    (static_cast<Ports &>(*this).bind(bank), ...);
+  }
 
   /// 按 Topic 写入对应 OutPort。
   /// @tparam Topic 输出标签

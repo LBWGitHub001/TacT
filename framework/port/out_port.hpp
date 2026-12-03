@@ -8,7 +8,7 @@
 
 #include "framework/data/data_handle.hpp"
 #include "framework/port/iport.hpp"
-#include "framework/port/port_binding.hpp"
+#include "framework/port/port_bank.hpp"
 
 namespace refactor
 {
@@ -16,7 +16,10 @@ namespace refactor
 template <typename Type, typename Topic>
 class InPort;
 
-/// 直连输出端。持有当前槽。同一 Topic 只能有一个 OutPort。
+/// 直连输出端。持有当前槽。同一 Application、同一 Topic 只能有一个 OutPort。
+///
+/// 构造时不接线；`bind(PortBank &)` 由 Module 在 `parent_` 就绪后调用。
+/// 析构走事先记下的 bank 指针，不能再沿 `parent()`（成员先于基类销毁）。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
@@ -24,15 +27,30 @@ template <typename Type, typename Topic>
 class OutPort : public IPort<Type, Topic>
 {
  public:
-  /// 登记为该 Topic 唯一 Out。若已有 Out 则抛错（一对多不允许）。
-  /// 若 In 已存在，立刻把 In 接到本槽。
-  /// @throws std::logic_error Topic 上已有 OutPort
-  OutPort();
-
+  OutPort() = default;
   OutPort(const OutPort &) = delete;
   OutPort & operator=(const OutPort &) = delete;
 
-  ~OutPort();
+  /// 从本实例的接线表注销，避免悬空 In 还指着已销毁的槽。
+  ~OutPort()
+  {
+    if (bank_ != nullptr) {
+      bank_->unregister_out(*this);
+      bank_ = nullptr;
+    }
+  }
+
+  /// 登记到 Application 的 PortBank。两端齐了就 attach。
+  ///
+  /// 用户不要调；`enable_port::install_ports` 在 Module 构造里调用。
+  ///
+  /// @param bank 本 Application 的接线表
+  /// @throws std::logic_error 该 App 上 Topic 已有另一个 Out，或 Type 不一致
+  void bind(PortBank & bank)
+  {
+    bank_ = &bank;
+    bank.register_out(*this);
+  }
 
   /// 写入当前槽并增加 generation，叫醒等待的 In。覆盖策略：只留最新一份。
   /// @param value 本拍载荷；会移进槽里的 DataHandle
@@ -79,6 +97,7 @@ class OutPort : public IPort<Type, Topic>
   }
 
  private:
+  PortBank * bank_ = nullptr;
   mutable std::mutex mu_;
   std::condition_variable cv_;
   DataHandle<Type> handle_;
