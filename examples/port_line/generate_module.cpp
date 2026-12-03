@@ -1,5 +1,6 @@
 #include "generate_module.hpp"
 
+#include <chrono>
 #include <cmath>
 
 #include "application.hpp"
@@ -14,10 +15,7 @@ constexpr float kHertz = 5.0f;
 
 }  // namespace
 
-GenerateModule::GenerateModule(Application & parent) : Base(parent)
-{
-  this->set_period(std::chrono::milliseconds{20});
-}
+GenerateModule::GenerateModule(Application & parent) : Base(parent) {}
 
 void GenerateModule::run()
 {

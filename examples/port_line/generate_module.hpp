@@ -1,8 +1,6 @@
 #ifndef REFACTOR_EXAMPLES_PORT_LINE_GENERATE_MODULE_HPP
 #define REFACTOR_EXAMPLES_PORT_LINE_GENERATE_MODULE_HPP
 
-#include <chrono>
-
 #include "framework/module/module.hpp"
 #include "framework/trigger/timer.hpp"
 #include "topics.hpp"
@@ -15,12 +13,12 @@ struct Application;
 /// 计时源：Timer 每周期发一个正弦样点。无 Memory。
 struct GenerateModule : refactor::Module<
                           Application,
-                          refactor::Timer<std::chrono::milliseconds>,
+                          refactor::Timer<20>,
                           refactor::OutPort<Sample, GenToLpf>>
 {
   using Base = refactor::Module<
     Application,
-    refactor::Timer<std::chrono::milliseconds>,
+    refactor::Timer<20>,
     refactor::OutPort<Sample, GenToLpf>>;
 
   /// @param parent 装配根

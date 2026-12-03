@@ -3,40 +3,40 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <mutex>
-#include <utility>
+#include <ratio>
 
 #include "framework/trigger/triggers.hpp"
 
 namespace refactor
 {
 
-/// 周期自触发。`wait` 睡满一个 period，或被 `request_stop` 叫醒。
+/// 周期自触发。周期写在类型上：`Timer<2>` 为 2ms，`Timer<1, std::ratio<1>>` 为 1s。
 ///
-/// 默认周期是 `Duration{1}`。`Timer<std::chrono::milliseconds>` 即 1ms。
-/// 给 `Module` 当 Trig 用：阻塞在 Trigger 上，`run()` 里不要再 sleep。
+/// 默认单位是 `std::milli`（和 `2ms` / `std::chrono::milliseconds` 同一套 period）。
+/// `wait` 睡满一个周期，或被 `request_stop` 叫醒。给 Module 当 Trig 用，`run()` 里不要再 sleep。
 ///
-/// @tparam Duration `std::chrono::duration` 特化
-template <typename Duration>
+/// @tparam Count 周期长度
+/// @tparam Period `std::ratio`，默认毫秒
+template <std::intmax_t Count, typename Period = std::milli>
 class Timer : public SelfTrigger
 {
+  static_assert(Count > 0, "Timer 周期必须为正");
+
  public:
+  using duration = std::chrono::duration<std::intmax_t, Period>;
+
+  /// @return 写在类型上的周期（`Count` 个 `Period`）
+  static constexpr duration period() { return duration{Count}; }
+
   Timer() = default;
-
-  /// @param period 两次 wait 返回之间的最短间隔
-  explicit Timer(Duration period) : period_(std::move(period)) {}
-
-  /// @param period 新的周期
-  void set_period(Duration period) { period_ = std::move(period); }
-
-  /// @return 当前周期
-  Duration period() const { return period_; }
 
   /// 等到一个周期结束，或 request_stop。
   void wait()
   {
     std::unique_lock<std::mutex> lock(mu_);
-    cv_.wait_for(lock, period_, [this] { return stop_.load(); });
+    cv_.wait_for(lock, period(), [this] { return stop_.load(); });
   }
 
   /// 置停并叫醒正在 wait 的线程，避免睡满一个周期才停。
@@ -47,7 +47,6 @@ class Timer : public SelfTrigger
   }
 
  private:
-  Duration period_{Duration{1}};
   std::mutex mu_;
   std::condition_variable cv_;
 };

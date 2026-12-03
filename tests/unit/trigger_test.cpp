@@ -1,5 +1,6 @@
 #include <atomic>
 #include <chrono>
+#include <ratio>
 #include <thread>
 #include <type_traits>
 
@@ -119,23 +120,21 @@ TEST(Trigger, SelfWaitReturnsImmediately)
 
 TEST(Trigger, TimerIsAcceptedAsModuleTrig)
 {
-  struct Tick : refactor::Module<FakeApp, refactor::Timer<std::chrono::milliseconds>>
+  struct Tick : refactor::Module<FakeApp, refactor::Timer<5>>
   {
     using Module::Module;
     void run() {}
   };
 
-  static_assert(
-    std::is_base_of_v<refactor::Timer<std::chrono::milliseconds>, Tick>, "");
+  static_assert(std::is_base_of_v<refactor::Timer<5>, Tick>, "");
   FakeApp app;
   Tick tick(app);
-  tick.set_period(std::chrono::milliseconds{5});
   EXPECT_EQ(tick.period(), std::chrono::milliseconds{5});
 }
 
 TEST(Trigger, TimerWaitWakesOnRequestStop)
 {
-  struct Tick : refactor::Module<FakeApp, refactor::Timer<std::chrono::milliseconds>>
+  struct Tick : refactor::Module<FakeApp, refactor::Timer<5, std::ratio<1>>>
   {
     using Module::Module;
     void run() {}
@@ -143,7 +142,6 @@ TEST(Trigger, TimerWaitWakesOnRequestStop)
 
   FakeApp app;
   Tick tick(app);
-  tick.set_period(std::chrono::seconds{5});
   std::thread stopper([&] {
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     tick.request_stop();
@@ -158,7 +156,7 @@ TEST(Trigger, TimerSpinDeliversToInput)
   struct TopicTick {};
   struct Src : refactor::Module<
                  FakeApp,
-                 refactor::Timer<std::chrono::milliseconds>,
+                 refactor::Timer<5>,
                  refactor::OutPort<int, TopicTick>>
   {
     using Module::Module;
@@ -175,7 +173,6 @@ TEST(Trigger, TimerSpinDeliversToInput)
   FakeApp app;
   Src src(app);
   Dst dst(app);
-  src.set_period(std::chrono::milliseconds{5});
   std::thread spinner([&] { app.spin(); });
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
   while (dst.runs.load() < 1 && std::chrono::steady_clock::now() < deadline) {
