@@ -1,0 +1,231 @@
+# 总体架构
+
+本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)。
+
+装配细节只在 Encapsulation。通信细节只在 Dataflow。何时 `run` 只在 Trigger。
+
+## 组件
+
+**装配单位都是组件**：`IPlugin`，经 `Plugin<Parent, Layer, 能力...>` 打开一组能力。App / Module / Stage 是同一类事物的不同层级，不是三套对象模型。
+
+- **是组件**：App、Module、Stage。能被上一层包含。
+- **不是组件**：Port、Trigger、Memory、Bus、Highest。它们是能力、实现细节或哨兵。
+- **链条**：`Highest`（无实例）→ Application → Module → Stage。`parent()` 得直接上层，`highest()` 得链顶 Application。
+- **层级标签**：`layer::Application` / `layer::Module` / `layer::Stage`。
+- **能力**：`enable_port` / `enable_trigger` / `enable_memory<Global|Local>` / `enable_bus<Derived, Global|Local>`。未打开的能力在该类型上不存在。能力函数只在对应 enable_* 上。
+- **Memory** 是 `enable_memory` 产生的功能，不是第四层组件。用户不写 `GlobalMemory` / `LocalMemory` 成员；第一次 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 时在对应 Bank 里懒创建。
+
+默认能力包：
+
+| 层级 | 默认 mixin |
+|------|------------|
+| App | `enable_memory<Global>` + `enable_bus<Application, Global>` |
+| Module | `enable_port` + `enable_trigger` + `enable_memory<Local>` + 两种 `enable_bus` |
+| Stage | 两种 `enable_bus`（无 Memory 能力，沿 `parent()` 追溯） |
+
+`CreateGlobalBus` 是 `enable_bus<Derived, Global>` 的成员，落到带 `enable_memory<Global>` 的组件上创建槽。`CreateLocalBus` 是 Local 成员。只有 Global 能力的 App 没有 `CreateLocalBus`。
+
+## 术语
+
+用户 API 三套，不要混用：
+
+| 名字 | 用户看见 | 实现 | 干什么 |
+|------|----------|------|--------|
+| 直连 | `InPort` / `OutPort` | Wire | 跨 Module 管线，1-1，无记忆、无损失 |
+| 跨 Module 存储 | `GlobalBus<Type, Topic> &` | `GlobalMemory<Type, Topic>`（Bank 懒创建） | 坐标系、底盘等，有戳、查表 |
+| 模块内存储 | `LocalBus<Type, Topic> &` | `LocalMemory<Type, Topic>`（Bank 懒创建） | 状态机等，当前槽、不查时间 |
+
+`GlobalMemory : GlobalBus`，`LocalMemory : LocalBus`。槽不在访问口类型上。`IMemory` 只是存储设计基类，不是用户写的类型。`IAlgorithm` 是可替换算法的基类。Process 是 Stage 里相对固定的部分。
+
+下文若写「不是 ROS / DDS 总线」，指网络中间件，不是类型 `GlobalBus` / `LocalBus`。
+
+## 目标
+
+面向 RoboMaster 机载视觉：单进程、高频率、低延迟。整体是一套模块化计算框架。
+
+数据三条路：
+
+- **直连**：Module 经 `enable_port` 公开继承 `InPort<Type, Topic>` / `OutPort<Type, Topic>`。Application 按 Topic 接成 **Wire**。数据直接转移，**无记忆、无损失**。不进 Memory。入口是 `run`。
+- **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> &`。构造期 `host.CreateGlobalBus<Type, Topic>()`，落到 App 的 `enable_memory<Global>`。查时间可能有损失。
+- **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> &`。构造期 `host.CreateLocalBus<Type, Topic>()`，落到 Module 的 `enable_memory<Local>`。Local **也是 Bus**，作用域不同。
+
+它不是通信中间件，不是 ROS / DDS，也不是跨进程/跨机器的总线。需要出进程时，在边界上另做适配，不把网络语义做进 GlobalMemory。
+
+## 计算分层
+
+从外到内。App 层组件带全局 Memory 能力，再**组合**下一层 Module 组件。每个 Module / Stage 构造时收 `Parent &`。Module 经 mixin 带 Trigger 与端口；`run` 是入口，无 Port 参数。相同 Port Topic 的 In/Out 在编译期接成 Wire。Stage 之间 **没有 Port**，经 `parent()` 追溯 Bus。见 [Encapsulation.md](Encapsulation.md)。
+
+```mermaid
+flowchart TB
+  subgraph application [Application]
+    GB[enable_memory Global]
+    subgraph modA [ModuleA]
+      TrigA[enable_trigger]
+      BusA[enable_bus Global]
+      LocA[enable_bus Local]
+      subgraph stageA [Stage]
+        ProcA[Process]
+        AlgoA[IAlgorithm]
+        ProcA --> AlgoA
+      end
+      LBA[enable_memory Local]
+      BusA -.-> GB
+      LocA -.-> LBA
+      LBA -.->|"CreateLocalBus"| ProcA
+    end
+    subgraph modB [ModuleB]
+      TrigB[enable_trigger]
+      BusB[enable_bus Global]
+      LocB[enable_bus Local]
+      subgraph stageB [Stage]
+        ProcB[Process]
+        AlgoB[IAlgorithm]
+        ProcB --> AlgoB
+      end
+      LBB[enable_memory Local]
+      BusB -.-> GB
+      LocB -.-> LBB
+      LBB -.->|"CreateLocalBus"| ProcB
+    end
+    subgraph modC [ModuleC]
+      TrigC[enable_trigger]
+      subgraph stageC [Stage]
+        ProcC[Process]
+        AlgoC[IAlgorithm]
+        ProcC --> AlgoC
+      end
+    end
+    modA -->|"Port Wire"| modB
+    modB -->|"Port Wire"| modC
+  end
+```
+
+| 层 | 职责 |
+|----|------|
+| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>>`。组合各 Module，构造时全部收 `*this`。Port 按 Topic 接成 Wire，不手写 `connect()`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`，用继承的 `get` / `send<Topic>`。`CreateGlobalBus` / `CreateLocalBus` 懒创建槽。见 [Encapsulation.md](Encapsulation.md)。 |
+| Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。四种：自触发、输入触发（恰好一个 InPort）、接续（同线程阻塞）、信号触发。见 [Trigger.md](Trigger.md)。 |
+| Task | 即 `run` 及其内部 Stage。潜在线程：idle / busy / shutdown。输入 / 信号用 `TaskLoop`；接续不另开线程。不是独立抽象类。 |
+| Stage | `Stage<Parent>`。`run` 里的一个处理步骤。无 Port、无自己的 Memory。`parent()` 追溯到父组件。内含 Process 与 Algorithm。 |
+| Process | Stage 里相对固定的部分：取 LocalBus、组参数、调用 Algorithm。 |
+| Algorithm | 由 `IAlgorithm` 派生，可替换。不绑 Bus / Memory。 |
+
+不允许为了给某个算法喂数据，去改整条函数调用链。沿管线的数据从 Port 进来；坐标系经 Module 上的 GlobalBus 取，再作为值传给 Process / Algorithm；状态机由 Process 从 LocalBus 取。
+
+## 数据分层
+
+```
+Port / Wire              1-1 直连。用户写 InPort/OutPort，实现是 Wire。无记忆、无损失
+GlobalBus / GlobalMemory 用户写 GlobalBus&；App 的 enable_memory<Global> 懒创建。有戳、查表
+LocalBus / LocalMemory   用户写 LocalBus&；Module 的 enable_memory<Local> 懒创建。当前槽、不查表
+PrivateData              与某个 Stage 一一对应的私有状态（只存在于设计）
+```
+
+```mermaid
+flowchart LR
+  subgraph application [Application]
+    subgraph modA [ModuleA]
+      ProcA[Process]
+      AlgoA[IAlgorithm]
+      LBA["LocalMemory"]
+      PrivA[PrivateData设计态]
+      ProcA --> AlgoA
+      ProcA -->|"参数"| ProcA2[下一 Stage 的 Process]
+      LBA -.->|"CreateLocalBus"| ProcA
+      ProcA -.-> LBA
+      ProcA -.->|"不进存储不必实现类型"| PrivA
+    end
+    GB["GlobalMemory"]
+    subgraph modB [ModuleB]
+      ProcB[Process]
+      AlgoB[IAlgorithm]
+      LBB["LocalMemory"]
+      PrivB[PrivateData设计态]
+      ProcB --> AlgoB
+      LBB -.->|"CreateLocalBus"| ProcB
+      ProcB -.-> LBB
+      ProcB -.->|"不进存储不必实现类型"| PrivB
+    end
+    modA -->|"Port Wire"| modB
+    GBus[GlobalBus]
+    GBus -.-> GB
+    ProcA -.-> GBus
+    ProcB -.-> GBus
+  end
+```
+
+- **Port / Wire**：`InPort<Type, Topic>` / `OutPort<Type, Topic>` 一对一。实现边是 Wire。数据直接转移。交到的就是发出的那份句柄，无记忆、不查时间、不进存储。Stage 之间没有 Port。
+- **GlobalBus / GlobalMemory**：同一对象：`GlobalMemory` 继承 `GlobalBus`。组件成员是 `GlobalBus<Type, Topic> &`。第一次 `host.CreateGlobalBus<Type, Topic>()` 时在 App 的 Bank 创建。有记忆，必须带时间戳并查时间表。典型：坐标系、底盘状态。没有 GlobalBus 能力的组件不能碰。
+- **LocalBus / LocalMemory**：同一对象：`LocalMemory` 继承 `LocalBus`。也是 Bus，作用域是本 Module。第一次 `host.CreateLocalBus<Type, Topic>()` 时在 Module 的 Bank 创建。有记忆，可以无时间戳、不查时间表。典型：状态机。
+- **PrivateData**：与 Stage 一一对应，是该 Stage 的私有状态，**不进 LocalMemory / GlobalMemory、也不是 Port**。只出现在设计图里，框架不实现该类型。写代码时就是 Stage / Process 的成员。
+
+函数临时量既不进存储，也不叫 PrivateData，允许拷贝。
+
+## 设计原则
+
+编译期按 Port Topic 把一对 `InPort` / `OutPort` 接成 Wire。初始化不手写 Memory 成员；有 Bus 能力的组件在构造函数里 `Create*Bus`。运行时走最短数据访问路径。
+
+取舍顺序，前者压过后者：
+
+1. 数据正确与线程安全
+2. 有效载荷零拷贝（针对类内成员；临时量允许拷贝）
+3. 低延迟与低抖动
+4. 内存使用可控
+5. 编译期类型安全
+6. 开放和扩展灵活
+7. 实现简单、可维护
+
+Port 通路必须无损失。经 GlobalBus 读 GlobalMemory 时允许付出查时间的代价。不为了「设计模式」而设计模式。不为尚未出现的需求引入过度抽象。使用 C++17 或更高，初期不依赖 ROS、DDS 等大型通信框架。
+
+## 初始化与热路径
+
+GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每一份共享量一个实例，由 Bank 按 Topic 懒创建。细节见 Encapsulation。
+
+**初始化**：
+
+1. 各 Module 经 `enable_port` 公开继承 `InPort` / `OutPort`，并实现无参 `run`。同一 Port Topic 恰好一对，用户不写 `connect()`、不写 Wire。
+2. App 层组件带 `enable_memory<Global>`。每个 Module 构造收父 App（`camera(*this)`）。构造函数写 `this->CreateGlobalBus<Type, Topic>()` / `CreateLocalBus`。缺能力则编译失败。不能先默认构造再绑引用。
+3. Stage 只带两种 `enable_bus`，构造 `stage(parent)`，用 `parent()` 追溯。不写 Memory 成员。
+
+**运行时**：
+
+- 直连：`run` 无 Port 参数。`get<Topic>()` / `send<Topic>` 来自 `enable_port`。经 Wire 交给该 Port Topic 上唯一的 `InPort`。无查找、无时间表、无损失。不扇出。
+- GlobalBus（即那份 GlobalMemory）：`gimbal.at(t)` 精确匹配。可能 miss，或付出查表延迟。
+- LocalBus（即那份 LocalMemory）：`get()` 读当前值，不查时间表。
+
+禁止在热路径上按名字或字符串哈希查找 Topic、用 RTTI 转型读样本、把 GlobalMemory 当 Port 的中转。
+
+## 类型角色
+
+细节在数据流机制一章展开。这里只固定「各自是什么」：
+
+| 类型 | 角色 |
+|------|------|
+| Topic | 标签。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。 |
+| IPlugin | 组件基类。一切装配单位都是某种 Plugin。 |
+| Highest | 链顶哨兵。不是组件，没有实例。Application 的 ParentType。 |
+| Plugin | `Plugin<Parent, Layer, Mixins...>`。聚合 IPlugin 与各 enable_*。`parent()` / `highest()`。 |
+| enable_memory | `enable_memory<Global>` → `memory<Type, Topic>()`；`enable_memory<Local>` → `local<Type, Topic>()`。 |
+| enable_bus | `CreateGlobalBus` / `CreateLocalBus` 成员。沿 `parent()` 追溯到对应 Memory。 |
+| Module | `Module<Parent, Trig, Ports...>`。以无参 `run` 为契约。 |
+| IPort | 直连设计基类。当前槽 + generation。无虚函数、无历史。门铃 `wait_until` 用 OutPort 上的锁。 |
+| Port | `InPort<Type, Topic>` / `OutPort<Type, Topic>`，从 IPort 派生。只出现在 Module 的 `enable_port`。 |
+| Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。 |
+| run | Module 的入口。无 Port 参数。`get<Topic>` / `send<Topic>` 来自 `enable_port`。不要叫 main。 |
+| ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
+| enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
+| TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |
+| SelfTrigger | 自触发。框架不管 wait；相机/串口自己循环。 |
+| InputTrigger | 输入触发。`wait` 听恰好一个 InPort 的 generation。 |
+| ContinuationTrigger | 接续。上游线程里阻塞调用下游 `run`，不开新线程。 |
+| SignalTrigger | 信号触发。Module 公开 `notify()`；`wait` 可跨线程被叫醒。 |
+| IMemory | 存储设计基类。热路径无虚函数。不是用户写的成员类型。 |
+| GlobalBus | `GlobalBus<Type, Topic> &`。跨模块访问口。与对应 GlobalMemory 是同一对象。`put(t,h)` / `at(t)`。 |
+| LocalBus | `LocalBus<Type, Topic> &`。模块内访问口。与对应 LocalMemory 是同一对象。`put(h)` / `get()`。 |
+| GlobalMemory | `GlobalMemory<Type, Topic>`。Bank 懒创建。继承 GlobalBus。用户不写这个类型。 |
+| LocalMemory | `LocalMemory<Type, Topic>`。Bank 懒创建。继承 LocalBus。用户不写这个类型。 |
+| Channel | 某一份 GlobalMemory 内部的时间表，不是用户 API，也不是 Port。 |
+| DataHandle | 类内成员与存储共享量用的只读句柄。零拷贝指所有权移交。 |
+| Stage | `Stage<Parent>`。无 Port。`parent()` 追溯。内含 Process 与 Algorithm。 |
+| Process | Stage 里固定部分。拿 LocalBus，调 Algorithm。 |
+| IAlgorithm | 可替换算法的基类。派生类不绑 Bus / Memory。 |

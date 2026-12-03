@@ -1,0 +1,155 @@
+# 触发机制
+
+本文约束何时调用 `run`。分层见 [Architecture.md](Architecture.md)，数据走 Port / Wire、GlobalBus / LocalBus 见 [Dataflow.md](Dataflow.md)，封装见 [Encapsulation.md](Encapsulation.md)。
+
+Trigger **只决定何时调用 Module 的 `run`**。不运数据：图像、检测走 Port；坐标系经 GlobalBus；状态机走 LocalBus。
+
+`enable_trigger` 是组件能力。与 IPort / IMemory 同一口径：设计基类，热路径 **无虚函数**。Module 经 `enable_trigger<Module<...>, Trig>` **公开继承**一个 Trigger（`Module<Parent, Trig, Ports...>`）。一个 Module 只选一种。`wait` / `notify` / `request_stop` 在 Module 上，不是另有一个 Trigger 成员。见 [Encapsulation.md](Encapsulation.md)。
+
+入口函数叫 **`run`**，不叫 `main`。无 InPort 参数；读输入用继承端口上的 `get<Topic>()`。
+
+## 潜在线程与状态机
+
+每个 Module 的 **Task**（`run` 所在的执行流）是一条 **潜在线程**：
+
+- 自触发 / 输入触发 / 信号触发：占一条会等待的内核线程。
+- **接续不占新线程**：在上游线程里直接、阻塞地调用后一个 `run`。
+
+触发一旦成立，**立刻**进入 `run`，不等调度器排队。不要做成 ROS executor，不要按名字注册 callback。
+
+线程状态：
+
+| 状态 | 含义 |
+|------|------|
+| idle | 在 Trigger 上等待 |
+| busy | 正在执行 `run`（接续时还包括阻塞跑下游 Task） |
+| shutdown | 正在/已经停，不再接触发 |
+
+自触发不走框架的 `wait()`，但仍有 busy / shutdown，便于停相机、串口线程。
+
+```mermaid
+stateDiagram
+  idle --> busy: trigger fires
+  busy --> idle: run returns
+  idle --> shutdown: stop
+  busy --> shutdown: stop after run
+```
+
+输入 / 信号用 `TaskLoop`（对 Module 调继承来的 `wait()` 再 `run()`）：
+
+```cpp
+// idle → wait → busy/run → idle，直到 request_stop
+TaskLoop<DetectorModule<App>> loop(detector);
+loop.start();
+loop.request_stop();
+loop.join();
+```
+
+`TaskLoop` 内部是 `while (!stop) { wait(); if (stop) break; run(); }`。SelfTrigger 不要套 `TaskLoop`（`wait` 为空会空转）；相机线程自己 `while (!stop) run()`。
+
+`request_stop()` 叫醒正在 `wait` 的线程。InputTrigger 还会 `stop_wait` 唯一 InPort 对端的门铃。
+
+## 四种触发器
+
+```cpp
+class ITrigger {
+  void wait();           // Self / Continuation：空操作
+  void request_stop();   // 置 stop，派生类可叫醒 wait
+};
+
+class SelfTrigger : public ITrigger {};
+class InputTrigger : public ITrigger {};      // wait → wait_for_input（恰好一个 InPort）
+class ContinuationTrigger : public ITrigger {};
+class SignalTrigger : public ITrigger {
+  void wait();     // 阻塞到 notify 或 request_stop
+  void notify();   // 可跨线程
+  void request_stop();
+};
+```
+
+```mermaid
+flowchart LR
+  Self[SelfTrigger] --> RunFn[run]
+  OneIn[one InPort generation] --> InputT[InputTrigger] --> RunFn
+  Prev[upstream run returns] --> Cont[ContinuationTrigger]
+  Cont --> RunB[B.run same thread]
+  Notify[notify] --> SignalT[SignalTrigger] --> RunFn
+```
+
+```mermaid
+classDiagram
+  class ITrigger {
+    wait()
+  }
+  class SelfTrigger
+  class InputTrigger
+  class ContinuationTrigger
+  class SignalTrigger {
+    notify()
+  }
+  class enable_trigger {
+    Derived
+    Trig
+    wait()
+    request_stop()
+  }
+  ITrigger <|-- SelfTrigger
+  ITrigger <|-- InputTrigger
+  ITrigger <|-- ContinuationTrigger
+  ITrigger <|-- SignalTrigger
+  enable_trigger <|-- Module
+```
+
+### 自触发器
+
+自定义代码自主跑：**框架不做触发管理**。相机 `ioctl`、串口读循环自己阻塞，自己调用 `run` 或 `send`。没有框架 `wait()` 门铃。外界不能靠 Trigger 叫醒它；停机走 shutdown。
+
+### 输入触发
+
+**只监听恰好一个 InPort** 的 `generation`（不是等齐所有 InPort）。`enable_port::wait_for_input()` 记住上次代数，等到 `generation` 变新或 `request_stop`。标明听哪一个（多 InPort）留后期；现在多于一个 InPort 则编译失败。`run` 无 Port 参数。其它依赖经 GlobalBus 或 LocalBus。线程 idle 时对 Module `wait()`；该 InPort 更新 → 立刻 busy / `run`。内核循环用 `TaskLoop`。
+
+### 接续
+
+不是 Port 流水线。在 **前一个 Task 所在线程里直接启动后一个 Task**：A 的 `run` 返回后，同一条线程上立刻、**阻塞地**调用 `B.run()`。B 不另开线程、不 `wait()`、没有自己的 idle。A 的线程在 `B.run` 返回前一直 busy。
+
+```cpp
+a.wait();
+a.run();  // A
+b.run();  // 接续：同线程阻塞跑 B
+```
+
+需要并行，或要在 A 阻塞在设备上时跑 B，用输入触发或信号触发，不要用接续。接续两侧频率相同，没有「前后频率不同」的问题。
+
+### 信号触发
+
+自定义何时触发。等待的 Module **公开继承** `SignalTrigger`（经 `enable_trigger`），`notify()` 就在 Module 上。
+
+外界必须持有该 Module 引用：`foo.notify()`。没有引用就唤不醒。不按名字广播。`notify` **不带载荷**；状态经 GlobalBus 或 LocalBus。可从其它线程调用（唤醒 idle 上的 `wait`）。同一边沿要叫醒多个 Module：调用方挨个 `notify()`。Reset 无 Bus 成员，仍收父 App。
+
+```cpp
+template <typename App>
+struct ResetModule : Module<App, SignalTrigger> {
+  using Module::Module;
+  void run();
+};
+
+struct Application : refactor::Application<> {
+  ResetModule<Application> reset;
+  Application() : reset(*this) {}
+  void on_key() { reset.notify(); }
+};
+```
+
+## 流水线前后频率不同
+
+只出现在 **Port 流水线**（两条潜在线程 + 1-1 槽、无队列）。
+
+- **下游更快**：Module `wait` 直到唯一 InPort 的 generation 变新。下游 idle，不错数据。
+- **上游更快**：槽里只能有一份。策略写在 Trigger / `send` 侧，不写进 IPort「无损失」（无损失仍是：交到的就是发出的那份句柄）。
+
+| 策略 | 行为 | 结果 |
+|------|------|------|
+| 覆盖（默认） | 上游 `send` 盖槽、generation++，不等下游 | 下游每次 `run` 拿到当时槽里最新的一份；中间帧丢。门铃只保证有更新，不保证每一拍都被 `run` |
+| 阻塞 | 下游未消费完则上游 `send` 卡住 | 上游被拖成下游频率；不丢帧，相机/串口可能积硬件缓冲 |
+
+不要用加长队列当第三种策略。自触发相机循环里 `send` 走覆盖时，检测 busy 期间槽可以一盖再盖；检测回到 idle 后 `wait` 立刻被当前 generation 叫醒。

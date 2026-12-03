@@ -1,0 +1,91 @@
+#ifndef REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
+#define REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
+
+#include <type_traits>
+
+#include "framework/plugin/enable_bus.hpp"
+#include "framework/plugin/enable_memory.hpp"
+#include "framework/plugin/iplugin.hpp"
+#include "framework/plugin/layer.hpp"
+
+namespace refactor
+{
+
+/// 组件聚合器。一切装配单位都是某种 Plugin，差别只在层级、上层与打开的能力。
+///
+/// enable_* 不再继承 IPlugin，避免菱形。本类型继承 IPlugin 与各能力。
+///
+/// @tparam Parent 上层组件，或 Highest
+/// @tparam Layer layer::Application / layer::Module / layer::Stage
+/// @tparam Mixins enable_port / enable_trigger / enable_memory / enable_bus 等
+template <typename Parent, typename Layer, typename... Mixins>
+class Plugin : public IPlugin, public Mixins...
+{
+ public:
+  using ParentType = Parent;
+  using LayerType = Layer;
+
+  /// @param parent 直接上层组件
+  explicit Plugin(Parent & parent) : parent_(parent)
+  {
+    // 成员声明时 Parent 可能还不完整（App 含 Module<App>），故放在构造里检查。
+    static_assert(std::is_base_of_v<IPlugin, Parent>, "Parent 必须是组件");
+  }
+  Plugin(const Plugin &) = delete;
+  Plugin & operator=(const Plugin &) = delete;
+
+  /// @return 直接上层
+  Parent & parent() { return parent_; }
+
+  /// @return 直接上层
+  const Parent & parent() const { return parent_; }
+
+  /// @return 链顶 Application 实例
+  auto & highest() { return parent_.highest(); }
+
+  /// @return 链顶 Application 实例
+  const auto & highest() const { return parent_.highest(); }
+
+ private:
+  Parent & parent_;
+};
+
+/// 链顶：Parent 为 Highest，无 parent 实例。
+template <typename Layer, typename... Mixins>
+class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
+{
+ public:
+  using ParentType = Highest;
+  using LayerType = Layer;
+
+  Plugin() = default;
+  Plugin(const Plugin &) = delete;
+  Plugin & operator=(const Plugin &) = delete;
+
+  /// @return 本组件（链顶实例）
+  auto & highest() { return *this; }
+
+  /// @return 本组件（链顶实例）
+  const auto & highest() const { return *this; }
+};
+
+/// App 层组件：全局 Memory + GlobalBus。自身作为 enable_bus 的 CRTP Derived。
+///
+/// @tparam Extra 额外 mixin
+template <typename... Extra>
+class Application : public Plugin<
+                      Highest,
+                      layer::Application,
+                      enable_memory<Global>,
+                      enable_bus<Application<Extra...>, Global>,
+                      Extra...>
+{
+ public:
+  Application() = default;
+  Application(const Application &) = delete;
+  Application & operator=(const Application &) = delete;
+};
+
+}  // namespace refactor
+
+#endif  // REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP

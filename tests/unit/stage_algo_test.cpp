@@ -1,0 +1,88 @@
+#include "detector_module.hpp"
+#include "framework/data/data_handle.hpp"
+#include "framework/data/timestamp.hpp"
+#include "framework/module/module.hpp"
+#include "gtest/gtest.h"
+
+namespace
+{
+
+struct Host : refactor::Application<>
+{};
+
+struct Mod : refactor::Module<Host, refactor::SelfTrigger>
+{
+  using Module::Module;
+};
+
+struct Stg : refactor::Stage<Mod>
+{
+  using Stage::Stage;
+};
+
+struct ConstAlgo : min_app::IAlgorithm
+{
+  int value = 0;
+
+  explicit ConstAlgo(int v) : value(v) {}
+
+  min_app::DetectionList apply(
+    const min_app::ImageFrame & image,
+    const min_app::Transform & tf,
+    const min_app::FsmState * fsm) override
+  {
+    (void)image;
+    (void)tf;
+    (void)fsm;
+    min_app::DetectionList out{};
+    out.count = value;
+    return out;
+  }
+};
+
+TEST(StageAlgo, StageBusSameObjectAsModule)
+{
+  Host app;
+  Mod mod(app);
+  Stg stage(mod);
+  auto & g1 = mod.CreateGlobalBus<int, min_app::GimbalFrame>();
+  auto & g2 = stage.CreateGlobalBus<int, min_app::GimbalFrame>();
+  EXPECT_EQ(&g1, &g2);
+  g1.put(refactor::Timestamp{1}, refactor::DataHandle<int>(4));
+  EXPECT_EQ(*g2.at(refactor::Timestamp{1})->get(), 4);
+
+  auto & l1 = mod.CreateLocalBus<int, min_app::DetectFsm>();
+  auto & l2 = stage.CreateLocalBus<int, min_app::DetectFsm>();
+  EXPECT_EQ(&l1, &l2);
+  l1.put(refactor::DataHandle<int>(8));
+  EXPECT_EQ(*l2.get(), 8);
+}
+
+TEST(StageAlgo, DetectorStageSharesModuleLocal)
+{
+  Host app;
+  min_app::DetectorModule<Host> det(app);
+  EXPECT_EQ(&det.fsm, &det.detect.process.fsm);
+  auto & from_stage = det.detect.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
+  EXPECT_EQ(&det.fsm, &from_stage);
+  auto & g_mod = det.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
+  auto & g_stg = det.detect.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
+  EXPECT_EQ(&g_mod, &g_stg);
+}
+
+TEST(StageAlgo, SwapAlgorithmChangesProcessOutput)
+{
+  Host app;
+  Mod mod(app);
+  auto & fsm = mod.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
+  ConstAlgo first(1);
+  ConstAlgo second(99);
+  min_app::DetectProcess p1{fsm, first};
+  min_app::DetectProcess p2{fsm, second};
+  min_app::ImageFrame image{0};
+  min_app::Transform tf{};
+  EXPECT_EQ(p1.apply(image, tf).count, 1);
+  EXPECT_EQ(p2.apply(image, tf).count, 99);
+}
+
+}  // namespace

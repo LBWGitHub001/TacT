@@ -1,0 +1,88 @@
+#ifndef REFACTOR_FRAMEWORK_MEMORY_GLOBAL_MEMORY_HPP
+#define REFACTOR_FRAMEWORK_MEMORY_GLOBAL_MEMORY_HPP
+
+#define REFACTOR_FRAMEWORK_MEMORY_SKIP_GLOBAL
+#include "framework/memory/bus.hpp"
+#undef REFACTOR_FRAMEWORK_MEMORY_SKIP_GLOBAL
+
+#include <cstddef>
+#include <utility>
+#include <vector>
+
+namespace refactor
+{
+
+/// Application Bank 持有的跨模块存储。对用户呈现为 GlobalBus（同一对象）。
+///
+/// 时间表只属于本类型：容量在构造时固定，运行时不扩容。满则丢掉最旧的一条。
+/// 用户不写这个类型，由 CreateGlobalBus 第一次申请时创建。
+///
+/// @tparam Type 载荷
+/// @tparam Topic 哪一份量
+template <typename Type, typename Topic>
+class GlobalMemory : public GlobalBus<Type, Topic>
+{
+ public:
+  /// 分配这一份时间表。
+  /// @param capacity 条目数；0 视为 1（至少留最新一份）
+  explicit GlobalMemory(std::size_t capacity);
+
+ private:
+  friend class GlobalBus<Type, Topic>;
+
+  struct Sample
+  {
+    Timestamp t;
+    DataHandle<Type> handle;
+  };
+
+  std::size_t capacity_;
+  std::vector<Sample> samples_;
+  Timestamp last_t_{};
+  bool has_last_ = false;
+};
+
+template <typename Type, typename Topic>
+GlobalMemory<Type, Topic>::GlobalMemory(std::size_t capacity)
+    : capacity_(capacity == 0 ? 1 : capacity)
+{
+  samples_.reserve(capacity_);
+}
+
+template <typename Type, typename Topic>
+void GlobalBus<Type, Topic>::put(Timestamp t, DataHandle<Type> handle)
+{
+  auto & mem = static_cast<GlobalMemory<Type, Topic> &>(*this);
+  if (!handle) {
+    return;
+  }
+  if (mem.has_last_ && t < mem.last_t_) {
+    return;
+  }
+  if (mem.has_last_ && t == mem.last_t_ && !mem.samples_.empty()) {
+    mem.samples_.back().handle = std::move(handle);
+    return;
+  }
+  if (mem.samples_.size() == mem.capacity_) {
+    mem.samples_.erase(mem.samples_.begin());
+  }
+  mem.samples_.push_back(typename GlobalMemory<Type, Topic>::Sample{t, std::move(handle)});
+  mem.last_t_ = t;
+  mem.has_last_ = true;
+}
+
+template <typename Type, typename Topic>
+std::optional<DataHandle<Type>> GlobalBus<Type, Topic>::at(Timestamp t) const
+{
+  const auto & mem = static_cast<const GlobalMemory<Type, Topic> &>(*this);
+  for (const auto & sample : mem.samples_) {
+    if (sample.t == t) {
+      return sample.handle;
+    }
+  }
+  return std::nullopt;
+}
+
+}  // namespace refactor
+
+#endif  // REFACTOR_FRAMEWORK_MEMORY_GLOBAL_MEMORY_HPP
