@@ -48,6 +48,7 @@ ctest --test-dir build --output-on-failure
 ```
 framework/    组件、端口、存储、触发
 examples/min_app/   相机 → 检测 / 录制 → 瞄准
+examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
@@ -66,3 +67,5 @@ docs/               设计约束
 同一 Port Topic 必须恰好一个 `OutPort` 和一个 `InPort`。派生 App 里写 `static_assert(check_application<模块...>())`，否则编译失败。运行时端口登记到**该 Application** 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 `send`。
 
 `main` 里 `app.spin_once()` 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 `run()`。
+
+`examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。`main` 里 `app.spin()`，超时后 `request_stop()`。

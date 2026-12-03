@@ -1,4 +1,5 @@
 add_subdirectory(min_app)
+add_subdirectory(port_line)
 if(AUTO_AIM_BUILD_EXAMPLES)
   add_subdirectory(full_app)
 endif()
