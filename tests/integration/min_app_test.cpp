@@ -1,6 +1,8 @@
 #include <atomic>
 #include <chrono>
+#include <string>
 #include <thread>
+#include <typeinfo>
 
 #include "application.hpp"
 #include "framework/data/data_handle.hpp"
@@ -13,14 +15,23 @@ TEST(MinApp, OneFrameCameraToDetectAndRecord)
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
     refactor::Timestamp{0}, refactor::DataHandle<min_app::Transform>(min_app::Transform{5}));
-  app.camera.run();
-  app.detector.run();
-  app.recorder.run();
-  app.aim.run();
+  app.spin_once();
   EXPECT_EQ(app.recorder.last_id, 0);
   EXPECT_EQ(app.aim.last.count, 5);
   EXPECT_NE(app.detector.fsm.get(), nullptr);
   EXPECT_EQ(app.detector.fsm.get()->n, 1);
+}
+
+TEST(MinApp, InfoHasStageAndDataflow)
+{
+  min_app::Application app;
+  const std::string text = app.info();
+  EXPECT_NE(text.find("Application"), std::string::npos);
+  EXPECT_NE(text.find("Module"), std::string::npos);
+  EXPECT_NE(text.find("Stage"), std::string::npos);
+  EXPECT_NE(text.find("Dataflow:"), std::string::npos);
+  EXPECT_NE(text.find(typeid(min_app::CamToDet).name()), std::string::npos);
+  EXPECT_NE(text.find("->"), std::string::npos);
 }
 
 TEST(MinApp, ThreadedCameraAndTaskLoops)

@@ -97,7 +97,7 @@ struct DetectorModule : refactor::Module<
         detect(*this)
   {}
 
-  void run()
+  void run() override
   {
     const ImageFrame * image = this->template get<CamToDet>();
     if (image == nullptr) {

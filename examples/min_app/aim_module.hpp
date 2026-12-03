@@ -22,7 +22,7 @@ struct AimModule : refactor::Module<
 
   DetectionList last{};
 
-  void run()
+  void run() override
   {
     const DetectionList * det = this->template get<DetToAim>();
     if (det != nullptr) {

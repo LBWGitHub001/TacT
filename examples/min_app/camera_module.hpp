@@ -26,7 +26,7 @@ struct CameraModule : refactor::Module<
 
   int next_id = 0;
 
-  void run()
+  void run() override
   {
     ImageFrame frame{next_id++};
     this->template send<CamToDet>(frame);

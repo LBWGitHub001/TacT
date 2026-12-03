@@ -28,6 +28,7 @@ auto_aim_gtest(module_test unit/module_test.cpp)
 auto_aim_gtest(plugin_test unit/plugin_test.cpp)
 auto_aim_gtest(trigger_test unit/trigger_test.cpp)
 auto_aim_gtest(task_loop_test unit/task_loop_test.cpp)
+auto_aim_gtest(spin_test unit/spin_test.cpp)
 
 auto_aim_gtest(stage_algo_test unit/stage_algo_test.cpp)
 target_include_directories(stage_algo_test PRIVATE ${PROJECT_SOURCE_DIR}/examples/min_app)

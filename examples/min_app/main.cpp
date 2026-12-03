@@ -10,10 +10,7 @@ int main()
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
     refactor::Timestamp{0},
     refactor::DataHandle<min_app::Transform>(min_app::Transform{2}));
-  app.camera.run();
-  app.detector.run();
-  app.recorder.run();
-  app.aim.run();
+  app.spin_once();
   std::printf(
     "frame=%d recorded=%d detections=%d\n",
     app.camera.next_id - 1,

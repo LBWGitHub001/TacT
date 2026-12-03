@@ -21,7 +21,7 @@ struct RecorderModule : refactor::Module<
 
   int last_id = -1;
 
-  void run()
+  void run() override
   {
     const ImageFrame * image = this->template get<CamToRec>();
     if (image != nullptr) {
