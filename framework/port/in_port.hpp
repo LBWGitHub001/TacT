@@ -12,6 +12,9 @@
 namespace refactor
 {
 
+template <typename... Ports>
+class enable_port;
+
 /// 直连输入端。同一 Application、同一 Topic 只能有一个 InPort。
 ///
 /// 构造时不接线；`bind(PortBank &)` 由 Module 在 `parent_` 就绪后调用。
@@ -22,6 +25,10 @@ namespace refactor
 template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic>
 {
+  friend class PortBank;
+  template <typename... Ports>
+  friend class enable_port;
+
  public:
   InPort() = default;
   InPort(const InPort &) = delete;
@@ -35,32 +42,6 @@ class InPort : public IPort<Type, Topic>
       bank_ = nullptr;
     }
     out_ = nullptr;
-  }
-
-  /// 登记到 Application 的 PortBank。两端齐了就 attach。
-  ///
-  /// 用户不要调；`enable_port::install_ports` 在 Module 构造里调用。
-  ///
-  /// @param bank 本 Application 的接线表
-  /// @throws std::logic_error 该 App 上 Topic 已有另一个 In，或 Type 不一致
-  void bind(PortBank & bank)
-  {
-    bank_ = &bank;
-    bank.register_in(*this);
-  }
-
-  /// 由 PortBank 在配对或注销时调用。用户不要调。
-  ///
-  /// 未配对的 `wait_until` 等在本端 cv 上；attach 后必须 notify，否则会一直睡。
-  ///
-  /// @param out 对端；空指针表示断开
-  void attach(OutPort<Type, Topic> * out)
-  {
-    {
-      std::lock_guard<std::mutex> lock(mu_);
-      out_ = out;
-    }
-    cv_.notify_all();
   }
 
   /// @return 当前载荷；尚未到达或未配对为空
@@ -90,6 +71,33 @@ class InPort : public IPort<Type, Topic>
       return 0;
     }
     return out->generation();
+  }
+
+ protected:
+  /// 登记到 Application 的 PortBank。两端齐了就 attach。
+  ///
+  /// `enable_port::install_ports` 在 Module 构造里调用。
+  ///
+  /// @param bank 本 Application 的接线表
+  /// @throws std::logic_error 该 App 上 Topic 已有另一个 In，或 Type 不一致
+  void bind(PortBank & bank)
+  {
+    bank_ = &bank;
+    bank.register_in(*this);
+  }
+
+  /// 由 PortBank 在配对或注销时调用。
+  ///
+  /// 未配对的 `wait_until` 等在本端 cv 上；attach 后必须 notify，否则会一直睡。
+  ///
+  /// @param out 对端；空指针表示断开
+  void attach(OutPort<Type, Topic> * out)
+  {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out_ = out;
+    }
+    cv_.notify_all();
   }
 
   /// 等到对端 generation > last。未配对则等到 attach 或 stop_wait。

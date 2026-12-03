@@ -14,6 +14,10 @@
 
 namespace refactor
 {
+
+template <typename Derived, typename Trig>
+class enable_trigger;
+
 namespace enable_port_detail
 {
 
@@ -89,26 +93,11 @@ struct FirstIn<First, Rest...> : FirstIn<Rest...>
 template <typename... Ports>
 class enable_port : public Ports...
 {
+  template <typename Derived, typename Trig>
+  friend class enable_trigger;
+
  public:
   using PortsTuple = std::tuple<Ports...>;
-
-  /// 把本组件的端口登记到 Application 的 PortBank。
-  ///
-  /// 必须在 Plugin 记下 `parent_` 之后调用：端口是 mixin 基类，构造时还走不到
-  /// `highest()`。用户不要调；`Module` 构造函数会调。
-  ///
-  /// @tparam Host 链顶 Application（须带 `enable_wire`）
-  /// @param host `highest()` 返回的 Application
-  /// @throws std::logic_error 该 App 上 Topic 重复或 Type 不一致
-  template <typename Host>
-  void install_ports(Host & host)
-  {
-    static_assert(
-      std::is_base_of_v<enable_wire, std::remove_reference_t<Host>>,
-      "Port 必须接到带 enable_wire 的 Application");
-    auto & bank = static_cast<enable_wire &>(host);
-    (static_cast<Ports &>(*this).bind(bank), ...);
-  }
 
   /// 按 Topic 写入对应 OutPort。
   /// @tparam Topic 输出标签
@@ -132,6 +121,34 @@ class enable_port : public Ports...
     return static_cast<const Port &>(*this).get();
   }
 
+  /// @return 唯一 InPort 的 generation；无 In 则编译失败
+  std::uint64_t input_generation() const
+  {
+    constexpr int n_in = ((enable_port_detail::pack_is_in_v<Ports> ? 1 : 0) + ... + 0);
+    static_assert(n_in == 1, "input_generation 恰好一个 InPort");
+    using In = typename enable_port_detail::FirstIn<Ports...>::type;
+    return static_cast<const In &>(*this).generation();
+  }
+
+ protected:
+  /// 把本组件的端口登记到 Application 的 PortBank。
+  ///
+  /// 必须在 Plugin 记下 `parent_` 之后调用：端口是 mixin 基类，构造时还走不到
+  /// `highest()`。`Module` 构造函数会调。
+  ///
+  /// @tparam Host 链顶 Application（须带 `enable_wire`）
+  /// @param host `highest()` 返回的 Application
+  /// @throws std::logic_error 该 App 上 Topic 重复或 Type 不一致
+  template <typename Host>
+  void install_ports(Host & host)
+  {
+    static_assert(
+      std::is_base_of_v<enable_wire, std::remove_reference_t<Host>>,
+      "Port 必须接到带 enable_wire 的 Application");
+    auto & bank = static_cast<enable_wire &>(host);
+    (static_cast<Ports &>(*this).bind(bank), ...);
+  }
+
   /// 等到唯一 InPort 的 generation 比上次 wait 时更新。InputTrigger 用。
   void wait_for_input()
   {
@@ -141,15 +158,6 @@ class enable_port : public Ports...
     auto & in = static_cast<In &>(*this);
     in.wait_until(last_input_generation_);
     last_input_generation_ = in.generation();
-  }
-
-  /// @return 唯一 InPort 的 generation；无 In 则编译失败
-  std::uint64_t input_generation() const
-  {
-    constexpr int n_in = ((enable_port_detail::pack_is_in_v<Ports> ? 1 : 0) + ... + 0);
-    static_assert(n_in == 1, "input_generation 恰好一个 InPort");
-    using In = typename enable_port_detail::FirstIn<Ports...>::type;
-    return static_cast<const In &>(*this).generation();
   }
 
   /// 叫醒各端口上正在 wait_until 的线程。
@@ -162,26 +170,28 @@ class enable_port : public Ports...
 
   /// 把各端口的方向和 Topic typeid 名写入 `out`，供 `info()` 用。
   /// @param out 追加目标
-  void collect_ports(std::vector<PortInfo> & out) const
+  void collect_ports(std::vector<plugin_detail::PortInfo> & out) const
   {
     (emit_port<Ports>(out), ...);
   }
 
  private:
   template <typename Type, typename Topic>
-  static void emit_port_impl(std::vector<PortInfo> & out, const OutPort<Type, Topic> *)
+  static void emit_port_impl(
+    std::vector<plugin_detail::PortInfo> & out, const OutPort<Type, Topic> *)
   {
-    out.push_back(PortInfo{true, typeid(Topic).name(), ""});
+    out.push_back(plugin_detail::PortInfo{true, typeid(Topic).name(), ""});
   }
 
   template <typename Type, typename Topic>
-  static void emit_port_impl(std::vector<PortInfo> & out, const InPort<Type, Topic> *)
+  static void emit_port_impl(
+    std::vector<plugin_detail::PortInfo> & out, const InPort<Type, Topic> *)
   {
-    out.push_back(PortInfo{false, typeid(Topic).name(), ""});
+    out.push_back(plugin_detail::PortInfo{false, typeid(Topic).name(), ""});
   }
 
   template <typename Port>
-  static void emit_port(std::vector<PortInfo> & out)
+  static void emit_port(std::vector<plugin_detail::PortInfo> & out)
   {
     emit_port_impl(out, static_cast<const Port *>(nullptr));
   }

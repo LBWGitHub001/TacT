@@ -74,7 +74,6 @@ TEST(Spin, ContinuationDoesNotOwnThread)
 {
   FakeApp app;
   Cont cont(app);
-  EXPECT_FALSE(cont.owns_thread());
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(30));
   EXPECT_EQ(cont.runs.load(), 0);

@@ -80,15 +80,19 @@ class Module : public Plugin<
     IPlugin::request_stop();
   }
 
+ protected:
   /// 接续不占自己的内核线程，由上游同线程调用 `run`。
   bool owns_thread() const override
   {
     return !std::is_same_v<Trig, ContinuationTrigger>;
   }
 
-  const char * trigger_name() const override { return trigger_label(static_cast<Trig *>(nullptr)); }
+  const char * trigger_name() const override
+  {
+    return trigger_label(static_cast<Trig *>(nullptr));
+  }
 
-  void collect_ports(std::vector<PortInfo> & out) const override
+  void collect_ports(std::vector<plugin_detail::PortInfo> & out) const override
   {
     enable_port<Ports...>::collect_ports(out);
   }

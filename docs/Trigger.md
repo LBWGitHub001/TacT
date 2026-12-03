@@ -50,11 +50,11 @@ loop.join();
 也可以从 Application 一次拉起：
 
 ```cpp
-app.spin();            // 每个 owns_thread 的 Module 一条线程
+app.spin();            // 自触发 / 输入 / 信号各一条线程
 app.request_stop();    // 递归停子组件并叫醒 wait
 ```
 
-`ContinuationTrigger` 的 `owns_thread()` 为 false：`Application::spin()` 不开它的线程。接续仍写在上游同线程，或用 `spin_once()` 按声明顺序跑到它。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop。
+`ContinuationTrigger` 不占自己的内核线程：`Application::spin()` 不开它的线程。接续仍写在上游同线程，或用 `spin_once()` 按声明顺序跑到它。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop。
 
 `request_stop()` 叫醒正在 `wait` 的线程。InputTrigger 还会 `stop_wait` 唯一 InPort 对端的门铃。IPlugin 的 `request_stop` 还会递归子组件。
 

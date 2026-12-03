@@ -16,6 +16,9 @@ namespace refactor
 template <typename Type, typename Topic>
 class InPort;
 
+template <typename... Ports>
+class enable_port;
+
 /// 直连输出端。持有当前槽。同一 Application、同一 Topic 只能有一个 OutPort。
 ///
 /// 构造时不接线；`bind(PortBank &)` 由 Module 在 `parent_` 就绪后调用。
@@ -26,6 +29,11 @@ class InPort;
 template <typename Type, typename Topic>
 class OutPort : public IPort<Type, Topic>
 {
+  template <typename T, typename TopicT>
+  friend class InPort;
+  template <typename... Ports>
+  friend class enable_port;
+
  public:
   OutPort() = default;
   OutPort(const OutPort &) = delete;
@@ -40,18 +48,6 @@ class OutPort : public IPort<Type, Topic>
     }
   }
 
-  /// 登记到 Application 的 PortBank。两端齐了就 attach。
-  ///
-  /// 用户不要调；`enable_port::install_ports` 在 Module 构造里调用。
-  ///
-  /// @param bank 本 Application 的接线表
-  /// @throws std::logic_error 该 App 上 Topic 已有另一个 Out，或 Type 不一致
-  void bind(PortBank & bank)
-  {
-    bank_ = &bank;
-    bank.register_out(*this);
-  }
-
   /// 写入当前槽并增加 generation，叫醒等待的 In。覆盖策略：只留最新一份。
   /// @param value 本拍载荷；会移进槽里的 DataHandle
   void send(Type value)
@@ -64,18 +60,17 @@ class OutPort : public IPort<Type, Topic>
     cv_.notify_all();
   }
 
-  /// @return 当前句柄副本；尚未 send 过为空
-  DataHandle<Type> handle() const
+ protected:
+  /// 登记到 Application 的 PortBank。两端齐了就 attach。
+  ///
+  /// `enable_port::install_ports` 在 Module 构造里调用。
+  ///
+  /// @param bank 本 Application 的接线表
+  /// @throws std::logic_error 该 App 上 Topic 已有另一个 Out，或 Type 不一致
+  void bind(PortBank & bank)
   {
-    std::lock_guard<std::mutex> lock(mu_);
-    return handle_;
-  }
-
-  /// @return 门铃代数；从未 send 为 0
-  std::uint64_t generation() const
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-    return generation_;
+    bank_ = &bank;
+    bank.register_out(*this);
   }
 
   /// 等到 generation > last，或 request_stop。
@@ -97,6 +92,20 @@ class OutPort : public IPort<Type, Topic>
   }
 
  private:
+  /// @return 当前句柄副本；尚未 send 过为空
+  DataHandle<Type> handle() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return handle_;
+  }
+
+  /// @return 门铃代数；从未 send 为 0
+  std::uint64_t generation() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return generation_;
+  }
+
   PortBank * bank_ = nullptr;
   mutable std::mutex mu_;
   std::condition_variable cv_;

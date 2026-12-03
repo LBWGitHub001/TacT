@@ -155,7 +155,7 @@ TEST(Port, UnpairedWaitUntilWakesOnStop)
   std::atomic<bool> returned{false};
   std::thread waiter([&] {
     waiting.store(true);
-    in.wait_until(0);
+    in.wait();
     returned.store(true);
   });
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
@@ -164,7 +164,7 @@ TEST(Port, UnpairedWaitUntilWakesOnStop)
   }
   EXPECT_TRUE(waiting.load());
   EXPECT_FALSE(returned.load());
-  in.stop_wait();
+  in.request_stop();
   waiter.join();
   EXPECT_TRUE(returned.load());
 }

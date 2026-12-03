@@ -1,9 +1,7 @@
 #ifndef REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
 #define REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
 
-#include <thread>
 #include <type_traits>
-#include <vector>
 
 #include "framework/plugin/enable_bus.hpp"
 #include "framework/plugin/enable_memory.hpp"
@@ -53,6 +51,7 @@ class Plugin : public IPlugin, public Mixins...
   /// @return 链顶 Application 实例
   const auto & highest() const { return parent_.highest(); }
 
+ protected:
   const char * layer_name() const override
   {
     if constexpr (std::is_same_v<Layer, layer::Application>) {
@@ -89,6 +88,7 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   /// @return 本组件（链顶实例）
   const auto & highest() const { return *this; }
 
+ protected:
   const char * layer_name() const override
   {
     if constexpr (std::is_same_v<Layer, layer::Application>) {
@@ -123,24 +123,9 @@ class Application : public Plugin<
   Application(const Application &) = delete;
   Application & operator=(const Application &) = delete;
 
-  /// 给每个 `owns_thread()` 的子 Module 开一条线程跑 `spin()`，阻塞到
+  /// 给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到
   /// `request_stop` 再 join。接续 Module 不开线程。
-  void spin() override
-  {
-    std::vector<std::thread> threads;
-    for (IPlugin * child : this->children()) {
-      if (child->owns_thread()) {
-        threads.emplace_back([child] { child->spin(); });
-      }
-    }
-    this->wait_until_stop();
-    for (IPlugin * child : this->children()) {
-      child->request_stop();
-    }
-    for (std::thread & th : threads) {
-      th.join();
-    }
-  }
+  void spin() override { this->spin_threaded_children(); }
 };
 
 }  // namespace refactor

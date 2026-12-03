@@ -79,26 +79,25 @@ class IPort {
 template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic> {
   const Type * get() const;          // 当前句柄，未到达为空
-  std::uint64_t generation() const;  // 门铃，Trigger 用
-  void wait_until(uint64_t last);    // 未配对先等 attach；再等 generation > last
+  std::uint64_t generation() const;  // 门铃；Input 模块也可用 input_generation()
 };
 
 template <typename Type, typename Topic>
 class OutPort : public IPort<Type, Topic> {
   void send(Type value);             // 写槽、generation++、notify
-  void wait_until(uint64_t last);
-  void stop_wait();                  // 叫醒 wait_until；不与 Module::request_stop 同名
 };
 ```
+
+`bind` / `attach` / `wait_until` / `stop_wait` 是接线与门铃实现，不是用户 API。用户等输入用 Module 继承来的 `wait()`。
 
 | 方法 | 在谁身上 | 做什么 |
 |------|----------|--------|
 | `get()` | InPort | 读当前句柄，空则尚未到达 |
 | `generation()` | InPort | 门铃代数；输入触发听恰好一个 InPort |
-| `wait_until(last)` | InPort / OutPort | 等到代数更新或 `stop_wait`；In 未配对则等到 attach 或 `stop_wait` |
 | `send(value)` | OutPort | 写入槽、`generation++`、叫醒等待的 In |
-| `wait_for_input()` | enable_port | 听唯一 InPort 门铃；InputTrigger 的 `wait` 转到这里 |
+| `get<Topic>()` / `send<Topic>()` | enable_port | 按 Topic 转到对应端口 |
 | `input_generation()` | enable_port | 唯一 InPort 的代数 |
+| `wait()` | InputTrigger 模块 | 听唯一 InPort 门铃 |
 
 同一 `Topic` 在整个 Application 里必须恰好一个 `OutPort<T, Topic>` 和一个 `InPort<T, Topic>`，且 `T` 相同。派生 App 里 `static_assert(check_application<模块...>())`，否则编译失败。一对多 / 多对一不允许：两路下游 = 两个 Topic。左右相机是 `LeftToDet` / `RightToDet`，类型都可以是 `ImageFrame`。两个 Application 实例各有一份 PortBank，Topic 互不抢。
 
@@ -135,7 +134,7 @@ classDiagram
   class enable_port {
     send_Topic()
     get_Topic()
-    wait_for_input()
+    input_generation()
   }
   class Module {
     run()
@@ -194,7 +193,7 @@ struct RecorderModule : Module<App, InputTrigger, InPort<ImageFrame, CamToRec>> 
 
 带 Bus、Stage、Process 的 Detector 只写在 [Encapsulation.md](Encapsulation.md)。
 
-`run` 可以 `get` 已声明的 InPort。门铃目前只听 **恰好一个 InPort**（`wait_for_input`）。标明听哪一个留后期。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
+`run` 可以 `get` 已声明的 InPort。门铃目前只听 **恰好一个 InPort**（InputTrigger 的 `wait()`）。标明听哪一个留后期。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
 
 ```mermaid
 sequenceDiagram
@@ -212,7 +211,7 @@ sequenceDiagram
 
 用户不写 `connect()`，也不声明 `Wire`。Application 持有全部 Module 实例，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<模块...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++17 不能反射成员，无法把 Module 列表塞进 `Application<>` 模板参数。
 
-运行时：Module 构造在 `parent_` 就绪后 `install_ports(highest())`，把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就 `attach`。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module）不接线。
+运行时：Module 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module）不接线。
 
 Bus 是另一条路：有对应 `enable_bus` 的组件在构造函数里 `Create*Bus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 
@@ -367,7 +366,7 @@ const FsmState *s = fsm.get();
 | 能力 | `enable_port` + App 的 `enable_wire` | `enable_bus` 的 `CreateGlobalBus` → `enable_memory<Global>` | `enable_bus` 的 `CreateLocalBus` → `enable_memory<Local>` |
 | 标识符 | Topic（谁连谁，如 CamToDet） | Topic（哪一份量，如 GimbalFrame） | Topic（如 DetectFsm） |
 | 载体 | Module 公开继承端口；App 的 PortBank 构造期登记 | App 的 Bank 懒创建；`CreateGlobalBus` | Module 的 Bank 懒创建；`CreateLocalBus` |
-| 方法 | `get<Topic>` / `send<Topic>` / `wait_for_input` | `put(t,h)` / `at(t)` | `put(h)` / `get()` |
+| 方法 | `get<Topic>` / `send<Topic>` / `wait()` | `put(t,h)` / `at(t)` | `put(h)` / `get()` |
 | 入口 | 无参 `run`；`get` / `send<Topic>` | Module / Process 经 GlobalBus | Process 对该实例 |
 | 记忆 | 无。边不保存，只传递 | 有，按时间 | 有，当前一份 |
 | 连谁 | 恰好一个上游、一个下游 | 多方各持 GlobalBus& 读同一对象 | 模块内各 Process 读同一实例 |

@@ -25,11 +25,19 @@ class InPort;
 /// 多对一不做自动对接。
 class PortBank
 {
+  template <typename Type, typename Topic>
+  friend class OutPort;
+  template <typename Type, typename Topic>
+  friend class InPort;
+
  public:
-  PortBank() = default;
   PortBank(const PortBank &) = delete;
   PortBank & operator=(const PortBank &) = delete;
 
+ protected:
+  PortBank() = default;
+
+ private:
   /// 把 OutPort 登记到本实例。若对端 In 已在，立刻 `attach`。
   ///
   /// @tparam Type 载荷

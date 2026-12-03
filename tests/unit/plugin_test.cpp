@@ -1,4 +1,6 @@
+#include <string>
 #include <type_traits>
+#include <typeinfo>
 
 #include "framework/data/data_handle.hpp"
 #include "framework/data/timestamp.hpp"
@@ -92,33 +94,43 @@ TEST(Plugin, ParentChainAndHighest)
 TEST(Plugin, RegistersChildrenOnParent)
 {
   AppHost app;
-  EXPECT_TRUE(app.children().empty());
-  EXPECT_EQ(app.parent_plugin(), nullptr);
+  EXPECT_EQ(app.info().find("Module"), std::string::npos);
+  EXPECT_EQ(app.info().find("Stage"), std::string::npos);
   {
     ModHost mod(app);
-    ASSERT_EQ(app.children().size(), 1u);
-    EXPECT_EQ(app.children()[0], static_cast<refactor::IPlugin *>(&mod));
-    EXPECT_EQ(mod.parent_plugin(), static_cast<refactor::IPlugin *>(&app));
-
     Stg stage(mod);
-    ASSERT_EQ(mod.children().size(), 1u);
-    EXPECT_EQ(mod.children()[0], static_cast<refactor::IPlugin *>(&stage));
-    EXPECT_EQ(stage.parent_plugin(), static_cast<refactor::IPlugin *>(&mod));
-    EXPECT_EQ(app.children().size(), 1u);
+    const std::string text = app.info();
+    EXPECT_NE(text.find("Application"), std::string::npos);
+    EXPECT_NE(text.find("Module"), std::string::npos);
+    EXPECT_NE(text.find("Stage"), std::string::npos);
+    EXPECT_NE(text.find(typeid(mod).name()), std::string::npos);
+    EXPECT_NE(text.find(typeid(stage).name()), std::string::npos);
   }
-  EXPECT_TRUE(app.children().empty());
+  EXPECT_EQ(app.info().find("Module"), std::string::npos);
+  EXPECT_EQ(app.info().find("Stage"), std::string::npos);
 }
 
 TEST(Plugin, TwoApplicationsDoNotShareChildren)
 {
+  struct ModA : refactor::Module<AppHost, refactor::SelfTrigger>
+  {
+    using Module::Module;
+  };
+  struct ModB : refactor::Module<AppHost, refactor::SelfTrigger>
+  {
+    using Module::Module;
+  };
+
   AppHost a;
   AppHost b;
-  ModHost ma(a);
-  ModHost mb(b);
-  ASSERT_EQ(a.children().size(), 1u);
-  ASSERT_EQ(b.children().size(), 1u);
-  EXPECT_EQ(a.children()[0], static_cast<refactor::IPlugin *>(&ma));
-  EXPECT_EQ(b.children()[0], static_cast<refactor::IPlugin *>(&mb));
+  ModA ma(a);
+  ModB mb(b);
+  const std::string ta = a.info();
+  const std::string tb = b.info();
+  EXPECT_NE(ta.find(typeid(ma).name()), std::string::npos);
+  EXPECT_EQ(ta.find(typeid(mb).name()), std::string::npos);
+  EXPECT_NE(tb.find(typeid(mb).name()), std::string::npos);
+  EXPECT_EQ(tb.find(typeid(ma).name()), std::string::npos);
 }
 
 TEST(Plugin, StageSharesParentSlots)

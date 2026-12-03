@@ -10,7 +10,7 @@
 
 - **是组件**：App、Module、Stage。能被上一层包含。
 - **不是组件**：Port、Trigger、Memory、Bus、Wire、Highest。它们是能力、实现细节或哨兵。
-- **链条**：`Highest`（无实例）→ Application → Module → Stage。`parent()` 得直接上层，`highest()` 得链顶 Application。Plugin 构造时把子组件登记到父的 `children()`，供 `spin` / `info` 递归。
+- **链条**：`Highest`（无实例）→ Application → Module → Stage。`parent()` 得直接上层，`highest()` 得链顶 Application。Plugin 构造时把子组件登记到父节点，供 `spin` / `info` 递归；子表不是用户 API。
 - **层级标签**：`layer::Application` / `layer::Module` / `layer::Stage`。
 - **能力**：`enable_port` / `enable_trigger` / `enable_memory<Global|Local>` / `enable_bus<Derived, Global|Local>` / `enable_wire`。未打开的能力在该类型上不存在。能力函数只在对应 enable_* 上。
 - **Memory** 是 `enable_memory` 产生的功能，不是第四层组件。用户不写 `GlobalMemory` / `LocalMemory` 成员；第一次 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 时在对应 Bank 里懒创建。
@@ -202,21 +202,21 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | 类型 | 角色 |
 |------|------|
 | Topic | 标签。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。 |
-| IPlugin | 组件基类。虚函数：`run`（一拍）、`spin_once` / `spin`（生命周期）、`info`（树+数据流）、`request_stop`。Port/Memory/Trigger 热路径仍无虚函数。 |
+| IPlugin | 组件基类。用户虚函数：`run`（一拍）、`spin_once` / `spin`（生命周期）、`info`（树+数据流）、`request_stop`。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。 |
 | Highest | 链顶哨兵。不是组件，没有实例。Application 的 ParentType。 |
 | Plugin | `Plugin<Parent, Layer, Mixins...>`。聚合 IPlugin 与各 enable_*。`parent()` / `highest()`。 |
 | enable_memory | `enable_memory<Global>` → `memory<Type, Topic>()`；`enable_memory<Local>` → `local<Type, Topic>()`。 |
 | enable_bus | `CreateGlobalBus` / `CreateLocalBus` 成员。沿 `parent()` 追溯到对应 Memory。 |
 | enable_wire | Application 的接线能力。持有本实例 PortBank。不是第四层组件。 |
 | PortBank | 按 Topic 登记唯一 Out / In。用户不写这个类型。两个 Application 各有一份。 |
-| Module | `Module<Parent, Trig, Ports...>`。以无参 `run` 为契约。构造时 `install_ports(highest())`。 |
+| Module | `Module<Parent, Trig, Ports...>`。以无参 `run` 为契约。构造时把端口登记到 `highest()` 的 PortBank。 |
 | IPort | 直连设计基类。当前槽 + generation。无虚函数、无历史。门铃 `wait_until` 用 OutPort 上的锁；未配对时在 InPort 上等 attach 或 `stop_wait`。 |
 | Port | `InPort<Type, Topic>` / `OutPort<Type, Topic>`，从 IPort 派生。只出现在 Module 的 `enable_port`。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |
 | check_application | 编译期从 Module 类型列表收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里 `static_assert`。 |
 | run | 一拍计算。IPlugin 虚函数，默认空；用户 Module::run() 覆盖。无 Port 参数。不要叫 main。 |
 | spin_once | Application：按登记顺序对每个子 Module 调 `spin_once`（即 `run` 一拍）。Module：只调 `run()`，不自动跑 Stage。 |
-| spin | Application：给 `owns_thread()` 的子 Module 各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation 不占线程。 |
+| spin | Application：给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation 不占线程。 |
 | info | 多行字符串：App/Module/Stage 树 + 链顶的 Port 数据流（Out → In）。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
