@@ -17,27 +17,27 @@ struct Payload
   int v = 0;
 };
 
-struct FakeApp : refactor::Application<>
+struct FakeApp : ckyf::Application<>
 {};
 
-struct Src : refactor::Module<FakeApp, refactor::SelfTrigger, refactor::OutPort<Payload, TopicIn>>
+struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<Payload, TopicIn>>
 {
   using Module::Module;
 };
 
-struct Dst : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<Payload, TopicIn>>
-{
-  using Module::Module;
-  void run() {}
-};
-
-struct Sig : refactor::Module<FakeApp, refactor::SignalTrigger>
+struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<Payload, TopicIn>>
 {
   using Module::Module;
   void run() {}
 };
 
-struct Self : refactor::Module<FakeApp, refactor::SelfTrigger>
+struct Sig : ckyf::Module<FakeApp, ckyf::SignalTrigger>
+{
+  using Module::Module;
+  void run() {}
+};
+
+struct Self : ckyf::Module<FakeApp, ckyf::SelfTrigger>
 {
   using Module::Module;
   void run() {}
@@ -120,13 +120,13 @@ TEST(Trigger, SelfWaitReturnsImmediately)
 
 TEST(Trigger, TimerIsAcceptedAsModuleTrig)
 {
-  struct Tick : refactor::Module<FakeApp, refactor::Timer<5>>
+  struct Tick : ckyf::Module<FakeApp, ckyf::Timer<5>>
   {
     using Module::Module;
     void run() {}
   };
 
-  static_assert(std::is_base_of_v<refactor::Timer<5>, Tick>, "");
+  static_assert(std::is_base_of_v<ckyf::Timer<5>, Tick>, "");
   FakeApp app;
   Tick tick(app);
   EXPECT_EQ(tick.period(), std::chrono::milliseconds{5});
@@ -134,7 +134,7 @@ TEST(Trigger, TimerIsAcceptedAsModuleTrig)
 
 TEST(Trigger, TimerWaitWakesOnRequestStop)
 {
-  struct Tick : refactor::Module<FakeApp, refactor::Timer<5, std::ratio<1>>>
+  struct Tick : ckyf::Module<FakeApp, ckyf::Timer<5, std::ratio<1>>>
   {
     using Module::Module;
     void run() {}
@@ -154,16 +154,16 @@ TEST(Trigger, TimerWaitWakesOnRequestStop)
 TEST(Trigger, TimerSpinDeliversToInput)
 {
   struct TopicTick {};
-  struct Src : refactor::Module<
+  struct Src : ckyf::Module<
                  FakeApp,
-                 refactor::Timer<5>,
-                 refactor::OutPort<int, TopicTick>>
+                 ckyf::Timer<5>,
+                 ckyf::OutPort<int, TopicTick>>
   {
     using Module::Module;
     int n = 0;
     void run() override { this->template send<TopicTick>(++n); }
   };
-  struct Dst : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<int, TopicTick>>
+  struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicTick>>
   {
     using Module::Module;
     std::atomic<int> runs{0};
@@ -185,13 +185,13 @@ TEST(Trigger, TimerSpinDeliversToInput)
 
 TEST(Trigger, ContinuationRunsOnSameThread)
 {
-  struct Up : refactor::Module<FakeApp, refactor::SelfTrigger>
+  struct Up : ckyf::Module<FakeApp, ckyf::SelfTrigger>
   {
     using Module::Module;
     std::thread::id id{};
     void run() { id = std::this_thread::get_id(); }
   };
-  struct Down : refactor::Module<FakeApp, refactor::ContinuationTrigger>
+  struct Down : ckyf::Module<FakeApp, ckyf::ContinuationTrigger>
   {
     using Module::Module;
     std::thread::id id{};

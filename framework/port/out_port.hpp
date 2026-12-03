@@ -10,7 +10,7 @@
 #include "framework/port/iport.hpp"
 #include "framework/port/port_bank.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 template <typename Type, typename Topic>
@@ -114,6 +114,6 @@ class OutPort : public IPort<Type, Topic>
   bool stop_ = false;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PORT_OUT_PORT_HPP

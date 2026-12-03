@@ -8,7 +8,7 @@
 #include "framework/check/check_module.hpp"
 #include "framework/check/port_traits.hpp"
 
-namespace refactor
+namespace ckyf
 {
 namespace check_detail
 {
@@ -88,6 +88,6 @@ constexpr bool check_application()
   return check_detail::AppFromTuple<All>::value;
 }
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_CHECK_CHECK_APPLICATION_HPP

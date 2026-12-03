@@ -2,10 +2,10 @@
 
 struct T {};
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct Bad : refactor::Module<Dummy, int, refactor::OutPort<int, T>>
+struct Bad : ckyf::Module<Dummy, int, ckyf::OutPort<int, T>>
 {};
 
 int main()

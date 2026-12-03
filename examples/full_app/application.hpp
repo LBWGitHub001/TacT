@@ -25,7 +25,7 @@ namespace full_app
 ///       AimDetector → AimTracker ─┐
 ///       BuffDetector → BuffTracker ┴→ GimbalController（接续）→ GlobalMemory → UART
 /// 全向：UsbCamera0/1 → OmniDet0/1 → GlobalMemory → OmniDecider → AimTracker
-struct Application : refactor::Application<>
+struct Application : ckyf::Application<>
 {
   FakeClock clock;
 
@@ -71,7 +71,7 @@ struct Application : refactor::Application<>
 };
 
 static_assert(
-  refactor::check_application<
+  ckyf::check_application<
     HikCameraModule<Application>,
     CameraSwitchModule<Application>,
     AimDetectorModule<Application>,

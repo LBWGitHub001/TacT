@@ -3,7 +3,7 @@
 
 #include "framework/port/port_bank.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// Application 的接线能力。PortBank 挂在本实例上，不是进程级表。
@@ -13,6 +13,6 @@ namespace refactor
 class enable_wire : public PortBank
 {};
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_ENABLE_WIRE_HPP

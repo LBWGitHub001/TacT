@@ -11,15 +11,15 @@ namespace port_line
 struct Application;
 
 /// 计时源：Timer 每周期发一个正弦样点。无 Memory。
-struct GenerateModule : refactor::Module<
+struct GenerateModule : ckyf::Module<
                           Application,
-                          refactor::Timer<20>,
-                          refactor::OutPort<Sample, GenToLpf>>
+                          ckyf::Timer<20,std::milli>,
+                          ckyf::OutPort<Sample, GenToLpf>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     Application,
-    refactor::Timer<20>,
-    refactor::OutPort<Sample, GenToLpf>>;
+    ckyf::Timer<20>,
+    ckyf::OutPort<Sample, GenToLpf>>;
 
   /// @param parent 装配根
   explicit GenerateModule(Application & parent);

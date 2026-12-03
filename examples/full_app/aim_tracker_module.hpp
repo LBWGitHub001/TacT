@@ -20,22 +20,22 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct AimTrackerModule : refactor::Module<
+struct AimTrackerModule : ckyf::Module<
                             App,
-                            refactor::InputTrigger,
-                            refactor::InPort<ArmorList, AimDetToTrack>,
-                            refactor::OutPort<AimTarget, AimToGimbal>>
+                            ckyf::InputTrigger,
+                            ckyf::InPort<ArmorList, AimDetToTrack>,
+                            ckyf::OutPort<AimTarget, AimToGimbal>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     App,
-    refactor::InputTrigger,
-    refactor::InPort<ArmorList, AimDetToTrack>,
-    refactor::OutPort<AimTarget, AimToGimbal>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<ArmorList, AimDetToTrack>,
+    ckyf::OutPort<AimTarget, AimToGimbal>>;
 
-  refactor::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
-  refactor::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
-  refactor::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
-  refactor::LocalBus<AimFsmState, AimFsm> & fsm;
+  ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
+  ckyf::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
+  ckyf::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
+  ckyf::LocalBus<AimFsmState, AimFsm> & fsm;
   AimTrackStage<AimTrackerModule<App>> track;
 
   std::atomic<int> runs{0};
@@ -59,7 +59,7 @@ struct AimTrackerModule : refactor::Module<
     }
     runs.fetch_add(1);
 
-    const auto pose_handle = gimbal.at(refactor::Timestamp{armors->t});
+    const auto pose_handle = gimbal.at(ckyf::Timestamp{armors->t});
     GimbalPose pose{};
     if (pose_handle.has_value()) {
       pose = *pose_handle->get();

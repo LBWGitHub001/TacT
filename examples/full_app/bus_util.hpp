@@ -12,16 +12,16 @@ namespace full_app
 
 /// 「最新值」用法：固定用同一个时间戳写入，GlobalMemory 的同戳覆盖语义正好是覆写当前槽。
 /// 只给 Mode / Command 这类不需要按时间对齐的量用；云台姿态这类要对齐的量走真实时间戳。
-inline const refactor::Timestamp kLatest{0};
+inline const ckyf::Timestamp kLatest{0};
 
 template <typename T, typename Topic>
-void put_latest(refactor::GlobalBus<T, Topic> & bus, const T & value)
+void put_latest(ckyf::GlobalBus<T, Topic> & bus, const T & value)
 {
-  bus.put(kLatest, refactor::DataHandle<T>(value));
+  bus.put(kLatest, ckyf::DataHandle<T>(value));
 }
 
 template <typename T, typename Topic>
-std::optional<T> get_latest(const refactor::GlobalBus<T, Topic> & bus)
+std::optional<T> get_latest(const ckyf::GlobalBus<T, Topic> & bus)
 {
   auto handle = bus.at(kLatest);
   if (!handle) {

@@ -14,7 +14,7 @@ TEST(MinApp, OneFrameCameraToDetectAndRecord)
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    refactor::Timestamp{0}, refactor::DataHandle<min_app::Transform>(min_app::Transform{5}));
+    ckyf::Timestamp{0}, ckyf::DataHandle<min_app::Transform>(min_app::Transform{5}));
   app.spin_once();
   EXPECT_EQ(app.recorder.last_id, 0);
   EXPECT_EQ(app.aim.last.count, 5);
@@ -38,11 +38,11 @@ TEST(MinApp, ThreadedCameraAndTaskLoops)
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    refactor::Timestamp{0}, refactor::DataHandle<min_app::Transform>(min_app::Transform{5}));
+    ckyf::Timestamp{0}, ckyf::DataHandle<min_app::Transform>(min_app::Transform{5}));
 
-  refactor::TaskLoop<min_app::DetectorModule> det(app.detector);
-  refactor::TaskLoop<min_app::RecorderModule> rec(app.recorder);
-  refactor::TaskLoop<min_app::AimModule> aim(app.aim);
+  ckyf::TaskLoop<min_app::DetectorModule> det(app.detector);
+  ckyf::TaskLoop<min_app::RecorderModule> rec(app.recorder);
+  ckyf::TaskLoop<min_app::AimModule> aim(app.aim);
   det.start();
   rec.start();
   aim.start();

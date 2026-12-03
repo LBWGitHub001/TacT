@@ -4,7 +4,7 @@
 #include "framework/memory/memory_bank.hpp"
 #include "framework/plugin/scope.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 本组件能存数据。Memory 不是独立组件，而是本能力产生的功能。
@@ -25,6 +25,6 @@ template <>
 class enable_memory<Local> : public LocalMemoryBank
 {};
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_ENABLE_MEMORY_HPP

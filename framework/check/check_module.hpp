@@ -8,7 +8,7 @@
 #include "framework/check/check_trigger.hpp"
 #include "framework/check/port_traits.hpp"
 
-namespace refactor
+namespace ckyf
 {
 namespace check_detail
 {
@@ -67,6 +67,6 @@ constexpr bool check_module()
   return check_detail::ModuleFromTuple<typename Mod::TriggerType, typename Mod::PortsTuple>::value;
 }
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_CHECK_CHECK_MODULE_HPP

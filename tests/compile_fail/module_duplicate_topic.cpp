@@ -2,14 +2,14 @@
 
 struct Topic {};
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct Bad : refactor::Module<
+struct Bad : ckyf::Module<
                Dummy,
-               refactor::SelfTrigger,
-               refactor::OutPort<int, Topic>,
-               refactor::InPort<int, Topic>>
+               ckyf::SelfTrigger,
+               ckyf::OutPort<int, Topic>,
+               ckyf::InPort<int, Topic>>
 {};
 
 int main()

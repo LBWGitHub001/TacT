@@ -1,7 +1,7 @@
 #ifndef REFACTOR_FRAMEWORK_PLUGIN_LAYER_HPP
 #define REFACTOR_FRAMEWORK_PLUGIN_LAYER_HPP
 
-namespace refactor
+namespace ckyf
 {
 
 /// 组件链顶的上层哨兵。不是组件，没有实例。Application 的 ParentType。
@@ -25,6 +25,6 @@ struct Stage
 
 }  // namespace layer
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_LAYER_HPP

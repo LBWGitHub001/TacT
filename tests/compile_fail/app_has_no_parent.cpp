@@ -2,6 +2,6 @@
 
 int main()
 {
-  refactor::Application<> app;
+  ckyf::Application<> app;
   (void)app.parent();
 }

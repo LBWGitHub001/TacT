@@ -11,7 +11,7 @@ namespace port_line
 {
 
 /// 纯 Port 线性链：计时源 → 低通 → 卷积打印。不创建 Bus。
-struct Application : refactor::Application<>
+struct Application : ckyf::Application<>
 {
   GenerateModule generate;
   LowPassModule lowpass;
@@ -21,7 +21,7 @@ struct Application : refactor::Application<>
 };
 
 static_assert(
-  refactor::check_application<GenerateModule, LowPassModule, ConvolveModule>(),
+  ckyf::check_application<GenerateModule, LowPassModule, ConvolveModule>(),
   "port_line 端口必须 1-1");
 
 }  // namespace port_line

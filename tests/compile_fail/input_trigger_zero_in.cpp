@@ -1,9 +1,9 @@
 #include "framework/module/module.hpp"
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct Bad : refactor::Module<Dummy, refactor::InputTrigger>
+struct Bad : ckyf::Module<Dummy, ckyf::InputTrigger>
 {};
 
 int main()

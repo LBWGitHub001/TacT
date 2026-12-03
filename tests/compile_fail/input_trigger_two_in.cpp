@@ -3,14 +3,14 @@
 struct T1 {};
 struct T2 {};
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct Bad : refactor::Module<
+struct Bad : ckyf::Module<
                Dummy,
-               refactor::InputTrigger,
-               refactor::InPort<int, T1>,
-               refactor::InPort<int, T2>>
+               ckyf::InputTrigger,
+               ckyf::InPort<int, T1>,
+               ckyf::InPort<int, T2>>
 {};
 
 int main()

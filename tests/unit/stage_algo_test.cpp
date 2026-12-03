@@ -8,15 +8,15 @@
 namespace
 {
 
-struct Host : refactor::Application<>
+struct Host : ckyf::Application<>
 {};
 
-struct Mod : refactor::Module<Host, refactor::SelfTrigger>
+struct Mod : ckyf::Module<Host, ckyf::SelfTrigger>
 {
   using Module::Module;
 };
 
-struct Stg : refactor::Stage<Mod>
+struct Stg : ckyf::Stage<Mod>
 {
   using Stage::Stage;
 };
@@ -49,13 +49,13 @@ TEST(StageAlgo, StageBusSameObjectAsModule)
   auto & g1 = mod.CreateGlobalBus<int, min_app::GimbalFrame>();
   auto & g2 = stage.CreateGlobalBus<int, min_app::GimbalFrame>();
   EXPECT_EQ(&g1, &g2);
-  g1.put(refactor::Timestamp{1}, refactor::DataHandle<int>(4));
-  EXPECT_EQ(*g2.at(refactor::Timestamp{1})->get(), 4);
+  g1.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(4));
+  EXPECT_EQ(*g2.at(ckyf::Timestamp{1})->get(), 4);
 
   auto & l1 = mod.CreateLocalBus<int, min_app::DetectFsm>();
   auto & l2 = stage.CreateLocalBus<int, min_app::DetectFsm>();
   EXPECT_EQ(&l1, &l2);
-  l1.put(refactor::DataHandle<int>(8));
+  l1.put(ckyf::DataHandle<int>(8));
   EXPECT_EQ(*l2.get(), 8);
 }
 

@@ -5,7 +5,7 @@
 
 #include "framework/trigger/triggers.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// @tparam Trig 候选触发类型
@@ -25,6 +25,6 @@ constexpr bool check_trigger()
   return true;
 }
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_CHECK_CHECK_TRIGGER_HPP

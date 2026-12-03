@@ -146,7 +146,7 @@ struct ResetModule : Module<Application, SignalTrigger> {
   void run() override;
 };
 
-struct Application : refactor::Application<> {
+struct Application : ckyf::Application<> {
   ResetModule reset;
   Application();
   void on_key() { reset.notify(); }

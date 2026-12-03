@@ -12,7 +12,7 @@ namespace min_app
 {
 
 /// App 层组件：enable_memory<Global> + enable_bus Global，再组合下一层 Module。
-struct Application : refactor::Application<>
+struct Application : ckyf::Application<>
 {
   CameraModule camera;
   DetectorModule detector;
@@ -23,7 +23,7 @@ struct Application : refactor::Application<>
 };
 
 static_assert(
-  refactor::check_application<CameraModule, DetectorModule, RecorderModule, AimModule>(),
+  ckyf::check_application<CameraModule, DetectorModule, RecorderModule, AimModule>(),
   "min_app 端口必须 1-1");
 
 }  // namespace min_app

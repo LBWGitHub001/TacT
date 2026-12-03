@@ -5,7 +5,7 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace refactor
+namespace ckyf
 {
 
 /// 触发设计基类。热路径无虚函数。wait / request_stop 在组件上。
@@ -77,7 +77,7 @@ class SignalTrigger : public ITrigger
   bool notified_ = false;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #include "framework/trigger/timer.hpp"
 

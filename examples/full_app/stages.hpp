@@ -21,12 +21,12 @@ struct DetectProcess
 
 /// 自瞄前端与全向检测共用。
 template <typename Parent>
-struct YoloStage : refactor::Stage<Parent>
+struct YoloStage : ckyf::Stage<Parent>
 {
   FakeYolo algo;
   DetectProcess process;
 
-  explicit YoloStage(Parent & m) : refactor::Stage<Parent>(m), process{algo} {}
+  explicit YoloStage(Parent & m) : ckyf::Stage<Parent>(m), process{algo} {}
 };
 
 // --- 检测：能量机关 --------------------------------------------------------
@@ -38,12 +38,12 @@ struct BuffDetectProcess
 };
 
 template <typename Parent>
-struct BuffYoloStage : refactor::Stage<Parent>
+struct BuffYoloStage : ckyf::Stage<Parent>
 {
   FakeBuffYolo algo;
   BuffDetectProcess process;
 
-  explicit BuffYoloStage(Parent & m) : refactor::Stage<Parent>(m), process{algo} {}
+  explicit BuffYoloStage(Parent & m) : ckyf::Stage<Parent>(m), process{algo} {}
 };
 
 // --- 自瞄 Tracker：状态机 + EKF --------------------------------------------
@@ -51,7 +51,7 @@ struct BuffYoloStage : refactor::Stage<Parent>
 /// 状态机在 LocalBus，Process 每拍取出、推进、写回；算法只做数值估计。
 struct AimTrackProcess
 {
-  refactor::LocalBus<AimFsmState, AimFsm> & fsm;
+  ckyf::LocalBus<AimFsmState, AimFsm> & fsm;
   IAimEstimator & estimator;
 
   static AimFsmState step(AimFsmState s, bool has_armor, bool omni_valid)
@@ -125,19 +125,19 @@ struct AimTrackProcess
     out.distance = est.distance;
     out.omni = omni;
 
-    fsm.put(refactor::DataHandle<AimFsmState>(next));
+    fsm.put(ckyf::DataHandle<AimFsmState>(next));
     return out;
   }
 };
 
 template <typename Parent>
-struct AimTrackStage : refactor::Stage<Parent>
+struct AimTrackStage : ckyf::Stage<Parent>
 {
   FakeEkf algo;
   AimTrackProcess process;
 
   explicit AimTrackStage(Parent & m)
-      : refactor::Stage<Parent>(m),
+      : ckyf::Stage<Parent>(m),
         process{m.template CreateLocalBus<AimFsmState, AimFsm>(), algo}
   {}
 };
@@ -146,7 +146,7 @@ struct AimTrackStage : refactor::Stage<Parent>
 
 struct BuffTrackProcess
 {
-  refactor::LocalBus<BuffFsmState, BuffFsm> & fsm;
+  ckyf::LocalBus<BuffFsmState, BuffFsm> & fsm;
   IBuffEstimator & estimator;
 
   static BuffFsmState step(BuffFsmState s, bool visible)
@@ -197,19 +197,19 @@ struct BuffTrackProcess
     out.yaw = est.yaw;
     out.pitch = est.pitch;
 
-    fsm.put(refactor::DataHandle<BuffFsmState>(next));
+    fsm.put(ckyf::DataHandle<BuffFsmState>(next));
     return out;
   }
 };
 
 template <typename Parent>
-struct BuffTrackStage : refactor::Stage<Parent>
+struct BuffTrackStage : ckyf::Stage<Parent>
 {
   FakeBuffEkf algo;
   BuffTrackProcess process;
 
   explicit BuffTrackStage(Parent & m)
-      : refactor::Stage<Parent>(m),
+      : ckyf::Stage<Parent>(m),
         process{m.template CreateLocalBus<BuffFsmState, BuffFsm>(), algo}
   {}
 };
@@ -237,13 +237,13 @@ struct PlanProcess
 };
 
 template <typename Parent>
-struct PlanStage : refactor::Stage<Parent>
+struct PlanStage : ckyf::Stage<Parent>
 {
   FakePlan planner;
   FakeShootGate gate;
   PlanProcess process;
 
-  explicit PlanStage(Parent & m) : refactor::Stage<Parent>(m), process{planner, gate} {}
+  explicit PlanStage(Parent & m) : ckyf::Stage<Parent>(m), process{planner, gate} {}
 };
 
 // --- 全向决策 --------------------------------------------------------------
@@ -258,12 +258,12 @@ struct DecideProcess
 };
 
 template <typename Parent>
-struct DecideStage : refactor::Stage<Parent>
+struct DecideStage : ckyf::Stage<Parent>
 {
   FakeDecider algo;
   DecideProcess process;
 
-  explicit DecideStage(Parent & m) : refactor::Stage<Parent>(m), process{algo} {}
+  explicit DecideStage(Parent & m) : ckyf::Stage<Parent>(m), process{algo} {}
 };
 
 }  // namespace full_app

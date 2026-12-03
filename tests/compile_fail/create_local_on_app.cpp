@@ -4,6 +4,6 @@ struct T {};
 
 int main()
 {
-  refactor::Application<> app;
+  ckyf::Application<> app;
   (void)app.CreateLocalBus<int, T>();
 }

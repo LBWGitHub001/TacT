@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace refactor
+namespace ckyf
 {
 
 /// Application Bank 持有的跨模块存储。对用户呈现为 GlobalBus（同一对象）。
@@ -88,6 +88,6 @@ std::optional<DataHandle<Type>> GlobalBus<Type, Topic>::at(Timestamp t) const
   return std::nullopt;
 }
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MEMORY_GLOBAL_MEMORY_HPP

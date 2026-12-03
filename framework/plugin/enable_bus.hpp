@@ -8,7 +8,7 @@
 #include "framework/memory/local_bus.hpp"
 #include "framework/plugin/scope.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 用于 is_base_of 探测 Bus 能力，不依赖 CRTP Derived。
@@ -126,6 +126,6 @@ class enable_bus<Derived, Local> : public bus_capability<Local>
   }
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_ENABLE_BUS_HPP

@@ -5,7 +5,7 @@
 
 #include "framework/data/data_handle.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 直连设计基类。热路径无虚函数。不存历史、不进 Memory。
@@ -28,6 +28,6 @@ class IPort
   IPort & operator=(const IPort &) = delete;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PORT_IPORT_HPP

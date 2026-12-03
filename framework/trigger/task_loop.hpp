@@ -4,7 +4,7 @@
 #include <atomic>
 #include <thread>
 
-namespace refactor
+namespace ckyf
 {
 
 /// Input / Signal 模块的潜在线程：idle wait → busy run，直到 request_stop。
@@ -63,6 +63,6 @@ class TaskLoop
   std::atomic<bool> stop_{false};
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_TRIGGER_TASK_LOOP_HPP

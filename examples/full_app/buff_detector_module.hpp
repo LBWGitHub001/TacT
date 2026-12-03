@@ -14,17 +14,17 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct BuffDetectorModule : refactor::Module<
+struct BuffDetectorModule : ckyf::Module<
                               App,
-                              refactor::InputTrigger,
-                              refactor::InPort<ImageFrame, SwitchToBuff>,
-                              refactor::OutPort<RuneObs, BuffDetToTrack>>
+                              ckyf::InputTrigger,
+                              ckyf::InPort<ImageFrame, SwitchToBuff>,
+                              ckyf::OutPort<RuneObs, BuffDetToTrack>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     App,
-    refactor::InputTrigger,
-    refactor::InPort<ImageFrame, SwitchToBuff>,
-    refactor::OutPort<RuneObs, BuffDetToTrack>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<ImageFrame, SwitchToBuff>,
+    ckyf::OutPort<RuneObs, BuffDetToTrack>>;
 
   BuffYoloStage<BuffDetectorModule<App>> detect;
   std::atomic<int> runs{0};

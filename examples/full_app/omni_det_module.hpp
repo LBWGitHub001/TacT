@@ -19,14 +19,14 @@ namespace full_app
 /// @tparam ResultTopic 本路检测结果的 GlobalBus Topic
 /// @tparam Source 相机编号（0 / 1）
 template <typename App, typename InTopic, typename ResultTopic, int Source>
-struct OmniDetModule : refactor::Module<
+struct OmniDetModule : ckyf::Module<
                          App,
-                         refactor::InputTrigger,
-                         refactor::InPort<ImageFrame, InTopic>>
+                         ckyf::InputTrigger,
+                         ckyf::InPort<ImageFrame, InTopic>>
 {
-  using Base = refactor::Module<App, refactor::InputTrigger, refactor::InPort<ImageFrame, InTopic>>;
+  using Base = ckyf::Module<App, ckyf::InputTrigger, ckyf::InPort<ImageFrame, InTopic>>;
 
-  refactor::GlobalBus<OmniDetection, ResultTopic> & result;
+  ckyf::GlobalBus<OmniDetection, ResultTopic> & result;
   YoloStage<OmniDetModule<App, InTopic, ResultTopic, Source>> detect;
 
   std::atomic<int> runs{0};

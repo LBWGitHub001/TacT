@@ -7,7 +7,7 @@
 #include "framework/data/timestamp.hpp"
 #include "framework/memory/imemory.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 template <typename Type, typename Topic>
@@ -40,7 +40,7 @@ class GlobalBus : public IMemory<Type, Topic>
   GlobalBus() = default;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MEMORY_BUS_HPP
 

@@ -9,7 +9,7 @@
 
 #include "framework/trigger/triggers.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 周期自触发。周期写在类型上：`Timer<2>` 为 2ms，`Timer<1, std::ratio<1>>` 为 1s。
@@ -51,6 +51,6 @@ class Timer : public SelfTrigger
   std::condition_variable cv_;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_TRIGGER_TIMER_HPP

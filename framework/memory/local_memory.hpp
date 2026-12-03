@@ -7,7 +7,7 @@
 
 #include <utility>
 
-namespace refactor
+namespace ckyf
 {
 
 /// Module Bank 持有的模块内当前槽。对用户呈现为 LocalBus（同一对象）。
@@ -42,6 +42,6 @@ const Type * LocalBus<Type, Topic>::get() const
   return mem.handle_.get();
 }
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MEMORY_LOCAL_MEMORY_HPP

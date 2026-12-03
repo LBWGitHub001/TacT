@@ -3,10 +3,10 @@
 struct T {};
 struct U {};
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct M : refactor::Module<Dummy, refactor::SelfTrigger, refactor::OutPort<int, T>>
+struct M : ckyf::Module<Dummy, ckyf::SelfTrigger, ckyf::OutPort<int, T>>
 {
   using Module::Module;
   void foo() { send<U>(1); }

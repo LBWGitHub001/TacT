@@ -15,13 +15,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct HikCameraModule : refactor::Module<
+struct HikCameraModule : ckyf::Module<
                            App,
-                           refactor::SelfTrigger,
-                           refactor::OutPort<ImageFrame, HikToSwitch>>
+                           ckyf::SelfTrigger,
+                           ckyf::OutPort<ImageFrame, HikToSwitch>>
 {
   using Base =
-    refactor::Module<App, refactor::SelfTrigger, refactor::OutPort<ImageFrame, HikToSwitch>>;
+    ckyf::Module<App, ckyf::SelfTrigger, ckyf::OutPort<ImageFrame, HikToSwitch>>;
   using Base::Base;
 
   std::atomic<int> next_id{0};

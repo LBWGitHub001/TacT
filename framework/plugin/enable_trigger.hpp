@@ -3,7 +3,7 @@
 
 #include "framework/check/check_trigger.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 本组件可执行。公开继承四种 Trigger 之一，wait / notify 在组件上。
@@ -41,6 +41,6 @@ class enable_trigger<Derived, InputTrigger> : public InputTrigger
   }
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_ENABLE_TRIGGER_HPP

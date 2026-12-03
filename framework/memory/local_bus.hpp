@@ -4,7 +4,7 @@
 #include "framework/data/data_handle.hpp"
 #include "framework/memory/imemory.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 template <typename Type, typename Topic>
@@ -35,7 +35,7 @@ class LocalBus : public IMemory<Type, Topic>
   LocalBus() = default;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MEMORY_LOCAL_BUS_HPP
 

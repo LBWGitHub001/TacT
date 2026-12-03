@@ -10,17 +10,17 @@ namespace port_line
 struct Application;
 
 /// 一阶 IIR 低通。上一拍输出存在成员里，不走 LocalBus。
-struct LowPassModule : refactor::Module<
+struct LowPassModule : ckyf::Module<
                          Application,
-                         refactor::InputTrigger,
-                         refactor::InPort<Sample, GenToLpf>,
-                         refactor::OutPort<Sample, LpfToConv>>
+                         ckyf::InputTrigger,
+                         ckyf::InPort<Sample, GenToLpf>,
+                         ckyf::OutPort<Sample, LpfToConv>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     Application,
-    refactor::InputTrigger,
-    refactor::InPort<Sample, GenToLpf>,
-    refactor::OutPort<Sample, LpfToConv>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<Sample, GenToLpf>,
+    ckyf::OutPort<Sample, LpfToConv>>;
 
   /// @param parent 装配根
   explicit LowPassModule(Application & parent);

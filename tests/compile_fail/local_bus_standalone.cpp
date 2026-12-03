@@ -4,6 +4,6 @@ struct T {};
 
 int main()
 {
-  refactor::LocalBus<int, T> bus;
+  ckyf::LocalBus<int, T> bus;
   (void)bus;
 }

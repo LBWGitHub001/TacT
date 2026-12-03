@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace refactor
+namespace ckyf
 {
 
 template <typename Parent, typename Layer, typename... Mixins>
@@ -255,6 +255,6 @@ class IPlugin
   std::condition_variable cv_;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_IPLUGIN_HPP

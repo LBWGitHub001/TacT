@@ -8,8 +8,8 @@ int main()
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    refactor::Timestamp{0},
-    refactor::DataHandle<min_app::Transform>(min_app::Transform{2}));
+    ckyf::Timestamp{0},
+    ckyf::DataHandle<min_app::Transform>(min_app::Transform{2}));
   app.spin_once();
   std::printf(
     "frame=%d recorded=%d detections=%d\n",

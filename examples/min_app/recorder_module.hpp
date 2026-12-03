@@ -10,13 +10,13 @@ namespace min_app
 struct Application;
 
 /// 只收相机录制路。
-struct RecorderModule : refactor::Module<
+struct RecorderModule : ckyf::Module<
                           Application,
-                          refactor::InputTrigger,
-                          refactor::InPort<ImageFrame, CamToRec>>
+                          ckyf::InputTrigger,
+                          ckyf::InPort<ImageFrame, CamToRec>>
 {
   using Base =
-    refactor::Module<Application, refactor::InputTrigger, refactor::InPort<ImageFrame, CamToRec>>;
+    ckyf::Module<Application, ckyf::InputTrigger, ckyf::InPort<ImageFrame, CamToRec>>;
 
   /// @param parent 装配根
   explicit RecorderModule(Application & parent);

@@ -16,13 +16,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct OmniDeciderModule : refactor::Module<App, refactor::SelfTrigger>
+struct OmniDeciderModule : ckyf::Module<App, ckyf::SelfTrigger>
 {
-  using Base = refactor::Module<App, refactor::SelfTrigger>;
+  using Base = ckyf::Module<App, ckyf::SelfTrigger>;
 
-  refactor::GlobalBus<OmniDetection, Omni0Latest> & omni0;
-  refactor::GlobalBus<OmniDetection, Omni1Latest> & omni1;
-  refactor::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
+  ckyf::GlobalBus<OmniDetection, Omni0Latest> & omni0;
+  ckyf::GlobalBus<OmniDetection, Omni1Latest> & omni1;
+  ckyf::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
   DecideStage<OmniDeciderModule<App>> decide;
 
   std::atomic<int> decisions{0};

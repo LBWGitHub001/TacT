@@ -1,7 +1,7 @@
 #ifndef REFACTOR_FRAMEWORK_PLUGIN_SCOPE_HPP
 #define REFACTOR_FRAMEWORK_PLUGIN_SCOPE_HPP
 
-namespace refactor
+namespace ckyf
 {
 
 /// 全局作用域：App 层 enable_memory / enable_bus。
@@ -12,6 +12,6 @@ struct Global
 struct Local
 {};
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_SCOPE_HPP

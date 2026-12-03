@@ -15,12 +15,12 @@ namespace full_app
 /// @tparam OutTopic 本路输出 Topic
 /// @tparam Source 相机编号（0 / 1）
 template <typename App, typename OutTopic, int Source>
-struct UsbCameraModule : refactor::Module<
+struct UsbCameraModule : ckyf::Module<
                            App,
-                           refactor::SelfTrigger,
-                           refactor::OutPort<ImageFrame, OutTopic>>
+                           ckyf::SelfTrigger,
+                           ckyf::OutPort<ImageFrame, OutTopic>>
 {
-  using Base = refactor::Module<App, refactor::SelfTrigger, refactor::OutPort<ImageFrame, OutTopic>>;
+  using Base = ckyf::Module<App, ckyf::SelfTrigger, ckyf::OutPort<ImageFrame, OutTopic>>;
   using Base::Base;
 
   std::atomic<int> next_id{0};

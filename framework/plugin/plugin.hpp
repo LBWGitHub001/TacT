@@ -9,7 +9,7 @@
 #include "framework/plugin/iplugin.hpp"
 #include "framework/plugin/layer.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 组件聚合器。一切装配单位都是某种 Plugin，差别只在层级、上层与打开的能力。
@@ -128,6 +128,6 @@ class Application : public Plugin<
   void spin() override { this->spin_threaded_children(); }
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP

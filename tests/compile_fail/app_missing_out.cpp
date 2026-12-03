@@ -3,12 +3,12 @@
 
 struct Topic {};
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct OnlyIn : refactor::Module<Dummy, refactor::InputTrigger, refactor::InPort<int, Topic>>
+struct OnlyIn : ckyf::Module<Dummy, ckyf::InputTrigger, ckyf::InPort<int, Topic>>
 {};
 
-static_assert(refactor::check_application<OnlyIn>());
+static_assert(ckyf::check_application<OnlyIn>());
 
 int main() {}

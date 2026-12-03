@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace refactor
+namespace ckyf
 {
 
 /// 单调时间戳。单位由调用方约定（常用纳秒），框架只比较大小。
@@ -29,6 +29,6 @@ class Timestamp
   friend bool operator>=(Timestamp a, Timestamp b) { return a.ns_ >= b.ns_; }
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_DATA_TIMESTAMP_HPP

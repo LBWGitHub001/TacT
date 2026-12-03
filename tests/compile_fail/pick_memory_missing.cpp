@@ -6,6 +6,6 @@ struct U {};
 
 int main()
 {
-  refactor::GlobalMemory<int, T> mem{1};
-  (void)refactor::pick_memory<U>(mem);
+  ckyf::GlobalMemory<int, T> mem{1};
+  (void)ckyf::pick_memory<U>(mem);
 }

@@ -21,12 +21,12 @@ DetectionList DetectProcess::apply(const ImageFrame & image, const Transform & t
   FsmState state{};
   const FsmState * prev = fsm.get();
   state.n = (prev == nullptr ? 0 : prev->n) + 1;
-  fsm.put(refactor::DataHandle<FsmState>(state));
+  fsm.put(ckyf::DataHandle<FsmState>(state));
   return algo.apply(image, tf, fsm.get());
 }
 
 DetectStage::DetectStage(DetectorModule & m)
-    : refactor::Stage<DetectorModule>(m),
+    : ckyf::Stage<DetectorModule>(m),
       process{m.CreateLocalBus<FsmState, DetectFsm>(), algo}
 {}
 
@@ -43,7 +43,7 @@ void DetectorModule::run()
   if (image == nullptr) {
     return;
   }
-  auto tf_h = gimbal.at(refactor::Timestamp{image->id});
+  auto tf_h = gimbal.at(ckyf::Timestamp{image->id});
   Transform tf{};
   if (tf_h) {
     tf = *tf_h->get();

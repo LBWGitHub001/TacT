@@ -10,17 +10,17 @@ namespace min_app
 struct Application;
 
 /// 自触发相机。两路下游用两个 Topic，各 send 一次。
-struct CameraModule : refactor::Module<
+struct CameraModule : ckyf::Module<
                         Application,
-                        refactor::SelfTrigger,
-                        refactor::OutPort<ImageFrame, CamToDet>,
-                        refactor::OutPort<ImageFrame, CamToRec>>
+                        ckyf::SelfTrigger,
+                        ckyf::OutPort<ImageFrame, CamToDet>,
+                        ckyf::OutPort<ImageFrame, CamToRec>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     Application,
-    refactor::SelfTrigger,
-    refactor::OutPort<ImageFrame, CamToDet>,
-    refactor::OutPort<ImageFrame, CamToRec>>;
+    ckyf::SelfTrigger,
+    ckyf::OutPort<ImageFrame, CamToDet>,
+    ckyf::OutPort<ImageFrame, CamToRec>>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);

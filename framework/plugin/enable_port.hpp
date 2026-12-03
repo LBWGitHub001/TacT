@@ -12,7 +12,7 @@
 #include "framework/plugin/iplugin.hpp"
 #include "framework/port/ports.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 template <typename Derived, typename Trig>
@@ -199,6 +199,6 @@ class enable_port : public Ports...
   std::uint64_t last_input_generation_ = 0;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_ENABLE_PORT_HPP

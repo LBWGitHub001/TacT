@@ -13,26 +13,26 @@ namespace
 struct TopicA {};
 struct TopicB {};
 
-struct FakeApp : refactor::Application<>
+struct FakeApp : ckyf::Application<>
 {};
 
-struct OutA : refactor::Module<FakeApp, refactor::SelfTrigger, refactor::OutPort<int, TopicA>>
+struct OutA : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicA>>
 {
   using Module::Module;
 };
 
-struct InA : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<int, TopicA>>
+struct InA : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicA>>
 {
   using Module::Module;
   void run() {}
 };
 
-struct OutB : refactor::Module<FakeApp, refactor::SelfTrigger, refactor::OutPort<int, TopicB>>
+struct OutB : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicB>>
 {
   using Module::Module;
 };
 
-struct InB : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<int, TopicB>>
+struct InB : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicB>>
 {
   using Module::Module;
   void run() {}
@@ -141,8 +141,8 @@ TEST(Port, TwoApplicationsDoNotShareWires)
 
 TEST(Port, NakedPortsDoNotBind)
 {
-  refactor::OutPort<int, TopicA> out;
-  refactor::InPort<int, TopicA> in;
+  ckyf::OutPort<int, TopicA> out;
+  ckyf::InPort<int, TopicA> in;
   out.send(7);
   EXPECT_EQ(in.get(), nullptr);
 }
@@ -171,10 +171,10 @@ TEST(Port, UnpairedWaitUntilWakesOnStop)
 
 TEST(Port, SameTopicDifferentTypeThrows)
 {
-  struct OutDouble : refactor::Module<
+  struct OutDouble : ckyf::Module<
                        FakeApp,
-                       refactor::SelfTrigger,
-                       refactor::OutPort<double, TopicA>>
+                       ckyf::SelfTrigger,
+                       ckyf::OutPort<double, TopicA>>
   {
     using Module::Module;
   };

@@ -3,15 +3,15 @@
 
 struct Topic {};
 
-struct Dummy : refactor::Application<>
+struct Dummy : ckyf::Application<>
 {};
 
-struct A : refactor::Module<Dummy, refactor::InputTrigger, refactor::InPort<int, Topic>>
+struct A : ckyf::Module<Dummy, ckyf::InputTrigger, ckyf::InPort<int, Topic>>
 {};
 
-struct B : refactor::Module<Dummy, refactor::InputTrigger, refactor::InPort<int, Topic>>
+struct B : ckyf::Module<Dummy, ckyf::InputTrigger, ckyf::InPort<int, Topic>>
 {};
 
-static_assert(refactor::check_application<A, B>());
+static_assert(ckyf::check_application<A, B>());
 
 int main() {}

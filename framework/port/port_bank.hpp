@@ -6,7 +6,7 @@
 #include <typeinfo>
 #include <unordered_map>
 
-namespace refactor
+namespace ckyf
 {
 
 template <typename Type, typename Topic>
@@ -151,6 +151,6 @@ class PortBank
   std::unordered_map<std::type_index, Slot> slots_;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PORT_PORT_BANK_HPP

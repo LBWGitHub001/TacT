@@ -3,10 +3,10 @@
 
 struct T {};
 
-using OnlyMemory = refactor::Plugin<
-  refactor::Highest,
-  refactor::layer::Application,
-  refactor::enable_memory<refactor::Global>>;
+using OnlyMemory = ckyf::Plugin<
+  ckyf::Highest,
+  ckyf::layer::Application,
+  ckyf::enable_memory<ckyf::Global>>;
 
 int main()
 {

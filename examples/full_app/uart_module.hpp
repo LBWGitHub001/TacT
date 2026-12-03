@@ -25,14 +25,14 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct UartModule : refactor::Module<App, refactor::SelfTrigger>
+struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
 {
-  using Base = refactor::Module<App, refactor::SelfTrigger>;
+  using Base = ckyf::Module<App, ckyf::SelfTrigger>;
 
-  refactor::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
-  refactor::GlobalBus<ChassisState, ChassisFrame> & chassis;
-  refactor::GlobalBus<RefereeState, RefereeLatest> & referee;
-  refactor::GlobalBus<Command, LatestCommand> & command;
+  ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
+  ckyf::GlobalBus<ChassisState, ChassisFrame> & chassis;
+  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
+  ckyf::GlobalBus<Command, LatestCommand> & command;
 
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
@@ -88,10 +88,10 @@ struct UartModule : refactor::Module<App, refactor::SelfTrigger>
     for (const Frame & f : batch) {
       switch (f.kind) {
         case Kind::Gimbal:
-          gimbal.put(refactor::Timestamp{f.t}, refactor::DataHandle<GimbalPose>(f.gimbal));
+          gimbal.put(ckyf::Timestamp{f.t}, ckyf::DataHandle<GimbalPose>(f.gimbal));
           break;
         case Kind::Chassis:
-          chassis.put(refactor::Timestamp{f.t}, refactor::DataHandle<ChassisState>(f.chassis));
+          chassis.put(ckyf::Timestamp{f.t}, ckyf::DataHandle<ChassisState>(f.chassis));
           break;
         case Kind::Referee:
           put_latest(referee, f.referee);
@@ -104,8 +104,8 @@ struct UartModule : refactor::Module<App, refactor::SelfTrigger>
       const std::int64_t ahead = clock_->now.load() + 2;
       while (next_auto_t_ <= ahead) {
         gimbal.put(
-          refactor::Timestamp{next_auto_t_},
-          refactor::DataHandle<GimbalPose>(GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0}));
+          ckyf::Timestamp{next_auto_t_},
+          ckyf::DataHandle<GimbalPose>(GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0}));
         ++next_auto_t_;
       }
     }

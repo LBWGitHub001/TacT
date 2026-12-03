@@ -13,23 +13,23 @@ namespace
 
 struct TopicSpin {};
 
-struct FakeApp : refactor::Application<>
+struct FakeApp : ckyf::Application<>
 {};
 
-struct Src : refactor::Module<FakeApp, refactor::SelfTrigger, refactor::OutPort<int, TopicSpin>>
+struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicSpin>>
 {
   using Module::Module;
   void run() override { this->template send<TopicSpin>(1); }
 };
 
-struct Dst : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<int, TopicSpin>>
+struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicSpin>>
 {
   using Module::Module;
   std::atomic<int> runs{0};
   void run() override { runs.fetch_add(1); }
 };
 
-struct Cont : refactor::Module<FakeApp, refactor::ContinuationTrigger>
+struct Cont : ckyf::Module<FakeApp, ckyf::ContinuationTrigger>
 {
   using Module::Module;
   std::atomic<int> runs{0};

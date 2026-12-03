@@ -15,15 +15,15 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct ClientModule : refactor::Module<
+struct ClientModule : ckyf::Module<
                         App,
-                        refactor::InputTrigger,
-                        refactor::InPort<ImageFrame, SwitchToClient>>
+                        ckyf::InputTrigger,
+                        ckyf::InPort<ImageFrame, SwitchToClient>>
 {
   using Base =
-    refactor::Module<App, refactor::InputTrigger, refactor::InPort<ImageFrame, SwitchToClient>>;
+    ckyf::Module<App, ckyf::InputTrigger, ckyf::InPort<ImageFrame, SwitchToClient>>;
 
-  refactor::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
+  ckyf::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
 
   std::atomic<int> frames{0};
   std::atomic<int> last_frame_id{-1};

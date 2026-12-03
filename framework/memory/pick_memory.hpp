@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace refactor
+namespace ckyf
 {
 
 /// 从若干 Memory/Bus 引用里按 Topic 取出那一份。编译期折叠，热路径无查找。
@@ -26,6 +26,6 @@ auto & pick_memory(First & first, Rest &... rest)
   }
 }
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MEMORY_PICK_MEMORY_HPP

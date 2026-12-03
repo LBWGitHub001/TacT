@@ -15,67 +15,67 @@ namespace
 struct Gimbal {};
 struct Fsm {};
 
-using OnlyMemory = refactor::Plugin<
-  refactor::Highest,
-  refactor::layer::Application,
-  refactor::enable_memory<refactor::Global>>;
+using OnlyMemory = ckyf::Plugin<
+  ckyf::Highest,
+  ckyf::layer::Application,
+  ckyf::enable_memory<ckyf::Global>>;
 
 TEST(Plugin, OnlyMemoryHasMemoryCapability)
 {
-  static_assert(std::is_base_of_v<refactor::IPlugin, OnlyMemory>, "");
-  static_assert(std::is_base_of_v<refactor::enable_memory<refactor::Global>, OnlyMemory>, "");
-  static_assert(!std::is_base_of_v<refactor::bus_capability<refactor::Global>, OnlyMemory>, "");
-  static_assert(!std::is_base_of_v<refactor::bus_capability<refactor::Local>, OnlyMemory>, "");
+  static_assert(std::is_base_of_v<ckyf::IPlugin, OnlyMemory>, "");
+  static_assert(std::is_base_of_v<ckyf::enable_memory<ckyf::Global>, OnlyMemory>, "");
+  static_assert(!std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, OnlyMemory>, "");
+  static_assert(!std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, OnlyMemory>, "");
   OnlyMemory host;
   auto & bus = host.memory<int, Gimbal>();
-  bus.put(refactor::Timestamp{1}, refactor::DataHandle<int>(4));
-  EXPECT_EQ(*bus.at(refactor::Timestamp{1})->get(), 4);
+  bus.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(4));
+  EXPECT_EQ(*bus.at(ckyf::Timestamp{1})->get(), 4);
 }
 
-struct AppHost : refactor::Application<>
+struct AppHost : ckyf::Application<>
 {};
 
-using Mod = refactor::Module<AppHost, refactor::SelfTrigger>;
+using Mod = ckyf::Module<AppHost, ckyf::SelfTrigger>;
 
 TEST(Plugin, ModuleLayerHasFourCapabilities)
 {
-  static_assert(std::is_base_of_v<refactor::IPlugin, Mod>, "");
-  static_assert(std::is_base_of_v<refactor::enable_trigger<Mod, refactor::SelfTrigger>, Mod>, "");
-  static_assert(std::is_base_of_v<refactor::enable_port<>, Mod>, "");
-  static_assert(std::is_base_of_v<refactor::enable_memory<refactor::Local>, Mod>, "");
-  static_assert(std::is_base_of_v<refactor::bus_capability<refactor::Global>, Mod>, "");
-  static_assert(std::is_base_of_v<refactor::bus_capability<refactor::Local>, Mod>, "");
-  static_assert(std::is_same_v<typename Mod::LayerType, refactor::layer::Module>, "");
+  static_assert(std::is_base_of_v<ckyf::IPlugin, Mod>, "");
+  static_assert(std::is_base_of_v<ckyf::enable_trigger<Mod, ckyf::SelfTrigger>, Mod>, "");
+  static_assert(std::is_base_of_v<ckyf::enable_port<>, Mod>, "");
+  static_assert(std::is_base_of_v<ckyf::enable_memory<ckyf::Local>, Mod>, "");
+  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, Mod>, "");
+  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, Mod>, "");
+  static_assert(std::is_same_v<typename Mod::LayerType, ckyf::layer::Module>, "");
   static_assert(std::is_same_v<typename Mod::ParentType, AppHost>, "");
 }
 
 TEST(Plugin, ApplicationHasGlobalBusNotLocal)
 {
-  static_assert(std::is_base_of_v<refactor::enable_memory<refactor::Global>, AppHost>, "");
-  static_assert(std::is_base_of_v<refactor::bus_capability<refactor::Global>, AppHost>, "");
-  static_assert(std::is_base_of_v<refactor::enable_wire, AppHost>, "");
-  static_assert(!std::is_base_of_v<refactor::bus_capability<refactor::Local>, AppHost>, "");
-  static_assert(!std::is_base_of_v<refactor::enable_memory<refactor::Local>, AppHost>, "");
-  static_assert(std::is_same_v<typename AppHost::LayerType, refactor::layer::Application>, "");
-  static_assert(std::is_same_v<typename AppHost::ParentType, refactor::Highest>, "");
+  static_assert(std::is_base_of_v<ckyf::enable_memory<ckyf::Global>, AppHost>, "");
+  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, AppHost>, "");
+  static_assert(std::is_base_of_v<ckyf::enable_wire, AppHost>, "");
+  static_assert(!std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, AppHost>, "");
+  static_assert(!std::is_base_of_v<ckyf::enable_memory<ckyf::Local>, AppHost>, "");
+  static_assert(std::is_same_v<typename AppHost::LayerType, ckyf::layer::Application>, "");
+  static_assert(std::is_same_v<typename AppHost::ParentType, ckyf::Highest>, "");
 }
 
-struct ModHost : refactor::Module<AppHost, refactor::SelfTrigger>
+struct ModHost : ckyf::Module<AppHost, ckyf::SelfTrigger>
 {
   using Module::Module;
 };
 
-using Stg = refactor::Stage<ModHost>;
+using Stg = ckyf::Stage<ModHost>;
 
 TEST(Plugin, StageLayerOnlyBus)
 {
-  static_assert(std::is_base_of_v<refactor::IPlugin, Stg>, "");
-  static_assert(std::is_base_of_v<refactor::bus_capability<refactor::Global>, Stg>, "");
-  static_assert(std::is_base_of_v<refactor::bus_capability<refactor::Local>, Stg>, "");
-  static_assert(!std::is_base_of_v<refactor::enable_memory<refactor::Local>, Stg>, "");
-  static_assert(!std::is_base_of_v<refactor::enable_memory<refactor::Global>, Stg>, "");
-  static_assert(!std::is_base_of_v<refactor::SelfTrigger, Stg>, "");
-  static_assert(std::is_same_v<typename Stg::LayerType, refactor::layer::Stage>, "");
+  static_assert(std::is_base_of_v<ckyf::IPlugin, Stg>, "");
+  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, Stg>, "");
+  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, Stg>, "");
+  static_assert(!std::is_base_of_v<ckyf::enable_memory<ckyf::Local>, Stg>, "");
+  static_assert(!std::is_base_of_v<ckyf::enable_memory<ckyf::Global>, Stg>, "");
+  static_assert(!std::is_base_of_v<ckyf::SelfTrigger, Stg>, "");
+  static_assert(std::is_same_v<typename Stg::LayerType, ckyf::layer::Stage>, "");
   static_assert(std::is_same_v<typename Stg::ParentType, ModHost>, "");
 }
 
@@ -112,11 +112,11 @@ TEST(Plugin, RegistersChildrenOnParent)
 
 TEST(Plugin, TwoApplicationsDoNotShareChildren)
 {
-  struct ModA : refactor::Module<AppHost, refactor::SelfTrigger>
+  struct ModA : ckyf::Module<AppHost, ckyf::SelfTrigger>
   {
     using Module::Module;
   };
-  struct ModB : refactor::Module<AppHost, refactor::SelfTrigger>
+  struct ModB : ckyf::Module<AppHost, ckyf::SelfTrigger>
   {
     using Module::Module;
   };
@@ -144,7 +144,7 @@ TEST(Plugin, StageSharesParentSlots)
   auto & l1 = mod.CreateLocalBus<int, Fsm>();
   auto & l2 = stage.CreateLocalBus<int, Fsm>();
   EXPECT_EQ(&l1, &l2);
-  l1.put(refactor::DataHandle<int>(9));
+  l1.put(ckyf::DataHandle<int>(9));
   EXPECT_EQ(*l2.get(), 9);
 }
 

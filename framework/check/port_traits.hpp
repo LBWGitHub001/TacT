@@ -6,7 +6,7 @@
 #include "framework/port/in_port.hpp"
 #include "framework/port/out_port.hpp"
 
-namespace refactor
+namespace ckyf
 {
 namespace check_detail
 {
@@ -67,6 +67,6 @@ template <typename T>
 constexpr bool is_port_v = is_in_port_v<T> || is_out_port_v<T>;
 
 }  // namespace check_detail
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_CHECK_PORT_TRAITS_HPP

@@ -34,7 +34,7 @@ struct YoloDetect : IAlgorithm
 /// Stage 里固定部分：取 LocalBus、调算法。
 struct DetectProcess
 {
-  refactor::LocalBus<FsmState, DetectFsm> & fsm;
+  ckyf::LocalBus<FsmState, DetectFsm> & fsm;
   IAlgorithm & algo;
 
   /// @param image 当前帧
@@ -44,7 +44,7 @@ struct DetectProcess
 };
 
 /// 检测一步。无 Port，经 parent() 追溯 Bus。
-struct DetectStage : refactor::Stage<DetectorModule>
+struct DetectStage : ckyf::Stage<DetectorModule>
 {
   YoloDetect algo;
   DetectProcess process;
@@ -54,20 +54,20 @@ struct DetectStage : refactor::Stage<DetectorModule>
 };
 
 /// Module 层检测组件。构造期 Create*Bus，run 把值交给 Process。
-struct DetectorModule : refactor::Module<
+struct DetectorModule : ckyf::Module<
                           Application,
-                          refactor::InputTrigger,
-                          refactor::InPort<ImageFrame, CamToDet>,
-                          refactor::OutPort<DetectionList, DetToAim>>
+                          ckyf::InputTrigger,
+                          ckyf::InPort<ImageFrame, CamToDet>,
+                          ckyf::OutPort<DetectionList, DetToAim>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     Application,
-    refactor::InputTrigger,
-    refactor::InPort<ImageFrame, CamToDet>,
-    refactor::OutPort<DetectionList, DetToAim>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<ImageFrame, CamToDet>,
+    ckyf::OutPort<DetectionList, DetToAim>>;
 
-  refactor::GlobalBus<Transform, GimbalFrame> & gimbal;
-  refactor::LocalBus<FsmState, DetectFsm> & fsm;
+  ckyf::GlobalBus<Transform, GimbalFrame> & gimbal;
+  ckyf::LocalBus<FsmState, DetectFsm> & fsm;
   DetectStage detect;
 
   /// @param app 装配根

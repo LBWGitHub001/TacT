@@ -13,15 +13,15 @@ namespace port_line
 struct Application;
 
 /// 与固定核做 FIR，结果打印到屏幕。链尾无 OutPort。
-struct ConvolveModule : refactor::Module<
+struct ConvolveModule : ckyf::Module<
                           Application,
-                          refactor::InputTrigger,
-                          refactor::InPort<Sample, LpfToConv>>
+                          ckyf::InputTrigger,
+                          ckyf::InPort<Sample, LpfToConv>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     Application,
-    refactor::InputTrigger,
-    refactor::InPort<Sample, LpfToConv>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<Sample, LpfToConv>>;
 
   static constexpr std::size_t kTap = 5;
 

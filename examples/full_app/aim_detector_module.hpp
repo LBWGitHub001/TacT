@@ -14,17 +14,17 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct AimDetectorModule : refactor::Module<
+struct AimDetectorModule : ckyf::Module<
                              App,
-                             refactor::InputTrigger,
-                             refactor::InPort<ImageFrame, SwitchToAim>,
-                             refactor::OutPort<ArmorList, AimDetToTrack>>
+                             ckyf::InputTrigger,
+                             ckyf::InPort<ImageFrame, SwitchToAim>,
+                             ckyf::OutPort<ArmorList, AimDetToTrack>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     App,
-    refactor::InputTrigger,
-    refactor::InPort<ImageFrame, SwitchToAim>,
-    refactor::OutPort<ArmorList, AimDetToTrack>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<ImageFrame, SwitchToAim>,
+    ckyf::OutPort<ArmorList, AimDetToTrack>>;
 
   YoloStage<AimDetectorModule<App>> detect;
   std::atomic<int> runs{0};

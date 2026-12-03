@@ -30,23 +30,23 @@ inline Route route_for(Mode mode)
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct CameraSwitchModule : refactor::Module<
+struct CameraSwitchModule : ckyf::Module<
                               App,
-                              refactor::InputTrigger,
-                              refactor::InPort<ImageFrame, HikToSwitch>,
-                              refactor::OutPort<ImageFrame, SwitchToAim>,
-                              refactor::OutPort<ImageFrame, SwitchToBuff>,
-                              refactor::OutPort<ImageFrame, SwitchToClient>>
+                              ckyf::InputTrigger,
+                              ckyf::InPort<ImageFrame, HikToSwitch>,
+                              ckyf::OutPort<ImageFrame, SwitchToAim>,
+                              ckyf::OutPort<ImageFrame, SwitchToBuff>,
+                              ckyf::OutPort<ImageFrame, SwitchToClient>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     App,
-    refactor::InputTrigger,
-    refactor::InPort<ImageFrame, HikToSwitch>,
-    refactor::OutPort<ImageFrame, SwitchToAim>,
-    refactor::OutPort<ImageFrame, SwitchToBuff>,
-    refactor::OutPort<ImageFrame, SwitchToClient>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<ImageFrame, HikToSwitch>,
+    ckyf::OutPort<ImageFrame, SwitchToAim>,
+    ckyf::OutPort<ImageFrame, SwitchToBuff>,
+    ckyf::OutPort<ImageFrame, SwitchToClient>>;
 
-  refactor::GlobalBus<RefereeState, RefereeLatest> & referee;
+  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
 
   std::atomic<int> to_aim{0};
   std::atomic<int> to_buff{0};

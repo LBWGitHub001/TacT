@@ -22,20 +22,20 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct GimbalControllerModule : refactor::Module<
+struct GimbalControllerModule : ckyf::Module<
                                   App,
-                                  refactor::ContinuationTrigger,
-                                  refactor::InPort<AimTarget, AimToGimbal>,
-                                  refactor::InPort<BuffTarget, BuffToGimbal>>
+                                  ckyf::ContinuationTrigger,
+                                  ckyf::InPort<AimTarget, AimToGimbal>,
+                                  ckyf::InPort<BuffTarget, BuffToGimbal>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     App,
-    refactor::ContinuationTrigger,
-    refactor::InPort<AimTarget, AimToGimbal>,
-    refactor::InPort<BuffTarget, BuffToGimbal>>;
+    ckyf::ContinuationTrigger,
+    ckyf::InPort<AimTarget, AimToGimbal>,
+    ckyf::InPort<BuffTarget, BuffToGimbal>>;
 
-  refactor::GlobalBus<RefereeState, RefereeLatest> & referee;
-  refactor::GlobalBus<Command, LatestCommand> & command;
+  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
+  ckyf::GlobalBus<Command, LatestCommand> & command;
   PlanStage<GimbalControllerModule<App>> plan;
 
   std::atomic<int> runs{0};

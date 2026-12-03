@@ -4,7 +4,7 @@
 #include <memory>
 #include <utility>
 
-namespace refactor
+namespace ckyf
 {
 
 /// 只读载荷句柄。Port 槽与 Memory 共享同一形状；零拷贝指共享所有权而非复制 T。
@@ -33,6 +33,6 @@ class DataHandle
   std::shared_ptr<const T> ptr_;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_DATA_DATA_HANDLE_HPP

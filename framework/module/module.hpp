@@ -10,7 +10,7 @@
 #include "framework/plugin/enable_trigger.hpp"
 #include "framework/plugin/plugin.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// Module 层组件：Port + Trigger + 模块 Memory + GlobalBus + LocalBus。
@@ -129,6 +129,6 @@ class Stage : public Plugin<
   Stage & operator=(const Stage &) = delete;
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MODULE_MODULE_HPP

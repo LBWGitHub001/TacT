@@ -10,16 +10,16 @@ struct Payload
   int v = 0;
 };
 
-struct FakeApp : refactor::Application<>
+struct FakeApp : ckyf::Application<>
 {};
 
-struct Src : refactor::Module<FakeApp, refactor::SelfTrigger, refactor::OutPort<Payload, AtoB>>
+struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() { send<AtoB>(Payload{4}); }
 };
 
-struct Dst : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<Payload, AtoB>>
+struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() {}
@@ -37,7 +37,7 @@ TEST(Module, SendReachesGet)
 
 TEST(Module, SignalNotify)
 {
-  struct Reset : refactor::Module<FakeApp, refactor::SignalTrigger>
+  struct Reset : ckyf::Module<FakeApp, ckyf::SignalTrigger>
   {
     using Module::Module;
     void run() {}

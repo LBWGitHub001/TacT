@@ -10,15 +10,15 @@ namespace min_app
 struct Application;
 
 /// 检测结果的 1-1 下游，让 Application 端口表闭合。
-struct AimModule : refactor::Module<
+struct AimModule : ckyf::Module<
                      Application,
-                     refactor::InputTrigger,
-                     refactor::InPort<DetectionList, DetToAim>>
+                     ckyf::InputTrigger,
+                     ckyf::InPort<DetectionList, DetToAim>>
 {
-  using Base = refactor::Module<
+  using Base = ckyf::Module<
     Application,
-    refactor::InputTrigger,
-    refactor::InPort<DetectionList, DetToAim>>;
+    ckyf::InputTrigger,
+    ckyf::InPort<DetectionList, DetToAim>>;
 
   /// @param parent 装配根
   explicit AimModule(Application & parent);

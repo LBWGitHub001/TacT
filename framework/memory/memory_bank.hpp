@@ -12,7 +12,7 @@
 #include "framework/memory/global_memory.hpp"
 #include "framework/memory/local_memory.hpp"
 
-namespace refactor
+namespace ckyf
 {
 
 /// 按 Topic 懒创建、持有若干 Memory。键是 Topic 的 type_index，只在构造期查找。
@@ -99,6 +99,6 @@ class LocalMemoryBank : public MemoryBank
   }
 };
 
-}  // namespace refactor
+}  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_MEMORY_MEMORY_BANK_HPP

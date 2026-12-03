@@ -11,15 +11,15 @@ namespace
 
 struct TopicLoop {};
 
-struct FakeApp : refactor::Application<>
+struct FakeApp : ckyf::Application<>
 {};
 
-struct Src : refactor::Module<FakeApp, refactor::SelfTrigger, refactor::OutPort<int, TopicLoop>>
+struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicLoop>>
 {
   using Module::Module;
 };
 
-struct Dst : refactor::Module<FakeApp, refactor::InputTrigger, refactor::InPort<int, TopicLoop>>
+struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicLoop>>
 {
   using Module::Module;
 
@@ -42,7 +42,7 @@ TEST(TaskLoop, InputModuleSeesLatestAndStops)
   FakeApp app;
   Src src(app);
   Dst dst(app);
-  refactor::TaskLoop<Dst> loop(dst);
+  ckyf::TaskLoop<Dst> loop(dst);
   loop.start();
 
   constexpr int kSends = 5;

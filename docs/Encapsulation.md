@@ -81,7 +81,7 @@ class Application : public Plugin<Highest, layer::Application,
 - 诊断：`app.info()` 打印层级树和 Port 谁连谁。子组件表、接线登记、`owns_thread` 不是用户 API
 
 ```cpp
-struct Application : refactor::Application<> {
+struct Application : ckyf::Application<> {
   CameraModule camera;
   DetectorModule detector;
   RecorderModule recorder;
@@ -89,7 +89,7 @@ struct Application : refactor::Application<> {
 };
 
 static_assert(
-  refactor::check_application<CameraModule, DetectorModule, RecorderModule>(),
+  ckyf::check_application<CameraModule, DetectorModule, RecorderModule>(),
   "端口必须 1-1");
 ```
 
