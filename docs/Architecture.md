@@ -103,7 +103,7 @@ flowchart TB
 | 层 | 职责 |
 |----|------|
 | Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`spin_once` / `spin` / `info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<模块...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
-| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`，用继承的 `get` / `send<Topic>`。`CreateGlobalBus` / `CreateLocalBus` 懒创建槽。见 [Encapsulation.md](Encapsulation.md)。 |
+| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。用户代码必须写 `this->get<Topic>()` / `this->send<Topic>()`；Timer 必须写 `this->period()`。`CreateGlobalBus` / `CreateLocalBus` 懒创建槽。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。四种：自触发、输入触发（恰好一个 InPort）、接续（同线程阻塞）、信号触发。见 [Trigger.md](Trigger.md)。 |
 | Task | 即 `run` 及其内部 Stage。潜在线程：idle / busy / shutdown。输入 / 信号用 `TaskLoop`；接续不另开线程。不是独立抽象类。 |
 | Stage | `Stage<Parent>`。`run` 里的一个处理步骤。无 Port、无自己的 Memory。`parent()` 追溯到父组件。内含 Process 与 Algorithm。 |
@@ -222,7 +222,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
 | TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |
 | SelfTrigger | 自触发。框架不管 wait；相机/串口自己循环。 |
-| Timer | `Timer<Count, Period=milli>`，SelfTrigger 派生。`Period` 可以是 ratio 或 chrono duration。`Timer<2>` / `Timer<2, milliseconds>` 为 2ms，`Timer<1, ratio<1>>` / `Timer<1, seconds>` 为 1s。 |
+| Timer | `Timer<Count, Period=milli>`，SelfTrigger 派生。`Period` 可以是 ratio 或 chrono duration。`Timer<2>` / `Timer<2, milliseconds>` 为 2ms，`Timer<1, ratio<1>>` / `Timer<1, seconds>` 为 1s。用户 `run()` 必须写 `this->period()`，不要省略 `this->`，也不要再放 Timer 成员。 |
 | InputTrigger | 输入触发。`wait` 听恰好一个 InPort 的 generation。 |
 | ContinuationTrigger | 接续。上游线程里阻塞调用下游 `run`，不开新线程。 |
 | SignalTrigger | 信号触发。Module 公开 `notify()`；`wait` 可跨线程被叫醒。 |

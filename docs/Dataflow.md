@@ -164,8 +164,8 @@ class Module : public Plugin<Parent, layer::Module,
 
 `run` 是 Module 的入口。Trigger 等到条件满足后调用它。
 
-- **参数**：无。继承端口上的 `get<Topic>()` / `send<Topic>` 来自 `enable_port`。没有 InPort = 自触发源。
-- **返回值**：`void`。用 `send<Topic>` 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。
+- **参数**：无。继承端口上的 `this->get<Topic>()` / `this->send<Topic>()` 来自 `enable_port`。没有 InPort = 自触发源。用户 `run()` **必须**带 `this->`，不要省略。
+- **返回值**：`void`。用 `this->send<Topic>` 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。
 
 ```cpp
 struct CameraModule : Module<

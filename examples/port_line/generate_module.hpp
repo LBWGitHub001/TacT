@@ -12,7 +12,7 @@ namespace port_line
 
 struct Application;
 
-/// 计时源：Timer 每周期发一个正弦样点。无 Memory。
+/// 计时源：Timer 每周期发一个正弦样点。无 Memory。`run()` 里必须写 `this->period()`。
 struct GenerateModule : ckyf::Module<
                           Application,
                           ckyf::Timer<20, std::chrono::milliseconds>,
