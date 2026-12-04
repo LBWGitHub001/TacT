@@ -3,35 +3,31 @@
 
 #include <string>
 
-#include "tact/core/data/timestamp.hpp"
-#include "tact/core/plugin/enable_bus.hpp"
-#include "tact/core/plugin/plugin.hpp"
+#include "tact/component/initial.hpp"
 #include "tact/component/impl/param_store.hpp"
 
 namespace tact
 {
 
-/// 预设参数组件。构造期把 YAML 装进 GlobalBus，其他 Module 只拿 `ReadOnly`。
+/// 预设参数组件。`Initial` 的一种：在 `init()` 里把 YAML 装进 GlobalBus。
 ///
 /// 不是 Module：无 Port、无 Trigger、不占线程。`run()` / `spin()` 为空。
-/// 必须声明在消费者之前，这样它们构造时 Bus 里已经有值。
+/// 建议声明在消费者之前，init 先填后绑；即使顺序反了，只要 `value()` 发生在
+/// `app.init()` 之后也安全。
 ///
-/// 调用端：
-/// `parameter_(this->GlobalAccess::CreateGlobalBus<P, Topic>())`，
+/// 调用端在自己的 `init()` 里：
+/// `parameter_ = this->GlobalAccess::CreateGlobalBus<P, Topic>()`，
 /// 热路径 `parameter_.value().field`。
 ///
 /// @tparam Parent 通常是 Application
 template <typename Parent>
-class ParaServer : public Plugin<
-                     Parent,
-                     layer::Param,
-                     enable_bus<ParaServer<Parent>, Global>>
+class ParaServer : public Initial<Parent>
 {
-  using Base = Plugin<Parent, layer::Param, enable_bus<ParaServer<Parent>, Global>>;
+  using Base = Initial<Parent>;
 
  public:
   /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
-  using GlobalAccess = enable_bus<ParaServer<Parent>, Global>;
+  using GlobalAccess = typename Base::GlobalAccess;
 
   /// @param parent 装配根
   explicit ParaServer(Parent & parent) : Base(parent) {}
@@ -51,9 +47,9 @@ class ParaServer : public Plugin<
     store_.load_text(text, label);
   }
 
-  /// 把 key 对应的子树转成 `P`，写入 `GlobalBus<P, Topic>`（时间戳 0）。
+  /// 把 key 对应的子树转成 `P`，经 `init_memory` 写入 `GlobalBus<P, Topic>`。
   ///
-  /// 空 key 表示整份根节点。`P` 需要 `YAML::convert<P>`。
+  /// 空 key 表示整份根节点。`P` 需要 `YAML::convert<P>`。派生类在 `init()` 里调。
   ///
   /// @tparam P 参数结构体
   /// @tparam Topic 这份参数的 Topic
@@ -62,8 +58,7 @@ class ParaServer : public Plugin<
   template <typename P, typename Topic>
   void publish(const std::string & key)
   {
-    P value = store_.take<P>(key);
-    this->GlobalAccess::template CreateGlobalBus<P, Topic>().put(Timestamp{0}, std::move(value));
+    this->template init_memory<P, Topic>(store_.take<P>(key));
   }
 
  private:

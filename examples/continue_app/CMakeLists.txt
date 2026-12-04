@@ -2,18 +2,16 @@ set(CONTINUE_APP_SOURCES
   application.cpp
   camera_module.cpp
   detector_module.cpp
-  solver_module.cpp
-  aimer_module.cpp
-  uart_sink_module.cpp
-  chain_loop.cpp)
+  solver_process.cpp
+  aimer_process.cpp
+  uart_sink_module.cpp)
 set(CONTINUE_APP_HEADERS
   application.hpp
   camera_module.hpp
   detector_module.hpp
-  solver_module.hpp
-  aimer_module.hpp
+  solver_process.hpp
+  aimer_process.hpp
   uart_sink_module.hpp
-  chain_loop.hpp
   topics.hpp)
 
 # 测试链这份静态库。

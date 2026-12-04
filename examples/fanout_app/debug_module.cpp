@@ -9,9 +9,12 @@
 namespace fanout_app
 {
 
-DebugPlotModule::DebugPlotModule(Application & parent)
-    : Base(parent), images_(this->GlobalAccess::CreateGlobalBus<ImageFrame, ImageByTime>())
-{}
+DebugPlotModule::DebugPlotModule(Application & parent) : Base(parent) {}
+
+void DebugPlotModule::init()
+{
+  images_ = &this->GlobalAccess::CreateGlobalBus<ImageFrame, ImageByTime>();
+}
 
 void DebugPlotModule::run()
 {
@@ -24,7 +27,7 @@ void DebugPlotModule::run()
   }
   last_id_ = target->frame_id;
 
-  if (images_.at(tact::Timestamp{target->frame_id}).has_value()) {
+  if (images_->at(tact::Timestamp{target->frame_id}).has_value()) {
     image_hits.fetch_add(1);
   } else {
     image_misses.fetch_add(1);

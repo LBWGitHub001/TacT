@@ -3,6 +3,7 @@
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/timestamp.hpp"
 #include "tact/component/module.hpp"
+#include "tact/component/process.hpp"
 #include "tact/memory/memory.hpp"
 #include "gtest/gtest.h"
 
@@ -17,9 +18,9 @@ struct Mod : tact::Module<Host, tact::SelfTrigger>
   using Module::Module;
 };
 
-struct Stg : tact::Stage<Mod>
+struct Stg : tact::Process<Mod>
 {
-  using Stage::Stage;
+  using Process::Process;
 };
 
 struct ConstAlgo : min_app::IAlgorithm
@@ -42,7 +43,7 @@ struct ConstAlgo : min_app::IAlgorithm
   }
 };
 
-TEST(StageAlgo, StageBusSameObjectAsModule)
+TEST(StageAlgo, ProcessBusSameObjectAsModule)
 {
   Host app;
   Mod mod(app);
@@ -60,13 +61,14 @@ TEST(StageAlgo, StageBusSameObjectAsModule)
   EXPECT_EQ(*l2.get(), 8);
 }
 
-TEST(StageAlgo, DetectorStageSharesModuleLocal)
+TEST(StageAlgo, DetectorProcessSharesModuleLocal)
 {
   min_app::Application app;
-  EXPECT_EQ(&app.detector.fsm, &app.detector.detect.process.fsm);
+  app.init();
+  EXPECT_EQ(app.detector.fsm, app.detector.detect.process.fsm);
   auto & from_stage =
     app.detector.detect.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
-  EXPECT_EQ(&app.detector.fsm, &from_stage);
+  EXPECT_EQ(app.detector.fsm, &from_stage);
   auto & g_mod = app.detector.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
   auto & g_stg =
     app.detector.detect.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
@@ -80,8 +82,8 @@ TEST(StageAlgo, SwapAlgorithmChangesProcessOutput)
   auto & fsm = mod.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
   ConstAlgo first(1);
   ConstAlgo second(99);
-  min_app::DetectProcess p1{fsm, first};
-  min_app::DetectProcess p2{fsm, second};
+  min_app::DetectWork p1{&fsm, first};
+  min_app::DetectWork p2{&fsm, second};
   min_app::ImageFrame image{0};
   min_app::Transform tf{};
   EXPECT_EQ(p1.apply(image, tf).count, 1);

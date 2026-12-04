@@ -1,5 +1,6 @@
 #include <chrono>
 #include <cstdio>
+#include <iostream>
 #include <thread>
 
 #include "application.hpp"
@@ -7,6 +8,8 @@
 int main()
 {
   device_app::Application app;
+  app.init();
+  std::cout << app.struct_info() << std::endl;
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(80));
   app.request_stop();

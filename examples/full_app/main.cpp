@@ -25,9 +25,9 @@ void report(const char * phase, Application & app)
     "yaw=%.2f) client_published=%d\n",
     phase, app.camera_switch.to_aim.load(), app.camera_switch.to_buff.load(),
     app.camera_switch.to_client.load(),
-    full_app::to_string(app.aim_tracker.fsm.get() ? app.aim_tracker.fsm.get()->state
+    full_app::to_string(app.aim_tracker.fsm->get() ? app.aim_tracker.fsm->get()->state
                                                    : full_app::TrackState::Lost),
-    full_app::to_string(app.buff_tracker.fsm.get() ? app.buff_tracker.fsm.get()->state
+    full_app::to_string(app.buff_tracker.fsm->get() ? app.buff_tracker.fsm->get()->state
                                                     : full_app::BuffState::Lose),
     app.uart.sent_count.load(), full_app::to_string(last.source), last.control, last.shoot,
     last.yaw, app.client.published.load());
@@ -38,6 +38,7 @@ void report(const char * phase, Application & app)
 int main()
 {
   Application app;
+  app.init();
   full_app::SyncPump<Application> pump(app);
 
   app.uart.inject_mode(full_app::Mode::AutoAim);
@@ -45,8 +46,8 @@ int main()
     frame(app, pump, 1, false);
   }
   report("auto_aim", app);
-  const bool aim_ok = app.aim_tracker.fsm.get() != nullptr &&
-                      app.aim_tracker.fsm.get()->state == full_app::TrackState::Tracking &&
+  const bool aim_ok = app.aim_tracker.fsm->get() != nullptr &&
+                      app.aim_tracker.fsm->get()->state == full_app::TrackState::Tracking &&
                       app.uart.last_sent().source == full_app::CmdSource::Aim &&
                       app.uart.last_sent().shoot;
 
@@ -55,8 +56,8 @@ int main()
     frame(app, pump, 0, true);
   }
   report("small_buff", app);
-  const bool buff_ok = app.buff_tracker.fsm.get() != nullptr &&
-                       app.buff_tracker.fsm.get()->state == full_app::BuffState::Track &&
+  const bool buff_ok = app.buff_tracker.fsm->get() != nullptr &&
+                       app.buff_tracker.fsm->get()->state == full_app::BuffState::Track &&
                        app.uart.last_sent().source == full_app::CmdSource::Buff;
 
   app.uart.inject_mode(full_app::Mode::Idle);

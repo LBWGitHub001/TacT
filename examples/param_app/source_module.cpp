@@ -14,10 +14,12 @@ constexpr double kPi = 3.141592653589793;
 
 }  // namespace
 
-SourceModule::SourceModule(Application & parent)
-    : Base(parent),
-      parameter_(this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>())
-{}
+SourceModule::SourceModule(Application & parent) : Base(parent) {}
+
+void SourceModule::init()
+{
+  parameter_ = this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>();
+}
 
 void SourceModule::run()
 {

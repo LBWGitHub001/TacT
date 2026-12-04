@@ -6,9 +6,12 @@
 namespace fanout_app
 {
 
-TrackerModule::TrackerModule(Application & parent)
-    : Base(parent), fsm_(this->LocalAccess::CreateLocalBus<TrackFsmState, TrackFsm>())
-{}
+TrackerModule::TrackerModule(Application & parent) : Base(parent) {}
+
+void TrackerModule::init()
+{
+  fsm_ = &this->LocalAccess::CreateLocalBus<TrackFsmState, TrackFsm>();
+}
 
 TrackFsmState TrackerModule::step(TrackFsmState s, bool has_armor)
 {
@@ -49,7 +52,7 @@ TrackFsmState TrackerModule::step(TrackFsmState s, bool has_armor)
 
 TrackState TrackerModule::state() const
 {
-  return fsm_.get_or({}).state;
+  return fsm_->get_or({}).state;
 }
 
 void TrackerModule::run()
@@ -61,8 +64,8 @@ void TrackerModule::run()
   last_id_ = det->frame_id;
   runs.fetch_add(1);
 
-  const TrackFsmState next = step(fsm_.get_or({}), det->count > 0);
-  fsm_.put(next);
+  const TrackFsmState next = step(fsm_->get_or({}), det->count > 0);
+  fsm_->put(next);
 
   if (det->count > 0) {
     last_target_.yaw = det->yaw;

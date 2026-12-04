@@ -58,10 +58,12 @@ class GlobalBus : public IMemory<Type, Topic>
 
   /// 只读句柄：`at` / `latest` / `value`。可复制。可由 `const GlobalBus &` 构造。
   ///
-  /// 只持有一个指针，方法内联转发，热路径开销与直接用 Bus 相同。
+  /// 默认可空，在 `init()` 里赋值。只持有一个指针，方法内联转发，热路径开销与
+  /// 直接用 Bus 相同。
   class ReadOnly
   {
    public:
+    ReadOnly() = default;
     /// @param bus 被读取的 Bus；句柄不延长其生命周期
     ReadOnly(const GlobalBus & bus) : bus_(&bus) {}
 
@@ -73,15 +75,17 @@ class GlobalBus : public IMemory<Type, Topic>
     const Type & value() const { return bus_->value(); }
 
    private:
-    const GlobalBus * bus_;
+    const GlobalBus * bus_ = nullptr;
   };
 
   /// 只写句柄：只有 `put`。不可复制，可移动：写权限只能转移，不能被复制出第二份。
   ///
-  /// 被移走的句柄不能再使用。必须从非 const 的 `GlobalBus &` 构造。
+  /// 被移走的句柄不能再使用。必须从非 const 的 `GlobalBus &` 构造。默认可空，
+  /// 在 `init()` 里赋值。
   class WriteOnly
   {
    public:
+    WriteOnly() = default;
     /// @param bus 被写入的 Bus；句柄不延长其生命周期
     WriteOnly(GlobalBus & bus) : bus_(&bus) {}
     WriteOnly(const GlobalBus &) = delete;
@@ -102,13 +106,14 @@ class GlobalBus : public IMemory<Type, Topic>
     void put(Timestamp t, Type value) { bus_->put(t, std::move(value)); }
 
    private:
-    GlobalBus * bus_;
+    GlobalBus * bus_ = nullptr;
   };
 
   /// 读写句柄：`at` / `latest` / `value` 与 `put` 都有。不可复制，可移动。可降级成 `ReadOnly`，不能升级。
   class ReadWrite
   {
    public:
+    ReadWrite() = default;
     /// @param bus 被读写的 Bus；句柄不延长其生命周期
     ReadWrite(GlobalBus & bus) : bus_(&bus) {}
     ReadWrite(const GlobalBus &) = delete;
@@ -124,7 +129,7 @@ class GlobalBus : public IMemory<Type, Topic>
     }
 
     /// 降级成只读句柄。
-    operator ReadOnly() const { return ReadOnly(*bus_); }
+    operator ReadOnly() const { return bus_ != nullptr ? ReadOnly(*bus_) : ReadOnly(); }
 
     /// @see GlobalBus::at
     std::optional<DataHandle<Type>> at(Timestamp t) const { return bus_->at(t); }
@@ -138,7 +143,7 @@ class GlobalBus : public IMemory<Type, Topic>
     void put(Timestamp t, Type value) { bus_->put(t, std::move(value)); }
 
    private:
-    GlobalBus * bus_;
+    GlobalBus * bus_ = nullptr;
   };
 
  protected:

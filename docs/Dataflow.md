@@ -1,14 +1,14 @@
 # 数据流机制
 
-本文约束三条数据路。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)。触发见 [Trigger.md](Trigger.md)。Application / Module / Stage / Device 装配见 [Encapsulation.md](Encapsulation.md)。线程持有见 [Thread.md](Thread.md)。
+本文约束三条数据路。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)。触发见 [Trigger.md](Trigger.md)。Application / Module / Process / Device 装配见 [Encapsulation.md](Encapsulation.md)。线程持有见 [Thread.md](Thread.md)。
 
 三条路：
 
 - **直连**：用户写 `InPort` / `OutPort`（流水线）或 `RequestPort` / `ResponsePort`（可靠交付）。Application 按 Topic 接成 **Wire**（用户不写 Wire）。一条线 1-1。core 只有 `IPort`。
-- **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> &`。访问 App 的 `enable_memory<Global>`。构造期 `host.CreateGlobalBus<Type, Topic>()`，Bank 懒创建 `GlobalMemory`。`GlobalMemory : GlobalBus`，同一对象。有记忆，查时间可能有损失。
-- **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> &`。访问 Module 的 `enable_memory<Local>`。构造期 `host.CreateLocalBus<Type, Topic>()`，Bank 懒创建 `LocalMemory`。`LocalMemory : LocalBus`。Local **也是 Bus**，作用域不同。
+- **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> *`。访问 App 的 `enable_memory<Global>`。`init()` 里 `host.CreateGlobalBus<Type, Topic>()`，Bank 懒创建 `GlobalMemory`。`GlobalMemory : GlobalBus`，同一对象。有记忆，查时间可能有损失。带初值只能用 Initial 的 `init_memory`。
+- **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> *`。访问 Module 的 `enable_memory<Local>`。`init()` 里 `host.CreateLocalBus<Type, Topic>()`，Bank 懒创建 `LocalMemory`。`LocalMemory : LocalBus`。Local **也是 Bus**，作用域不同。
 
-没有 GlobalBus 能力的组件不能碰 GlobalMemory。只有 Global 能力的 App 没有 `CreateLocalBus`。Stage 之间没有 Port。
+没有 GlobalBus 能力的组件不能碰 GlobalMemory。只有 Global 能力的 App 没有 `CreateLocalBus`。Process 之间没有 Port。
 
 ## 总图
 
@@ -49,8 +49,8 @@ flowchart TB
 
 - 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 配成 Wire（1-1）。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
 - 相机既给检测又给录制：两个 Topic（`CamToDet`、`CamToRec`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
-- 有 GlobalBus 能力的组件在构造函数里 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()`，引用绑到那份 GlobalMemory；带时间戳，读时查表。
-- LocalBus：构造时 `this->LocalAccess::CreateLocalBus<Type, Topic>()`；当前槽，不查时间。
+- 有 GlobalBus 能力的组件在 `init()` 里 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()`，指针绑到那份 GlobalMemory；带时间戳，读时查表。
+- LocalBus：`init()` 里 `this->LocalAccess::CreateLocalBus<Type, Topic>()`；当前槽，不查时间。
 
 ## 通信方式 1：直连
 
@@ -169,7 +169,7 @@ class Module : public Plugin<Parent, layer::Module,
                  enable_bus<Module<...>, Local>> {};
 ```
 
-跨 Module 的端口只出现在这个基类列表和 `enable_port` 的 `get` / `send` 上。Stage **没有** Port。Trigger 是模板参数。`Create*Bus` 是 `enable_bus` 的成员。装配见 [Encapsulation.md](Encapsulation.md)。
+跨 Module 的端口只出现在这个基类列表和 `enable_port` 的 `get` / `send` 上。Process **没有** Port。Trigger 是模板参数。`Create*Bus` 是 `enable_bus` 的成员。装配见 [Encapsulation.md](Encapsulation.md)。
 
 ### run
 
@@ -192,7 +192,7 @@ struct RecorderModule : Module<Application, InputTrigger<CamToRec>, InPort<Image
 };
 ```
 
-带 Bus、Stage、Process 的 Detector 只写在 [Encapsulation.md](Encapsulation.md)。
+带 Bus、Process、Algorithm 的 Detector 只写在 [Encapsulation.md](Encapsulation.md)。
 
 `run` 可以 `this->Port::get<Topic>()` 已声明的 InPort。门铃只听 `InputTrigger<Topic>` 点名的那一个；其它 InPort 只作槽读取。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
 
@@ -216,7 +216,7 @@ sequenceDiagram
 
 一对多 / 多对一不能在 Wire 层做（破坏 1-1）。现成 Router：`DataFanout` 对所有（或 mask 选中的）Out `send` 同一份拷贝；`DataSelector` 按控制口 `index` `get` 一路再 `send` 到 Out。控制线也是普通 1-1 Port。Router 不占线程，见 [Thread.md](Thread.md)。
 
-Bus 是另一条路：有对应 `enable_bus` 的组件在构造函数里 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
+Bus 是另一条路：有对应 `enable_bus` 的组件在 `init()` 里 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 
 ## 通信方式 2：跨 Module 存储
 
@@ -257,7 +257,7 @@ Topic 是空标签类型。`name` 若要给日志，可写在 Topic 上，不参
 
 ### 所有权与构造
 
-构造期 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 按 Type+Topic 取引用。不是 `connect()`，热路径不查找。本层须有对应 `enable_bus` 成员，否则编译失败。不能先默认构造再绑引用。
+`init()` 里 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 按 Type+Topic 取引用，绑到指针或默认可空的句柄。不是 `connect()`，热路径不查找。本层须有对应 `enable_bus` 成员，否则编译失败。
 
 - **GlobalMemory**：落在带 `enable_memory<Global>` 的 App 层 Bank。继承 GlobalBus，故 `CreateGlobalBus` 返回 `GlobalBus<Type, Topic> &`，即那份对象。
 - **LocalMemory**：落在带 `enable_memory<Local>` 的 Module 层 Bank。继承 LocalBus。探测顺序：本层 `memory` / `local`，否则 `parent()`。
@@ -360,13 +360,13 @@ fsm.put(next);
 const FsmState *s = fsm.get();
 ```
 
-**PrivateData 不是 LocalMemory。** 它只属于某一个 Stage，别的 Stage 看不见。只出现在设计里，框架不实现该类型。写代码时就是 Stage / Process 的成员。函数临时量既不进存储，也不叫 PrivateData，允许拷贝。
+**PrivateData 不是 LocalMemory。** 它只属于某一个 Process，别的 Process 看不见。只出现在设计里，框架不实现该类型。写代码时就是 Process 的成员。函数临时量既不进存储，也不叫 PrivateData，允许拷贝。
 
 ## 对照
 
 | | 直连 | 跨 Module 存储 | 模块内存储 |
 |--|------|----------------|------------|
-| 用户看见 | Port（`InPort` / `OutPort`） | `GlobalBus<Type, Topic> &` | `LocalBus<Type, Topic> &` |
+| 用户看见 | Port（`InPort` / `OutPort`） | `GlobalBus<Type, Topic> *` | `LocalBus<Type, Topic> *` |
 | 实现 | Wire | GlobalMemory（与 GlobalBus 同一对象） | LocalMemory（与 LocalBus 同一对象） |
 | 硬件类比 | wire | 带时间的寄存器文件 | 当前值寄存器 |
 | 基类 | IPort | IMemory；GlobalBus 是访问口 | IMemory；LocalBus 是访问口 |

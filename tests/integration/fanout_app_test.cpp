@@ -66,6 +66,7 @@ static_assert(
 TEST(FanoutApp, SameFrameReachesAllThreeBranches)
 {
   Application app;
+  app.init();
   for (int i = 0; i < 10; ++i) {
     app.spin_once();
   }
@@ -90,6 +91,7 @@ TEST(FanoutApp, SameFrameReachesAllThreeBranches)
 TEST(FanoutApp, TopologyShowsFanOutFromTracker)
 {
   Application app;
+  app.init();
   const std::string info = app.struct_info();
   EXPECT_EQ(count_of(info, "Out fanout_app::TrackToPlan"), 1);
   EXPECT_EQ(count_of(info, "Out fanout_app::TrackToInfo"), 1);
@@ -121,6 +123,7 @@ TEST(FanoutApp, TopologyShowsFanOutFromTracker)
 TEST(FanoutApp, BranchesAgreeOnTrackerState)
 {
   Application app;
+  app.init();
   const std::vector<int> armors = {0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1};
 
   bool saw_lost = false;
@@ -162,6 +165,7 @@ TEST(FanoutApp, BranchesAgreeOnTrackerState)
 TEST(FanoutApp, TrackingCommandCarriesTarget)
 {
   Application app;
+  app.init();
   for (int i = 0; i < 4; ++i) {
     app.spin_once();
   }
@@ -182,6 +186,7 @@ TEST(FanoutApp, TrackingCommandCarriesTarget)
 TEST(FanoutApp, PlannerPollsLatestWhenCameraPaused)
 {
   Application app;
+  app.init();
   for (int i = 0; i < 4; ++i) {
     app.spin_once();
   }
@@ -210,6 +215,7 @@ TEST(FanoutApp, SlowDebugBranchDoesNotBlockMainChain)
 {
   using namespace std::chrono_literals;
   Application app;
+  app.init();
   app.debug.cost_ms = 20;
 
   std::atomic<bool> spin_returned{false};
@@ -254,6 +260,7 @@ TEST(FanoutApp, SpinStopsWithBranchesBusy)
 {
   using namespace std::chrono_literals;
   Application app;
+  app.init();
   app.debug.cost_ms = 20;
 
   std::atomic<bool> spin_returned{false};

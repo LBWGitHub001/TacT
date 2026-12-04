@@ -21,6 +21,7 @@ struct SinkModule : tact::Module<Application, tact::InputTrigger<FiltToSink>, ta
   /// @param parent 装配根
   explicit SinkModule(Application & parent);
 
+  void init() override;
   void run() override;
 
   EkfBus::ReadOnly ekf_;

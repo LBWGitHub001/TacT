@@ -1,0 +1,70 @@
+{
+  "id": "0",
+  "layer": "Application",
+  "name": "device_app::Application",
+  "symbol": "N10device_app11ApplicationE",
+  "capabilities": [
+    "memory.global",
+    "bus.global",
+    "wire"
+  ],
+  "trigger": "",
+  "ports": [],
+  "buses": [],
+  "memories": [],
+  "children": [
+    {
+      "id": "0.0",
+      "layer": "Device",
+      "name": "device_app::CameraDevice",
+      "symbol": "N10device_app12CameraDeviceE",
+      "capabilities": [
+        "port"
+      ],
+      "trigger": "",
+      "ports": [
+        {
+          "dir": "out",
+          "topic": "device_app::Cam",
+          "symbol": "N10device_app3CamE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.1",
+      "layer": "Module",
+      "name": "device_app::SinkModule",
+      "symbol": "N10device_app10SinkModuleE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "InputTrigger",
+      "ports": [
+        {
+          "dir": "in",
+          "topic": "device_app::Cam",
+          "symbol": "N10device_app3CamE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    }
+  ],
+  "links": [
+    {
+      "kind": "port",
+      "topic": "device_app::Cam",
+      "from": "0.0",
+      "to": "0.1"
+    }
+  ]
+}

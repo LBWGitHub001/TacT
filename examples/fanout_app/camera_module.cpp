@@ -6,9 +6,12 @@
 namespace fanout_app
 {
 
-CameraModule::CameraModule(Application & parent)
-    : Base(parent), images_(this->GlobalAccess::CreateGlobalBus<ImageFrame, ImageByTime>())
-{}
+CameraModule::CameraModule(Application & parent) : Base(parent) {}
+
+void CameraModule::init()
+{
+  images_ = &this->GlobalAccess::CreateGlobalBus<ImageFrame, ImageByTime>();
+}
 
 void CameraModule::run()
 {
@@ -18,7 +21,7 @@ void CameraModule::run()
   ImageFrame frame{};
   frame.id = next_id.fetch_add(1);
   frame.scene_armors = scene_armors.load();
-  images_.put(tact::Timestamp{frame.id}, frame);
+  images_->put(tact::Timestamp{frame.id}, frame);
   this->Port::send<CamToDet>(frame);
 }
 

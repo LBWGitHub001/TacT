@@ -14,15 +14,15 @@ namespace tact
 ///
 /// 只有 Module 可混入（框架线程的停车位）。带 DriveTopic 的 Trig：wait
 /// 转到 Derived 的 wait_for_input<DriveTopic>。SignalTrigger 的 wait /
-/// notify / request_stop 在基类上，可跨线程。SelfTrigger /
-/// ContinuationTrigger 的 wait 为空操作。Timer 派生覆盖 wait。
+/// notify / request_stop 在基类上，可跨线程。SelfTrigger 的 wait 为空操作。
+/// Timer 派生覆盖 wait。
 ///
 /// @tparam Derived 完整组件（CRTP，通常是 Module）
 /// @tparam Trig 契约 Trigger，或带 DriveTopic 的预设 Trigger
 template <typename Derived, typename Trig, typename Enable = void>
 class enable_trigger : public trigger_capability, public Trig
 {
-  static_assert(check_trigger<Trig>(), "Trig 必须是四种 Trigger 之一");
+  static_assert(check_trigger<Trig>(), "Trig 必须是三种 Trigger 之一");
 
  public:
   using TriggerType = Trig;
@@ -33,7 +33,7 @@ template <typename Derived, typename Trig>
 class enable_trigger<Derived, Trig, std::void_t<typename Trig::DriveTopic>>
   : public trigger_capability, public Trig
 {
-  static_assert(check_trigger<Trig>(), "Trig 必须是四种 Trigger 之一");
+  static_assert(check_trigger<Trig>(), "Trig 必须是三种 Trigger 之一");
 
  public:
   using TriggerType = Trig;

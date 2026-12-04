@@ -7,11 +7,13 @@
 namespace param_app
 {
 
-SinkModule::SinkModule(Application & parent)
-    : Base(parent),
-      ekf_(this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>()),
-      app_(this->GlobalAccess::CreateGlobalBus<AppParams, AppCfg>())
-{}
+SinkModule::SinkModule(Application & parent) : Base(parent) {}
+
+void SinkModule::init()
+{
+  ekf_ = this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>();
+  app_ = this->GlobalAccess::CreateGlobalBus<AppParams, AppCfg>();
+}
 
 void SinkModule::run()
 {

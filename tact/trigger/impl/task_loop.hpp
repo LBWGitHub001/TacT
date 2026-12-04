@@ -32,6 +32,7 @@ class TaskLoop
   void start()
   {
     th_ = std::thread([this] {
+      mod_.ensure_inited();
       while (!stop_.load()) {
         mod_.wait();
         if (stop_.load()) {

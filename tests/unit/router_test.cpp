@@ -140,6 +140,7 @@ TEST(Router, FanoutDefaultAllAndMask)
   SinkB b(app);
 
   cam.id = 3;
+  app.init();
   app.spin_once();
   EXPECT_EQ(a.count, 1);
   EXPECT_EQ(b.count, 1);
@@ -148,6 +149,7 @@ TEST(Router, FanoutDefaultAllAndMask)
 
   ctrl.mask = 1ull << 1;
   cam.id = 4;
+  app.init();
   app.spin_once();
   EXPECT_EQ(a.count, 1);
   EXPECT_EQ(b.count, 2);
@@ -163,11 +165,13 @@ TEST(Router, SelectorDefaultZeroAndIndex)
   Sel sel(app);
   SinkP p(app);
 
+  app.init();
   app.spin_once();
   EXPECT_EQ(p.count, 1);
   EXPECT_EQ(p.last, 7);
 
   ctrl.index = 1;
+  app.init();
   app.spin_once();
   EXPECT_EQ(p.count, 2);
   EXPECT_EQ(p.last, 8);
@@ -183,6 +187,7 @@ TEST(Router, SelectorOutOfRangeSendsNothing)
   SinkP p(app);
 
   ctrl.index = 9;
+  app.init();
   app.spin_once();
   EXPECT_EQ(p.count, 0);
 }
@@ -200,6 +205,7 @@ TEST(Router, EmptyControlSlotDefaults)
   SinkP p(app);
 
   cam.id = 1;
+  app.init();
   app.spin_once();
   EXPECT_EQ(a.count, 1);
   EXPECT_EQ(b.count, 1);
@@ -216,7 +222,7 @@ TEST(Router, ViewHasRouterNotThread)
   SinkB b(app);
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"layer\": \"Router\""), std::string::npos);
-  EXPECT_EQ(view.find("\"layer\": \"Param\""), std::string::npos);
+  EXPECT_EQ(view.find("\"layer\": \"Initial\""), std::string::npos);
 }
 
 }  // namespace

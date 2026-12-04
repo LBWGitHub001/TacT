@@ -35,6 +35,8 @@ struct TrackerModule : tact::Module<
   /// @param parent 装配根
   explicit TrackerModule(Application & parent);
 
+  void init() override;
+
   /// 一步状态机。
   /// @param s 上一拍状态
   /// @param has_armor 本帧是否检测到装甲板
@@ -51,7 +53,7 @@ struct TrackerModule : tact::Module<
   void run() override;
 
  private:
-  tact::LocalBus<TrackFsmState, TrackFsm> & fsm_;
+  tact::LocalBus<TrackFsmState, TrackFsm> * fsm_ = nullptr;
   int last_id_ = -1;
   TargetFrame last_target_{};
 };

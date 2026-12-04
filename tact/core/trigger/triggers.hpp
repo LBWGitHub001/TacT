@@ -20,7 +20,7 @@ using server_trigger_impl = input_trigger_impl<Topic>;
 class ITrigger
 {
  public:
-  /// 自触发 / 接续：立即返回。输入 / 信号在派生类里阻塞。
+  /// 自触发：立即返回。输入 / 信号在派生类里阻塞。
   void wait() {}
 
   /// 停机：派生类可覆盖以叫醒 wait。
@@ -35,10 +35,6 @@ class ITrigger
 
 /// 自触发。框架不管 wait；相机/串口自己循环。
 class SelfTrigger : public ITrigger
-{};
-
-/// 接续。上游线程里阻塞调用下游 run。
-class ContinuationTrigger : public ITrigger
 {};
 
 /// 信号触发。notify 在 Module 上（继承而来），可跨线程叫醒 wait。

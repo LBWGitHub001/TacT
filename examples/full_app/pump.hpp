@@ -9,7 +9,7 @@ namespace full_app
 /// 单线程同步推进器：不开线程，按拓扑序走一拍。
 ///
 /// 严格模拟 InputTrigger 的语义：只有输入门铃（generation）前进过的 Module 才 run。
-/// GimbalController 是接续：任一 Tracker 跑完后紧接着同线程 run。
+/// Tracker 内的 PlanProcess 在 `run()` 里同步写出指令。
 /// 自触发的相机 / 串口 / 决策每拍各 run 一次。
 ///
 /// @tparam App full_app::Application
@@ -19,7 +19,7 @@ class SyncPump
  public:
   explicit SyncPump(App & app) : app_(app) {}
 
-  /// 一拍：收串口 → 相机出帧 → 全向 → 分流 → 前端 → 后端 → 云台 → 发串口。
+  /// 一拍：收串口 → 相机出帧 → 全向 → 分流 → 前端 → 后端 → 发串口。
   void step()
   {
     app_.uart.run();
@@ -36,11 +36,8 @@ class SyncPump
     advance(app_.buff_detector, g_buff_det_);
     advance(app_.client, g_client_);
 
-    const bool aim = advance(app_.aim_tracker, g_aim_trk_);
-    const bool buff = advance(app_.buff_tracker, g_buff_trk_);
-    if (aim || buff) {
-      app_.gimbal.run();
-    }
+    advance(app_.aim_tracker, g_aim_trk_);
+    advance(app_.buff_tracker, g_buff_trk_);
     app_.uart.run();
   }
 

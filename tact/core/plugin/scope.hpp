@@ -8,7 +8,7 @@ namespace tact
 struct Global
 {};
 
-/// 模块作用域：Module 层 enable_memory；Module 与 Stage 的 enable_bus<Local>。
+/// 模块作用域：Module 层 enable_memory；Module 与 Process 的 enable_bus<Local>。
 struct Local
 {};
 

@@ -9,7 +9,6 @@ set(FULL_APP_HEADERS
   buff_tracker_module.hpp
   camera_switch_module.hpp
   client_module.hpp
-  gimbal_controller_module.hpp
   hik_camera_module.hpp
   omni_decider_module.hpp
   omni_det_module.hpp

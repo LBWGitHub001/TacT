@@ -17,7 +17,7 @@ namespace full_app
 ///
 /// - 上行（下位机 → 视觉）：云台姿态、底盘状态带时间戳；裁判 / 模式只留最新值。
 ///   对齐 io/protocol.hpp 的 GimbalToVision / ChassisToVision / ReferenceToVision。
-/// - 下行（视觉 → 下位机）：读 GimbalController 写的最新指令，每个新指令发出一次。
+/// - 下行（视觉 → 下位机）：读 Tracker 内经 PlanProcess 写出的最新指令，每个新指令发出一次。
 ///
 /// 下位机用 inject_* 假装发来一帧；run() 当作读串口循环的一圈。
 ///
@@ -28,21 +28,23 @@ struct UartModule : tact::Module<App, tact::SelfTrigger>
   using Base = tact::Module<App, tact::SelfTrigger>;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
-  tact::GlobalBus<ChassisState, ChassisFrame> & chassis;
-  tact::GlobalBus<RefereeState, RefereeLatest> & referee;
-  tact::GlobalBus<Command, LatestCommand> & command;
+  tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
+  tact::GlobalBus<ChassisState, ChassisFrame> * chassis = nullptr;
+  tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
+  tact::GlobalBus<Command, LatestCommand> * command = nullptr;
 
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
 
-  explicit UartModule(App & app)
-      : Base(app),
-        gimbal(this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>()),
-        chassis(this->GlobalAccess::template CreateGlobalBus<ChassisState, ChassisFrame>()),
-        referee(this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>()),
-        command(this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>())
-  {}
+  explicit UartModule(App & app) : Base(app) {}
+
+  void init() override
+  {
+    gimbal = &this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>();
+    chassis = &this->GlobalAccess::template CreateGlobalBus<ChassisState, ChassisFrame>();
+    referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
+    command = &this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>();
+  }
 
   /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在线程启动前调用。
   void attach_clock(FakeClock & clock) { clock_ = &clock; }
@@ -77,7 +79,7 @@ struct UartModule : tact::Module<App, tact::SelfTrigger>
   }
 
   /// 读串口循环的一圈：收下位机帧写入 GlobalMemory，再把新指令发出去。
-  void run()
+  void run() override
   {
     std::vector<Frame> batch;
     {
@@ -87,10 +89,10 @@ struct UartModule : tact::Module<App, tact::SelfTrigger>
     for (const Frame & f : batch) {
       switch (f.kind) {
         case Kind::Gimbal:
-          gimbal.put(tact::Timestamp{f.t}, f.gimbal);
+          gimbal->put(tact::Timestamp{f.t}, f.gimbal);
           break;
         case Kind::Chassis:
-          chassis.put(tact::Timestamp{f.t}, f.chassis);
+          chassis->put(tact::Timestamp{f.t}, f.chassis);
           break;
         case Kind::Referee:
           put_latest(referee, f.referee);
@@ -102,7 +104,7 @@ struct UartModule : tact::Module<App, tact::SelfTrigger>
     if (clock_ != nullptr) {
       const std::int64_t ahead = clock_->now.load() + 2;
       while (next_auto_t_ <= ahead) {
-        gimbal.put(
+        gimbal->put(
           tact::Timestamp{next_auto_t_}, GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0});
         ++next_auto_t_;
       }

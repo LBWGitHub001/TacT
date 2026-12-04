@@ -19,12 +19,13 @@ struct Application
 struct Module
 {};
 
-/// Stage 层级标签。
-struct Stage
+/// Process 层级标签。只挂 Module，无 Port、无 Trigger、无线程。
+struct Process
 {};
 
-/// 参数服务层级。无 Port、无 Trigger、不占线程。
-struct Param
+/// 一次性准备层级。无 Port、无 Trigger、不占线程。只在 `init()` 跑一次。
+/// 统筹公用、不好收进某一个 Module 的东西（参数初值、共享槽）。
+struct Initial
 {};
 
 /// 端口合并 / 分发层级。有 Port，无 Trigger、不占线程。

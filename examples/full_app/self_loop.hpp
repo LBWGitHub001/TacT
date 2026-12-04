@@ -32,6 +32,7 @@ class SelfLoop
   void start()
   {
     th_ = std::thread([this] {
+      mod_.ensure_inited();
       while (!stop_.load()) {
         mod_.run();
         std::this_thread::sleep_for(period_);
@@ -51,60 +52,6 @@ class SelfLoop
  private:
   Mod & mod_;
   std::chrono::microseconds period_;
-  std::thread th_;
-  std::atomic<bool> stop_{false};
-};
-
-/// 输入触发 Tracker + 紧随其后的接续 Module：同一条线程里
-/// `trk.wait(); trk.run(); next.run();`，接续不另开线程。
-///
-/// @tparam Trk 输入触发 Module
-/// @tparam Next 接续 Module
-template <typename Trk, typename Next>
-class ChainLoop
-{
- public:
-  ChainLoop(Trk & trk, Next & next) : trk_(trk), next_(next) {}
-
-  ChainLoop(const ChainLoop &) = delete;
-  ChainLoop & operator=(const ChainLoop &) = delete;
-
-  ~ChainLoop()
-  {
-    request_stop();
-    join();
-  }
-
-  void start()
-  {
-    th_ = std::thread([this] {
-      while (!stop_.load()) {
-        trk_.wait();
-        if (stop_.load()) {
-          break;
-        }
-        trk_.run();
-        next_.run();
-      }
-    });
-  }
-
-  void request_stop()
-  {
-    stop_.store(true);
-    trk_.request_stop();
-  }
-
-  void join()
-  {
-    if (th_.joinable()) {
-      th_.join();
-    }
-  }
-
- private:
-  Trk & trk_;
-  Next & next_;
   std::thread th_;
   std::atomic<bool> stop_{false};
 };

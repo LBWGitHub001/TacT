@@ -6,6 +6,7 @@
 #include <typeinfo>
 
 #include "tact/component/module.hpp"
+#include "tact/component/process.hpp"
 #include "tact/trigger/input_trigger.hpp"
 #include "gtest/gtest.h"
 
@@ -30,9 +31,14 @@ struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicSpin>, tact::InPort<i
   void run() override { runs.fetch_add(1); }
 };
 
-struct Cont : tact::Module<FakeApp, tact::ContinuationTrigger>
+struct ContHost : tact::Module<FakeApp, tact::SelfTrigger>
 {
   using Module::Module;
+};
+
+struct Cont : tact::Process<ContHost>
+{
+  using Process::Process;
   std::atomic<int> runs{0};
   void run() override { runs.fetch_add(1); }
 };
@@ -54,6 +60,7 @@ TEST(Spin, OnceWalksModulesInOrder)
   FakeApp app;
   Src src(app);
   Dst dst(app);
+  app.init();
   EXPECT_EQ(dst.runs.load(), 0);
   app.spin_once();
   EXPECT_GE(dst.runs.load(), 1);
@@ -64,6 +71,7 @@ TEST(Spin, ApplicationStartsInputAndStops)
   FakeApp app;
   Src src(app);
   Dst dst(app);
+  app.init();
   std::thread spinner([&] { app.spin(); });
   ASSERT_TRUE(wait_for([&] { return dst.runs.load() >= 1; }, std::chrono::milliseconds(500)));
   app.request_stop();
@@ -71,16 +79,20 @@ TEST(Spin, ApplicationStartsInputAndStops)
   EXPECT_GE(dst.runs.load(), 1);
 }
 
-TEST(Spin, ContinuationDoesNotOwnThread)
+TEST(Spin, ProcessDoesNotRunFromParentSpinOnce)
 {
   FakeApp app;
-  Cont cont(app);
+  ContHost host(app);
+  Cont cont(host);
+  app.init();
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(30));
   EXPECT_EQ(cont.runs.load(), 0);
   app.request_stop();
   spinner.join();
   app.spin_once();
+  EXPECT_EQ(cont.runs.load(), 0);
+  cont.run();
   EXPECT_EQ(cont.runs.load(), 1);
 }
 

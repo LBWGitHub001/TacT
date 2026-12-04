@@ -27,6 +27,8 @@ struct DebugPlotModule : tact::Module<
   /// @param parent 装配根
   explicit DebugPlotModule(Application & parent);
 
+  void init() override;
+
   /// 每帧模拟绘图耗时（毫秒）。
   std::atomic<int> cost_ms{0};
 
@@ -42,7 +44,7 @@ struct DebugPlotModule : tact::Module<
   void run() override;
 
  private:
-  tact::GlobalBus<ImageFrame, ImageByTime> & images_;
+  tact::GlobalBus<ImageFrame, ImageByTime> * images_ = nullptr;
   int last_id_ = -1;
 };
 

@@ -52,6 +52,7 @@ TEST(Server, RoundTripOnTwoThreads)
   App app;
   Echo server(app);
   Caller caller(app);
+  app.init();
   std::thread th([&] { app.spin(); });
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
   while (caller.last != 12 && std::chrono::steady_clock::now() < deadline) {

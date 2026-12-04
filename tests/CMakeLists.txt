@@ -33,6 +33,7 @@ tact_gtest(task_loop_test unit/task_loop_test.cpp)
 tact_gtest(spin_test unit/spin_test.cpp)
 tact_gtest(router_test unit/router_test.cpp)
 tact_gtest(device_test unit/device_test.cpp)
+tact_gtest(init_test unit/init_test.cpp)
 
 tact_gtest(stage_algo_test unit/stage_algo_test.cpp)
 target_link_libraries(stage_algo_test PRIVATE min_app_lib)
@@ -113,7 +114,7 @@ tact_compile_fail(
 tact_compile_fail(
   send_unknown_topic compile_fail/send_unknown_topic.cpp "send 未声明的 Topic")
 tact_compile_fail(
-  bad_trigger compile_fail/bad_trigger.cpp "Trig 必须是四种 Trigger 之一")
+  bad_trigger compile_fail/bad_trigger.cpp "Trig 必须是三种 Trigger 之一")
 tact_compile_fail(
   bus_standalone compile_fail/bus_standalone.cpp "protected")
 tact_compile_fail(
@@ -160,6 +161,8 @@ tact_compile_fail(
   fanout_zero_out compile_fail/fanout_zero_out.cpp "DataFanout 至少一路 Out")
 tact_compile_fail(
   selector_zero_in compile_fail/selector_zero_in.cpp "DataSelector 至少一路原始数据")
+tact_compile_fail(
+  module_init_memory compile_fail/module_init_memory.cpp "no member named")
 
 add_test(
   NAME layer_boundary

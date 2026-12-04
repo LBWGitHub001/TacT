@@ -9,6 +9,7 @@
 #include "tact/core/memory/memory_bank.hpp"
 #include "tact/core/memory/pick_memory.hpp"
 #include "tact/component/module.hpp"
+#include "tact/component/process.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "gtest/gtest.h"
 
@@ -89,9 +90,9 @@ struct FakeMod : tact::Module<FakeApp, tact::SelfTrigger>
   using Module::Module;
 };
 
-struct FakeStage : tact::Stage<FakeMod>
+struct FakeProcess : tact::Process<FakeMod>
 {
-  using Stage::Stage;
+  using Process::Process;
 };
 
 TEST(Memory, CreateGlobalBusLazyAndSameObject)
@@ -101,7 +102,7 @@ TEST(Memory, CreateGlobalBusLazyAndSameObject)
   a.put(tact::Timestamp{1}, tact::DataHandle<int>(7));
   FakeMod mod(app);
   auto & b = mod.CreateGlobalBus<int, GimbalFrame>();
-  FakeStage stage(mod);
+  FakeProcess stage(mod);
   auto & c = stage.CreateGlobalBus<int, GimbalFrame>();
   EXPECT_EQ(&a, &b);
   EXPECT_EQ(&b, &c);
@@ -126,7 +127,7 @@ TEST(Memory, CreateLocalBusLazyAndSameObject)
   FakeMod mod(app);
   auto & a = mod.CreateLocalBus<int, DetectFsm>();
   a.put(tact::DataHandle<int>(3));
-  FakeStage stage(mod);
+  FakeProcess stage(mod);
   auto & b = stage.CreateLocalBus<int, DetectFsm>();
   EXPECT_EQ(&a, &b);
   EXPECT_EQ(*b.get(), 3);

@@ -32,6 +32,7 @@ TEST(DeviceApp, SelfHeldThreadFeedsInputTrigger)
   static_assert(std::is_base_of_v<tact::enable_thread, device_app::SinkModule>, "");
 
   device_app::Application app;
+  app.init();
   std::thread spinner([&] { app.spin(); });
   ASSERT_TRUE(wait_for([&] { return app.sink.count.load() >= 1; }, std::chrono::milliseconds(500)));
   app.request_stop();

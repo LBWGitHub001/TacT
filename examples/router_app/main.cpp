@@ -5,6 +5,7 @@
 int main()
 {
   router_app::Application app;
+  app.init();
   app.controller.mask.store(~0ull);
   app.controller.index.store(0);
   app.spin_once();

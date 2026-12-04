@@ -9,6 +9,7 @@
 #include "tact/memory/global_memory.hpp"
 #include "tact/memory/local_memory.hpp"
 #include "tact/component/module.hpp"
+#include "tact/component/process.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "gtest/gtest.h"
 
@@ -119,9 +120,9 @@ struct FakeMod : tact::Module<FakeApp, tact::SelfTrigger>
   using Module::Module;
 };
 
-struct FakeStage : tact::Stage<FakeMod>
+struct FakeProcess : tact::Process<FakeMod>
 {
-  using Stage::Stage;
+  using Process::Process;
 };
 
 int read_through_parameter(PoseBus::ReadOnly bus, std::int64_t t)
@@ -211,11 +212,11 @@ TEST(BusHandle, WriteHandleMovesPermission)
   EXPECT_EQ(*bus.at(tact::Timestamp{2})->get(), 12);
 }
 
-TEST(BusHandle, GlobalHandlesFromModuleAndStage)
+TEST(BusHandle, GlobalHandlesFromModuleAndProcess)
 {
   FakeApp app;
   FakeMod mod(app);
-  FakeStage stage(mod);
+  FakeProcess stage(mod);
 
   PoseBus::WriteOnly writer(mod.CreateGlobalBus<int, PoseTopic>());
   PoseBus::ReadOnly reader(stage.CreateGlobalBus<int, PoseTopic>());
@@ -261,11 +262,11 @@ TEST(BusHandle, LocalReadWriteAndDowngrade)
   EXPECT_EQ(down.value(), 4);
 }
 
-TEST(BusHandle, LocalHandlesFromStage)
+TEST(BusHandle, LocalHandlesFromProcess)
 {
   FakeApp app;
   FakeMod mod(app);
-  FakeStage stage(mod);
+  FakeProcess stage(mod);
   FsmBus::WriteOnly writer(stage.CreateLocalBus<int, FsmTopic>());
   FsmBus::ReadOnly reader(mod.CreateLocalBus<int, FsmTopic>());
   writer.put(8);

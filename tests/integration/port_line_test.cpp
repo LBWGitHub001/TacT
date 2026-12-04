@@ -9,6 +9,7 @@
 TEST(PortLine, SpinDeliversConvolvedSamples)
 {
   port_line::Application app;
+  app.init();
   std::thread spinner([&] { app.spin(); });
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
   while (app.convolve.count < 1 && std::chrono::steady_clock::now() < deadline) {

@@ -59,9 +59,10 @@ class MinAppDotTest(unittest.TestCase):
     def setUp(self) -> None:
         self.dot = to_dot(_load("min_app.json"))
 
-    def test_stage_nested_in_detector_cluster(self) -> None:
+    def test_process_nested_in_detector_cluster(self) -> None:
         self.assertIn("cluster_0_1", self.dot)
-        self.assertIn("DetectStage", self.dot)
+        self.assertIn("Detect", self.dot)
+        self.assertIn("YoloDetect", self.dot)
         self.assertIn("cap port trigger thread memory.local bus.global bus.local", self.dot)
 
     def test_port_and_bus_edges(self) -> None:
@@ -74,6 +75,13 @@ class MinAppDotTest(unittest.TestCase):
             '"0.1" -> "0.1" [style=dashed, label="LocalBus DetectFsm"];',
             self.dot,
         )
+        self.assertIn(
+            '"0.1.0" -> "0.1" [style=dashed, label="LocalBus DetectFsm"];',
+            self.dot,
+        )
+
+    def test_process_fillcolor(self) -> None:
+        self.assertIn("fillcolor=lightgrey", self.dot)
 
 
 class FanoutDotTest(unittest.TestCase):
@@ -93,6 +101,62 @@ class FanoutDotTest(unittest.TestCase):
             self.dot,
         )
         self.assertIn("TrackFsm", self.dot)
+
+
+class ParamAppDotTest(unittest.TestCase):
+    """param_app：Initial Server 填色，SourceCfg 虚线从 Server 指到 App。"""
+
+    def setUp(self) -> None:
+        self.dot = to_dot(_load("param_app.json"))
+
+    def test_initial_fillcolor(self) -> None:
+        self.assertIn("Initial Server", self.dot)
+        self.assertIn("fillcolor=palegreen", self.dot)
+
+    def test_source_cfg_bus_from_server(self) -> None:
+        self.assertIn(
+            '"0.0" -> "0" [style=dashed, label="GlobalBus SourceCfg"];',
+            self.dot,
+        )
+
+
+class DeviceAppDotTest(unittest.TestCase):
+    """device_app：Device 填色、Camera 到 Sink 的 Port 实线，无 cap thread。"""
+
+    def setUp(self) -> None:
+        self.dot = to_dot(_load("device_app.json"))
+
+    def test_device_fillcolor_and_port(self) -> None:
+        self.assertIn("fillcolor=lightpink", self.dot)
+        self.assertIn('"0.0" -> "0.1" [label="Cam"];', self.dot)
+        self.assertIn(
+            '"0.0" [label="Device CameraDevice\\ncap port\\nout Cam", fillcolor=lightpink];',
+            self.dot,
+        )
+        self.assertNotIn("style=dashed", self.dot)
+
+
+class RouterAppDotTest(unittest.TestCase):
+    """router_app：Router 填色，Fanout / Selector 端口 1-1 实线。"""
+
+    def setUp(self) -> None:
+        self.dot = to_dot(_load("router_app.json"))
+
+    def test_router_fillcolor_and_ports(self) -> None:
+        self.assertIn("fillcolor=lightcyan", self.dot)
+        self.assertIn('"0.4" [label="Router ', self.dot)
+        self.assertIn('"0.5" [label="Router ', self.dot)
+        self.assertIn('"0.4" -> "0.6" [label="ToA"];', self.dot)
+        self.assertIn('"0.5" -> "0.8" [label="Picked"];', self.dot)
+        self.assertNotIn("style=dashed", self.dot)
+
+
+class UnknownLayerFillTest(unittest.TestCase):
+    """未知 layer 仍白。"""
+
+    def test_unknown_layer_is_white(self) -> None:
+        dot = to_dot({"id": "0", "layer": "Unknown", "name": "X", "children": [], "links": []})
+        self.assertIn("fillcolor=white", dot)
 
 
 if __name__ == "__main__":

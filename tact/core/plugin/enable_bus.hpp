@@ -112,7 +112,7 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
     static_assert(std::is_base_of_v<IPlugin, Derived>, "CreateGlobalBus 只属于组件");
     Derived & self = static_cast<Derived &>(*this);
     GlobalBus<Type, Topic> & bus = resolve_global<Type, Topic>();
-    // 构造期记账，给 struct_for_view。热路径 get/at 不走这里。
+    // init 期记账，给 struct_for_view。热路径 get/at 不走这里。
     plugin_detail::note_bus(
       self, plugin_detail::kBusGlobal, typeid(Type), typeid(Topic));
     return bus;

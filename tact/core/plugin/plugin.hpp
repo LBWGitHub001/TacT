@@ -55,10 +55,10 @@ constexpr const char * layer_label()
     return "Application";
   } else if constexpr (std::is_same_v<Layer, layer::Module>) {
     return "Module";
-  } else if constexpr (std::is_same_v<Layer, layer::Stage>) {
-    return "Stage";
-  } else if constexpr (std::is_same_v<Layer, layer::Param>) {
-    return "Param";
+  } else if constexpr (std::is_same_v<Layer, layer::Process>) {
+    return "Process";
+  } else if constexpr (std::is_same_v<Layer, layer::Initial>) {
+    return "Initial";
   } else if constexpr (std::is_same_v<Layer, layer::Router>) {
     return "Router";
   } else if constexpr (std::is_same_v<Layer, layer::Device>) {
@@ -97,7 +97,7 @@ void fill_memories(const Self * self, std::vector<MemoryInfo> & out)
 /// enable_* 不再继承 IPlugin，避免菱形。本类型继承 IPlugin 与各能力。
 ///
 /// @tparam Parent 上层组件，或 Highest
-/// @tparam Layer layer::Application / layer::Module / layer::Stage / Param / Router / Device
+/// @tparam Layer layer::Application / layer::Module / layer::Process / Initial / Router / Device
 /// @tparam Mixins enable_port / enable_trigger / enable_thread / enable_memory / enable_bus 等
 template <typename Parent, typename Layer, typename... Mixins>
 class Plugin : public IPlugin, public Mixins...

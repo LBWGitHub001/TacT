@@ -6,9 +6,12 @@
 namespace continue_app
 {
 
-CameraModule::CameraModule(Application & parent)
-    : Base(parent), pose_(this->GlobalAccess::CreateGlobalBus<Pose, PoseByTime>())
-{}
+CameraModule::CameraModule(Application & parent) : Base(parent) {}
+
+void CameraModule::init()
+{
+  pose_ = &this->GlobalAccess::CreateGlobalBus<Pose, PoseByTime>();
+}
 
 void CameraModule::run()
 {
@@ -18,7 +21,7 @@ void CameraModule::run()
   Frame frame{};
   frame.id = next_id.fetch_add(1);
   frame.armor_visible = armor_visible.load();
-  pose_.put(tact::Timestamp{frame.id}, Pose{0.1, 0.0});
+  pose_->put(tact::Timestamp{frame.id}, Pose{0.1, 0.0});
   this->Port::send<CamToDet>(frame);
 }
 

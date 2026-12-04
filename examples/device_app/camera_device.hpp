@@ -18,14 +18,14 @@ struct CameraDevice : tact::Device<Application, tact::OutPort<Frame, Cam>>
 {
   using Base = tact::Device<Application, tact::OutPort<Frame, Cam>>;
 
-  explicit CameraDevice(Application & parent)
-      : Base(parent), worker_([this] { loop(); })
-  {}
+  explicit CameraDevice(Application & parent) : Base(parent) {}
 
   CameraDevice(const CameraDevice &) = delete;
   CameraDevice & operator=(const CameraDevice &) = delete;
 
   ~CameraDevice() { request_stop(); }
+
+  void init() override { worker_ = std::thread([this] { loop(); }); }
 
   void request_stop() override
   {

@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """把 ``struct_for_view`` JSON 画成 Graphviz。
 
-组件仍是 App / Module / Stage。节点上写出激活的能力、Port、Bus 使用和
-本节点 Memory；Port 用实线，Bus 用虚线从 client 指到 host。Memory 不是
-第四层组件。
+组件是 Application / Module / Process / Initial / Router / Device。
+节点上写出激活的能力、Port、Bus 使用和本节点 Memory；Port 用实线，
+Bus 用虚线从 client 指到 host。Memory 不是一层组件。
 
 不依赖第三方 Python 包。``--format png|svg|pdf`` 时调用系统里的 ``dot``。
 """
@@ -17,11 +17,14 @@ import subprocess
 import sys
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-# Graphviz 按层级上色，方便一眼分开三层组件。
+# Graphviz 按层级上色。未知 layer 仍白。
 _LAYER_FILL = {
     "Application": "lightblue",
     "Module": "lightgoldenrod1",
-    "Stage": "lightgrey",
+    "Process": "lightgrey",
+    "Initial": "palegreen",
+    "Device": "lightpink",
+    "Router": "lightcyan",
 }
 
 

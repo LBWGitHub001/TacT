@@ -24,9 +24,10 @@ struct SourceModule : tact::Module<
     tact::OutPort<Sample, SrcToFilt>>;
   using ParamBus = tact::GlobalBus<SourceParams, SourceCfg>;
 
-  /// @param parent 装配根；ParaServer 已经把参数 put 进 Bus
+  /// @param parent 装配根；ParaServer 在 init 里把参数 put 进 Bus
   explicit SourceModule(Application & parent);
 
+  void init() override;
   void run() override;
 
   ParamBus::ReadOnly parameter_;

@@ -1,0 +1,317 @@
+{
+  "id": "0",
+  "layer": "Application",
+  "name": "router_app::Application",
+  "symbol": "N10router_app11ApplicationE",
+  "capabilities": [
+    "memory.global",
+    "bus.global",
+    "wire"
+  ],
+  "trigger": "",
+  "ports": [],
+  "buses": [],
+  "memories": [],
+  "children": [
+    {
+      "id": "0.0",
+      "layer": "Module",
+      "name": "router_app::ControllerModule",
+      "symbol": "N10router_app16ControllerModuleE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {
+          "dir": "out",
+          "topic": "router_app::FanCtrl",
+          "symbol": "N10router_app7FanCtrlE"
+        },
+        {
+          "dir": "out",
+          "topic": "router_app::SelCtrl",
+          "symbol": "N10router_app7SelCtrlE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.1",
+      "layer": "Module",
+      "name": "router_app::SourceModule<router_app::Cam>",
+      "symbol": "N10router_app12SourceModuleINS_3CamEEE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {
+          "dir": "out",
+          "topic": "router_app::Cam",
+          "symbol": "N10router_app3CamE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.2",
+      "layer": "Module",
+      "name": "router_app::SourceModule<router_app::InA>",
+      "symbol": "N10router_app12SourceModuleINS_3InAEEE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {
+          "dir": "out",
+          "topic": "router_app::InA",
+          "symbol": "N10router_app3InAE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.3",
+      "layer": "Module",
+      "name": "router_app::SourceModule<router_app::InB>",
+      "symbol": "N10router_app12SourceModuleINS_3InBEEE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {
+          "dir": "out",
+          "topic": "router_app::InB",
+          "symbol": "N10router_app3InBE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.4",
+      "layer": "Router",
+      "name": "tact::DataFanout<router_app::Application, router_app::Frame, router_app::Cam, router_app::FanCtrl, router_app::ToA, router_app::ToB>",
+      "symbol": "N4tact10DataFanoutIN10router_app11ApplicationENS1_5FrameENS1_3CamENS1_7FanCtrlEJNS1_3ToAENS1_3ToBEEEE",
+      "capabilities": [
+        "port"
+      ],
+      "trigger": "",
+      "ports": [
+        {
+          "dir": "in",
+          "topic": "router_app::FanCtrl",
+          "symbol": "N10router_app7FanCtrlE"
+        },
+        {
+          "dir": "in",
+          "topic": "router_app::Cam",
+          "symbol": "N10router_app3CamE"
+        },
+        {
+          "dir": "out",
+          "topic": "router_app::ToA",
+          "symbol": "N10router_app3ToAE"
+        },
+        {
+          "dir": "out",
+          "topic": "router_app::ToB",
+          "symbol": "N10router_app3ToBE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.5",
+      "layer": "Router",
+      "name": "tact::DataSelector<router_app::Application, router_app::Frame, router_app::Picked, router_app::SelCtrl, router_app::InA, router_app::InB>",
+      "symbol": "N4tact12DataSelectorIN10router_app11ApplicationENS1_5FrameENS1_6PickedENS1_7SelCtrlEJNS1_3InAENS1_3InBEEEE",
+      "capabilities": [
+        "port"
+      ],
+      "trigger": "",
+      "ports": [
+        {
+          "dir": "in",
+          "topic": "router_app::SelCtrl",
+          "symbol": "N10router_app7SelCtrlE"
+        },
+        {
+          "dir": "in",
+          "topic": "router_app::InA",
+          "symbol": "N10router_app3InAE"
+        },
+        {
+          "dir": "in",
+          "topic": "router_app::InB",
+          "symbol": "N10router_app3InBE"
+        },
+        {
+          "dir": "out",
+          "topic": "router_app::Picked",
+          "symbol": "N10router_app6PickedE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.6",
+      "layer": "Module",
+      "name": "router_app::SinkModule<router_app::ToA>",
+      "symbol": "N10router_app10SinkModuleINS_3ToAEEE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "InputTrigger",
+      "ports": [
+        {
+          "dir": "in",
+          "topic": "router_app::ToA",
+          "symbol": "N10router_app3ToAE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.7",
+      "layer": "Module",
+      "name": "router_app::SinkModule<router_app::ToB>",
+      "symbol": "N10router_app10SinkModuleINS_3ToBEEE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "InputTrigger",
+      "ports": [
+        {
+          "dir": "in",
+          "topic": "router_app::ToB",
+          "symbol": "N10router_app3ToBE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.8",
+      "layer": "Module",
+      "name": "router_app::SinkModule<router_app::Picked>",
+      "symbol": "N10router_app10SinkModuleINS_6PickedEEE",
+      "capabilities": [
+        "port",
+        "trigger",
+        "thread",
+        "memory.local",
+        "bus.global",
+        "bus.local"
+      ],
+      "trigger": "InputTrigger",
+      "ports": [
+        {
+          "dir": "in",
+          "topic": "router_app::Picked",
+          "symbol": "N10router_app6PickedE"
+        }
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    }
+  ],
+  "links": [
+    {
+      "kind": "port",
+      "topic": "router_app::Picked",
+      "from": "0.5",
+      "to": "0.8"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::ToB",
+      "from": "0.4",
+      "to": "0.7"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::ToA",
+      "from": "0.4",
+      "to": "0.6"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::InA",
+      "from": "0.2",
+      "to": "0.5"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::Cam",
+      "from": "0.1",
+      "to": "0.4"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::SelCtrl",
+      "from": "0.0",
+      "to": "0.5"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::InB",
+      "from": "0.3",
+      "to": "0.5"
+    },
+    {
+      "kind": "port",
+      "topic": "router_app::FanCtrl",
+      "from": "0.0",
+      "to": "0.4"
+    }
+  ]
+}

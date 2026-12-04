@@ -4,15 +4,15 @@
 
 RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。
 
-公理与定义见 [docs/Axioms.md](docs/Axioms.md)。装配单位都是组件：`Application` → `Module` | `Param` | `Router` | `Device`；`Stage` 只挂 Module。数据走三条路：
+公理与定义见 [docs/Axioms.md](docs/Axioms.md)。装配单位都是组件：`Application` → `Module` | `Device` | `Router` | `Initial`；**Process 只挂 Module，与 Module 不平级。** 数据走三条路：
 
 | 路 | 用户写的类型 | 用途 |
 |----|----------------|------|
 | 直连 | `InPort` / `OutPort` | Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 |
-| 跨 Module 存储 | `GlobalBus<Type, Topic> &` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
-| 模块内存储 | `LocalBus<Type, Topic> &` | 状态机等。只保留当前值 |
+| 跨 Module 存储 | `GlobalBus<Type, Topic> *` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
+| 模块内存储 | `LocalBus<Type, Topic> *` | 状态机等。只保留当前值 |
 
-何时调用一拍 `run` 由 Trigger 决定：自触发、`InputTrigger<Topic>`（听该 InPort）、接续、信号触发。Trigger 只存在于 Module。框架线程由 `enable_thread` 声明，只有 Module 可以混入。Device 自持线程，框架不创建、不 join。装配根用 `spin_once()` 跑一拍整棵树（Device 默认空），用 `spin()` 给带 `enable_thread` 的 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力含 `thread`、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tact/tools/view_struct.py`](tact/tools/view_struct.py) 可出 Graphviz 图。
+生命周期：构造（登记 + `install_ports`）→ `app.init()` 串行走整树 → 才允许 `run` / `spin` / `spin_once`。Create*Bus 写在用户 `init()`。何时调用一拍 `run` 由 Trigger 决定：自触发、`InputTrigger<Topic>`（听该 InPort）、信号触发。Trigger 只存在于 Module。框架线程由 `enable_thread` 声明，只有 Module 可以混入。同线程后续计算是 Module 内的 Process，没有 Trigger。Device 自持线程，在 `init()` 里起、框架不创建、不 join。装配根用 `spin_once()` 跑一拍整棵树（Device / Initial / Process 默认空），用 `spin()` 给带 `enable_thread` 的 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力含 `thread`、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tact/tools/view_struct.py`](tact/tools/view_struct.py) 可出 Graphviz 图。
 
 设计约束见 [docs/Axioms.md](docs/Axioms.md)、[docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)、[docs/Thread.md](docs/Thread.md)。
 
@@ -61,14 +61,14 @@ python3 tact/tools/test_view_struct.py
 ```
 tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口
 tact/core/        概念：IPort、Bus、Plugin、类型检查
-tact/component/   Application / Module / Stage、ParaServer、Server、DataFanout / DataSelector、Device
+tact/component/   Application / Module / Process / Algorithm、Initial、ParaServer、Server、DataFanout / DataSelector、Device
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
 examples/min_app/      相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
-examples/continue_app/ 检测线程同线程接续解算和瞄准（ContinuationTrigger）
+examples/continue_app/ Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
 examples/param_app/    ParaServer 把 YAML 装进 GlobalBus，调用端只拿 ReadOnly
 examples/router_app/   DataFanout / DataSelector，控制线运行期切 mask / index
 examples/device_app/   Device 自持线程相机 → InputTrigger Sink
@@ -92,7 +92,7 @@ tact/tools/         struct_for_view → Graphviz
 
 同一 Port Topic 必须恰好一个 `OutPort` 和一个 `InPort`。派生 App 里写 `static_assert(check_application<模块...>())`，否则编译失败。运行时端口登记到**该 Application** 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 `send`。
 
-`main` 里 `app.spin_once()` 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 `run()`。
+`main` 里先 `app.init()`，再 `app.spin_once()` 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 `run()`。
 
 `examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 `this->Trigger::period()` / `this->Port::send`。`main` 里 `app.spin()`，超时后 `request_stop()`。
 
@@ -104,7 +104,7 @@ tact/tools/         struct_for_view → Graphviz
 
 ## Bus 权限句柄
 
-`GlobalBus<Type, Topic> &` 默认可读可写，不变。需要收窄权限时，用它的三个嵌套句柄类型（`LocalBus` 同样有）：
+`GlobalBus<Type, Topic> *` 默认可读可写。需要收窄权限时，用它的三个嵌套句柄类型（`LocalBus` 同样有）：句柄可默认构造，在 `init()` 里赋值。
 
 | 句柄 | 能做什么 | 拷贝 |
 |------|----------|------|
@@ -124,26 +124,28 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-预设 Param 组件 `tact::ParaServer<App>`（不是 Module）读 YAML，按 Topic 把结构体 `P` 写进 `GlobalBus<P, Topic>`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`。
+预设 Initial 组件 `tact::ParaServer<App>`（不是 Module）读 YAML，按 Topic 把结构体 `P` 经 `init_memory` 写进 `GlobalBus<P, Topic>`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`。
 
 ```cpp
 struct Server : tact::ParaServer<App> {
-  explicit Server(App & app) : ParaServer(app) {
+  explicit Server(App & app) : ParaServer(app) {}
+  void init() override {
     load_file("configs/standard.yaml");
-    publish<SourceParams, SourceCfg>("source");  // 子树 as<P>() 后 put
+    publish<SourceParams, SourceCfg>("source");  // init_memory + put
   }
 };
 
 struct SourceModule : tact::Module<App, tact::SelfTrigger> {
   using Bus = tact::GlobalBus<SourceParams, SourceCfg>;
-  explicit SourceModule(App & app)
-      : Module(app),
-        parameter_(this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>()) {}
+  explicit SourceModule(App & app) : Module(app) {}
+  void init() override {
+    parameter_ = this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>();
+  }
   Bus::ReadOnly parameter_;   // 热路径 parameter_.value().amplitude
 };
 ```
 
-- `ParaServer` 必须声明在消费者之前，构造期 `publish` 完成后再构造那些 Module。不是 Module，不占线程。
+- `ParaServer` 是 Initial，建议声明在消费者之前，init 先填后绑。不是 Module，不占线程。`init_memory` 只能在 Initial 上。
 - 调用端是 `GlobalBus<P, Topic>::ReadOnly`。`latest()` 没有 put 过返回空，`value()` 返回 `const P &`，尚未 put 抛 `logic_error`。没有 `put`。
 - key 缺失或类型不对，`publish` 抛 `std::runtime_error`。`P` 的字段形状由示例侧的 `YAML::convert<P>` 决定。
 - 改 YAML 不重编，但要重启进程；改 `P` 的字段要重编用到它的 Module。
@@ -151,4 +153,4 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
 
 `examples/param_app` 是 `Server → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
 
-`examples/continue_app` 演示 `ContinuationTrigger`：`Camera → Detector → Solver → Aimer → Uart` 中，`SolverModule` 与 `AimerModule` 是接续触发，没有自己的线程，也不会被 `Application::spin()` 拉起。示例里的 `ChainLoop` 在检测线程上 `detector.wait()` 之后依次调用 `detector.run()`、`solver.run()`、`aimer.run()`，所以本帧指令在线程回到 `wait` 前就已写入串口槽，不会错位到下一帧。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。
+`examples/continue_app` 演示 Process 只挂 Module：`Camera → Detector → Uart`。`SolverProcess` 与 `AimerProcess` 是 `DetectorModule` 的成员，没有 Port、没有 Trigger、没有框架线程。`detector.run()` 里 `detect → solver → aimer` 再 `send`，中间数据是函数参数，本帧指令在检测线程回到 `wait` 前就已写入串口槽。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。`app.spin()` 只给三个 Module 开线程。

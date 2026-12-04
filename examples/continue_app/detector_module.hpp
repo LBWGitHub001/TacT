@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cstddef>
 
+#include "aimer_process.hpp"
+#include "solver_process.hpp"
 #include "tact/tact.hpp"
 #include "topics.hpp"
 
@@ -12,27 +14,27 @@ namespace continue_app
 
 struct Application;
 
-/// 假检测，输入触发：占一条会等门铃的线程。这条线程同时是后面两个接续的宿主。
-/// 按帧号去重，重复 run 不重发。
+/// 假检测，输入触发。同线程上接 Solver / Aimer 两个 Process，再 send 给串口。
 struct DetectorModule : tact::Module<
                           Application,
                           tact::InputTrigger<CamToDet>,
                           tact::InPort<Frame, CamToDet>,
-                          tact::OutPort<ArmorObs, DetToSolve>>
+                          tact::OutPort<Command, AimToUart>>
 {
   using Base = tact::Module<
     Application,
     tact::InputTrigger<CamToDet>,
     tact::InPort<Frame, CamToDet>,
-    tact::OutPort<ArmorObs, DetToSolve>>;
+    tact::OutPort<Command, AimToUart>>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);
 
+  SolverProcess solver;
+  AimerProcess aimer;
+
   std::atomic<int> runs{0};
-  /// 最近一次处理的帧号。
   std::atomic<int> last_frame{-1};
-  /// 最近一次 run 所在线程。
   std::atomic<std::size_t> thread_tag{0};
 
   void run() override;

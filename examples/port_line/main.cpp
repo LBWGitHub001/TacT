@@ -7,6 +7,7 @@
 int main()
 {
   port_line::Application app;
+  app.init();
   std::cout << "struct_info:\n" << app.struct_info();
   std::cout << "struct_symbol:\n" << app.struct_symbol();
   std::cout << "struct_for_view:\n" << app.struct_for_view();

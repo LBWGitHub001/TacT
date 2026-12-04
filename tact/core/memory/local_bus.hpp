@@ -56,10 +56,12 @@ class LocalBus : public IMemory<Type, Topic>
 
   /// 只读句柄：只有 `get` / `value` / `get_or`。可复制。可由 `const LocalBus &` 构造。
   ///
-  /// 只持有一个指针，方法内联转发，热路径开销与直接用 Bus 相同。
+  /// 默认可空，在 `init()` 里赋值。只持有一个指针，方法内联转发，热路径开销与
+  /// 直接用 Bus 相同。
   class ReadOnly
   {
    public:
+    ReadOnly() = default;
     /// @param bus 被读取的 Bus；句柄不延长其生命周期
     ReadOnly(const LocalBus & bus) : bus_(&bus) {}
 
@@ -71,15 +73,17 @@ class LocalBus : public IMemory<Type, Topic>
     Type get_or(Type fallback) const { return bus_->get_or(std::move(fallback)); }
 
    private:
-    const LocalBus * bus_;
+    const LocalBus * bus_ = nullptr;
   };
 
   /// 只写句柄：只有 `put`。不可复制，可移动：写权限只能转移，不能被复制出第二份。
   ///
-  /// 被移走的句柄不能再使用。必须从非 const 的 `LocalBus &` 构造。
+  /// 被移走的句柄不能再使用。必须从非 const 的 `LocalBus &` 构造。默认可空，
+  /// 在 `init()` 里赋值。
   class WriteOnly
   {
    public:
+    WriteOnly() = default;
     /// @param bus 被写入的 Bus；句柄不延长其生命周期
     WriteOnly(LocalBus & bus) : bus_(&bus) {}
     WriteOnly(const LocalBus &) = delete;
@@ -100,13 +104,14 @@ class LocalBus : public IMemory<Type, Topic>
     void put(Type value) { bus_->put(std::move(value)); }
 
    private:
-    LocalBus * bus_;
+    LocalBus * bus_ = nullptr;
   };
 
   /// 读写句柄：读写方法都有。不可复制，可移动。可降级成 `ReadOnly`，不能升级。
   class ReadWrite
   {
    public:
+    ReadWrite() = default;
     /// @param bus 被读写的 Bus；句柄不延长其生命周期
     ReadWrite(LocalBus & bus) : bus_(&bus) {}
     ReadWrite(const LocalBus &) = delete;
@@ -122,7 +127,7 @@ class LocalBus : public IMemory<Type, Topic>
     }
 
     /// 降级成只读句柄。
-    operator ReadOnly() const { return ReadOnly(*bus_); }
+    operator ReadOnly() const { return bus_ != nullptr ? ReadOnly(*bus_) : ReadOnly(); }
 
     /// @see LocalBus::get
     const Type * get() const { return bus_->get(); }
@@ -136,7 +141,7 @@ class LocalBus : public IMemory<Type, Topic>
     void put(Type value) { bus_->put(std::move(value)); }
 
    private:
-    LocalBus * bus_;
+    LocalBus * bus_ = nullptr;
   };
 
  protected:

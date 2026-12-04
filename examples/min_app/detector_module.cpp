@@ -15,25 +15,30 @@ DetectionList YoloDetect::apply(
   return out;
 }
 
-DetectionList DetectProcess::apply(const ImageFrame & image, const Transform & tf)
+DetectionList DetectWork::apply(const ImageFrame & image, const Transform & tf)
 {
   FsmState state{};
-  state.n = fsm.get_or({}).n + 1;
-  fsm.put(state);
-  return algo.apply(image, tf, &fsm.value());
+  state.n = fsm->get_or({}).n + 1;
+  fsm->put(state);
+  return algo.apply(image, tf, &fsm->value());
 }
 
-DetectStage::DetectStage(DetectorModule & m)
-    : tact::Stage<DetectorModule>(m),
-      process{m.LocalAccess::CreateLocalBus<FsmState, DetectFsm>(), algo}
+Detect::Detect(DetectorModule & m)
+    : tact::Process<DetectorModule>(m), algo(m), process{nullptr, algo}
 {}
 
-DetectorModule::DetectorModule(Application & app)
-    : Base(app),
-      gimbal(this->GlobalAccess::CreateGlobalBus<Transform, GimbalFrame>()),
-      fsm(this->LocalAccess::CreateLocalBus<FsmState, DetectFsm>()),
-      detect(*this)
-{}
+void Detect::init()
+{
+  process.fsm = &this->LocalAccess::CreateLocalBus<FsmState, DetectFsm>();
+}
+
+DetectorModule::DetectorModule(Application & app) : Base(app), detect(*this) {}
+
+void DetectorModule::init()
+{
+  gimbal = &this->GlobalAccess::CreateGlobalBus<Transform, GimbalFrame>();
+  fsm = &this->LocalAccess::CreateLocalBus<FsmState, DetectFsm>();
+}
 
 void DetectorModule::run()
 {
@@ -41,7 +46,7 @@ void DetectorModule::run()
   if (image == nullptr) {
     return;
   }
-  auto tf_h = gimbal.at(tact::Timestamp{image->id});
+  auto tf_h = gimbal->at(tact::Timestamp{image->id});
   Transform tf{};
   if (tf_h) {
     tf = *tf_h->get();

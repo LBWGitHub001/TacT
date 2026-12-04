@@ -18,8 +18,6 @@ struct SwitchToBuff {};
 struct SwitchToClient {};
 struct AimDetToTrack {};
 struct BuffDetToTrack {};
-struct AimToGimbal {};
-struct BuffToGimbal {};
 struct Usb0ToDet {};
 struct Usb1ToDet {};
 
@@ -31,9 +29,9 @@ struct Usb1ToDet {};
 struct GimbalFrame {};
 /// 带时间戳：底盘状态，UART 写。
 struct ChassisFrame {};
-/// 最新值：裁判 / 操作手模式，UART 写，CameraSwitch / BuffTracker / GimbalController 读。
+/// 最新值：裁判 / 操作手模式，UART 写，CameraSwitch / Tracker 读。
 struct RefereeLatest {};
-/// 最新值：云台指令，GimbalController 写，UART 读后发出。
+/// 最新值：云台指令，Tracker 内 PlanProcess 写，UART 读后发出。
 struct LatestCommand {};
 /// 最新值：给自定义客户端看的目标信息，AimTracker 写，Client 读。
 struct TargetInfoLatest {};
@@ -171,7 +169,7 @@ struct BuffFsmState
   int lost_count = 0;
 };
 
-/// AimTracker → GimbalController。
+/// AimTracker 内跟踪结果，交给 PlanProcess。
 struct AimTarget
 {
   int frame_id = -1;
@@ -185,7 +183,7 @@ struct AimTarget
   OmniDecision omni{};
 };
 
-/// BuffTracker → GimbalController。
+/// BuffTracker 内跟踪结果，交给 PlanProcess。
 struct BuffTarget
 {
   int frame_id = -1;

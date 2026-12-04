@@ -48,7 +48,7 @@ constexpr bool has_in_topic()
 template <typename Trig, typename... Ports>
 constexpr bool module_pack_ok()
 {
-  static_assert(check_trigger<Trig>(), "Trig 必须是四种 Trigger 之一");
+  static_assert(check_trigger<Trig>(), "Trig 必须是三种 Trigger 之一");
   static_assert((is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
   static_assert(ports_unique<Ports...>(), "同一 Module 内 Topic 不能重复");
   if constexpr (has_drive_topic_v<Trig>) {

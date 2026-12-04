@@ -10,15 +10,14 @@
 
 | 组件 | `enable_thread` | `spin()` 开线程 | 私有线程 |
 |------|-----------------|-----------------|----------|
-| 默认 Module（SelfTrigger / InputTrigger / SignalTrigger / Timer） | 有 | 是 | 否 |
-| `ContinuationTrigger` 的 Module | 无 | 否 | 否（已知例外，见 Axioms） |
+| Module（SelfTrigger / InputTrigger / SignalTrigger / Timer） | 有 | 是 | 否 |
 | Application | 无 | 否（它给子 Module 开线程） | 否 |
-| Stage | 无 | 否 | 否 |
-| `layer::Param`（ParaServer） | 无 | 否 | 否 |
+| Process / Algorithm | 无 | 否 | 否 |
+| `layer::Initial`（ParaServer） | 无 | 否 | 否 |
 | `layer::Router`（DataFanout / DataSelector） | 无 | 否 | 否 |
 | `layer::Device` | 无 | 否 | 可以；框架不创建、不 join |
 
-编译期钉死：只有 `layer::Module` 允许混 `enable_thread` 或 `enable_trigger`。给 Device / Router / Param / App / Stage 混入会 static_assert「只有 Module 可以持有线程」或「只有 Module 可以持有 Trigger」。
+编译期钉死：只有 `layer::Module` 允许混 `enable_thread` 或 `enable_trigger`。给 Device / Router / Initial / App / Process 混入会 static_assert「只有 Module 可以持有线程」或「只有 Module 可以持有 Trigger」。
 
 「只有 Module 可以持有线程」精确含义：**只有 Module 的线程由框架创建和 join。** Device 可以有自持线程，不进 `owns_thread()`，JSON 不含 `"thread"`。
 
@@ -26,13 +25,13 @@
 
 ## spin / spin_once / 停机
 
-- `app.spin_once()`：按子表对每个子组件 `spin_once()`。Module 与 Router 都覆盖为 `run()`。Device / Param 用默认空实现，不冒充 SDK 线程。
+- 必须先 `app.init()`：串行走整树（含 Process / Initial / Device）。未 init 则 `run` / `spin` / `spin_once` 抛 `logic_error`。
+- `app.spin_once()`：按子表对每个子组件 `spin_once()`。Module 与 Router 都覆盖为 `run()`。Device / Initial / Process 用默认空实现；父 Module 不自动递归 Process。
 - `app.spin()`：只给直接子组件中 `owns_thread()` 为真的开线程，跑该组件的 `spin()`（`wait` → `run`，同 TaskLoop）。无 `enable_thread` 的组件不会被拉起。
 - Router 要持续工作：由某个带 `enable_thread` 的 Module 在 `run()` 里同步调用 `router.run()`。
+- Process 要跑：由父 `Module::run()` 同步调用。
 - Device 要持续工作：靠自持线程 `send`；下游用 Module + `InputTrigger` 换手。
 - `request_stop()` 置停、叫醒 `wait`（带 DriveTopic 时还会 `stop_wait` 端口门铃）、递归子组件，然后 `spin()` join 框架线程。Device 必须在自己的 `request_stop` 里停 SDK 并 join 自持线程。
-
-接续 Module 有 Trigger、无 `enable_thread`：`spin()` 不开线程。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop，见 [Trigger.md](Trigger.md)。
 
 ## 与 Port 的关系
 

@@ -43,6 +43,7 @@ TEST(TaskLoop, InputModuleSeesLatestAndStops)
   FakeApp app;
   Src src(app);
   Dst dst(app);
+  app.init();
   tact::TaskLoop<Dst> loop(dst);
   loop.start();
 

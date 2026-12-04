@@ -39,7 +39,11 @@ class Router : public Plugin<Parent, layer::Router, enable_port<Ports...>>
   Router & operator=(const Router &) = delete;
 
   /// 一拍：只调 `run()`。
-  void spin_once() override { this->run(); }
+  void spin_once() override
+  {
+    this->ensure_inited();
+    this->run();
+  }
 
  protected:
   void collect_ports(std::vector<plugin_detail::PortInfo> & out) const override

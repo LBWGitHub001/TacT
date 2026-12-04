@@ -79,7 +79,7 @@ inline std::optional<YAML::Node> find_node(const YAML::Node & root, const std::s
 
 }  // namespace param_detail
 
-/// 只读键值参数表。只给 `ParaServer` 在构造期把 YAML 转成结构体，不给业务 Module 直接查。
+/// 只读键值参数表。只给 `ParaServer` 在 `init()` 里把 YAML 转成结构体，不给业务 Module 直接查。
 ///
 /// 业务侧拿的是 `GlobalBus<P, Topic>::ReadOnly`，热路径读的是 Bus 里那份 `P`。
 ///

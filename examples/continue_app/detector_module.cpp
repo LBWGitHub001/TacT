@@ -5,7 +5,9 @@
 namespace continue_app
 {
 
-DetectorModule::DetectorModule(Application & parent) : Base(parent) {}
+DetectorModule::DetectorModule(Application & parent)
+    : Base(parent), solver(*this), aimer(*this)
+{}
 
 void DetectorModule::run()
 {
@@ -17,15 +19,17 @@ void DetectorModule::run()
   thread_tag.store(this_thread_tag());
   runs.fetch_add(1);
 
-  ArmorObs out{};
-  out.frame_id = frame->id;
-  out.valid = frame->armor_visible;
-  if (out.valid) {
-    out.yaw = frame->armor_yaw;
-    out.pitch = frame->armor_pitch;
-    out.distance = 3.0;
+  ArmorObs obs{};
+  obs.frame_id = frame->id;
+  obs.valid = frame->armor_visible;
+  if (obs.valid) {
+    obs.yaw = frame->armor_yaw;
+    obs.pitch = frame->armor_pitch;
+    obs.distance = 3.0;
   }
-  this->Port::send<DetToSolve>(out);
+  const Solved solved = solver.apply(obs);
+  const Command cmd = aimer.apply(solved);
+  this->Port::send<AimToUart>(cmd);
   last_frame.store(frame->id);
 }
 

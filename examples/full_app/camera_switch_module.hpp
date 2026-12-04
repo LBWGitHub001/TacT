@@ -48,18 +48,21 @@ struct CameraSwitchModule : tact::Module<
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<RefereeState, RefereeLatest> & referee;
+  tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
 
   std::atomic<int> to_aim{0};
   std::atomic<int> to_buff{0};
   std::atomic<int> to_client{0};
   std::atomic<int> last_route{static_cast<int>(Route::None)};
 
-  explicit CameraSwitchModule(App & app)
-      : Base(app), referee(this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>())
-  {}
+  explicit CameraSwitchModule(App & app) : Base(app) {}
 
-  void run()
+  void init() override
+  {
+    referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
+  }
+
+  void run() override
   {
     const ImageFrame * frame = this->Port::template get<HikToSwitch>();
     if (frame == nullptr) {

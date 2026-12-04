@@ -19,6 +19,12 @@ void put_latest(tact::GlobalBus<T, Topic> & bus, const T & value)
 }
 
 template <typename T, typename Topic>
+void put_latest(tact::GlobalBus<T, Topic> * bus, const T & value)
+{
+  put_latest(*bus, value);
+}
+
+template <typename T, typename Topic>
 std::optional<T> get_latest(const tact::GlobalBus<T, Topic> & bus)
 {
   auto handle = bus.at(kLatest);
@@ -26,6 +32,12 @@ std::optional<T> get_latest(const tact::GlobalBus<T, Topic> & bus)
     return std::nullopt;
   }
   return *handle->get();
+}
+
+template <typename T, typename Topic>
+std::optional<T> get_latest(const tact::GlobalBus<T, Topic> * bus)
+{
+  return get_latest(*bus);
 }
 
 }  // namespace full_app

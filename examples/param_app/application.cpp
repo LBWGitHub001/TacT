@@ -31,15 +31,19 @@ void publish_all(Server & server)
 
 }  // namespace
 
-Server::Server(Application & app) : tact::ParaServer<Application>(app)
-{
-  load_text(kBuiltinYaml, "<builtin>");
-  publish_all(*this);
-}
+Server::Server(Application & app) : tact::ParaServer<Application>(app) {}
 
-Server::Server(Application & app, const std::string & path) : tact::ParaServer<Application>(app)
+Server::Server(Application & app, const std::string & path)
+    : tact::ParaServer<Application>(app), path_(path)
+{}
+
+void Server::init()
 {
-  load_file(path);
+  if (path_.empty()) {
+    load_text(kBuiltinYaml, "<builtin>");
+  } else {
+    load_file(path_);
+  }
   publish_all(*this);
 }
 

@@ -13,30 +13,32 @@
 TEST(MinApp, OneFrameCameraToDetectAndRecord)
 {
   min_app::Application app;
+  app.init();
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
     tact::Timestamp{0}, min_app::Transform{5});
   app.spin_once();
   EXPECT_EQ(app.recorder.last_id, 0);
   EXPECT_EQ(app.aim.last.count, 5);
-  EXPECT_NE(app.detector.fsm.get(), nullptr);
-  EXPECT_EQ(app.detector.fsm.get()->n, 1);
+  EXPECT_NE(app.detector.fsm->get(), nullptr);
+  EXPECT_EQ(app.detector.fsm->get()->n, 1);
 }
 
-TEST(MinApp, InfoHasStageAndDataflow)
+TEST(MinApp, InfoHasProcessAndDataflow)
 {
   min_app::Application app;
+  app.init();
   const std::string readable = app.struct_info();
   const std::string symbol = app.struct_symbol();
   EXPECT_NE(readable.find("Application"), std::string::npos);
   EXPECT_NE(readable.find("Module"), std::string::npos);
-  EXPECT_NE(readable.find("Stage"), std::string::npos);
+  EXPECT_NE(readable.find("Process"), std::string::npos);
   EXPECT_NE(readable.find("Dataflow:"), std::string::npos);
   EXPECT_NE(readable.find("min_app::CamToDet"), std::string::npos);
   EXPECT_NE(readable.find("->"), std::string::npos);
   EXPECT_NE(symbol.find(typeid(min_app::CamToDet).name()), std::string::npos);
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"min_app::CameraModule\""), std::string::npos);
-  EXPECT_NE(view.find("\"layer\": \"Stage\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
   EXPECT_NE(view.find("min_app::CamToDet"), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
@@ -52,6 +54,7 @@ TEST(MinApp, InfoHasStageAndDataflow)
 TEST(MinApp, ThreadedCameraAndTaskLoops)
 {
   min_app::Application app;
+  app.init();
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
     tact::Timestamp{0}, min_app::Transform{5});
 
@@ -82,6 +85,6 @@ TEST(MinApp, ThreadedCameraAndTaskLoops)
 
   EXPECT_GE(app.recorder.last_id, 0);
   EXPECT_GE(app.aim.last.count, 0);
-  EXPECT_NE(app.detector.fsm.get(), nullptr);
-  EXPECT_GE(app.detector.fsm.get()->n, 1);
+  EXPECT_NE(app.detector.fsm->get(), nullptr);
+  EXPECT_GE(app.detector.fsm->get()->n, 1);
 }

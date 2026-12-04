@@ -21,23 +21,24 @@ struct OmniDeciderModule : tact::Module<App, tact::SelfTrigger>
   using Base = tact::Module<App, tact::SelfTrigger>;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<OmniDetection, Omni0Latest> & omni0;
-  tact::GlobalBus<OmniDetection, Omni1Latest> & omni1;
-  tact::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
+  tact::GlobalBus<OmniDetection, Omni0Latest> * omni0 = nullptr;
+  tact::GlobalBus<OmniDetection, Omni1Latest> * omni1 = nullptr;
+  tact::GlobalBus<OmniDecision, DecidedOmniLatest> * decided = nullptr;
   DecideStage<OmniDeciderModule<App>> decide;
 
   std::atomic<int> decisions{0};
   std::atomic<int> valid_decisions{0};
 
-  explicit OmniDeciderModule(App & app)
-      : Base(app),
-        omni0(this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni0Latest>()),
-        omni1(this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni1Latest>()),
-        decided(this->GlobalAccess::template CreateGlobalBus<OmniDecision, DecidedOmniLatest>()),
-        decide(*this)
-  {}
+  explicit OmniDeciderModule(App & app) : Base(app), decide(*this) {}
 
-  void run()
+  void init() override
+  {
+    omni0 = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni0Latest>();
+    omni1 = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni1Latest>();
+    decided = &this->GlobalAccess::template CreateGlobalBus<OmniDecision, DecidedOmniLatest>();
+  }
+
+  void run() override
   {
     const OmniDetection a = get_latest(omni0).value_or(OmniDetection{});
     const OmniDetection b = get_latest(omni1).value_or(OmniDetection{});

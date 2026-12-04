@@ -13,9 +13,9 @@ namespace param_app
 
 struct Application;
 
-/// 预设参数服务。构造期载入 YAML，并按 Topic 发布到 GlobalBus。
+/// 预设参数服务。`init()` 里载入 YAML，并按 Topic 发布到 GlobalBus。
 ///
-/// 必须是 Application 的第一个组件成员，消费者构造时 Bus 里已经有值。不是 Module。
+/// Initial 的一种，不是 Module。建议写在消费者前面，init 先填后绑。
 struct Server : tact::ParaServer<Application>
 {
   /// 内嵌 YAML，给结构图 dump 和默认启动用。
@@ -23,6 +23,11 @@ struct Server : tact::ParaServer<Application>
 
   /// @param path 配置文件路径
   Server(Application & app, const std::string & path);
+
+  void init() override;
+
+ private:
+  std::string path_;
 };
 
 /// 参数表示例：ParaServer 发布，Source → Filter → Sink 只拿 ReadOnly。

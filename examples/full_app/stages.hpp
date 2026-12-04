@@ -8,7 +8,7 @@
 namespace full_app
 {
 
-// Stage 无 Port、无 Trigger。Process 拿 LocalBus / 算法引用，算法不绑 Bus。
+// Process 无 Port、无 Trigger。挂在 Module 内，拿 LocalBus / 算法引用。
 
 // --- 检测：装甲板 ----------------------------------------------------------
 
@@ -20,12 +20,12 @@ struct DetectProcess
 
 /// 自瞄前端与全向检测共用。
 template <typename Parent>
-struct YoloStage : tact::Stage<Parent>
+struct YoloStage : tact::Process<Parent>
 {
   FakeYolo algo;
   DetectProcess process;
 
-  explicit YoloStage(Parent & m) : tact::Stage<Parent>(m), process{algo} {}
+  explicit YoloStage(Parent & m) : tact::Process<Parent>(m), process{algo} {}
 };
 
 // --- 检测：能量机关 --------------------------------------------------------
@@ -37,12 +37,12 @@ struct BuffDetectProcess
 };
 
 template <typename Parent>
-struct BuffYoloStage : tact::Stage<Parent>
+struct BuffYoloStage : tact::Process<Parent>
 {
   FakeBuffYolo algo;
   BuffDetectProcess process;
 
-  explicit BuffYoloStage(Parent & m) : tact::Stage<Parent>(m), process{algo} {}
+  explicit BuffYoloStage(Parent & m) : tact::Process<Parent>(m), process{algo} {}
 };
 
 // --- 自瞄 Tracker：状态机 + EKF --------------------------------------------
@@ -50,7 +50,7 @@ struct BuffYoloStage : tact::Stage<Parent>
 /// 状态机在 LocalBus，Process 每拍取出、推进、写回；算法只做数值估计。
 struct AimTrackProcess
 {
-  tact::LocalBus<AimFsmState, AimFsm> & fsm;
+  tact::LocalBus<AimFsmState, AimFsm> * fsm = nullptr;
   IAimEstimator & estimator;
 
   static AimFsmState step(AimFsmState s, bool has_armor, bool omni_valid)
@@ -103,7 +103,7 @@ struct AimTrackProcess
   AimTarget apply(
     const ArmorList & armors, const GimbalPose & pose, bool imu_hit, const OmniDecision & omni)
   {
-    const AimFsmState next = step(fsm.get_or({}), armors.count > 0, omni.valid);
+    const AimFsmState next = step(fsm->get_or({}), armors.count > 0, omni.valid);
 
     Estimate est = armors.count > 0 ? estimator.update(armors.items[0], pose) : estimator.predict();
     if (next.state == TrackState::Lost) {
@@ -122,31 +122,33 @@ struct AimTrackProcess
     out.distance = est.distance;
     out.omni = omni;
 
-    fsm.put(next);
+    fsm->put(next);
     return out;
   }
 };
 
 template <typename Parent>
-struct AimTrackStage : tact::Stage<Parent>
+struct AimTrackStage : tact::Process<Parent>
 {
-  using Base = tact::Stage<Parent>;
+  using Base = tact::Process<Parent>;
   using typename Base::LocalAccess;
 
   FakeEkf algo;
   AimTrackProcess process;
 
-  explicit AimTrackStage(Parent & m)
-      : Base(m),
-        process{this->LocalAccess::template CreateLocalBus<AimFsmState, AimFsm>(), algo}
-  {}
+  explicit AimTrackStage(Parent & m) : Base(m), process{nullptr, algo} {}
+
+  void init() override
+  {
+    process.fsm = &this->LocalAccess::template CreateLocalBus<AimFsmState, AimFsm>();
+  }
 };
 
 // --- 大符 Tracker ----------------------------------------------------------
 
 struct BuffTrackProcess
 {
-  tact::LocalBus<BuffFsmState, BuffFsm> & fsm;
+  tact::LocalBus<BuffFsmState, BuffFsm> * fsm = nullptr;
   IBuffEstimator & estimator;
 
   static BuffFsmState step(BuffFsmState s, bool visible)
@@ -178,7 +180,7 @@ struct BuffTrackProcess
 
   BuffTarget apply(const RuneObs & obs, const GimbalPose & pose, bool imu_hit, bool big)
   {
-    const BuffFsmState next = step(fsm.get_or({}), obs.visible);
+    const BuffFsmState next = step(fsm->get_or({}), obs.visible);
 
     Estimate est = obs.visible ? estimator.update(obs, pose, big) : estimator.hold();
     if (next.state == BuffState::Lose) {
@@ -195,24 +197,26 @@ struct BuffTrackProcess
     out.yaw = est.yaw;
     out.pitch = est.pitch;
 
-    fsm.put(next);
+    fsm->put(next);
     return out;
   }
 };
 
 template <typename Parent>
-struct BuffTrackStage : tact::Stage<Parent>
+struct BuffTrackStage : tact::Process<Parent>
 {
-  using Base = tact::Stage<Parent>;
+  using Base = tact::Process<Parent>;
   using typename Base::LocalAccess;
 
   FakeBuffEkf algo;
   BuffTrackProcess process;
 
-  explicit BuffTrackStage(Parent & m)
-      : Base(m),
-        process{this->LocalAccess::template CreateLocalBus<BuffFsmState, BuffFsm>(), algo}
-  {}
+  explicit BuffTrackStage(Parent & m) : Base(m), process{nullptr, algo} {}
+
+  void init() override
+  {
+    process.fsm = &this->LocalAccess::template CreateLocalBus<BuffFsmState, BuffFsm>();
+  }
 };
 
 // --- 云台规划 + 开火门限 -----------------------------------------------------
@@ -238,13 +242,13 @@ struct PlanProcess
 };
 
 template <typename Parent>
-struct PlanStage : tact::Stage<Parent>
+struct PlanStage : tact::Process<Parent>
 {
   FakePlan planner;
   FakeShootGate gate;
   PlanProcess process;
 
-  explicit PlanStage(Parent & m) : tact::Stage<Parent>(m), process{planner, gate} {}
+  explicit PlanStage(Parent & m) : tact::Process<Parent>(m), process{planner, gate} {}
 };
 
 // --- 全向决策 --------------------------------------------------------------
@@ -259,12 +263,12 @@ struct DecideProcess
 };
 
 template <typename Parent>
-struct DecideStage : tact::Stage<Parent>
+struct DecideStage : tact::Process<Parent>
 {
   FakeDecider algo;
   DecideProcess process;
 
-  explicit DecideStage(Parent & m) : tact::Stage<Parent>(m), process{algo} {}
+  explicit DecideStage(Parent & m) : tact::Process<Parent>(m), process{algo} {}
 };
 
 }  // namespace full_app

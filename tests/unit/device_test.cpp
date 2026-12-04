@@ -79,6 +79,7 @@ TEST(Device, SpinDoesNotCallRun)
 {
   Host app;
   CamDev cam(app);
+  app.init();
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(30));
   EXPECT_EQ(cam.runs, 0);

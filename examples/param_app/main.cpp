@@ -9,6 +9,7 @@
 /// @return 有输出为 0，否则 1
 int run(param_app::Application & app)
 {
+  app.init();
   std::cout << "struct_info:\n" << app.struct_info();
 
   const auto & src = app.source.parameter_.value();

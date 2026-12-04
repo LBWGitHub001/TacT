@@ -5,6 +5,7 @@
 #include <type_traits>
 
 #include "tact/component/module.hpp"
+#include "tact/component/process.hpp"
 #include "tact/trigger/input_trigger.hpp"
 #include "tact/trigger/timer.hpp"
 #include "gtest/gtest.h"
@@ -219,6 +220,7 @@ TEST(Trigger, TimerSpinDeliversToInput)
   FakeApp app;
   Src src(app);
   Dst dst(app);
+  app.init();
   std::thread spinner([&] { app.spin(); });
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
   while (dst.runs.load() < 1 && std::chrono::steady_clock::now() < deadline) {
@@ -229,7 +231,7 @@ TEST(Trigger, TimerSpinDeliversToInput)
   EXPECT_GE(dst.runs.load(), 1);
 }
 
-TEST(Trigger, ContinuationRunsOnSameThread)
+TEST(Trigger, ProcessRunsOnCallerThread)
 {
   struct Up : tact::Module<FakeApp, tact::SelfTrigger>
   {
@@ -237,16 +239,16 @@ TEST(Trigger, ContinuationRunsOnSameThread)
     std::thread::id id{};
     void run() { id = std::this_thread::get_id(); }
   };
-  struct Down : tact::Module<FakeApp, tact::ContinuationTrigger>
+  struct Down : tact::Process<Up>
   {
-    using Module::Module;
+    using Process::Process;
     std::thread::id id{};
-    void run() { id = std::this_thread::get_id(); }
+    void run() override { id = std::this_thread::get_id(); }
   };
 
   FakeApp app;
   Up a(app);
-  Down b(app);
+  Down b(a);
   a.run();
   b.run();
   EXPECT_EQ(a.id, b.id);

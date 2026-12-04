@@ -11,8 +11,6 @@ namespace continue_app
 // --- Port Topic（1-1）---------------------------------------------------------
 
 struct CamToDet {};
-struct DetToSolve {};
-struct SolveToAim {};
 struct AimToUart {};
 
 // --- Bus Topic -----------------------------------------------------------------
@@ -65,7 +63,7 @@ struct Command
   long seq = 0;
 };
 
-/// 当前线程的标记，测试用来比对各 Module 的 run 是不是跑在同一条线程上。
+/// 当前线程的标记，测试用来比对 Detector 与其 Process 是不是跑在同一条线程上。
 inline std::size_t this_thread_tag()
 {
   return std::hash<std::thread::id>{}(std::this_thread::get_id());

@@ -22,17 +22,22 @@ struct IAlgorithm
     const ImageFrame & image, const Transform & tf, const FsmState * fsm) = 0;
 };
 
-/// 与原先 DetectorModule::run 相同的计数语义。
-struct YoloDetect : IAlgorithm
+/// 与原先 DetectorModule::run 相同的计数语义。描述父 Module 的端口，不接线。
+struct YoloDetect : tact::Algorithm<
+                      DetectorModule,
+                      tact::InPort<ImageFrame, CamToDet>,
+                      tact::OutPort<DetectionList, DetToAim>>,
+                    IAlgorithm
 {
+  using Algorithm::Algorithm;
   DetectionList apply(
     const ImageFrame & image, const Transform & tf, const FsmState * fsm) override;
 };
 
-/// Stage 里固定部分：取 LocalBus、调算法。
-struct DetectProcess
+/// Process 里固定部分：取 LocalBus、调算法。
+struct DetectWork
 {
-  tact::LocalBus<FsmState, DetectFsm> & fsm;
+  tact::LocalBus<FsmState, DetectFsm> * fsm = nullptr;
   IAlgorithm & algo;
 
   /// @param image 当前帧
@@ -42,16 +47,18 @@ struct DetectProcess
 };
 
 /// 检测一步。无 Port，经 parent() 追溯 Bus。
-struct DetectStage : tact::Stage<DetectorModule>
+struct Detect : tact::Process<DetectorModule>
 {
   YoloDetect algo;
-  DetectProcess process;
+  DetectWork process;
 
   /// @param m 父 Module
-  explicit DetectStage(DetectorModule & m);
+  explicit Detect(DetectorModule & m);
+
+  void init() override;
 };
 
-/// Module 层检测组件。构造期 Create*Bus，run 把值交给 Process。
+/// Module 层检测组件。`init()` 里 Create*Bus，run 把值交给 Process。
 struct DetectorModule : tact::Module<
                           Application,
                           tact::InputTrigger<CamToDet>,
@@ -64,13 +71,14 @@ struct DetectorModule : tact::Module<
     tact::InPort<ImageFrame, CamToDet>,
     tact::OutPort<DetectionList, DetToAim>>;
 
-  tact::GlobalBus<Transform, GimbalFrame> & gimbal;
-  tact::LocalBus<FsmState, DetectFsm> & fsm;
-  DetectStage detect;
+  tact::GlobalBus<Transform, GimbalFrame> * gimbal = nullptr;
+  tact::LocalBus<FsmState, DetectFsm> * fsm = nullptr;
+  Detect detect;
 
   /// @param app 装配根
   explicit DetectorModule(Application & app);
 
+  void init() override;
   void run() override;
 };
 

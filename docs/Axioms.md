@@ -18,6 +18,7 @@
 - 没有框架线程，就没有 Trigger。
 - 只有 `layer::Module` 可混 `enable_trigger`、`enable_thread`。
 - `Application::spin()` 只给 `owns_thread()` 为真的直接子组件开线程，并在停机后 join。那条线程就是该 Module 的框架线程。
+- 每个 Module 都有框架线程。同线程上的后续计算是 Module 内的 Process，不是另一种 Trigger。
 
 **A2. 框架线程与自持线程不是同一种东西。**
 
@@ -29,36 +30,38 @@
 
 **A4. `run()` 永远是一拍。** 不循环、不 `wait`、不 `join`。循环在框架的 `spin()`（`wait` → `run`）或 Device 自己的内部线程里。
 
-**A5. Port 按 Topic 1-1。** 同一 Application 内每个 Topic 恰好一对同种端口（`OutPort`/`InPort` 或 `ResponsePort`/`RequestPort`），Type 相同。一对多 / 多对一用 Router 做 `get` 再 `send`，不把一条 Wire 接到多个 In。
+**A5. Port 按 Topic 1-1。** 同一 Application 内每个 Topic 恰好一对同种端口（`OutPort`/`InPort` 或 `ResponsePort`/`RequestPort`），Type 相同。一对多 / 多对一用 Router 做 `get` 再 `send`，不把一条 Wire 接到多个 In。Process 无 Port，不进这张表。
 
-**A6. 无 Trigger 的组件，框架不驱动其持续运行。** Router / Param / Device 的 `app.spin()` 都跳过。Router 要跑，必须由某条已存在的执行流同步调 `run()`。Device 要跑，靠自持线程。Param 在构造期 load/publish。
+**A6. 无 Trigger 的组件，框架不驱动其持续运行。** Router / Initial / Device 的 `app.spin()` 都跳过。Router 要跑，必须由某条已存在的执行流同步调 `run()`。Device 要跑，靠自持线程。Initial 只在 `init()` 跑一次。Process 要跑，由父 `Module::run()` 同步调用。
 
 ## 定义：层级
 
-链条：`Highest`（无实例）→ Application → Module | Param | Router | Device。Stage 只挂 Module。
+链条：`Highest`（无实例）→ Application → Module | Device | Router | Initial。**Process 只挂 Module，与 Module 不平级。**
 
 | 层级 | 是什么 |
 |------|--------|
 | Application | 链顶。Global Memory、GlobalBus、PortBank（`enable_wire`）。给子 Module 开框架线程。自己无 Trigger、无 `enable_thread`。 |
-| Module | 有 Port、有 Trigger、有框架线程（接续除外，见「已知例外」）。可有 Local Memory 与两种 Bus。计算单元。入口 `run()`。 |
-| Stage | 挂在 Module 下的处理步骤。无 Port、无 Trigger、无线程、无自己的 Memory。Bus 沿 `parent()` 追溯。 |
-| Param | 参数服务（ParaServer）。无 Port、无 Trigger、无线程。可 GlobalBus。 |
+| Module | 有 Port、有 Trigger、有框架线程。可有 Local Memory 与两种 Bus。计算单元。入口 `run()`。 |
+| Process | Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。可用 Bus（沿 `parent()` 追溯）。由父 `run()` 同步调用。 |
+| Algorithm | Process 的变体。模板参数列出端口类型，不接线、不进 PortBank。数据由父 Module `get`/`send` 或函数参数喂入。 |
+| Initial | 一次性准备。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。可 GlobalBus。`init_memory` 只能写在本类型上。ParaServer 是它的一种。 |
 | Router | 端口合并 / 分发（DataFanout / DataSelector）。有 Port，无 Trigger，无线程。`spin_once()` = `run()`。持续跑须由 Module 同步调用。 |
 | Device | 图外执行体。有 Port，无 Trigger，无 `enable_thread`。自持线程；框架不 `spin`、不 join。内部线程可 `send`；`request_stop` 里用户停 SDK 并 join。`spin_once` 保持默认空，不冒充 SDK 线程。 |
 
 ## 定义：能力与执行
 
 - **能力**：`enable_port` / `enable_trigger` / `enable_thread` / `enable_memory` / `enable_bus` / `enable_wire`。没打开的能力在该类型上不存在。
-- **Trigger**：Module 框架线程的停车位，不是通用事件总线。四种契约：Self / Input / Continuation / Signal（Timer 派生 Self）。
+- **Trigger**：Module 框架线程的停车位，不是通用事件总线。三种契约：Self / Input / Signal（Timer 派生 Self）。
 - **`enable_thread`**：声明「请 `spin()` 给我开一条内核线程」。不是「这个对象进程里存在某条线程」。
+- **`init()` / `init_tree()`**：一次性准备。构造只登记与 `install_ports`。`app.init()` 串行走整树（先本节点 `init()` 再子组件），走完才允许 `run` / `spin` / `spin_once`。Create*Bus、参数初值、Device 自持线程都写在 `init()`。
 - **`spin()`**：持续跑。App 上 = 给 `owns_thread` 子组件开线程；Module 上 = `wait` → `run` 直到 stop。
-- **`spin_once()`**：一拍。App 按子表递归；Module / Router 等于 `run()`；Device / Param 默认空。
+- **`spin_once()`**：一拍。App 按子表递归；Module / Router 等于 `run()`；Device / Initial / Process 默认空。
 - **`request_stop()`**：置停、叫醒 `wait`、递归子组件。框架随后 join 的只是 `spin()` 开出来的线程。Device 必须在自己的 override 里 join 自持线程。
 
 ## 定义：数据
 
-- **Port / Wire**：跨组件直连，1-1，无记忆。用户写 In/Out，实现是 Wire。
-- **GlobalBus / LocalBus**：有记忆的存储口。Create 在构造期，按类型取引用。
+- **Port / Wire**：跨组件直连，1-1，无记忆。用户写 In/Out，实现是 Wire。只出现在 Application 的 Module / Router / Device 上。
+- **GlobalBus / LocalBus**：有记忆的存储口。Create*Bus 写在 `init()`，按类型取指针或句柄。带初值的创建（`init_memory`）只能在 Initial 上。Process 可用。
 - **Topic**：编译期类型，不是字符串。
 
 ## 换手
@@ -76,22 +79,24 @@ flowchart LR
   subgraph module [Module]
     Wait[InputTrigger.wait]
     Run[run]
+    Proc[Process]
     Wait --> Run
+    Run --> Proc
   end
   OutPort -->|"Wire doorbell"| Wait
 ```
 
 ## 已知例外
 
-梳理时要看见。本轮不拆代码。
-
-- **`ContinuationTrigger` Module**：有 Trigger，不混 `enable_thread`，违反 A1。现状：接续跑在上游框架线程上。收口方向是「接续不再是 Module」，与 Router 一样无 Trigger。
-- **`TaskLoop`**：与 `Module::spin()` 重复的第二种开线程 API。
+- **`TaskLoop`**：与 `Module::spin()` 重复的第二种开线程 API。本轮不删。
 - **`SelfTrigger` 的 `wait` 为空**：框架线程若 `run()` 不阻塞会空转。合法用法是 `run()` 内阻塞 IO，或改用 Device。
 
 ## 禁止
 
-- Device / Router / Param / Stage / Application 混 `enable_thread` 或 `enable_trigger`。
+- Device / Router / Initial / Process / Application 混 `enable_thread` 或 `enable_trigger`。
+- 未 `Application::init()` 就 `run` / `spin` / `spin_once`。
+- Module 上调用 `init_memory`（没有这个成员）。
+- Process 混 Port（不接线、不进 PortBank）。Algorithm 的端口列表只是描述。
 - Device 混 Bus / Memory（与 Router 一样只有 Port）。
 - 自持线程调用其它 Module 的 `run()`。
-- 把现有 `min_app` / `continue_app` / `full_app` 的 SelfTrigger 相机改成 Device。
+- 把 Process 做成 Application 子组件，与 Module 平级。

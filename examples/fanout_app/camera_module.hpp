@@ -27,6 +27,8 @@ struct CameraModule : tact::Module<
   /// @param parent 装配根
   explicit CameraModule(Application & parent);
 
+  void init() override;
+
   /// 下一帧的帧号，从 0 起。
   std::atomic<int> next_id{0};
   /// 假场景：每帧里装甲板数。
@@ -37,7 +39,7 @@ struct CameraModule : tact::Module<
   void run() override;
 
  private:
-  tact::GlobalBus<ImageFrame, ImageByTime> & images_;
+  tact::GlobalBus<ImageFrame, ImageByTime> * images_ = nullptr;
 };
 
 }  // namespace fanout_app

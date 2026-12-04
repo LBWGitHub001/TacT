@@ -6,8 +6,8 @@
 
 /// 构造示例 Application，把 `struct_for_view` 写到文件或 stdout。
 ///
-/// CMake 把 `@TACT_DUMP_NS@` 换成示例命名空间。只装配、不 `spin`，
-/// 这样构建时出结构图不必跑完整示例。
+/// CMake 把 `@TACT_DUMP_NS@` 换成示例命名空间。只装配、`init()`、不 `spin`，
+/// 这样构建时出结构图不必跑完整示例。Bus 在 init 里创建，必须先 init 再 dump。
 ///
 /// @param argc 参数个数
 /// @param argv `argv[1]` 可选，输出 JSON 路径；缺省则打印到 stdout
@@ -15,6 +15,7 @@
 int main(int argc, char * argv[])
 {
   @TACT_DUMP_NS@::Application app;
+  app.init();
   const std::string json = app.struct_for_view();
   if (argc >= 2) {
     std::ofstream out(argv[1]);

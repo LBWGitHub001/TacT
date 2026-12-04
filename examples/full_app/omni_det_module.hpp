@@ -28,18 +28,19 @@ struct OmniDetModule : tact::Module<
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<OmniDetection, ResultTopic> & result;
+  tact::GlobalBus<OmniDetection, ResultTopic> * result = nullptr;
   YoloStage<OmniDetModule<App, InTopic, ResultTopic, Source>> detect;
 
   std::atomic<int> runs{0};
 
-  explicit OmniDetModule(App & app)
-      : Base(app),
-        result(this->GlobalAccess::template CreateGlobalBus<OmniDetection, ResultTopic>()),
-        detect(*this)
-  {}
+  explicit OmniDetModule(App & app) : Base(app), detect(*this) {}
 
-  void run()
+  void init() override
+  {
+    result = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, ResultTopic>();
+  }
+
+  void run() override
   {
     const ImageFrame * image = this->Port::template get<InTopic>();
     if (image == nullptr) {

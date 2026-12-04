@@ -5,9 +5,12 @@
 namespace param_app
 {
 
-FilterModule::FilterModule(Application & parent)
-    : Base(parent), parameter_(this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>())
-{}
+FilterModule::FilterModule(Application & parent) : Base(parent) {}
+
+void FilterModule::init()
+{
+  parameter_ = this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>();
+}
 
 void FilterModule::run()
 {

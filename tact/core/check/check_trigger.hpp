@@ -23,8 +23,8 @@ constexpr bool has_drive_topic_v = has_drive_topic<T>::value;
 /// @return 是否为 core 契约 Trigger，或带 DriveTopic 的预设/自定义 Trigger
 template <typename Trig>
 constexpr bool is_trigger_v =
-  std::is_base_of_v<SelfTrigger, Trig> || std::is_base_of_v<ContinuationTrigger, Trig> ||
-  std::is_base_of_v<SignalTrigger, Trig> || has_drive_topic_v<Trig>;
+  std::is_base_of_v<SelfTrigger, Trig> || std::is_base_of_v<SignalTrigger, Trig> ||
+  has_drive_topic_v<Trig>;
 
 /// 编译期检查 Trig 必须是契约 Trigger 或其派生，或带 DriveTopic。
 /// @tparam Trig Module 的第一模板参数
@@ -32,7 +32,7 @@ constexpr bool is_trigger_v =
 template <typename Trig>
 constexpr bool check_trigger()
 {
-  static_assert(is_trigger_v<Trig>, "Trig 必须是四种 Trigger 之一");
+  static_assert(is_trigger_v<Trig>, "Trig 必须是三种 Trigger 之一");
   return true;
 }
 

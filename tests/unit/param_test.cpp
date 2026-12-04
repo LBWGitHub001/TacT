@@ -54,9 +54,12 @@ struct SourceReader : tact::Module<Host, tact::SelfTrigger>
 {
   using Bus = tact::GlobalBus<SourceParams, SourceCfg>;
 
-  explicit SourceReader(Host & host)
-      : Module(host), parameter_(this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>())
-  {}
+  explicit SourceReader(Host & host) : Module(host) {}
+
+  void init() override
+  {
+    parameter_ = this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>();
+  }
 
   Bus::ReadOnly parameter_;
 };
@@ -137,22 +140,38 @@ struct convert<AppParams>
 namespace
 {
 
-TEST(ParaServer, IsParamLayerWithoutThread)
+TEST(ParaServer, IsInitialLayerWithoutThread)
 {
-  static_assert(std::is_same_v<typename tact::ParaServer<Host>::LayerType, tact::layer::Param>, "");
+  static_assert(std::is_same_v<typename tact::ParaServer<Host>::LayerType, tact::layer::Initial>, "");
+  static_assert(std::is_base_of_v<tact::Initial<Host>, tact::ParaServer<Host>>, "");
   static_assert(!std::is_base_of_v<tact::enable_thread, tact::ParaServer<Host>>, "");
   static_assert(!std::is_base_of_v<tact::thread_capability, tact::ParaServer<Host>>, "");
   Host host;
+  host.init();
   const std::string view = host.struct_for_view();
-  EXPECT_NE(view.find("\"layer\": \"Param\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Initial\""), std::string::npos);
   EXPECT_EQ(view.find("\"thread\""), std::string::npos);
+}
+
+TEST(ParaServer, InitMemoryBusesInView)
+{
+  Host host;
+  SourceReader reader(host);
+  publish_builtin(host);
+  host.init();
+  const std::string view = host.struct_for_view();
+  EXPECT_NE(view.find("\"layer\": \"Initial\""), std::string::npos);
+  EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
+  EXPECT_NE(view.find("\"scope\": \"global\""), std::string::npos);
+  EXPECT_NE(view.find("SourceCfg"), std::string::npos);
 }
 
 TEST(ParaServer, PublishesReadOnlyLatest)
 {
   Host host;
-  publish_builtin(host);
   SourceReader reader(host);
+  publish_builtin(host);
+  host.init();
 
   const SourceParams & params = reader.parameter_.value();
   EXPECT_DOUBLE_EQ(params.amplitude, 1.0);
@@ -174,9 +193,10 @@ TEST(ParaServer, PublishesReadOnlyLatest)
 TEST(ParaServer, TwoReadersShareOneObject)
 {
   Host host;
-  publish_builtin(host);
   SourceReader a(host);
   SourceReader b(host);
+  publish_builtin(host);
+  host.init();
   EXPECT_EQ(&a.parameter_.value(), &b.parameter_.value());
 }
 
@@ -210,6 +230,7 @@ TEST(ParaServer, ValueThrowsBeforePublish)
 {
   Host host;
   SourceReader reader(host);
+  host.init();
   EXPECT_EQ(reader.parameter_.latest(), nullptr);
   EXPECT_THROW(reader.parameter_.value(), std::logic_error);
 }

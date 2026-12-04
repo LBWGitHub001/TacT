@@ -8,7 +8,6 @@
 #include "camera_switch_module.hpp"
 #include "client_module.hpp"
 #include "tact/tact.hpp"
-#include "gimbal_controller_module.hpp"
 #include "hik_camera_module.hpp"
 #include "omni_decider_module.hpp"
 #include "omni_det_module.hpp"
@@ -18,11 +17,11 @@
 namespace full_app
 {
 
-/// 装配根：主链 9 个 Module + 全向感知 5 个 Module。
+/// 装配根：主链 8 个 Module + 全向感知 5 个 Module。
 ///
 /// 主链：HikCamera → CameraSwitch →（AimDetector | BuffDetector | Client）
-///       AimDetector → AimTracker ─┐
-///       BuffDetector → BuffTracker ┴→ GimbalController（接续）→ GlobalMemory → UART
+///       AimDetector → AimTracker → PlanProcess → GlobalBus Command → UART
+///       BuffDetector → BuffTracker → PlanProcess → GlobalBus Command → UART
 /// 全向：UsbCamera0/1 → OmniDet0/1 → GlobalMemory → OmniDecider → AimTracker
 struct Application : tact::Application<>
 {
@@ -36,7 +35,6 @@ struct Application : tact::Application<>
   UartModule<Application> uart;
   AimTrackerModule<Application> aim_tracker;
   BuffTrackerModule<Application> buff_tracker;
-  GimbalControllerModule<Application> gimbal;
 
   UsbCameraModule<Application, Usb0ToDet, 0> usb0;
   UsbCameraModule<Application, Usb1ToDet, 1> usb1;
@@ -53,7 +51,6 @@ struct Application : tact::Application<>
         uart(*this),
         aim_tracker(*this),
         buff_tracker(*this),
-        gimbal(*this),
         usb0(*this),
         usb1(*this),
         omni_det0(*this),
@@ -79,7 +76,6 @@ static_assert(
     UartModule<Application>,
     AimTrackerModule<Application>,
     BuffTrackerModule<Application>,
-    GimbalControllerModule<Application>,
     UsbCameraModule<Application, Usb0ToDet, 0>,
     UsbCameraModule<Application, Usb1ToDet, 1>,
     OmniDetModule<Application, Usb0ToDet, Omni0Latest, 0>,

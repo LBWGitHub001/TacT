@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <typeinfo>
@@ -168,13 +169,13 @@ inline std::string json_quote(const std::string & s)
 /// 类型上即本基类（经 Plugin<Parent, Layer, 能力...>）。行为完全由打开的
 /// 能力决定；未打开的能力在该类型上不存在。
 ///
-/// 用户只调：`run` / `spin_once` / `spin` / `request_stop` / `struct_info` /
-/// `struct_symbol` / `struct_for_view`，以及 Plugin 上的 `parent()` / `highest()`。
-/// `info()` 已弃用。子表、登记、层级标签不是公开接口。
+/// 用户只调：`init` / `init_tree` / `run` / `spin_once` / `spin` / `request_stop` /
+/// `struct_info` / `struct_symbol` / `struct_for_view`，以及 Plugin 上的
+/// `parent()` / `highest()`。`info()` 已弃用。子表、登记、层级标签不是公开接口。
 ///
-/// - 是组件：App、Module、Stage、Param、Router（同一类事物的不同层级）。
+/// - 是组件：App、Module、Process、Initial、Router、Device（同一类事物的不同层级）。
 /// - 不是组件：Port、Trigger、Memory、Bus、Wire、Highest（能力、实现细节或哨兵）。
-/// - 链条：Highest（无实例）→ Application → Module | Param | Router；Stage 只挂 Module。
+/// - 链条：Highest（无实例）→ Application → Module | Device | Router | Initial；Process 只挂 Module。
 /// - 能力：enable_port / enable_trigger / enable_thread / enable_memory<Global|Local> /
 ///   enable_bus<Derived, Global|Local> / enable_wire。能力函数只在对应
 ///   enable_* 上。只有混了 `enable_thread` 的 Module 可持有内核线程。
@@ -200,23 +201,63 @@ class IPlugin
   /// 多态析构。子组件必须先于父销毁并从 `children_` 摘掉。
   virtual ~IPlugin() = default;
 
+  /// 本节点一次性准备。默认空。用户在 Initial / Module / Device / Process 覆盖。
+  ///
+  /// 构造只登记子组件与 `install_ports`。Create*Bus、参数初值、自持线程都写在这里。
+  /// 不要在这里调 `run` / `spin`。递归由 `init_tree()` 做，覆盖时不必调基类。
+  virtual void init() {}
+
+  /// 串行初始化本节点及子树：先 `init()`，再按登记顺序递归 `children_`。
+  ///
+  /// 链顶走完后置 `inited_`。公开入口是 `Application::init()`（内部调本函数）。
+  /// 未走过链顶则 `run` / `spin` / `spin_once` 抛 `logic_error`。
+  void init_tree()
+  {
+    if (parent_plugin_ == nullptr && inited_.load()) {
+      return;
+    }
+    // 链顶 `Application::init()` 就是本函数的入口，不能再虚调 `init()`，否则递归。
+    if (parent_plugin_ != nullptr) {
+      init();
+    }
+    for (IPlugin * child : children_) {
+      child->init_tree();
+    }
+    if (parent_plugin_ == nullptr) {
+      inited_.store(true);
+    }
+  }
+
+  /// 链顶尚未 `init_tree` 则抛 `logic_error("必须先 Application::init()")`。
+  void ensure_inited() const
+  {
+    const IPlugin * p = this;
+    while (p->parent_plugin_ != nullptr) {
+      p = p->parent_plugin_;
+    }
+    if (!p->inited_.load()) {
+      throw std::logic_error("必须先 Application::init()");
+    }
+  }
+
   /// 一拍计算。默认空。用户 Module::run() 覆盖本函数。
   ///
   /// 不是生命周期：不递归子组件、不开线程。热路径上 TaskLoop 仍直接调具体类型的
-  /// `run()`，不必走虚表。
-  virtual void run() {}
+  /// `run()`，不必走虚表。未 `Application::init()` 则抛错。
+  virtual void run() { ensure_inited(); }
 
   /// 按登记顺序对每个子组件 `spin_once()`。Application 用这个跑整棵 Module 树一拍。
-  /// Module 覆盖为只调 `run()`，不自动跑 Stage。
+  /// Module 覆盖为只调 `run()`，不自动跑 Process。
   virtual void spin_once()
   {
+    ensure_inited();
     for (IPlugin * child : children_) {
       child->spin_once();
     }
   }
 
-  /// 持续运行直到 `request_stop`。默认空（Stage）。Application / Module 覆盖。
-  virtual void spin() {}
+  /// 持续运行直到 `request_stop`。默认空（Process / Initial）。Application / Module 覆盖。
+  virtual void spin() { ensure_inited(); }
 
   /// 置停本节点并递归子组件，叫醒 `spin()` 的等待。
   virtual void request_stop()
@@ -326,6 +367,7 @@ class IPlugin
   /// `request_stop` 再递归停子树并 join。
   void spin_threaded_children()
   {
+    ensure_inited();
     std::vector<std::thread> threads;
     for (IPlugin * child : children_) {
       if (child->owns_thread()) {
@@ -863,6 +905,7 @@ class IPlugin
   IPlugin * parent_plugin_ = nullptr;
   std::vector<IPlugin *> children_;
   std::vector<plugin_detail::BusUse> bus_uses_;
+  std::atomic<bool> inited_{false};
   std::atomic<bool> stop_{false};
   std::mutex mu_;
   std::condition_variable cv_;

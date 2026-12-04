@@ -2,7 +2,7 @@
 
 本文约束何时调用 Module 的 `run`。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)，数据走 Port / Wire、GlobalBus / LocalBus 见 [Dataflow.md](Dataflow.md)，封装见 [Encapsulation.md](Encapsulation.md)，谁持有内核线程见 [Thread.md](Thread.md)。
 
-Trigger 是 **Module 框架线程的停车位**：`wait` 挂起这条线程，门铃 / `notify` 叫醒，再 `run` 一拍。不运数据：图像、检测走 Port；坐标系经 GlobalBus；状态机走 LocalBus。只有 Module 可混 `enable_trigger`。Router / Param / Device 无 Trigger。框架是否开线程看 `enable_thread`，见 [Thread.md](Thread.md)。
+Trigger 是 **Module 框架线程的停车位**：`wait` 挂起这条线程，门铃 / `notify` 叫醒，再 `run` 一拍。不运数据：图像、检测走 Port；坐标系经 GlobalBus；状态机走 LocalBus。只有 Module 可混 `enable_trigger`。Router / Initial / Device 无 Trigger。框架是否开线程看 `enable_thread`，见 [Thread.md](Thread.md)。
 
 `enable_trigger` 是组件能力。与 IPort / IMemory 同一口径：设计基类，热路径 **无虚函数**。Module 经 `enable_trigger<Module<...>, Trig>` **公开继承**一个 Trigger（`Module<Parent, Trig, Ports...>`）。一个 Module 只选一种。`wait` / `notify` / `request_stop` 在 Module 上，不是另有一个 Trigger 成员。见 [Encapsulation.md](Encapsulation.md)。
 
@@ -12,8 +12,8 @@ Trigger 是 **Module 框架线程的停车位**：`wait` 挂起这条线程，�
 
 每个 Module 的 **Task**（`run` 所在的执行流）有 idle / busy / shutdown 状态。框架线程只看 `enable_thread`，见 [Thread.md](Thread.md)。
 
-- 默认 Module（自触发 / 输入 / 信号）混了 `enable_thread`：`Application::spin()` 开一条会等待的内核线程。
-- **接续不占新线程**：不混 `enable_thread`；在上游线程里直接、阻塞地调用后一个 `run`（已知例外，见 [Axioms.md](Axioms.md)）。
+- 每个 Module（自触发 / 输入 / 信号）混了 `enable_thread`：`Application::spin()` 开一条会等待的内核线程。
+- **Process 不占新线程、也没有 Trigger**：由父 `Module::run()` 同步调用。
 - Router / ParaServer / Device 无 Trigger，也无 `enable_thread`。Device 的持续运行靠自持线程。
 
 触发一旦成立，**立刻**进入 `run`，不等调度器排队。不要做成 ROS executor，不要按名字注册 callback。
@@ -23,7 +23,7 @@ Trigger 是 **Module 框架线程的停车位**：`wait` 挂起这条线程，�
 | 状态 | 含义 |
 |------|------|
 | idle | 在 Trigger 上等待 |
-| busy | 正在执行 `run`（接续时还包括阻塞跑下游 Task） |
+| busy | 正在执行 `run`（包括同步调用内部 Process） |
 | shutdown | 正在/已经停，不再接触发 |
 
 自触发 Module 的框架 `wait()` 为空，`run()` 必须自己阻塞（ioctl 等）；否则 `spin()` 空转。SDK 回调线程应写成 Device，不要挂 SelfTrigger。
@@ -55,15 +55,13 @@ app.spin();            // 只给混了 enable_thread 的子 Module 开框架线�
 app.request_stop();    // 递归停子组件并叫醒 wait；Device 在自己的 override 里 join
 ```
 
-`ContinuationTrigger` 不混 `enable_thread`：`Application::spin()` 不开它的线程。接续仍写在上游同线程，或用 `spin_once()` 按声明顺序跑到它。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop。
-
 `request_stop()` 叫醒正在 `wait` 的线程。带 `DriveTopic` 的 Trigger 还会 `stop_wait` 端口门铃。IPlugin 的 `request_stop` 还会递归子组件。
 
-## 四种触发器
+## 三种触发器
 
 ```cpp
 class ITrigger {
-  void wait();           // Self / Continuation：空操作
+  void wait();           // Self：空操作
   void request_stop();   // 置 stop，派生类可叫醒 wait
 };
 
@@ -78,7 +76,6 @@ template <typename Topic>
 class InputTrigger : public ITrigger {        // tact/trigger；DriveTopic = Topic
   using DriveTopic = Topic;
 };
-class ContinuationTrigger : public ITrigger {};
 class SignalTrigger : public ITrigger {
   void wait();     // 阻塞到 notify 或 request_stop
   void notify();   // 可跨线程
@@ -90,9 +87,8 @@ class SignalTrigger : public ITrigger {
 flowchart LR
   Self[SelfTrigger] --> RunFn[run]
   DriveIn[DriveTopic InPort generation] --> InputT["InputTrigger Topic"] --> RunFn
-  Prev[upstream run returns] --> Cont[ContinuationTrigger]
-  Cont --> RunB[B.run same thread]
   Notify[notify] --> SignalT[SignalTrigger] --> RunFn
+  RunFn --> Proc[Process same thread]
 ```
 
 ```mermaid
@@ -102,7 +98,6 @@ classDiagram
   }
   class SelfTrigger
   class InputTrigger
-  class ContinuationTrigger
   class SignalTrigger {
     notify()
   }
@@ -114,7 +109,6 @@ classDiagram
   }
   ITrigger <|-- SelfTrigger
   ITrigger <|-- InputTrigger
-  ITrigger <|-- ContinuationTrigger
   ITrigger <|-- SignalTrigger
   enable_trigger <|-- Module
 ```
@@ -150,18 +144,6 @@ void GenerateModule::run() {
 ### 输入触发
 
 现成实现：`InputTrigger<Topic>`（`tact/trigger/input_trigger.hpp`）。core 看到 `DriveTopic` 后，`wait` 转到 `wait_for_input<Topic>()`，只听该 InPort 的 `generation`（不是等齐所有 InPort）。可以另有只 `get` 的 InPort。`run` 无 Port 参数。其它依赖经 GlobalBus 或 LocalBus。线程 idle 时对 Module `wait()`；DriveTopic 更新 → 立刻 busy / `run`。内核循环用 `TaskLoop`。
-
-### 接续
-
-不是 Port 流水线。在 **前一个 Task 所在线程里直接启动后一个 Task**：A 的 `run` 返回后，同一条线程上立刻、**阻塞地**调用 `B.run()`。B 不另开线程、不 `wait()`、没有自己的 idle。A 的线程在 `B.run` 返回前一直 busy。
-
-```cpp
-a.wait();
-a.run();  // A
-b.run();  // 接续：同线程阻塞跑 B
-```
-
-需要并行，或要在 A 阻塞在设备上时跑 B，用输入触发或信号触发，不要用接续。接续两侧频率相同，没有「前后频率不同」的问题。
 
 ### 信号触发
 

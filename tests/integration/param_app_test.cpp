@@ -18,6 +18,7 @@ using param_app::Application;
 TEST(ParamApp, BuiltinConfigBindsReadOnly)
 {
   Application app;
+  app.init();
   const auto & src = app.source.parameter_.value();
   EXPECT_DOUBLE_EQ(src.amplitude, 1.0);
   EXPECT_DOUBLE_EQ(src.hertz, 5.0);
@@ -33,6 +34,7 @@ TEST(ParamApp, BuiltinConfigBindsReadOnly)
 TEST(ParamApp, FileConfigBindsSameKeys)
 {
   Application app(PARAM_APP_YAML);
+  app.init();
   EXPECT_DOUBLE_EQ(app.source.parameter_.value().amplitude, 1.0);
   EXPECT_DOUBLE_EQ(app.filter.parameter_.value().r_yaw, 0.5);
   EXPECT_EQ(app.sink.app_.value().name, "param_app");
@@ -41,6 +43,7 @@ TEST(ParamApp, FileConfigBindsSameKeys)
 TEST(ParamApp, ReadersShareOneObject)
 {
   Application app;
+  app.init();
   using Bus = tact::GlobalBus<param_app::SourceParams, param_app::SourceCfg>;
   Bus::ReadOnly other(app.CreateGlobalBus<param_app::SourceParams, param_app::SourceCfg>());
   EXPECT_EQ(&app.source.parameter_.value(), &other.value());
@@ -50,6 +53,7 @@ TEST(ParamApp, ReadersShareOneObject)
 TEST(ParamApp, SpinOnceUsesCachedParams)
 {
   Application app;
+  app.init();
   for (int i = 0; i < 5; ++i) {
     app.spin_once();
   }
@@ -62,6 +66,7 @@ TEST(ParamApp, SpinOnceUsesCachedParams)
 TEST(ParamApp, ThreadedSpinProducesFrames)
 {
   Application app;
+  app.init();
   std::thread spinner([&] { app.spin(); });
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
   while (app.sink.count < 1 && std::chrono::steady_clock::now() < deadline) {
@@ -75,11 +80,16 @@ TEST(ParamApp, ThreadedSpinProducesFrames)
 TEST(ParamApp, StructViewHasPortChain)
 {
   Application app;
+  app.init();
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"param_app::SourceModule\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"param_app::FilterModule\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"param_app::SinkModule\""), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Initial\""), std::string::npos);
+  EXPECT_NE(view.find("\"name\": \"param_app::Server\""), std::string::npos);
+  EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
+  EXPECT_NE(view.find("\"topic\": \"param_app::SourceCfg\""), std::string::npos);
 }
 
 }  // namespace

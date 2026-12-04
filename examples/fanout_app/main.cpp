@@ -21,6 +21,7 @@ void print_ids(const char * name, const std::vector<int> & ids)
 int main()
 {
   fanout_app::Application app;
+  app.init();
   std::cout << "struct_info:\n" << app.struct_info();
 
   // 一拍 = camera → detector → tracker → 三路分支。前 5 帧有装甲板，之后 3 帧丢失。

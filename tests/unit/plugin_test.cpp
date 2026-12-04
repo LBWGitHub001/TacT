@@ -5,6 +5,7 @@
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/timestamp.hpp"
 #include "tact/component/module.hpp"
+#include "tact/component/process.hpp"
 #include "tact/core/plugin/enable_port.hpp"
 #include "tact/core/plugin/enable_thread.hpp"
 #include "tact/core/plugin/plugin.hpp"
@@ -68,9 +69,9 @@ struct ModHost : tact::Module<AppHost, tact::SelfTrigger>
   using Module::Module;
 };
 
-using Stg = tact::Stage<ModHost>;
+using Stg = tact::Process<ModHost>;
 
-TEST(Plugin, StageLayerOnlyBus)
+TEST(Plugin, ProcessLayerOnlyBus)
 {
   static_assert(std::is_base_of_v<tact::IPlugin, Stg>, "");
   static_assert(std::is_base_of_v<tact::bus_capability<tact::Global>, Stg>, "");
@@ -78,7 +79,8 @@ TEST(Plugin, StageLayerOnlyBus)
   static_assert(!std::is_base_of_v<tact::enable_memory<tact::Local>, Stg>, "");
   static_assert(!std::is_base_of_v<tact::enable_memory<tact::Global>, Stg>, "");
   static_assert(!std::is_base_of_v<tact::SelfTrigger, Stg>, "");
-  static_assert(std::is_same_v<typename Stg::LayerType, tact::layer::Stage>, "");
+  static_assert(!std::is_base_of_v<tact::enable_thread, Stg>, "");
+  static_assert(std::is_same_v<typename Stg::LayerType, tact::layer::Process>, "");
   static_assert(std::is_same_v<typename Stg::ParentType, ModHost>, "");
 }
 
@@ -98,7 +100,7 @@ TEST(Plugin, RegistersChildrenOnParent)
 {
   AppHost app;
   EXPECT_EQ(app.struct_info().find("Module"), std::string::npos);
-  EXPECT_EQ(app.struct_info().find("Stage"), std::string::npos);
+  EXPECT_EQ(app.struct_info().find("Process"), std::string::npos);
   {
     ModHost mod(app);
     Stg stage(mod);
@@ -106,12 +108,12 @@ TEST(Plugin, RegistersChildrenOnParent)
     const std::string symbol = app.struct_symbol();
     EXPECT_NE(readable.find("Application"), std::string::npos);
     EXPECT_NE(readable.find("Module"), std::string::npos);
-    EXPECT_NE(readable.find("Stage"), std::string::npos);
+    EXPECT_NE(readable.find("Process"), std::string::npos);
     EXPECT_NE(symbol.find(typeid(mod).name()), std::string::npos);
     EXPECT_NE(symbol.find(typeid(stage).name()), std::string::npos);
   }
   EXPECT_EQ(app.struct_info().find("Module"), std::string::npos);
-  EXPECT_EQ(app.struct_info().find("Stage"), std::string::npos);
+  EXPECT_EQ(app.struct_info().find("Process"), std::string::npos);
 }
 
 TEST(Plugin, TwoApplicationsDoNotShareChildren)
@@ -137,15 +139,17 @@ TEST(Plugin, TwoApplicationsDoNotShareChildren)
   EXPECT_EQ(tb.find(typeid(ma).name()), std::string::npos);
 }
 
-TEST(Plugin, ContinuationHasNoThreadCapability)
+TEST(Plugin, ProcessHasNoThreadCapability)
 {
-  using Cont = tact::Module<AppHost, tact::ContinuationTrigger>;
-  static_assert(!std::is_base_of_v<tact::enable_thread, Cont>, "");
-  static_assert(!std::is_base_of_v<tact::thread_capability, Cont>, "");
+  using Proc = tact::Process<ModHost>;
+  static_assert(!std::is_base_of_v<tact::enable_thread, Proc>, "");
+  static_assert(!std::is_base_of_v<tact::thread_capability, Proc>, "");
   AppHost app;
-  Cont cont(app);
+  ModHost mod(app);
+  Proc proc(mod);
   const std::string view = app.struct_for_view();
-  EXPECT_EQ(view.find("\"thread\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
+  EXPECT_NE(view.find("\"capabilities\": [\"bus.global\", \"bus.local\"]"), std::string::npos);
 }
 
 TEST(Plugin, SelfTriggerModuleViewHasThread)
@@ -156,7 +160,7 @@ TEST(Plugin, SelfTriggerModuleViewHasThread)
   EXPECT_NE(view.find("\"thread\""), std::string::npos);
 }
 
-TEST(Plugin, StageSharesParentSlots)
+TEST(Plugin, ProcessSharesParentSlots)
 {
   AppHost app;
   ModHost mod(app);

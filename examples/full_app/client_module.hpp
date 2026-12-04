@@ -25,18 +25,22 @@ struct ClientModule : tact::Module<
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
+  tact::GlobalBus<TargetInfo, TargetInfoLatest> * target_info = nullptr;
 
   std::atomic<int> frames{0};
   std::atomic<int> last_frame_id{-1};
   std::atomic<int> published{0};
   std::atomic<int> last_info_frame{-1};
 
-  explicit ClientModule(App & app)
-      : Base(app), target_info(this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>())
-  {}
+  explicit ClientModule(App & app) : Base(app) {}
 
-  void run()
+  void init() override
+  {
+    target_info =
+      &this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>();
+  }
+
+  void run() override
   {
     const ImageFrame * image = this->Port::template get<SwitchToClient>();
     if (image == nullptr) {

@@ -27,6 +27,7 @@ struct FilterModule : tact::Module<
   /// @param parent 装配根
   explicit FilterModule(Application & parent);
 
+  void init() override;
   void run() override;
 
   ParamBus::ReadOnly parameter_;

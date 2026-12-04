@@ -28,6 +28,8 @@ struct Rig
   Application app;
   full_app::SyncPump<Application> pump{app};
 
+  Rig() { app.init(); }
+
   /// 一帧：下位机先发该帧时间戳的 IMU（相机无时钟，时间戳 = 帧号），再走一拍。
   void step(int armors, bool rune = false, bool imu = true, double pose_yaw = 0.1)
   {
@@ -48,13 +50,13 @@ struct Rig
 
   TrackState aim_state() const
   {
-    const auto * s = app.aim_tracker.fsm.get();
+    const auto * s = app.aim_tracker.fsm->get();
     return s == nullptr ? TrackState::Lost : s->state;
   }
 
   BuffState buff_state() const
   {
-    const auto * s = app.buff_tracker.fsm.get();
+    const auto * s = app.buff_tracker.fsm->get();
     return s == nullptr ? BuffState::Lose : s->state;
   }
 };
@@ -92,7 +94,7 @@ TEST(FullApp, SwitchToAim)
   EXPECT_EQ(r.app.aim_tracker.imu_hits.load(), 4);
   EXPECT_EQ(r.app.aim_tracker.imu_misses.load(), 0);
 
-  // 接续：每个 Tracker 拍后紧跟一次 gimbal.run()，UART 发出 4 条指令
+  // Tracker 内 PlanProcess 写指令，UART 发出 4 条
   const auto log = r.app.uart.sent_log();
   ASSERT_EQ(log.size(), 4u);
   EXPECT_FALSE(log[0].control);
@@ -105,8 +107,8 @@ TEST(FullApp, SwitchToAim)
   // 世界系 = 云台姿态 0.1 + 装甲板相对角 0.2
   EXPECT_NEAR(log[3].yaw, 0.3, 1e-9);
   EXPECT_NEAR(log[3].pitch, 0.1, 1e-9);
-  EXPECT_EQ(r.app.gimbal.aim_cmds.load(), 4);
-  EXPECT_EQ(r.app.gimbal.buff_cmds.load(), 0);
+  EXPECT_EQ(r.app.aim_tracker.aim_cmds.load(), 4);
+  EXPECT_EQ(r.app.buff_tracker.buff_cmds.load(), 0);
 }
 
 TEST(FullApp, SwitchToBuff)
@@ -133,9 +135,10 @@ TEST(FullApp, SwitchToBuff)
   EXPECT_EQ(last.source, CmdSource::Buff);
   EXPECT_TRUE(last.control);
   EXPECT_TRUE(last.shoot);
-  EXPECT_EQ(r.app.gimbal.buff_cmds.load(), 4);
-  EXPECT_EQ(r.app.gimbal.aim_cmds.load(), 3);
-  EXPECT_EQ(r.app.gimbal.dropped.load(), 0);
+  EXPECT_EQ(r.app.buff_tracker.buff_cmds.load(), 4);
+  EXPECT_EQ(r.app.aim_tracker.aim_cmds.load(), 3);
+  EXPECT_EQ(r.app.aim_tracker.dropped.load(), 0);
+  EXPECT_EQ(r.app.buff_tracker.dropped.load(), 0);
   // 第 7 帧（id=6）角度 60 度，小符匀速：pose 0.1 + 0.01 * angle
   const auto log = r.app.uart.sent_log();
   EXPECT_NEAR(log.back().yaw, 0.1 + 0.01 * 60.0, 1e-9);
@@ -172,12 +175,11 @@ TEST(FullApp, SwitchToClient)
   EXPECT_EQ(r.app.client.frames.load(), 3);
   EXPECT_EQ(r.app.client.last_frame_id.load(), 2);
 
-  // 两条 Tracker 都没被叫醒，FSM 不推进，云台控制器没跑，串口没发出任何东西
+  // 两条 Tracker 都没被叫醒，FSM 不推进，串口没发出任何东西
   EXPECT_EQ(r.app.aim_tracker.runs.load(), 0);
   EXPECT_EQ(r.app.buff_tracker.runs.load(), 0);
   EXPECT_EQ(r.aim_state(), TrackState::Lost);
   EXPECT_EQ(r.buff_state(), BuffState::Lose);
-  EXPECT_EQ(r.app.gimbal.runs.load(), 0);
   EXPECT_EQ(r.app.uart.sent_count.load(), 0);
 }
 
@@ -315,9 +317,9 @@ TEST(FullApp, UartBusesReachGlobalMemory)
 
   EXPECT_EQ(r.app.uart.rx_count.load(), 3);
 
-  auto & gimbal = r.app.uart.gimbal;
-  auto & chassis = r.app.uart.chassis;
-  auto & referee = r.app.uart.referee;
+  auto & gimbal = *r.app.uart.gimbal;
+  auto & chassis = *r.app.uart.chassis;
+  auto & referee = *r.app.uart.referee;
 
   const auto pose = gimbal.at(tact::Timestamp{5});
   ASSERT_TRUE(pose.has_value());
@@ -334,12 +336,12 @@ TEST(FullApp, UartBusesReachGlobalMemory)
   EXPECT_EQ(ref->mode, Mode::BigBuff);
   EXPECT_EQ(ref->right_down, 1);
 
-  // 同一份 GlobalMemory：CameraSwitch / BuffTracker / GimbalController 各自持有的是同一个对象
-  EXPECT_EQ(&r.app.camera_switch.referee, &referee);
-  EXPECT_EQ(&r.app.buff_tracker.referee, &referee);
-  EXPECT_EQ(&r.app.gimbal.referee, &referee);
-  EXPECT_EQ(&r.app.aim_tracker.gimbal, &gimbal);
-  EXPECT_EQ(&r.app.buff_tracker.gimbal, &gimbal);
+  // 同一份 GlobalMemory：CameraSwitch / Tracker 各自持有的是同一个对象
+  EXPECT_EQ(r.app.camera_switch.referee, &referee);
+  EXPECT_EQ(r.app.buff_tracker.referee, &referee);
+  EXPECT_EQ(r.app.aim_tracker.referee, &referee);
+  EXPECT_EQ(r.app.aim_tracker.gimbal, &gimbal);
+  EXPECT_EQ(r.app.buff_tracker.gimbal, &gimbal);
 }
 
 TEST(FullApp, BigBuffUsesSineMode)
@@ -424,6 +426,7 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
 {
   using namespace std::chrono_literals;
   Application app;
+  app.init();
   app.use_shared_clock();
   app.hik.scene_armors = 1;
   app.usb0.scene_armors = 1;
@@ -444,11 +447,8 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   tact::TaskLoop<decltype(app.omni_det0)> omni0(app.omni_det0);
   tact::TaskLoop<decltype(app.omni_det1)> omni1(app.omni_det1);
 
-  // 输入触发 Tracker + 接续的云台控制器：同线程 trk.run(); gimbal.run();
-  full_app::ChainLoop<decltype(app.aim_tracker), decltype(app.gimbal)> aim_chain(
-    app.aim_tracker, app.gimbal);
-  full_app::ChainLoop<decltype(app.buff_tracker), decltype(app.gimbal)> buff_chain(
-    app.buff_tracker, app.gimbal);
+  tact::TaskLoop<decltype(app.aim_tracker)> aim_trk(app.aim_tracker);
+  tact::TaskLoop<decltype(app.buff_tracker)> buff_trk(app.buff_tracker);
 
   app.uart.inject_mode(Mode::AutoAim);
   hik.start();
@@ -462,12 +462,12 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   client.start();
   omni0.start();
   omni1.start();
-  aim_chain.start();
-  buff_chain.start();
+  aim_trk.start();
+  buff_trk.start();
 
   // 自瞄
   ASSERT_TRUE(wait_for(
-    [&] { return app.gimbal.aim_cmds.load() >= 10 && app.uart.sent_count.load() >= 10; }, 5s));
+    [&] { return app.aim_tracker.aim_cmds.load() >= 10 && app.uart.sent_count.load() >= 10; }, 5s));
   EXPECT_EQ(app.buff_detector.runs.load(), 0);
   EXPECT_EQ(app.client.frames.load(), 0);
   EXPECT_GT(app.omni_decider.valid_decisions.load(), 0);
@@ -475,13 +475,13 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   // 切大符
   app.hik.scene_rune = true;
   app.uart.inject_mode(Mode::SmallBuff);
-  ASSERT_TRUE(wait_for([&] { return app.gimbal.buff_cmds.load() >= 10; }, 5s));
+  ASSERT_TRUE(wait_for([&] { return app.buff_tracker.buff_cmds.load() >= 10; }, 5s));
   EXPECT_EQ(app.uart.last_sent().source, CmdSource::Buff);
 
   // 切回自瞄
-  const int aim_before = app.gimbal.aim_cmds.load();
+  const int aim_before = app.aim_tracker.aim_cmds.load();
   app.uart.inject_mode(Mode::AutoAim);
-  ASSERT_TRUE(wait_for([&] { return app.gimbal.aim_cmds.load() >= aim_before + 10; }, 5s));
+  ASSERT_TRUE(wait_for([&] { return app.aim_tracker.aim_cmds.load() >= aim_before + 10; }, 5s));
 
   // 切到 Idle：图像送客户端
   app.uart.inject_mode(Mode::Idle);
@@ -493,8 +493,8 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   usb0.request_stop();
   usb1.request_stop();
   decider.request_stop();
-  aim_chain.request_stop();
-  buff_chain.request_stop();
+  aim_trk.request_stop();
+  buff_trk.request_stop();
   aim_det.request_stop();
   buff_det.request_stop();
   client.request_stop();
@@ -507,8 +507,8 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   usb0.join();
   usb1.join();
   decider.join();
-  aim_chain.join();
-  buff_chain.join();
+  aim_trk.join();
+  buff_trk.join();
   aim_det.join();
   buff_det.join();
   client.join();
