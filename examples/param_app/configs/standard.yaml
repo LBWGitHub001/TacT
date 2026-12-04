@@ -1,0 +1,13 @@
+# param_app 示例配置。改这个文件不重编，重启进程即可。
+source:
+  amplitude: 1.0
+  hertz: 5.0
+  offset: 0.0
+ekf:
+  r_yaw: 0.5
+  outpost:
+    radius: 0.2765
+    ids: [1, 2, 3]
+retry: 3
+enabled: true
+name: param_app

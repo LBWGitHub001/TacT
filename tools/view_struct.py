@@ -6,7 +6,7 @@
 本节点 Memory；Port 用实线，Bus 用虚线从 client 指到 host。Memory 不是
 第四层组件。
 
-不依赖第三方 Python 包。``--format png|svg`` 时调用系统里的 ``dot``。
+不依赖第三方 Python 包。``--format png|svg|pdf`` 时调用系统里的 ``dot``。
 """
 
 from __future__ import annotations
@@ -237,7 +237,7 @@ def render_dot(dot_source: str, output_path: str, image_format: str) -> None:
     Args:
         dot_source: DOT 文本。
         output_path: 输出路径。
-        image_format: ``png`` 或 ``svg``。
+        image_format: ``png``、``svg`` 或 ``pdf``，原样交给 ``dot -T``。
 
     Raises:
         FileNotFoundError: 找不到 ``dot``。
@@ -267,9 +267,9 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--format",
-        choices=("dot", "png", "svg"),
+        choices=("dot", "png", "svg", "pdf"),
         default="dot",
-        help="输出格式；png/svg 需要系统安装 Graphviz",
+        help="输出格式；png/svg/pdf 需要系统安装 Graphviz",
     )
     parser.add_argument(
         "--rankdir",
@@ -306,12 +306,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
 
     if not args.output:
-        sys.stderr.write("png/svg 必须指定 -o 输出路径\n")
+        sys.stderr.write("png/svg/pdf 必须指定 -o 输出路径\n")
         return 1
     try:
         render_dot(dot_source, args.output, args.format)
     except FileNotFoundError:
-        sys.stderr.write("找不到 dot，请安装 Graphviz 后再用 --format png|svg\n")
+        sys.stderr.write("找不到 dot，请安装 Graphviz 后再用 --format png|svg|pdf\n")
         return 1
     except subprocess.CalledProcessError as exc:
         sys.stderr.write("dot 失败，退出码 {}\n".format(exc.returncode))

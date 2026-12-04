@@ -12,6 +12,10 @@ struct Global
 struct Local
 {};
 
+/// 用于 is_base_of 探测 Application 是否带参数表（enable_params），不依赖 yaml-cpp。
+struct params_capability
+{};
+
 }  // namespace ckyf
 
 #endif  // REFACTOR_FRAMEWORK_PLUGIN_SCOPE_HPP

@@ -1,6 +1,6 @@
 # 构建时把各示例的 struct_for_view 画成结构图，默认打开。
 #
-# 产物在 ${CMAKE_BINARY_DIR}/struct/<name>.json 与 .svg（无 Graphviz 则 .dot）。
+# 产物在 ${CMAKE_BINARY_DIR}/struct/<name>.json，以及 .png 与 .pdf（无 Graphviz 则 .dot）。
 # 调用：auto_aim_add_struct_view(<name> <link_target> <namespace>)
 
 find_package(Python3 COMPONENTS Interpreter)
@@ -16,7 +16,7 @@ if(AUTO_AIM_VIEW_STRUCT AND AUTO_AIM_BUILD_EXAMPLES)
         COMMENT "示例结构图在 ${CMAKE_BINARY_DIR}/struct")
     endif()
     if(AUTO_AIM_GRAPHVIZ_DOT)
-      message(STATUS "结构图格式: svg（找到 ${AUTO_AIM_GRAPHVIZ_DOT}）")
+      message(STATUS "结构图格式: png、pdf（找到 ${AUTO_AIM_GRAPHVIZ_DOT}）")
     else()
       message(STATUS "未找到 Graphviz dot，结构图只写 DOT")
     endif()
@@ -53,28 +53,52 @@ function(auto_aim_add_struct_view name link_target ns)
   set(_struct_dir "${CMAKE_BINARY_DIR}/struct")
   set(_json "${_struct_dir}/${name}.json")
   if(AUTO_AIM_GRAPHVIZ_DOT)
-    set(_fmt svg)
-    set(_graph "${_struct_dir}/${name}.svg")
+    set(_png "${_struct_dir}/${name}.png")
+    set(_pdf "${_struct_dir}/${name}.pdf")
+    set(_graphs "${_png}" "${_pdf}")
   else()
-    set(_fmt dot)
-    set(_graph "${_struct_dir}/${name}.dot")
+    set(_dot "${_struct_dir}/${name}.dot")
+    set(_graphs "${_dot}")
   endif()
 
-  add_custom_command(
-    OUTPUT "${_graph}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_struct_dir}"
-    COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
-    COMMAND
-      "${Python3_EXECUTABLE}"
-      "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
-      "${_json}"
-      --format "${_fmt}"
-      -o "${_graph}"
-    DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
-    BYPRODUCTS "${_json}"
-    COMMENT "写出 ${name} 结构图"
-    VERBATIM)
+  if(AUTO_AIM_GRAPHVIZ_DOT)
+    add_custom_command(
+      OUTPUT ${_graphs}
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${_struct_dir}"
+      COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
+      COMMAND
+        "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+        "${_json}"
+        --format png
+        -o "${_png}"
+      COMMAND
+        "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+        "${_json}"
+        --format pdf
+        -o "${_pdf}"
+      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+      BYPRODUCTS "${_json}"
+      COMMENT "写出 ${name} 结构图（png、pdf）"
+      VERBATIM)
+  else()
+    add_custom_command(
+      OUTPUT ${_graphs}
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${_struct_dir}"
+      COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
+      COMMAND
+        "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+        "${_json}"
+        --format dot
+        -o "${_dot}"
+      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+      BYPRODUCTS "${_json}"
+      COMMENT "写出 ${name} 结构图（dot）"
+      VERBATIM)
+  endif()
 
-  add_custom_target(${name}_struct_view ALL DEPENDS "${_graph}")
+  add_custom_target(${name}_struct_view ALL DEPENDS ${_graphs})
   add_dependencies(struct_view ${name}_struct_view)
 endfunction()

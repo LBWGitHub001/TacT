@@ -1,6 +1,7 @@
 #ifndef REFACTOR_FRAMEWORK_PLUGIN_ENABLE_BUS_HPP
 #define REFACTOR_FRAMEWORK_PLUGIN_ENABLE_BUS_HPP
 
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -48,6 +49,15 @@ struct HasLocal<
   Type,
   Topic,
   std::void_t<decltype(std::declval<Host &>().template local<Type, Topic>())>>
+  : std::true_type
+{};
+
+template <typename Host, typename = void>
+struct HasParamStore : std::false_type
+{};
+
+template <typename Host>
+struct HasParamStore<Host, std::void_t<decltype(std::declval<Host &>().param_store())>>
   : std::true_type
 {};
 
@@ -116,6 +126,65 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
     plugin_detail::note_bus(
       self, plugin_detail::kBusGlobal, typeid(Type), typeid(Topic));
     return bus;
+  }
+
+  /// 取必填参数，返回只读引用。只在构造期调用，把引用存成成员，热路径直接读引用。
+  ///
+  /// @tparam T 目标类型，交给 yaml-cpp 的 `as<T>()` 转换
+  /// @param key 点号路径，如 `ekf.outpost.radius`
+  /// @return 该 App 参数表里的只读引用，地址稳定
+  /// @throws std::runtime_error key 缺失、类型不匹配
+  template <typename T>
+  const T & Param(const std::string & key)
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (enable_bus_detail::HasParamStore<Derived>::value) {
+      return self.param_store().template get<T>(key);
+    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
+      return self.parent().template Param<T>(key);
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Derived>, "Param 需要能追溯到 enable_params");
+      return *static_cast<const T *>(nullptr);
+    }
+  }
+
+  /// 取可选参数：key 缺失时返回默认值，key 存在但类型不匹配仍抛异常。
+  ///
+  /// @tparam T 目标类型
+  /// @param key 点号路径
+  /// @param fallback key 缺失时使用的值
+  /// @return 该 App 参数表里的只读引用，地址稳定
+  template <typename T>
+  const T & ParamOr(const std::string & key, T fallback)
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (enable_bus_detail::HasParamStore<Derived>::value) {
+      return self.param_store().template get_or<T>(key, std::move(fallback));
+    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
+      return self.parent().template ParamOr<T>(key, std::move(fallback));
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Derived>, "ParamOr 需要能追溯到 enable_params");
+      return *static_cast<const T *>(nullptr);
+    }
+  }
+
+  /// 带前缀的只读视图，省去重复前缀：`ParamSection("ekf").get<double>("r_yaw")`。
+  ///
+  /// @param prefix 点号路径前缀
+  /// @return `ckyf::ParamSection`，不能比 App 活得久
+  auto ParamSection(const std::string & prefix)
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (enable_bus_detail::HasParamStore<Derived>::value) {
+      return self.param_store().section(prefix);
+    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
+      return self.parent().ParamSection(prefix);
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Derived>, "ParamSection 需要能追溯到 enable_params");
+    }
   }
 };
 

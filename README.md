@@ -20,6 +20,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 - C++17 编译器
 - 线程库
 - 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用）
+- 可选：yaml-cpp（`AUTO_AIM_WITH_YAML`，系统没有则 FetchContent 0.8.0）
 
 ## 构建与测试
 
@@ -30,15 +31,15 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/examples/min_app/min_app
-xdg-open build/struct/min_app.svg
+xdg-open build/struct/min_app.png
 ```
 
-示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。默认构建会把各示例的结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则是 SVG，否则 DOT）。关掉：`-DAUTO_AIM_VIEW_STRUCT=OFF`。
+示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。默认构建会把各示例的结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。关掉：`-DAUTO_AIM_VIEW_STRUCT=OFF`。
 
 手动画图或跑脚本测试：
 
 ```bash
-python3 tools/view_struct.py build/struct/port_line.json --format svg -o /tmp/port_line.svg
+python3 tools/view_struct.py build/struct/port_line.json --format png -o /tmp/port_line.png
 python3 tools/test_view_struct.py
 ```
 
@@ -48,7 +49,8 @@ python3 tools/test_view_struct.py
 |------|------|------|
 | `AUTO_AIM_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
 | `AUTO_AIM_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
-| `AUTO_AIM_VIEW_STRUCT` | ON | 构建时写出 `build/struct/*.svg` |
+| `AUTO_AIM_VIEW_STRUCT` | ON | 构建时写出 `build/struct/*.png` 与 `*.pdf` |
+| `AUTO_AIM_WITH_YAML` | ON | 参数表 `enable_params`，需要 yaml-cpp（`auto_aim::frame_yaml`） |
 
 契约用例在 `ctest` 里跑，不在配置阶段 `try_compile`。CLion 打开本目录即可。
 
@@ -60,6 +62,7 @@ examples/min_app/   相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
 examples/continue_app/ 检测线程同线程接续解算和瞄准（ContinuationTrigger）
+examples/param_app/    YAML 参数表：构造期取 const T&，热路径只读引用
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
@@ -83,5 +86,53 @@ tools/              struct_for_view → Graphviz
 `examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 `this->Trigger::period()` / `this->Port::send`。`main` 里 `app.spin()`，超时后 `request_stop()`。
 
 `examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackToPlan` / `TrackToInfo` / `TrackToDebug`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
+
+## Bus 权限句柄
+
+`GlobalBus<Type, Topic> &` 默认可读可写，不变。需要收窄权限时，用它的三个嵌套句柄类型（`LocalBus` 同样有）：
+
+| 句柄 | 能做什么 | 拷贝 |
+|------|----------|------|
+| `GlobalBus<T, Topic>::ReadOnly` | `at(t)` | 可拷贝 |
+| `GlobalBus<T, Topic>::WriteOnly` | `put(t, ...)` | 只能移动 |
+| `GlobalBus<T, Topic>::ReadWrite` | 读写 | 只能移动 |
+
+```cpp
+auto & bus = this->GlobalAccess::CreateGlobalBus<Pose, PoseByTime>();
+PoseBus::WriteOnly writer(bus);      // 只写
+PoseBus::ReadOnly  reader(bus);      // 只读
+PoseBus::ReadOnly  down = rw;        // ReadWrite 可降级成 ReadOnly
+void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也行
+```
+
+权限只能降不能升：`ReadWrite` → `ReadOnly`，反过来不行；`const GlobalBus &` 只能得到 `ReadOnly`。句柄就是一个指针，没有额外开销。这是编译期类型约束，不是安全边界，拿着完整 bus 引用的人仍可写。`CreateGlobalBus` / `CreateLocalBus` 不变。
+
+## 参数
+
+`enable_params` 给 Application 一份**只读键值参数表**，由 yaml-cpp 从 `config_path` 载入。用 CMake 目标 `auto_aim::frame_yaml`（`AUTO_AIM_WITH_YAML=ON`，默认开；系统有 yaml-cpp 就用，没有则 FetchContent 0.8.0）。框架本体不依赖 yaml-cpp，`-DAUTO_AIM_WITH_YAML=OFF` 时没有这个目标和 `param_test`。
+
+```cpp
+struct App : ckyf::Application<ckyf::enable_params> {
+  using Application::Application;        // App app("configs/standard.yaml");
+};
+
+struct EkfModule : ckyf::Module<App, ckyf::SelfTrigger> {
+  explicit EkfModule(App & app)
+      : Module(app),
+        r_yaw(this->GlobalAccess::Param<double>("ekf.r_yaw")),            // 必填
+        retry(this->GlobalAccess::ParamOr<int>("retry", 3)),              // 可选
+        outpost(this->GlobalAccess::ParamSection("ekf.outpost")) {}
+  const double & r_yaw;          // 热路径直接读引用，没有字符串查找
+  const int & retry;
+  ckyf::ParamSection outpost;
+};
+```
+
+- `Param<T>(key)` 缺失抛 `std::runtime_error`，`ParamOr<T>(key, default)` 缺失返回默认值；key 存在但类型不对两者都抛，信息含完整 key、配置来源、期望类型。key 用点号路径。
+- 返回的是 `const T &`，没有写入口。同 key 同类型的引用地址稳定，所有 Module 拿到的是同一份；同 key 不同类型各自缓存。
+- 查找只在构造期。`Application(config_path)` 在成员 Module 构造之前载入，所以 Module 构造期就能取到。
+- 改 YAML 不重编，但要重启进程；改 `Param<double>` 这类类型要重编用到它的 Module。
+
+`examples/param_app` 是一条短链：`Source → Filter → Sink`。`Source` 用 `Param` / `ParamOr` 读幅值、频率、偏置；`Filter` 用 `ParamSection("ekf")` 读 `r_yaw`；`Sink` 读嵌套半径、编号列表和可选 `retry`。热路径只读这些引用。默认构造走内嵌 YAML（结构图 dump 不需要文件）；`./param_app examples/param_app/configs/standard.yaml` 从文件载入，改 YAML 不重编。需要 `AUTO_AIM_WITH_YAML=ON`。
 
 `examples/continue_app` 演示 `ContinuationTrigger`：`Camera → Detector → Solver → Aimer → Uart` 中，`SolverModule` 与 `AimerModule` 是接续触发，没有自己的线程，也不会被 `Application::spin()` 拉起。示例里的 `ChainLoop` 在检测线程上 `detector.wait()` 之后依次调用 `detector.run()`、`solver.run()`、`aimer.run()`，所以本帧指令在线程回到 `wait` 前就已写入串口槽，不会错位到下一帧。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。

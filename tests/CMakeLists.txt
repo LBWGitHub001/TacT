@@ -24,6 +24,7 @@ endfunction()
 
 auto_aim_gtest(port_test unit/port_test.cpp)
 auto_aim_gtest(memory_test unit/memory_test.cpp)
+auto_aim_gtest(bus_handle_test unit/bus_handle_test.cpp)
 auto_aim_gtest(module_test unit/module_test.cpp)
 auto_aim_gtest(plugin_test unit/plugin_test.cpp)
 auto_aim_gtest(trigger_test unit/trigger_test.cpp)
@@ -47,6 +48,24 @@ target_link_libraries(continue_app_test PRIVATE continue_app_lib)
 
 auto_aim_gtest(full_app_test integration/full_app_test.cpp)
 target_link_libraries(full_app_test PRIVATE full_app_headers)
+
+if(TARGET auto_aim::frame_yaml)
+  add_executable(param_test unit/param_test.cpp)
+  target_link_libraries(param_test PRIVATE auto_aim::frame_yaml GTest::gtest_main)
+  target_compile_definitions(
+    param_test PRIVATE
+    PARAM_TEST_YAML="${CMAKE_CURRENT_SOURCE_DIR}/data/params_test.yaml")
+  gtest_discover_tests(param_test PROPERTIES TIMEOUT 60)
+
+  if(TARGET param_app_lib)
+    add_executable(param_app_test integration/param_app_test.cpp)
+    target_link_libraries(param_app_test PRIVATE param_app_lib GTest::gtest_main)
+    target_compile_definitions(
+      param_app_test PRIVATE
+      PARAM_APP_YAML="${PROJECT_SOURCE_DIR}/examples/param_app/configs/standard.yaml")
+    gtest_discover_tests(param_app_test PROPERTIES TIMEOUT 60)
+  endif()
+endif()
 
 function(auto_aim_compile_fail name src needle)
   add_test(
@@ -100,3 +119,18 @@ auto_aim_compile_fail(
   create_global_without_bus compile_fail/create_global_without_bus.cpp "no member named")
 auto_aim_compile_fail(
   app_has_no_parent compile_fail/app_has_no_parent.cpp "no member named")
+auto_aim_compile_fail(
+  bus_readonly_put compile_fail/bus_readonly_put.cpp "no member named 'put'")
+auto_aim_compile_fail(
+  bus_writeonly_at compile_fail/bus_writeonly_at.cpp "no member named 'at'")
+auto_aim_compile_fail(
+  bus_writeonly_copy compile_fail/bus_writeonly_copy.cpp "deleted")
+auto_aim_compile_fail(
+  bus_readonly_upgrade compile_fail/bus_readonly_upgrade.cpp "no matching constructor|no viable")
+auto_aim_compile_fail(
+  bus_writeonly_from_const compile_fail/bus_writeonly_from_const.cpp "deleted")
+auto_aim_compile_fail(
+  param_without_enable_params compile_fail/param_without_enable_params.cpp
+  "Param 需要能追溯到 enable_params")
+auto_aim_compile_fail(
+  param_assign compile_fail/param_assign.cpp "const")

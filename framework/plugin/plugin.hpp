@@ -1,6 +1,7 @@
 #ifndef REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
 #define REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
 
+#include <string>
 #include <type_traits>
 #include <vector>
 
@@ -198,6 +199,24 @@ class Application : public Plugin<
 {
  public:
   Application() = default;
+
+  /// 带配置路径构造：先把参数载入 `enable_params`，之后成员 Module 才构造，所以 Module
+  /// 构造期就能取到参数。只有 `Extra...` 含 `enable_params` 时可用。
+  ///
+  /// @tparam Path 可转成 `std::string` 的路径类型
+  /// @param config_path 配置文件路径，按原样打开
+  /// @throws std::runtime_error 文件不存在或 YAML 语法错误
+  template <
+    typename Path,
+    typename = std::enable_if_t<std::is_constructible_v<std::string, const Path &>>>
+  explicit Application(const Path & config_path)
+  {
+    static_assert(
+      (std::is_base_of_v<params_capability, Extra> || ...),
+      "Application(config_path) 需要 Extra 里含 enable_params");
+    this->load_config(std::string(config_path));
+  }
+
   Application(const Application &) = delete;
   Application & operator=(const Application &) = delete;
 
