@@ -219,7 +219,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | spin | Application：给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation 不占线程。 |
 | struct_info | 多行字符串：App/Module/Stage 树 + 链顶 Port 数据流。类型名 demangle，方便人读。 |
 | struct_symbol | 同结构，类型名用 `typeid().name()` 原串（如 `N9port_line14GenerateModuleE`）。 |
-| struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tools/view_struct.py`](../tools/view_struct.py)。 |
+| struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tools/view_struct.py`](../tools/view_struct.py)。默认构建写到 `build/struct/`。 |
 | info | 已弃用，等价 `struct_info`。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
 | enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |

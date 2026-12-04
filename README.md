@@ -30,15 +30,15 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/examples/min_app/min_app
+xdg-open build/struct/min_app.svg
 ```
 
-示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。
+示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。默认构建会把各示例的结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则是 SVG，否则 DOT）。关掉：`-DAUTO_AIM_VIEW_STRUCT=OFF`。
 
-把装配树画成拓扑图（Port 实线，Bus 虚线；出 PNG/SVG 需要本机 Graphviz）：
+手动画图或跑脚本测试：
 
 ```bash
-./build/examples/port_line/port_line | python3 tools/view_struct.py - -o /tmp/port_line.dot
-./build/examples/port_line/port_line | python3 tools/view_struct.py - --format svg -o /tmp/port_line.svg
+python3 tools/view_struct.py build/struct/port_line.json --format svg -o /tmp/port_line.svg
 python3 tools/test_view_struct.py
 ```
 
@@ -48,6 +48,7 @@ python3 tools/test_view_struct.py
 |------|------|------|
 | `AUTO_AIM_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
 | `AUTO_AIM_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
+| `AUTO_AIM_VIEW_STRUCT` | ON | 构建时写出 `build/struct/*.svg` |
 
 契约用例在 `ctest` 里跑，不在配置阶段 `try_compile`。CLion 打开本目录即可。
 
