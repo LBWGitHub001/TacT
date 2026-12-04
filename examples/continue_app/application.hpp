@@ -6,8 +6,7 @@
 #include "aimer_module.hpp"
 #include "camera_module.hpp"
 #include "detector_module.hpp"
-#include "framework/core/check/check_application.hpp"
-#include "framework/preset/module/application.hpp"
+#include "tact/tact.hpp"
 #include "solver_module.hpp"
 #include "uart_sink_module.hpp"
 

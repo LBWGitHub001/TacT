@@ -5,9 +5,9 @@
 #include <typeinfo>
 
 #include "application.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/trigger/task_loop.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/core/data/timestamp.hpp"
+#include "tact/trigger/impl/task_loop.hpp"
+#include "tact/memory/memory.hpp"
 #include "gtest/gtest.h"
 
 TEST(MinApp, OneFrameCameraToDetectAndRecord)

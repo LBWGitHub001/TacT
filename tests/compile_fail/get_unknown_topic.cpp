@@ -1,4 +1,4 @@
-#include "framework/preset/module/module.hpp"
+#include "tact/component/module.hpp"
 
 struct T {};
 struct U {};

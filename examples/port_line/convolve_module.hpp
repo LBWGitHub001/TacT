@@ -4,7 +4,7 @@
 #include <array>
 #include <cstddef>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace port_line
@@ -15,12 +15,12 @@ struct Application;
 /// 与固定核做 FIR，结果打印到屏幕。链尾无 OutPort。
 struct ConvolveModule : tact::Module<
                           Application,
-                          tact::InputTrigger,
+                          tact::InputTrigger<LpfToConv>,
                           tact::InPort<Sample, LpfToConv>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger,
+    tact::InputTrigger<LpfToConv>,
     tact::InPort<Sample, LpfToConv>>;
 
   static constexpr std::size_t kTap = 5;

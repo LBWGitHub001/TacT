@@ -1,8 +1,7 @@
 #include <cstdio>
 
 #include "application.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 
 int main()
 {

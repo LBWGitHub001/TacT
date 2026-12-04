@@ -2,12 +2,12 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include "framework/core/data/data_handle.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/core/plugin/enable_port.hpp"
-#include "framework/core/plugin/plugin.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/timestamp.hpp"
+#include "tact/component/module.hpp"
+#include "tact/core/plugin/enable_port.hpp"
+#include "tact/core/plugin/plugin.hpp"
+#include "tact/memory/memory.hpp"
 #include "gtest/gtest.h"
 
 namespace

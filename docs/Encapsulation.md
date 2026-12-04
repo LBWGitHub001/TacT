@@ -78,7 +78,7 @@ class Application : public Plugin<Highest, layer::Application,
 - 持续跑：`app.spin()` 给自触发 / 输入 / 信号各开一条线程；`app.request_stop()` 再返回。接续 Module 不开线程（两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop）
 - 仍可用 `TaskLoop`：输入 / 信号 `wait` 再 `run`。自触发不要套 TaskLoop（wait 为空会空转）
 - 信号：持有目标 Module 引用后调继承来的 `notify()`
-- 诊断：`app.struct_info()` 可读树；`app.struct_symbol()` 为 mangled 名；`app.struct_for_view()` 为带 `id` 的 JSON（能力、Port、Bus、Memory，链顶 `links`）。默认构建经 `tools/view_struct.py` 写到 `build/struct/`。`info()` 已弃用。子组件表、接线登记、`owns_thread` 不是用户 API
+- 诊断：`app.struct_info()` 可读树；`app.struct_symbol()` 为 mangled 名；`app.struct_for_view()` 为带 `id` 的 JSON（能力、Port、Bus、Memory，链顶 `links`）。默认构建经 `tact/tools/view_struct.py` 写到 `build/struct/`。`info()` 已弃用。子组件表、接线登记、`owns_thread` 不是用户 API
 
 ```cpp
 struct Application : tact::Application<> {
@@ -157,7 +157,7 @@ struct DetectStage : Stage<DetectorModule> {
 
 struct DetectorModule : Module<
     Application,
-    InputTrigger,
+    InputTrigger<CamToDet>,
     InPort<ImageFrame, CamToDet>,
     OutPort<DetectionList, DetToAim>> {
   GlobalBus<Transform, GimbalFrame> & gimbal;
@@ -179,7 +179,7 @@ struct CameraModule : Module<
 
 struct RecorderModule : Module<
     Application,
-    InputTrigger,
+    InputTrigger<CamToRec>,
     InPort<ImageFrame, CamToRec>> {
   explicit RecorderModule(Application & parent);
   void run() override;
@@ -216,7 +216,7 @@ class Stage : public Plugin<Parent, layer::Stage,
 
 0. **限定来源**：mixin 函数 **必须**写 `this->来源::函数`。`this->period()` / `this->send` 能找到，但必须标清来自哪条基类：`this->Trigger::period()`、`this->Port::get<Topic>()` / `this->Port::send<Topic>()`、`this->GlobalAccess::CreateGlobalBus<Type, Topic>()`、`this->LocalAccess::CreateLocalBus<Type, Topic>()`。类模板里基类嵌套名不可见，先 `using typename Base::Port`（以及 Trigger / GlobalAccess / LocalAccess）。
 1. **端口**：基类列表 = 跨 Module 的 In/Out。同一 Topic 恰好一对：`check_application` 编译期校验，Module 构造时登记到本 App 的 PortBank。Stage 无 Port。见 Dataflow。
-2. **`run`**：一拍入口（IPlugin 虚函数）。无 Port 参数。用户代码 **必须**写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()`。输入触发听恰好一个 InPort。内部 Stage 由 `run` 顺序调用。`spin_once` 在 Application 上按子 Module 调 `run`，在 Module 上等于 `run()`。
+2. **`run`**：一拍入口（IPlugin 虚函数）。无 Port 参数。用户代码 **必须**写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()`。`InputTrigger<Topic>` 听该 InPort，可另有只读 InPort。内部 Stage 由 `run` 顺序调用。`spin_once` 在 Application 上按子 Module 调 `run`，在 Module 上等于 `run()`。
 3. **Trigger**：`enable_trigger<Module<...>, Trig>` 是组件能力。写在 `Module<Parent, Trig, Ports...>` 里并公开继承。没有 Trigger 成员。`wait` / `notify` / `period` **必须**写 `this->Trigger::`。见 Trigger.md。
 4. **潜在线程**：自触发 / 输入 / 信号有 `idle / busy / shutdown`。`Application::spin()` 给这些 Module 开线程；也可用 `TaskLoop`。接续不开线程，占用上游直到 `run` 返回。
 5. **Bus**：`CreateGlobalBus` / `CreateLocalBus` 是 `enable_bus` 成员，必须写 `this->GlobalAccess::` / `this->LocalAccess::`。Process 拿 LocalBus 引用。`gimbal.at(t)` 在 Module；`fsm.get()` 在 Process。

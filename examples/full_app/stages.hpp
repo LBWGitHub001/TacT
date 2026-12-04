@@ -2,8 +2,7 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_STAGES_HPP
 
 #include "algorithms.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace full_app

@@ -5,8 +5,8 @@
 #include <thread>
 
 #include "application.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/trigger/task_loop.hpp"
+#include "tact/core/data/timestamp.hpp"
+#include "tact/trigger/impl/task_loop.hpp"
 #include "gtest/gtest.h"
 #include "pump.hpp"
 #include "self_loop.hpp"

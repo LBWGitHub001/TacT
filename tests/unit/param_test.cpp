@@ -2,9 +2,10 @@
 #include <string>
 #include <vector>
 
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/module/para_server.hpp"
-#include "framework/core/plugin/plugin.hpp"
+#include "tact/component/module.hpp"
+#include "tact/component/para_server.hpp"
+#include "tact/memory/memory.hpp"
+#include "tact/core/plugin/plugin.hpp"
 #include "gtest/gtest.h"
 
 #ifndef PARAM_TEST_YAML

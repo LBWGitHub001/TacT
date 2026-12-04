@@ -83,9 +83,8 @@ function(tact_compile_fail name src needle)
 endfunction()
 
 tact_compile_fail(
-  input_trigger_two_in compile_fail/input_trigger_two_in.cpp "InputTrigger 恰好一个 InPort")
-tact_compile_fail(
-  input_trigger_zero_in compile_fail/input_trigger_zero_in.cpp "InputTrigger 恰好一个 InPort")
+  input_trigger_zero_in compile_fail/input_trigger_zero_in.cpp
+  "DriveTopic 必须是本 Module 的 InPort")
 tact_compile_fail(
   app_two_out compile_fail/app_two_out.cpp "check_application Topic 必须 1-1")
 tact_compile_fail(
@@ -132,12 +131,14 @@ tact_compile_fail(
 tact_compile_fail(
   create_global_without_preset_memory
   compile_fail/create_global_without_preset_memory.cpp
-  "请 include framework/preset/memory/memory.hpp")
+  "请 include tact/memory/memory.hpp")
 
 add_test(
-  NAME layer_boundary_core_preset
+  NAME layer_boundary
   COMMAND
     ${CMAKE_COMMAND}
-    "-DCORE_DIR=${PROJECT_SOURCE_DIR}/framework/core"
-    "-DPRESET_DIR=${PROJECT_SOURCE_DIR}/framework/preset"
+    "-DCORE_DIR=${PROJECT_SOURCE_DIR}/tact/core"
+    "-DCOMPONENT_DIR=${PROJECT_SOURCE_DIR}/tact/component"
+    "-DMEMORY_DIR=${PROJECT_SOURCE_DIR}/tact/memory"
+    "-DTRIGGER_DIR=${PROJECT_SOURCE_DIR}/tact/trigger"
     -P "${PROJECT_SOURCE_DIR}/cmake/CheckLayerBoundary.cmake")

@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstddef>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace continue_app

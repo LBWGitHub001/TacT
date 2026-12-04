@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -14,11 +14,11 @@ struct Application;
 /// 目标信息发布（对应 `ros2.publish(target_info)`）：每帧一次，记录最后一份。按帧号去重。
 struct InfoPublisherModule : tact::Module<
                                Application,
-                               tact::InputTrigger,
+                               tact::InputTrigger<TrackToInfo>,
                                tact::InPort<TargetFrame, TrackToInfo>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger, tact::InPort<TargetFrame, TrackToInfo>>;
+    tact::Module<Application, tact::InputTrigger<TrackToInfo>, tact::InPort<TargetFrame, TrackToInfo>>;
 
   /// @param parent 装配根
   explicit InfoPublisherModule(Application & parent);

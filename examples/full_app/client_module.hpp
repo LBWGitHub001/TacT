@@ -4,8 +4,7 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -18,11 +17,11 @@ namespace full_app
 template <typename App>
 struct ClientModule : tact::Module<
                         App,
-                        tact::InputTrigger,
+                        tact::InputTrigger<SwitchToClient>,
                         tact::InPort<ImageFrame, SwitchToClient>>
 {
   using Base =
-    tact::Module<App, tact::InputTrigger, tact::InPort<ImageFrame, SwitchToClient>>;
+    tact::Module<App, tact::InputTrigger<SwitchToClient>, tact::InPort<ImageFrame, SwitchToClient>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 

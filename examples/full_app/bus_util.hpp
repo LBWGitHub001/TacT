@@ -3,9 +3,7 @@
 
 #include <optional>
 
-#include "framework/core/data/timestamp.hpp"
-#include "framework/core/memory/bus.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 
 namespace full_app
 {

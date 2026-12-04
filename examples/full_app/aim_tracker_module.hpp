@@ -4,9 +4,7 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -23,13 +21,13 @@ namespace full_app
 template <typename App>
 struct AimTrackerModule : tact::Module<
                             App,
-                            tact::InputTrigger,
+                            tact::InputTrigger<AimDetToTrack>,
                             tact::InPort<ArmorList, AimDetToTrack>,
                             tact::OutPort<AimTarget, AimToGimbal>>
 {
   using Base = tact::Module<
     App,
-    tact::InputTrigger,
+    tact::InputTrigger<AimDetToTrack>,
     tact::InPort<ArmorList, AimDetToTrack>,
     tact::OutPort<AimTarget, AimToGimbal>>;
   using typename Base::Port;

@@ -1,4 +1,4 @@
-#include "framework/preset/memory/global_memory.hpp"
+#include "tact/memory/global_memory.hpp"
 
 struct T {};
 

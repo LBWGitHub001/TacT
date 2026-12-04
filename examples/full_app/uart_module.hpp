@@ -7,9 +7,7 @@
 #include <vector>
 
 #include "bus_util.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace full_app

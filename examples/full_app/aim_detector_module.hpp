@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -16,13 +16,13 @@ namespace full_app
 template <typename App>
 struct AimDetectorModule : tact::Module<
                              App,
-                             tact::InputTrigger,
+                             tact::InputTrigger<SwitchToAim>,
                              tact::InPort<ImageFrame, SwitchToAim>,
                              tact::OutPort<ArmorList, AimDetToTrack>>
 {
   using Base = tact::Module<
     App,
-    tact::InputTrigger,
+    tact::InputTrigger<SwitchToAim>,
     tact::InPort<ImageFrame, SwitchToAim>,
     tact::OutPort<ArmorList, AimDetToTrack>>;
   using typename Base::Port;

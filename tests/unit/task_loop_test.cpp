@@ -2,8 +2,9 @@
 #include <chrono>
 #include <thread>
 
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/trigger/task_loop.hpp"
+#include "tact/component/module.hpp"
+#include "tact/trigger/input_trigger.hpp"
+#include "tact/trigger/impl/task_loop.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -19,7 +20,7 @@ struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicLo
   using Module::Module;
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicLoop>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicLoop>, tact::InPort<int, TopicLoop>>
 {
   using Module::Module;
 

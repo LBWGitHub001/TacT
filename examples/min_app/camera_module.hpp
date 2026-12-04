@@ -1,7 +1,7 @@
 #ifndef REFACTOR_EXAMPLES_MIN_APP_CAMERA_MODULE_HPP
 #define REFACTOR_EXAMPLES_MIN_APP_CAMERA_MODULE_HPP
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace min_app

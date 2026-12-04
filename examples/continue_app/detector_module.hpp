@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstddef>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace continue_app
@@ -16,13 +16,13 @@ struct Application;
 /// 按帧号去重，重复 run 不重发。
 struct DetectorModule : tact::Module<
                           Application,
-                          tact::InputTrigger,
+                          tact::InputTrigger<CamToDet>,
                           tact::InPort<Frame, CamToDet>,
                           tact::OutPort<ArmorObs, DetToSolve>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger,
+    tact::InputTrigger<CamToDet>,
     tact::InPort<Frame, CamToDet>,
     tact::OutPort<ArmorObs, DetToSolve>>;
 

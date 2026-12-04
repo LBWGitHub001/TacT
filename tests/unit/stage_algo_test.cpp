@@ -1,9 +1,9 @@
 #include "application.hpp"
 #include "detector_module.hpp"
-#include "framework/core/data/data_handle.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/timestamp.hpp"
+#include "tact/component/module.hpp"
+#include "tact/memory/memory.hpp"
 #include "gtest/gtest.h"
 
 namespace

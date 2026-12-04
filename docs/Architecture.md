@@ -27,25 +27,27 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
 `CreateGlobalBus` 是 `enable_bus<Derived, Global>` 的成员，落到带 `enable_memory<Global>` 的组件上创建槽。`CreateLocalBus` 是 Local 成员。只有 Global 能力的 App 没有 `CreateLocalBus`。
 
-## core / preset
+## core 与现成实现
 
-`framework/` 分成两层，具体业务放在框架之外（`examples/` 和用户自己的模块）。依赖只能自上而下：业务 → preset → core，业务也可以直接依赖 core。
+`tact/` 分成概念层和三份现成实现，具体业务放在框架之外（`examples/` 和用户自己的模块）。依赖只能自上而下：业务 → component / memory / trigger → core，业务也可以直接依赖 core。三份实现互不 include。
 
 | 层 | 放什么 | 判定 |
 |----|--------|------|
-| core | 机制和契约：Plugin / Layer / enable_*、Bus 接口与权限句柄、`imemory`、`memory_bank`、Port 模板、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
-| preset | 可直接拿来用的现成实现：`Application` / `Module` / `Stage`、`GlobalMemory` / `LocalMemory`、`Timer`、`TaskLoop`、`ParaServer` | 有具体功能、不是纯虚，但不属于任何一个具体业务 |
-| 业务 | `examples/`、装甲板识别、EKF 等 | 不进 `framework/` |
+| core | 概念：Plugin / Layer / enable_*、Bus 接口与权限句柄、`imemory`、`memory_bank`、Port 模板、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
+| component | `Application` / `Module` / `Stage`、`ParaServer`；`impl/param_store.hpp` | 现成组件 |
+| memory | `GlobalMemory` / `LocalMemory`、`memory.hpp` | 现成存储 |
+| trigger | `Timer`、`InputTrigger<Topic>`；`impl/task_loop.hpp` | 现成触发器 |
+| 业务 | `examples/`、装甲板识别、EKF 等 | 不进 `tact/` |
 
-core 任何文件都不能 `#include "framework/preset/..."`。preset 不能依赖 `examples/` 或 `tests/`。
+用户入口是 [`tact/tact.hpp`](../tact/tact.hpp)。core 不得 `#include "tact/component` / `"tact/memory` / `"tact/trigger` / `"tact/tact.hpp"`（不含 `tact/core/memory`、`tact/core/trigger`）。component / memory / trigger 不得互相 include，也不得 include 总头，也不得依赖 `examples/` 或 `tests/`。
 
-默认 Memory 通过 core 里声明、preset 里定义的 trait 注入：
+默认 Memory 通过 core 里声明、memory 目录里定义的 trait 注入：
 
-- `global_memory_impl<Type, Topic>` / `local_memory_impl<Type, Topic>` 在 [`framework/core/memory/memory_bank.hpp`](../framework/core/memory/memory_bank.hpp) 只声明。
-- [`framework/preset/memory/global_memory.hpp`](../framework/preset/memory/global_memory.hpp) 补定义，默认时间表容量 16；`LocalMemory` 同理。
-- `CreateGlobalBus` 的翻译单元必须 `#include "framework/preset/memory/memory.hpp"`（或 [`preset.hpp`](../framework/preset/preset.hpp)）。漏 include 时 `memory_bank` 会 static_assert 提示该路径。
+- `global_memory_impl<Type, Topic>` / `local_memory_impl<Type, Topic>` 在 [`tact/core/memory/memory_bank.hpp`](../tact/core/memory/memory_bank.hpp) 只声明。
+- [`tact/memory/global_memory.hpp`](../tact/memory/global_memory.hpp) 补定义，默认时间表容量 16；`LocalMemory` 同理。
+- `CreateGlobalBus` 的翻译单元必须见到 `tact/memory/memory.hpp`（`#include "tact/tact.hpp"` 已带上）。漏 include 时 `memory_bank` 会 static_assert 提示该路径。
 
-四个 Trigger 契约类留在 core，供 `check_trigger` 判定。`Timer` 与 `TaskLoop` 在 preset。预设 `Application` / `Module` / `Stage` 是带默认 mixin 的 Plugin 包装，也在 preset；用户仍可用 `Plugin<...>` 自己拼一套。
+Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `ContinuationTrigger` / `SignalTrigger`）。带 `DriveTopic` 的 Trig 由 core 的 `enable_trigger` 听对应 InPort。`Timer`、`InputTrigger<Topic>` 与 `TaskLoop` 在 `tact/trigger/`。`Application` / `Module` / `Stage` 在 `tact/component/`；用户仍可用 `Plugin<...>` 自己拼一套。
 
 ## 术语
 
@@ -126,7 +128,7 @@ flowchart TB
 |----|------|
 | Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<模块...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()` / `this->GlobalAccess::CreateGlobalBus`。见 [Encapsulation.md](Encapsulation.md)。 |
-| Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。四种：自触发、输入触发（恰好一个 InPort）、接续（同线程阻塞）、信号触发。见 [Trigger.md](Trigger.md)。 |
+| Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。契约：自触发、接续、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)。 |
 | Task | 即 `run` 及其内部 Stage。潜在线程：idle / busy / shutdown。输入 / 信号用 `TaskLoop`；接续不另开线程。不是独立抽象类。 |
 | Stage | `Stage<Parent>`。`run` 里的一个处理步骤。无 Port、无自己的 Memory。`parent()` 追溯到父组件。内含 Process 与 Algorithm。 |
 | Process | Stage 里相对固定的部分：取 LocalBus、组参数、调用 Algorithm。 |
@@ -241,14 +243,14 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | spin | Application：给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation 不占线程。 |
 | struct_info | 多行字符串：App/Module/Stage 树 + 链顶 Port 数据流。类型名 demangle，方便人读。 |
 | struct_symbol | 同结构，类型名用 `typeid().name()` 原串（如 `N9port_line14GenerateModuleE`）。 |
-| struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tools/view_struct.py`](../tools/view_struct.py)。默认构建写到 `build/struct/`。 |
+| struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tact/tools/view_struct.py`](../tact/tools/view_struct.py)。默认构建写到 `build/struct/`。 |
 | info | 已弃用，等价 `struct_info`。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
-| enable_trigger | `enable_trigger<Derived, Trig>`。Input 的 `wait` 转到 `wait_for_input`。 |
+| enable_trigger | `enable_trigger<Derived, Trig>`。Trig 带 `DriveTopic` 时 `wait` 转到 `wait_for_input<DriveTopic>`。 |
 | TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |
 | SelfTrigger | 自触发。框架不管 wait；相机/串口自己循环。 |
 | Timer | `Timer<Count, Period=milli>`，SelfTrigger 派生。`Period` 可以是 ratio 或 chrono duration。`Timer<2>` / `Timer<2, milliseconds>` 为 2ms，`Timer<1, ratio<1>>` / `Timer<1, seconds>` 为 1s。用户 `run()` 必须写 `this->Trigger::period()`。 |
-| InputTrigger | 输入触发。`wait` 听恰好一个 InPort 的 generation。 |
+| InputTrigger | 预设。`InputTrigger<Topic>`，`DriveTopic = Topic`。`wait` 听该 InPort 的 generation；其它 InPort 只 `get`。 |
 | ContinuationTrigger | 接续。上游线程里阻塞调用下游 `run`，不开新线程。 |
 | SignalTrigger | 信号触发。Module 公开 `notify()`；`wait` 可跨线程被叫醒。 |
 | IMemory | 存储设计基类。热路径无虚函数。不是用户写的成员类型。 |

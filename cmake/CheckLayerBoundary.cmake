@@ -1,6 +1,9 @@
-# core 不得 include preset；preset 不得 include 具体业务（examples / tests）。
-if(NOT DEFINED CORE_DIR OR NOT DEFINED PRESET_DIR)
-  message(FATAL_ERROR "CheckLayerBoundary: CORE_DIR and PRESET_DIR required")
+# core 不得 include 现成实现目录；component / memory / trigger 互不 include，也不得依赖 examples / tests。
+if(NOT DEFINED CORE_DIR)
+  message(FATAL_ERROR "CheckLayerBoundary: CORE_DIR required")
+endif()
+if(NOT DEFINED COMPONENT_DIR OR NOT DEFINED MEMORY_DIR OR NOT DEFINED TRIGGER_DIR)
+  message(FATAL_ERROR "CheckLayerBoundary: COMPONENT_DIR, MEMORY_DIR, TRIGGER_DIR required")
 endif()
 
 function(check_no_include dir forbidden label)
@@ -15,6 +18,21 @@ function(check_no_include dir forbidden label)
   endforeach()
 endfunction()
 
-check_no_include("${CORE_DIR}" "framework/preset" "core 不得 include preset")
-check_no_include("${PRESET_DIR}" "examples/" "preset 不得依赖 examples")
-check_no_include("${PRESET_DIR}" "tests/" "preset 不得依赖 tests")
+check_no_include("${CORE_DIR}" "tact/component" "core 不得 include component")
+check_no_include("${CORE_DIR}" "tact/memory" "core 不得 include memory")
+check_no_include("${CORE_DIR}" "tact/trigger" "core 不得 include trigger")
+check_no_include("${CORE_DIR}" "tact/tact.hpp" "core 不得 include 总头")
+
+set(_concrete "${COMPONENT_DIR};${MEMORY_DIR};${TRIGGER_DIR}")
+foreach(_dir IN LISTS _concrete)
+  check_no_include("${_dir}" "examples/" "现成实现不得依赖 examples")
+  check_no_include("${_dir}" "tests/" "现成实现不得依赖 tests")
+  check_no_include("${_dir}" "tact/tact.hpp" "现成实现不得 include 总头")
+endforeach()
+
+check_no_include("${COMPONENT_DIR}" "tact/memory" "component 不得 include memory")
+check_no_include("${COMPONENT_DIR}" "tact/trigger" "component 不得 include trigger")
+check_no_include("${MEMORY_DIR}" "tact/component" "memory 不得 include component")
+check_no_include("${MEMORY_DIR}" "tact/trigger" "memory 不得 include trigger")
+check_no_include("${TRIGGER_DIR}" "tact/component" "trigger 不得 include component")
+check_no_include("${TRIGGER_DIR}" "tact/memory" "trigger 不得 include memory")

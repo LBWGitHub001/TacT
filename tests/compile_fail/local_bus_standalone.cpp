@@ -1,4 +1,4 @@
-#include "framework/core/memory/local_bus.hpp"
+#include "tact/core/memory/local_bus.hpp"
 
 struct T {};
 

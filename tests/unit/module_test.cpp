@@ -1,4 +1,5 @@
-#include "framework/preset/module/module.hpp"
+#include "tact/component/module.hpp"
+#include "tact/trigger/input_trigger.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -19,7 +20,7 @@ struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<Payload, Ato
   void run() { send<AtoB>(Payload{4}); }
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<Payload, AtoB>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<AtoB>, tact::InPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() {}

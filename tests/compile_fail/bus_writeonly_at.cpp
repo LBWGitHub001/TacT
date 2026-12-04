@@ -1,5 +1,5 @@
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/memory/global_memory.hpp"
+#include "tact/core/data/timestamp.hpp"
+#include "tact/memory/global_memory.hpp"
 
 struct T {};
 

@@ -6,7 +6,7 @@
 #include <mutex>
 #include <vector>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace continue_app
@@ -18,11 +18,11 @@ struct Application;
 /// 这里只负责记下来。按 seq 去重。
 struct UartSinkModule : tact::Module<
                           Application,
-                          tact::InputTrigger,
+                          tact::InputTrigger<AimToUart>,
                           tact::InPort<Command, AimToUart>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger, tact::InPort<Command, AimToUart>>;
+    tact::Module<Application, tact::InputTrigger<AimToUart>, tact::InPort<Command, AimToUart>>;
 
   /// @param parent 装配根
   explicit UartSinkModule(Application & parent);

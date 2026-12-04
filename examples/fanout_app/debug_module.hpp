@@ -3,8 +3,7 @@
 
 #include <atomic>
 
-#include "framework/core/memory/bus.hpp"
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -19,11 +18,11 @@ struct Application;
 /// 所以本模块看到的 frame_id 会跳号，`skipped` 记下漏掉的帧数。
 struct DebugPlotModule : tact::Module<
                            Application,
-                           tact::InputTrigger,
+                           tact::InputTrigger<TrackToDebug>,
                            tact::InPort<TargetFrame, TrackToDebug>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger, tact::InPort<TargetFrame, TrackToDebug>>;
+    tact::Module<Application, tact::InputTrigger<TrackToDebug>, tact::InPort<TargetFrame, TrackToDebug>>;
 
   /// @param parent 装配根
   explicit DebugPlotModule(Application & parent);

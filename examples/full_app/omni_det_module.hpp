@@ -4,16 +4,15 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
 namespace full_app
 {
 
-/// 全向检测。输入触发，一路相机一个 Module。结果写进自己的「最新值」槽，不走 Port，
-/// 因为多路汇入同一个 InputTrigger 在框架里不成立（InputTrigger 恰好一个 InPort）。
+/// 全向检测。输入触发，一路相机一个 Module。结果写进自己的「最新值」槽，不走 Port：
+/// 多路相机各有自己的 DriveTopic，不把几路 InPort 汇进同一个 Module。
 ///
 /// @tparam App 上层 App 层组件
 /// @tparam InTopic 本路相机的 Topic
@@ -22,10 +21,10 @@ namespace full_app
 template <typename App, typename InTopic, typename ResultTopic, int Source>
 struct OmniDetModule : tact::Module<
                          App,
-                         tact::InputTrigger,
+                         tact::InputTrigger<InTopic>,
                          tact::InPort<ImageFrame, InTopic>>
 {
-  using Base = tact::Module<App, tact::InputTrigger, tact::InPort<ImageFrame, InTopic>>;
+  using Base = tact::Module<App, tact::InputTrigger<InTopic>, tact::InPort<ImageFrame, InTopic>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 

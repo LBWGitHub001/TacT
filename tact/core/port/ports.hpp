@@ -1,0 +1,7 @@
+#ifndef TACT_CORE_PORT_PORTS_HPP
+#define TACT_CORE_PORT_PORTS_HPP
+
+/// 一次收齐 InPort / OutPort。接线在 Application 的 PortBank 上，不在这两个头里。
+#include "tact/core/port/in_port.hpp"
+
+#endif  // TACT_CORE_PORT_PORTS_HPP

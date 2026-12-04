@@ -56,7 +56,7 @@ app.request_stop();    // 递归停子组件并叫醒 wait
 
 `ContinuationTrigger` 不占自己的内核线程：`Application::spin()` 不开它的线程。接续仍写在上游同线程，或用 `spin_once()` 按声明顺序跑到它。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop。
 
-`request_stop()` 叫醒正在 `wait` 的线程。InputTrigger 还会 `stop_wait` 唯一 InPort 对端的门铃。IPlugin 的 `request_stop` 还会递归子组件。
+`request_stop()` 叫醒正在 `wait` 的线程。带 `DriveTopic` 的 Trigger 还会 `stop_wait` 端口门铃。IPlugin 的 `request_stop` 还会递归子组件。
 
 ## 四种触发器
 
@@ -73,7 +73,10 @@ class Timer : public SelfTrigger {            // Timer<2> = 2ms；也可 Timer<2
   void wait();
   void request_stop();
 };
-class InputTrigger : public ITrigger {};      // wait → wait_for_input（恰好一个 InPort）
+template <typename Topic>
+class InputTrigger : public ITrigger {        // tact/trigger；DriveTopic = Topic
+  using DriveTopic = Topic;
+};
 class ContinuationTrigger : public ITrigger {};
 class SignalTrigger : public ITrigger {
   void wait();     // 阻塞到 notify 或 request_stop
@@ -85,7 +88,7 @@ class SignalTrigger : public ITrigger {
 ```mermaid
 flowchart LR
   Self[SelfTrigger] --> RunFn[run]
-  OneIn[one InPort generation] --> InputT[InputTrigger] --> RunFn
+  DriveIn[DriveTopic InPort generation] --> InputT["InputTrigger Topic"] --> RunFn
   Prev[upstream run returns] --> Cont[ContinuationTrigger]
   Cont --> RunB[B.run same thread]
   Notify[notify] --> SignalT[SignalTrigger] --> RunFn
@@ -143,7 +146,7 @@ void GenerateModule::run() {
 
 ### 输入触发
 
-**只监听恰好一个 InPort** 的 `generation`（不是等齐所有 InPort）。`enable_port::wait_for_input()` 记住上次代数，等到 `generation` 变新或 `request_stop`。标明听哪一个（多 InPort）留后期；现在多于一个 InPort 则编译失败。`run` 无 Port 参数。其它依赖经 GlobalBus 或 LocalBus。线程 idle 时对 Module `wait()`；该 InPort 更新 → 立刻 busy / `run`。内核循环用 `TaskLoop`。
+现成实现：`InputTrigger<Topic>`（`tact/trigger/input_trigger.hpp`）。core 看到 `DriveTopic` 后，`wait` 转到 `wait_for_input<Topic>()`，只听该 InPort 的 `generation`（不是等齐所有 InPort）。可以另有只 `get` 的 InPort。`run` 无 Port 参数。其它依赖经 GlobalBus 或 LocalBus。线程 idle 时对 Module `wait()`；DriveTopic 更新 → 立刻 busy / `run`。内核循环用 `TaskLoop`。
 
 ### 接续
 
@@ -180,7 +183,7 @@ struct Application : tact::Application<> {
 
 只出现在 **Port 流水线**（两条潜在线程 + 1-1 槽、无队列）。
 
-- **下游更快**：Module `wait` 直到唯一 InPort 的 generation 变新。下游 idle，不错数据。
+- **下游更快**：Module `wait` 直到 DriveTopic 的 InPort generation 变新。下游 idle，不错数据。
 - **上游更快**：槽里只能有一份。策略写在 Trigger / `send` 侧，不写进 IPort「无损失」（无损失仍是：交到的就是发出的那份句柄）。
 
 | 策略 | 行为 | 结果 |

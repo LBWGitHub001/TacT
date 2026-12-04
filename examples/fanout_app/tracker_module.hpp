@@ -4,8 +4,7 @@
 #include <atomic>
 #include <vector>
 
-#include "framework/core/memory/local_bus.hpp"
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -19,7 +18,7 @@ struct Application;
 /// 框架不做隐式扇出：一对多就是三个 OutPort、三个 Topic、三次显式 send。按帧号去重。
 struct TrackerModule : tact::Module<
                          Application,
-                         tact::InputTrigger,
+                         tact::InputTrigger<DetToTrack>,
                          tact::InPort<Detection, DetToTrack>,
                          tact::OutPort<TargetFrame, TrackToPlan>,
                          tact::OutPort<TargetFrame, TrackToInfo>,
@@ -27,7 +26,7 @@ struct TrackerModule : tact::Module<
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger,
+    tact::InputTrigger<DetToTrack>,
     tact::InPort<Detection, DetToTrack>,
     tact::OutPort<TargetFrame, TrackToPlan>,
     tact::OutPort<TargetFrame, TrackToInfo>,

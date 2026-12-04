@@ -3,8 +3,9 @@
 #include <stdexcept>
 #include <thread>
 
-#include "framework/preset/module/module.hpp"
-#include "framework/core/port/ports.hpp"
+#include "tact/component/module.hpp"
+#include "tact/trigger/input_trigger.hpp"
+#include "tact/core/port/ports.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -21,7 +22,7 @@ struct OutA : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicA
   using Module::Module;
 };
 
-struct InA : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicA>>
+struct InA : tact::Module<FakeApp, tact::InputTrigger<TopicA>, tact::InPort<int, TopicA>>
 {
   using Module::Module;
   void run() {}
@@ -32,7 +33,7 @@ struct OutB : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicB
   using Module::Module;
 };
 
-struct InB : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicB>>
+struct InB : tact::Module<FakeApp, tact::InputTrigger<TopicB>, tact::InPort<int, TopicB>>
 {
   using Module::Module;
   void run() {}

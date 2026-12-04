@@ -1,7 +1,7 @@
 #ifndef REFACTOR_EXAMPLES_PARAM_APP_SINK_MODULE_HPP
 #define REFACTOR_EXAMPLES_PARAM_APP_SINK_MODULE_HPP
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "params.hpp"
 #include "topics.hpp"
 
@@ -11,10 +11,10 @@ namespace param_app
 struct Application;
 
 /// 链尾：打印滤波结果，并在第一帧带上参数 Bus 里的名字、半径和编号。
-struct SinkModule : tact::Module<Application, tact::InputTrigger, tact::InPort<Sample, FiltToSink>>
+struct SinkModule : tact::Module<Application, tact::InputTrigger<FiltToSink>, tact::InPort<Sample, FiltToSink>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger, tact::InPort<Sample, FiltToSink>>;
+    tact::Module<Application, tact::InputTrigger<FiltToSink>, tact::InPort<Sample, FiltToSink>>;
   using EkfBus = tact::GlobalBus<EkfParams, EkfCfg>;
   using AppBus = tact::GlobalBus<AppParams, AppCfg>;
 

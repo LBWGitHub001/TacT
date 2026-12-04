@@ -12,7 +12,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> &` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> &` | 状态机等。只保留当前值 |
 
-何时调用一拍 `run` 由 Trigger 决定：自触发、输入触发（恰好一个 InPort）、接续、信号触发。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 按 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tools/view_struct.py`](tools/view_struct.py) 可出 Graphviz 图。
+何时调用一拍 `run` 由 Trigger 决定：自触发、`InputTrigger<Topic>`（听该 InPort）、接续、信号触发。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 按 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tact/tools/view_struct.py`](tact/tools/view_struct.py) 可出 Graphviz 图。
 
 设计约束见 [docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)。
 
@@ -41,8 +41,8 @@ xdg-open build/struct/min_app.png
 手动画图或跑脚本测试：
 
 ```bash
-python3 tools/view_struct.py build/struct/port_line.json --format png -o /tmp/port_line.png
-python3 tools/test_view_struct.py
+python3 tact/tools/view_struct.py build/struct/port_line.json --format png -o /tmp/port_line.png
+python3 tact/tools/test_view_struct.py
 ```
 
 可选开关：
@@ -59,9 +59,12 @@ python3 tools/test_view_struct.py
 ## 目录
 
 ```
-framework/core/     核心机制：编译期接线、Bus 定义、Plugin、类型检查
-framework/preset/   可直接使用的 Application / Module / Stage、Memory、Timer、TaskLoop、ParaServer
-examples/min_app/   相机 → 检测 / 录制 → 瞄准
+tact/tact.hpp     用户总头：一次收齐组件、存储、触发器
+tact/core/        概念：编译期接线、Bus 定义、Plugin、类型检查
+tact/component/   Application / Module / Stage、ParaServer
+tact/memory/      GlobalMemory / LocalMemory
+tact/trigger/     Timer、InputTrigger、TaskLoop
+examples/min_app/      相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
 examples/continue_app/ 检测线程同线程接续解算和瞄准（ContinuationTrigger）
@@ -70,10 +73,10 @@ tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
 docs/               设计约束
-tools/              struct_for_view → Graphviz
+tact/tools/         struct_for_view → Graphviz
 ```
 
-依赖只能自上而下：业务 → preset → core。业务也可以直接依赖 core。`CreateGlobalBus` 需要 `#include "framework/preset/memory/memory.hpp"`（或 `preset.hpp`）。
+依赖只能自上而下：业务 → component / memory / trigger → core。三份实现互不 include。业务也可以直接依赖 core。用户写 `#include "tact/tact.hpp"` 即可；仍可按目录细拆。`CreateGlobalBus` 必须见到 `tact/memory/memory.hpp`（总头已带上）。`ParaServer` 只在链接 `tact::yaml` 时进入总头。
 
 ## 最小应用
 

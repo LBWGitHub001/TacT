@@ -1,5 +1,5 @@
-#include "framework/core/check/check_application.hpp"
-#include "framework/preset/module/module.hpp"
+#include "tact/core/check/check_application.hpp"
+#include "tact/component/module.hpp"
 
 struct Topic {};
 

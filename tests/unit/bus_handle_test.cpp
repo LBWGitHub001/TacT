@@ -4,12 +4,12 @@
 #include <type_traits>
 #include <utility>
 
-#include "framework/core/data/data_handle.hpp"
-#include "framework/core/data/timestamp.hpp"
-#include "framework/preset/memory/global_memory.hpp"
-#include "framework/preset/memory/local_memory.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/core/plugin/plugin.hpp"
+#include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/timestamp.hpp"
+#include "tact/memory/global_memory.hpp"
+#include "tact/memory/local_memory.hpp"
+#include "tact/component/module.hpp"
+#include "tact/core/plugin/plugin.hpp"
 #include "gtest/gtest.h"
 
 namespace

@@ -1,4 +1,4 @@
-#include "framework/preset/module/application.hpp"
+#include "tact/component/application.hpp"
 
 struct Topic
 {};

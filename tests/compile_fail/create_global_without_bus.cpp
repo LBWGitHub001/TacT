@@ -1,5 +1,5 @@
-#include "framework/core/plugin/enable_memory.hpp"
-#include "framework/core/plugin/plugin.hpp"
+#include "tact/core/plugin/enable_memory.hpp"
+#include "tact/core/plugin/plugin.hpp"
 
 struct T {};
 

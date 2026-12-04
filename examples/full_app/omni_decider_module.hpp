@@ -4,8 +4,7 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 

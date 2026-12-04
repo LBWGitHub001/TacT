@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -16,13 +16,13 @@ namespace full_app
 template <typename App>
 struct BuffDetectorModule : tact::Module<
                               App,
-                              tact::InputTrigger,
+                              tact::InputTrigger<SwitchToBuff>,
                               tact::InPort<ImageFrame, SwitchToBuff>,
                               tact::OutPort<RuneObs, BuffDetToTrack>>
 {
   using Base = tact::Module<
     App,
-    tact::InputTrigger,
+    tact::InputTrigger<SwitchToBuff>,
     tact::InPort<ImageFrame, SwitchToBuff>,
     tact::OutPort<RuneObs, BuffDetToTrack>>;
   using typename Base::Port;

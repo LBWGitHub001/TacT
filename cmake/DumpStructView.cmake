@@ -42,7 +42,7 @@ function(tact_add_struct_view name link_target ns)
   set(TACT_DUMP_NS ${ns})
   set(_gen_cpp "${CMAKE_CURRENT_BINARY_DIR}/dump_struct.cpp")
   configure_file(
-    "${PROJECT_SOURCE_DIR}/tools/dump_struct.cpp.in"
+    "${PROJECT_SOURCE_DIR}/tact/tools/dump_struct.cpp.in"
     "${_gen_cpp}"
     @ONLY)
 
@@ -68,17 +68,17 @@ function(tact_add_struct_view name link_target ns)
       COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
       COMMAND
         "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+        "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
         "${_json}"
         --format png
         -o "${_png}"
       COMMAND
         "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+        "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
         "${_json}"
         --format pdf
         -o "${_pdf}"
-      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
       BYPRODUCTS "${_json}"
       COMMENT "写出 ${name} 结构图（png、pdf）"
       VERBATIM)
@@ -89,11 +89,11 @@ function(tact_add_struct_view name link_target ns)
       COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
       COMMAND
         "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+        "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
         "${_json}"
         --format dot
         -o "${_dot}"
-      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tools/view_struct.py"
+      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
       BYPRODUCTS "${_json}"
       COMMENT "写出 ${name} 结构图（dot）"
       VERBATIM)

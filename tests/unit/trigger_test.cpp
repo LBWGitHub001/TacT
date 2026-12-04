@@ -4,14 +4,16 @@
 #include <thread>
 #include <type_traits>
 
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/trigger/timer.hpp"
+#include "tact/component/module.hpp"
+#include "tact/trigger/input_trigger.hpp"
+#include "tact/trigger/timer.hpp"
 #include "gtest/gtest.h"
 
 namespace
 {
 
 struct TopicIn {};
+struct TopicAux {};
 struct Payload
 {
   int v = 0;
@@ -25,7 +27,7 @@ struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<Payload, Top
   using Module::Module;
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<Payload, TopicIn>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicIn>, tact::InPort<Payload, TopicIn>>
 {
   using Module::Module;
   void run() {}
@@ -68,6 +70,41 @@ TEST(Trigger, InputWaitAfterSendReturnsImmediately)
   dst.wait();
   ASSERT_NE(dst.get<TopicIn>(), nullptr);
   EXPECT_EQ(dst.get<TopicIn>()->v, 9);
+}
+
+TEST(Trigger, DriveTopicIgnoresOtherInPort)
+{
+  struct AuxSrc : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicAux>>
+  {
+    using Module::Module;
+  };
+  struct DualDst : tact::Module<
+                     FakeApp,
+                     tact::InputTrigger<TopicIn>,
+                     tact::InPort<Payload, TopicIn>,
+                     tact::InPort<int, TopicAux>>
+  {
+    using Module::Module;
+    void run() {}
+  };
+
+  FakeApp app;
+  Src src(app);
+  AuxSrc aux(app);
+  DualDst dst(app);
+  std::thread prod([&] {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    aux.send<TopicAux>(7);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    src.send<TopicIn>(Payload{1});
+  });
+  dst.wait();
+  prod.join();
+  ASSERT_NE(dst.get<TopicIn>(), nullptr);
+  EXPECT_EQ(dst.get<TopicIn>()->v, 1);
+  ASSERT_NE(dst.get<TopicAux>(), nullptr);
+  EXPECT_EQ(*dst.get<TopicAux>(), 7);
+  EXPECT_EQ(dst.input_generation(), 1u);
 }
 
 TEST(Trigger, SignalWaitWakesOnNotify)
@@ -172,7 +209,7 @@ TEST(Trigger, TimerSpinDeliversToInput)
     int n = 0;
     void run() override { this->Port::template send<TopicTick>(++n); }
   };
-  struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicTick>>
+  struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicTick>, tact::InPort<int, TopicTick>>
   {
     using Module::Module;
     std::atomic<int> runs{0};

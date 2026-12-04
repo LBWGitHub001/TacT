@@ -2,8 +2,7 @@
 #define REFACTOR_EXAMPLES_PORT_LINE_APPLICATION_HPP
 
 #include "convolve_module.hpp"
-#include "framework/core/check/check_application.hpp"
-#include "framework/preset/module/application.hpp"
+#include "tact/tact.hpp"
 #include "generate_module.hpp"
 #include "lowpass_module.hpp"
 

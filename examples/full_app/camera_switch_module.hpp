@@ -4,8 +4,7 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/memory/memory.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -33,7 +32,7 @@ inline Route route_for(Mode mode)
 template <typename App>
 struct CameraSwitchModule : tact::Module<
                               App,
-                              tact::InputTrigger,
+                              tact::InputTrigger<HikToSwitch>,
                               tact::InPort<ImageFrame, HikToSwitch>,
                               tact::OutPort<ImageFrame, SwitchToAim>,
                               tact::OutPort<ImageFrame, SwitchToBuff>,
@@ -41,7 +40,7 @@ struct CameraSwitchModule : tact::Module<
 {
   using Base = tact::Module<
     App,
-    tact::InputTrigger,
+    tact::InputTrigger<HikToSwitch>,
     tact::InPort<ImageFrame, HikToSwitch>,
     tact::OutPort<ImageFrame, SwitchToAim>,
     tact::OutPort<ImageFrame, SwitchToBuff>,

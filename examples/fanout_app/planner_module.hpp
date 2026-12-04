@@ -4,8 +4,7 @@
 #include <atomic>
 #include <chrono>
 
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/trigger/timer.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace fanout_app

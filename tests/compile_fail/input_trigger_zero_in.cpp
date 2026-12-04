@@ -1,9 +1,13 @@
-#include "framework/preset/module/module.hpp"
+#include "tact/component/module.hpp"
+#include "tact/trigger/input_trigger.hpp"
+
+struct Missing {};
+struct Other {};
 
 struct Dummy : tact::Application<>
 {};
 
-struct Bad : tact::Module<Dummy, tact::InputTrigger>
+struct Bad : tact::Module<Dummy, tact::InputTrigger<Missing>, tact::InPort<int, Other>>
 {};
 
 int main()

@@ -1,9 +1,7 @@
 #ifndef REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 #define REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 
-#include "framework/core/memory/bus.hpp"
-#include "framework/core/memory/local_bus.hpp"
-#include "framework/preset/module/module.hpp"
+#include "tact/tact.hpp"
 #include "topics.hpp"
 
 namespace min_app
@@ -56,13 +54,13 @@ struct DetectStage : tact::Stage<DetectorModule>
 /// Module 层检测组件。构造期 Create*Bus，run 把值交给 Process。
 struct DetectorModule : tact::Module<
                           Application,
-                          tact::InputTrigger,
+                          tact::InputTrigger<CamToDet>,
                           tact::InPort<ImageFrame, CamToDet>,
                           tact::OutPort<DetectionList, DetToAim>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger,
+    tact::InputTrigger<CamToDet>,
     tact::InPort<ImageFrame, CamToDet>,
     tact::OutPort<DetectionList, DetToAim>>;
 

@@ -1,5 +1,5 @@
-#include "framework/preset/memory/global_memory.hpp"
-#include "framework/core/memory/pick_memory.hpp"
+#include "tact/memory/global_memory.hpp"
+#include "tact/core/memory/pick_memory.hpp"
 
 struct T {};
 struct U {};

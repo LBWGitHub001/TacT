@@ -79,7 +79,7 @@ class IPort {
 template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic> {
   const Type * get() const;          // 当前句柄，未到达为空
-  std::uint64_t generation() const;  // 门铃；Input 模块也可用 input_generation()
+  std::uint64_t generation() const;  // 门铃；DriveTopic 模块也可用 input_generation()
 };
 
 template <typename Type, typename Topic>
@@ -93,11 +93,11 @@ class OutPort : public IPort<Type, Topic> {
 | 方法 | 在谁身上 | 做什么 |
 |------|----------|--------|
 | `get()` | InPort | 读当前句柄，空则尚未到达 |
-| `generation()` | InPort | 门铃代数；输入触发听恰好一个 InPort |
+| `generation()` | InPort | 门铃代数 |
 | `send(value)` | OutPort | 写入槽、`generation++`、叫醒等待的 In |
 | `get<Topic>()` / `send<Topic>()` | enable_port | 按 Topic 转到对应端口 |
-| `input_generation()` | enable_port | 唯一 InPort 的代数 |
-| `wait()` | InputTrigger 模块 | 听唯一 InPort 门铃 |
+| `input_generation()` | 带 DriveTopic 的 Module | DriveTopic 对应 InPort 的代数 |
+| `wait()` | `InputTrigger<Topic>` 模块 | 听该 Topic 的 InPort 门铃 |
 
 同一 `Topic` 在整个 Application 里必须恰好一个 `OutPort<T, Topic>` 和一个 `InPort<T, Topic>`，且 `T` 相同。派生 App 里 `static_assert(check_application<模块...>())`，否则编译失败。一对多 / 多对一不允许：两路下游 = 两个 Topic。左右相机是 `LeftToDet` / `RightToDet`，类型都可以是 `ImageFrame`。两个 Application 实例各有一份 PortBank，Topic 互不抢。
 
@@ -176,14 +176,14 @@ struct CameraModule : Module<
   void run() override;
 };
 
-struct RecorderModule : Module<Application, InputTrigger, InPort<ImageFrame, CamToRec>> {
+struct RecorderModule : Module<Application, InputTrigger<CamToRec>, InPort<ImageFrame, CamToRec>> {
   void run() override;
 };
 ```
 
 带 Bus、Stage、Process 的 Detector 只写在 [Encapsulation.md](Encapsulation.md)。
 
-`run` 可以 `this->Port::get<Topic>()` 已声明的 InPort。门铃目前只听 **恰好一个 InPort**（InputTrigger 的 `wait()`）。标明听哪一个留后期。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
+`run` 可以 `this->Port::get<Topic>()` 已声明的 InPort。门铃只听 `InputTrigger<Topic>` 点名的那一个；其它 InPort 只作槽读取。见 [Trigger.md](Trigger.md)。不该挡住这一拍的共享量不要做成 InPort：有 GlobalBus 则在 `run` / Process 里 `at(t)`；LocalBus 在 Process 里 `get()`。
 
 ```mermaid
 sequenceDiagram

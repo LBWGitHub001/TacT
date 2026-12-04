@@ -3,8 +3,7 @@
 
 #include <chrono>
 
-#include "framework/preset/module/module.hpp"
-#include "framework/preset/trigger/timer.hpp"
+#include "tact/tact.hpp"
 #include "params.hpp"
 #include "topics.hpp"
 
