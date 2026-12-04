@@ -26,11 +26,15 @@ class MemoryBank
  protected:
   struct Slot
   {
-    std::type_index payload;
+    const std::type_info * type = nullptr;
+    const std::type_info * topic = nullptr;
     std::unique_ptr<void, void (*)(void *)> ptr;
 
-    Slot(std::type_index payload_type, std::unique_ptr<void, void (*)(void *)> owned)
-        : payload(payload_type), ptr(std::move(owned))
+    Slot(
+      const std::type_info * payload_type,
+      const std::type_info * topic_type,
+      std::unique_ptr<void, void (*)(void *)> owned)
+        : type(payload_type), topic(topic_type), ptr(std::move(owned))
     {}
   };
 
@@ -53,13 +57,31 @@ class MemoryBank
       auto inserted = slots_.emplace(
         key,
         Slot{
-          std::type_index(typeid(Type)), std::unique_ptr<void, void (*)(void *)>(raw, deleter)});
+          &typeid(Type),
+          &typeid(Topic),
+          std::unique_ptr<void, void (*)(void *)>(raw, deleter)});
       return *static_cast<Mem *>(inserted.first->second.ptr.get());
     }
-    if (it->second.payload != std::type_index(typeid(Type))) {
+    if (it->second.type == nullptr || *it->second.type != typeid(Type)) {
       throw std::logic_error("同一 Topic 只能对应一种 Type");
     }
     return *static_cast<Mem *>(it->second.ptr.get());
+  }
+
+ public:
+  /// 诊断遍历已创建的槽。不是用户 API，热路径不要调。
+  ///
+  /// @tparam Fn 接受 `(const type_info & type, const type_info & topic)`
+  /// @param fn 每个槽回调一次
+  template <typename Fn>
+  void each_slot(Fn && fn) const
+  {
+    for (const auto & kv : slots_) {
+      if (kv.second.type == nullptr || kv.second.topic == nullptr) {
+        continue;
+      }
+      fn(*kv.second.type, *kv.second.topic);
+    }
   }
 
  private:

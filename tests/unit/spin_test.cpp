@@ -100,7 +100,7 @@ TEST(Spin, InfoHasLayersAndDataflow)
   EXPECT_NE(symbol.find(typeid(TopicSpin).name()), std::string::npos);
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"layer\": \"Module\""), std::string::npos);
-  EXPECT_NE(view.find("\"dataflow\""), std::string::npos);
+  EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
   EXPECT_NE(view.find("TopicSpin"), std::string::npos);
 }
 

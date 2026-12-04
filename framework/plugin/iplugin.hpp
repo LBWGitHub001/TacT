@@ -28,8 +28,20 @@ template <typename Parent, typename Layer, typename... Mixins>
 class Plugin;
 class IPlugin;
 
+/// 打开了 Port mixin。`struct_for_view` 用 `is_base_of` 探测。
+struct port_capability
+{};
+
+/// 打开了 Trigger mixin。`struct_for_view` 用 `is_base_of` 探测。
+struct trigger_capability
+{};
+
 namespace plugin_detail
 {
+
+/// Bus 作用域字面量，供 `note_bus` / JSON `scope` 使用。
+inline constexpr const char kBusGlobal[] = "global";
+inline constexpr const char kBusLocal[] = "local";
 
 /// 诊断收集用的一条端口，不是用户 API。
 struct PortInfo
@@ -39,6 +51,36 @@ struct PortInfo
   const std::type_info * owner = nullptr;
   const IPlugin * node = nullptr;
 };
+
+/// 某组件调用过的 Create*Bus，不是用户 API。
+struct BusUse
+{
+  const char * scope = "";
+  const std::type_info * type = nullptr;
+  const std::type_info * topic = nullptr;
+  const IPlugin * node = nullptr;
+};
+
+/// 某组件 Bank 里已创建的 Memory 槽，不是用户 API。
+struct MemoryInfo
+{
+  const char * scope = "";
+  const std::type_info * type = nullptr;
+  const std::type_info * topic = nullptr;
+  const IPlugin * host = nullptr;
+};
+
+/// 登记 `node` 使用了某 Bus。只应从 `Create*Bus` 调用。
+///
+/// @param node 调用 Create 的组件
+/// @param scope `kBusGlobal` 或 `kBusLocal`
+/// @param type 载荷类型
+/// @param topic Topic 类型
+void note_bus(
+  IPlugin & node,
+  const char * scope,
+  const std::type_info & type,
+  const std::type_info & topic);
 
 /// `struct_info` 用人话（demangle），`struct_symbol` 用 `typeid().name()` 原串。
 ///
@@ -139,6 +181,8 @@ class IPlugin
 {
   template <typename Parent, typename Layer, typename... Mixins>
   friend class Plugin;
+  friend void plugin_detail::note_bus(
+    IPlugin &, const char *, const std::type_info &, const std::type_info &);
 
  public:
   IPlugin(const IPlugin &) = delete;
@@ -185,10 +229,11 @@ class IPlugin
   /// @return 多行文本，如 `N9port_line14GenerateModuleE`
   std::string struct_symbol() const { return format_structure(false); }
 
-  /// 组级树 + 数据流的 JSON，节点有稳定 `id`，给后续可视化。
+  /// 组件功能 JSON，节点有稳定 `id`，给可视化。
   ///
-  /// 字段：`id` / `layer` / `name`（demangle）/ `symbol`（mangled）/ `trigger` /
-  /// `ports` / `children`；链顶另有 `dataflow`（`from` / `to` 引用节点 `id`）。
+  /// 字段：`id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` /
+  /// `ports` / `buses` / `memories` / `children`。链顶另有 `links`：
+  /// `kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。
   ///
   /// @return JSON 对象文本
   std::string struct_for_view() const { return format_view(); }
@@ -223,6 +268,38 @@ class IPlugin
   virtual void collect_ports(std::vector<plugin_detail::PortInfo> & out) const
   {
     (void)out;
+  }
+
+  /// 本类型打开的 mixin 名。Plugin 按基类填充。
+  ///
+  /// @param out 追加 `port` / `trigger` / `memory.*` / `bus.*` / `wire`
+  virtual void collect_capabilities(std::vector<const char *> & out) const
+  {
+    (void)out;
+  }
+
+  /// 本节点 Bank 里已创建的 Memory 槽。Plugin 按 enable_memory 填充。
+  ///
+  /// @param out 追加目标
+  virtual void collect_memories(std::vector<plugin_detail::MemoryInfo> & out) const
+  {
+    (void)out;
+  }
+
+  /// 登记本节点调用过 Create*Bus。按 `(scope, topic)` 去重。
+  ///
+  /// @param scope `kBusGlobal` 或 `kBusLocal`
+  /// @param type 载荷
+  /// @param topic Topic
+  void note_bus(
+    const char * scope, const std::type_info & type, const std::type_info & topic)
+  {
+    for (const plugin_detail::BusUse & used : bus_uses_) {
+      if (used.scope == scope && used.topic != nullptr && *used.topic == topic) {
+        return;
+      }
+    }
+    bus_uses_.push_back({scope, &type, &topic, nullptr});
   }
 
   /// @return 是否已 request_stop（IPlugin 自己的停机旗，不是 Trigger 的 stop_）
@@ -277,6 +354,24 @@ class IPlugin
       text.append(static_cast<std::size_t>(indent + 1) * 2, ' ');
       text += p.is_out ? "Out " : "In ";
       text += p.topic != nullptr ? plugin_detail::type_label(*p.topic, readable) : "?";
+      text += '\n';
+    }
+    for (const plugin_detail::BusUse & bus : bus_uses_) {
+      text.append(static_cast<std::size_t>(indent + 1) * 2, ' ');
+      text += "Bus ";
+      text += bus.scope;
+      text += ' ';
+      text += bus.topic != nullptr ? plugin_detail::type_label(*bus.topic, readable) : "?";
+      text += '\n';
+    }
+    std::vector<plugin_detail::MemoryInfo> memories;
+    collect_memories(memories);
+    for (const plugin_detail::MemoryInfo & mem : memories) {
+      text.append(static_cast<std::size_t>(indent + 1) * 2, ' ');
+      text += "Memory ";
+      text += mem.scope;
+      text += ' ';
+      text += mem.topic != nullptr ? plugin_detail::type_label(*mem.topic, readable) : "?";
       text += '\n';
     }
     for (const IPlugin * child : children_) {
@@ -353,19 +448,45 @@ class IPlugin
     return text;
   }
 
-  /// 把本节点写成 JSON 对象（含 children；链顶再带 dataflow）。
+  /// 子树里每个节点调用过的 Create*Bus。
+  ///
+  /// @param out 追加目标
+  void gather_buses(std::vector<plugin_detail::BusUse> & out) const
+  {
+    for (const plugin_detail::BusUse & used : bus_uses_) {
+      plugin_detail::BusUse copy = used;
+      copy.node = this;
+      out.push_back(copy);
+    }
+    for (const IPlugin * child : children_) {
+      child->gather_buses(out);
+    }
+  }
+
+  /// 子树里每个节点托管的 Memory 槽。
+  ///
+  /// @param out 追加目标
+  void gather_memories(std::vector<plugin_detail::MemoryInfo> & out) const
+  {
+    collect_memories(out);
+    for (const IPlugin * child : children_) {
+      child->gather_memories(out);
+    }
+  }
+
+  /// 把本节点写成 JSON 对象（含 children；链顶再带 links）。
   ///
   /// @param text 追加目标
   /// @param indent 层数
   /// @param id 本节点路径 id，如 `0.1`
   /// @param ids 组件到 id
-  /// @param with_dataflow 是否写 `dataflow` 数组
+  /// @param with_links 是否写 `links` 数组
   void append_view_node(
     std::string & text,
     int indent,
     const std::string & id,
     std::unordered_map<const IPlugin *, std::string> & ids,
-    bool with_dataflow) const
+    bool with_links) const
   {
     ids[this] = id;
     const std::string pad(static_cast<std::size_t>(indent) * 2, ' ');
@@ -389,36 +510,24 @@ class IPlugin
     text += "\"symbol\": ";
     text += plugin_detail::json_quote(plugin_detail::type_label(typeid(*this), false));
     text += ",\n";
+    std::vector<const char *> capabilities;
+    collect_capabilities(capabilities);
+    append_json_quoted_list(text, pad1, "capabilities", capabilities);
+    text += ",\n";
     text += pad1;
     text += "\"trigger\": ";
     text += plugin_detail::json_quote(trigger_name());
     text += ",\n";
-    text += pad1;
-    text += "\"ports\": [";
     std::vector<plugin_detail::PortInfo> ports;
     collect_ports(ports);
-    if (!ports.empty()) {
-      text += '\n';
-      for (std::size_t i = 0; i < ports.size(); ++i) {
-        const plugin_detail::PortInfo & p = ports[i];
-        text += pad2;
-        text += "{\"dir\": ";
-        text += plugin_detail::json_quote(p.is_out ? "out" : "in");
-        text += ", \"topic\": ";
-        text += plugin_detail::json_quote(
-          p.topic != nullptr ? plugin_detail::type_label(*p.topic, true) : "?");
-        text += ", \"symbol\": ";
-        text += plugin_detail::json_quote(
-          p.topic != nullptr ? plugin_detail::type_label(*p.topic, false) : "?");
-        text += '}';
-        if (i + 1 < ports.size()) {
-          text += ',';
-        }
-        text += '\n';
-      }
-      text += pad1;
-    }
-    text += "],\n";
+    append_json_ports(text, pad1, pad2, ports);
+    text += ",\n";
+    append_json_bus_uses(text, pad1, pad2, bus_uses_);
+    text += ",\n";
+    std::vector<plugin_detail::MemoryInfo> memories;
+    collect_memories(memories);
+    append_json_memories(text, pad1, pad2, memories);
+    text += ",\n";
     text += pad1;
     text += "\"children\": [";
     if (!children_.empty()) {
@@ -434,64 +543,279 @@ class IPlugin
       text += pad1;
     }
     text += ']';
-    if (with_dataflow) {
+    if (with_links) {
       text += ",\n";
-      text += pad1;
-      text += "\"dataflow\": [";
-      std::vector<plugin_detail::PortInfo> all;
-      gather_ports(all);
-      struct Edge
-      {
-        const std::type_info * topic = nullptr;
-        const IPlugin * from = nullptr;
-        const IPlugin * to = nullptr;
-      };
-      std::unordered_map<std::string, Edge> edges;
-      for (const plugin_detail::PortInfo & p : all) {
-        if (p.topic == nullptr) {
-          continue;
-        }
-        Edge & edge = edges[p.topic->name()];
-        edge.topic = p.topic;
-        if (p.is_out) {
-          edge.from = p.node;
-        } else {
-          edge.to = p.node;
-        }
-      }
-      const auto owner_id = [&ids](const IPlugin * node) {
-        if (node == nullptr) {
-          return std::string{"?"};
-        }
-        const auto it = ids.find(node);
-        return it != ids.end() ? it->second : std::string{"?"};
-      };
-      bool first_edge = true;
-      for (const auto & kv : edges) {
-        if (!first_edge) {
-          text += ',';
-        }
-        first_edge = false;
-        text += '\n';
-        text += pad2;
-        text += "{\"topic\": ";
-        text += plugin_detail::json_quote(
-          plugin_detail::type_label(*kv.second.topic, true));
-        text += ", \"from\": ";
-        text += plugin_detail::json_quote(owner_id(kv.second.from));
-        text += ", \"to\": ";
-        text += plugin_detail::json_quote(owner_id(kv.second.to));
-        text += '}';
-      }
-      if (!edges.empty()) {
-        text += '\n';
-        text += pad1;
-      }
-      text += ']';
+      append_json_links(text, pad1, pad2, ids);
     }
     text += '\n';
     text += pad;
     text += '}';
+  }
+
+  /// 写 `"key": ["a", "b"]`。
+  ///
+  /// @param text 追加目标
+  /// @param pad1 键的缩进
+  /// @param key JSON 键
+  /// @param items 字符串列表
+  static void append_json_quoted_list(
+    std::string & text,
+    const std::string & pad1,
+    const char * key,
+    const std::vector<const char *> & items)
+  {
+    text += pad1;
+    text += '"';
+    text += key;
+    text += "\": [";
+    for (std::size_t i = 0; i < items.size(); ++i) {
+      if (i != 0) {
+        text += ", ";
+      }
+      text += plugin_detail::json_quote(items[i] != nullptr ? items[i] : "");
+    }
+    text += ']';
+  }
+
+  /// 写 `ports` 数组。
+  static void append_json_ports(
+    std::string & text,
+    const std::string & pad1,
+    const std::string & pad2,
+    const std::vector<plugin_detail::PortInfo> & ports)
+  {
+    text += pad1;
+    text += "\"ports\": [";
+    if (ports.empty()) {
+      text += ']';
+      return;
+    }
+    text += '\n';
+    for (std::size_t i = 0; i < ports.size(); ++i) {
+      const plugin_detail::PortInfo & p = ports[i];
+      text += pad2;
+      text += "{\"dir\": ";
+      text += plugin_detail::json_quote(p.is_out ? "out" : "in");
+      text += ", \"topic\": ";
+      text += plugin_detail::json_quote(
+        p.topic != nullptr ? plugin_detail::type_label(*p.topic, true) : "?");
+      text += ", \"symbol\": ";
+      text += plugin_detail::json_quote(
+        p.topic != nullptr ? plugin_detail::type_label(*p.topic, false) : "?");
+      text += '}';
+      if (i + 1 < ports.size()) {
+        text += ',';
+      }
+      text += '\n';
+    }
+    text += pad1;
+    text += ']';
+  }
+
+  /// 写 `buses` 数组。
+  static void append_json_bus_uses(
+    std::string & text,
+    const std::string & pad1,
+    const std::string & pad2,
+    const std::vector<plugin_detail::BusUse> & buses)
+  {
+    text += pad1;
+    text += "\"buses\": [";
+    if (buses.empty()) {
+      text += ']';
+      return;
+    }
+    text += '\n';
+    for (std::size_t i = 0; i < buses.size(); ++i) {
+      append_json_slot_object(text, pad2, buses[i].scope, buses[i].type, buses[i].topic);
+      if (i + 1 < buses.size()) {
+        text += ',';
+      }
+      text += '\n';
+    }
+    text += pad1;
+    text += ']';
+  }
+
+  /// 写 `memories` 数组。
+  static void append_json_memories(
+    std::string & text,
+    const std::string & pad1,
+    const std::string & pad2,
+    const std::vector<plugin_detail::MemoryInfo> & memories)
+  {
+    text += pad1;
+    text += "\"memories\": [";
+    if (memories.empty()) {
+      text += ']';
+      return;
+    }
+    text += '\n';
+    for (std::size_t i = 0; i < memories.size(); ++i) {
+      append_json_slot_object(
+        text, pad2, memories[i].scope, memories[i].type, memories[i].topic);
+      if (i + 1 < memories.size()) {
+        text += ',';
+      }
+      text += '\n';
+    }
+    text += pad1;
+    text += ']';
+  }
+
+  /// 写一条 `{scope, type, topic, symbol}`。
+  static void append_json_slot_object(
+    std::string & text,
+    const std::string & pad2,
+    const char * scope,
+    const std::type_info * type,
+    const std::type_info * topic)
+  {
+    text += pad2;
+    text += "{\"scope\": ";
+    text += plugin_detail::json_quote(scope != nullptr ? scope : "");
+    text += ", \"type\": ";
+    text += plugin_detail::json_quote(
+      type != nullptr ? plugin_detail::type_label(*type, true) : "?");
+    text += ", \"topic\": ";
+    text += plugin_detail::json_quote(
+      topic != nullptr ? plugin_detail::type_label(*topic, true) : "?");
+    text += ", \"symbol\": ";
+    text += plugin_detail::json_quote(
+      topic != nullptr ? plugin_detail::type_label(*topic, false) : "?");
+    text += '}';
+  }
+
+  /// 写链顶 `links`：Port 实线 + Bus 虚线。
+  ///
+  /// @param text 追加目标
+  /// @param pad1 `links` 键缩进
+  /// @param pad2 元素缩进
+  /// @param ids 组件到路径 id
+  void append_json_links(
+    std::string & text,
+    const std::string & pad1,
+    const std::string & pad2,
+    const std::unordered_map<const IPlugin *, std::string> & ids) const
+  {
+    text += pad1;
+    text += "\"links\": [";
+    std::vector<std::string> items;
+    std::vector<plugin_detail::PortInfo> ports;
+    gather_ports(ports);
+    struct PortEdge
+    {
+      const std::type_info * topic = nullptr;
+      const IPlugin * from = nullptr;
+      const IPlugin * to = nullptr;
+    };
+    std::unordered_map<std::string, PortEdge> port_edges;
+    for (const plugin_detail::PortInfo & p : ports) {
+      if (p.topic == nullptr) {
+        continue;
+      }
+      PortEdge & edge = port_edges[p.topic->name()];
+      edge.topic = p.topic;
+      if (p.is_out) {
+        edge.from = p.node;
+      } else {
+        edge.to = p.node;
+      }
+    }
+    const auto owner_id = [&ids](const IPlugin * node) {
+      if (node == nullptr) {
+        return std::string{"?"};
+      }
+      const auto it = ids.find(node);
+      return it != ids.end() ? it->second : std::string{"?"};
+    };
+    for (const auto & kv : port_edges) {
+      std::string item = pad2;
+      item += "{\"kind\": \"port\", \"topic\": ";
+      item += plugin_detail::json_quote(
+        plugin_detail::type_label(*kv.second.topic, true));
+      item += ", \"from\": ";
+      item += plugin_detail::json_quote(owner_id(kv.second.from));
+      item += ", \"to\": ";
+      item += plugin_detail::json_quote(owner_id(kv.second.to));
+      item += '}';
+      items.push_back(std::move(item));
+    }
+
+    std::vector<plugin_detail::MemoryInfo> memories;
+    gather_memories(memories);
+    std::vector<plugin_detail::BusUse> buses;
+    gather_buses(buses);
+    struct BusEdge
+    {
+      const char * scope = "";
+      const std::type_info * type = nullptr;
+      const std::type_info * topic = nullptr;
+      const IPlugin * host = nullptr;
+      std::vector<const IPlugin *> clients;
+    };
+    std::unordered_map<std::string, BusEdge> bus_edges;
+    const auto bus_key = [](const char * scope, const std::type_info * topic) {
+      std::string key = scope != nullptr ? scope : "";
+      key += '\0';
+      key += topic != nullptr ? topic->name() : "";
+      return key;
+    };
+    for (const plugin_detail::MemoryInfo & mem : memories) {
+      BusEdge & edge = bus_edges[bus_key(mem.scope, mem.topic)];
+      edge.scope = mem.scope;
+      edge.type = mem.type;
+      edge.topic = mem.topic;
+      edge.host = mem.host;
+    }
+    for (const plugin_detail::BusUse & used : buses) {
+      BusEdge & edge = bus_edges[bus_key(used.scope, used.topic)];
+      if (edge.topic == nullptr) {
+        edge.scope = used.scope;
+        edge.type = used.type;
+        edge.topic = used.topic;
+      }
+      edge.clients.push_back(used.node);
+    }
+    for (const auto & kv : bus_edges) {
+      std::string item = pad2;
+      item += "{\"kind\": \"bus\", \"scope\": ";
+      item += plugin_detail::json_quote(kv.second.scope != nullptr ? kv.second.scope : "");
+      item += ", \"type\": ";
+      item += plugin_detail::json_quote(
+        kv.second.type != nullptr ? plugin_detail::type_label(*kv.second.type, true)
+                                  : "?");
+      item += ", \"topic\": ";
+      item += plugin_detail::json_quote(
+        kv.second.topic != nullptr ? plugin_detail::type_label(*kv.second.topic, true)
+                                   : "?");
+      item += ", \"host\": ";
+      item += plugin_detail::json_quote(owner_id(kv.second.host));
+      item += ", \"clients\": [";
+      for (std::size_t i = 0; i < kv.second.clients.size(); ++i) {
+        if (i != 0) {
+          item += ", ";
+        }
+        item += plugin_detail::json_quote(owner_id(kv.second.clients[i]));
+      }
+      item += "]}";
+      items.push_back(std::move(item));
+    }
+
+    if (items.empty()) {
+      text += ']';
+      return;
+    }
+    text += '\n';
+    for (std::size_t i = 0; i < items.size(); ++i) {
+      text += items[i];
+      if (i + 1 < items.size()) {
+        text += ',';
+      }
+      text += '\n';
+    }
+    text += pad1;
+    text += ']';
   }
 
   /// @return 可视化用 JSON
@@ -528,10 +852,20 @@ class IPlugin
 
   IPlugin * parent_plugin_ = nullptr;
   std::vector<IPlugin *> children_;
+  std::vector<plugin_detail::BusUse> bus_uses_;
   std::atomic<bool> stop_{false};
   std::mutex mu_;
   std::condition_variable cv_;
 };
+
+inline void plugin_detail::note_bus(
+  IPlugin & node,
+  const char * scope,
+  const std::type_info & type,
+  const std::type_info & topic)
+{
+  node.note_bus(scope, type, topic);
+}
 
 }  // namespace ckyf
 

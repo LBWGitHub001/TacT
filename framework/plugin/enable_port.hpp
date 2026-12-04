@@ -89,9 +89,11 @@ struct FirstIn<First, Rest...> : FirstIn<Rest...>
 
 /// 本组件的开放接口。公开继承 InPort / OutPort，热路径无虚函数。
 ///
+/// 继承 `port_capability` 供 `struct_for_view` 探测是否打开了 Port。
+///
 /// @tparam Ports InPort / OutPort 列表
 template <typename... Ports>
-class enable_port : public Ports...
+class enable_port : public port_capability, public Ports...
 {
   template <typename Derived, typename Trig>
   friend class enable_trigger;

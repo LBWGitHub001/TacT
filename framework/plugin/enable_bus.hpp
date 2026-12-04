@@ -6,6 +6,7 @@
 
 #include "framework/memory/bus.hpp"
 #include "framework/memory/local_bus.hpp"
+#include "framework/plugin/iplugin.hpp"
 #include "framework/plugin/scope.hpp"
 
 namespace ckyf
@@ -77,7 +78,30 @@ template <typename Derived>
 class enable_bus<Derived, Global> : public bus_capability<Global>
 {
  public:
-  /// 取或创建 Type+Topic 的 GlobalBus。
+  /// 沿 parent 取或创建槽，不把本节点记成 client。
+  ///
+  /// `CreateGlobalBus` 才登记诊断。子节点追溯时走本函数，避免父节点被误记。
+  ///
+  /// @tparam Type 载荷
+  /// @tparam Topic 哪一份量
+  /// @return 该 App 上唯一的 GlobalBus
+  template <typename Type, typename Topic>
+  GlobalBus<Type, Topic> & resolve_global()
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (enable_bus_detail::HasMemory<Derived, Type, Topic>::value) {
+      return self.template memory<Type, Topic>();
+    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
+      return self.parent().template resolve_global<Type, Topic>();
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Derived>,
+        "CreateGlobalBus 需要能追溯到 enable_memory<Global>");
+      return *static_cast<GlobalBus<Type, Topic> *>(nullptr);
+    }
+  }
+
+  /// 取或创建 Type+Topic 的 GlobalBus，并登记本节点使用了它。
   ///
   /// @tparam Type 载荷
   /// @tparam Topic 哪一份量
@@ -85,17 +109,13 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
   template <typename Type, typename Topic>
   GlobalBus<Type, Topic> & CreateGlobalBus()
   {
+    static_assert(std::is_base_of_v<IPlugin, Derived>, "CreateGlobalBus 只属于组件");
     Derived & self = static_cast<Derived &>(*this);
-    if constexpr (enable_bus_detail::HasMemory<Derived, Type, Topic>::value) {
-      return self.template memory<Type, Topic>();
-    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
-      return self.parent().template CreateGlobalBus<Type, Topic>();
-    } else {
-      static_assert(
-        enable_bus_detail::dependent_false_v<Derived>,
-        "CreateGlobalBus 需要能追溯到 enable_memory<Global>");
-      return *static_cast<GlobalBus<Type, Topic> *>(nullptr);
-    }
+    GlobalBus<Type, Topic> & bus = resolve_global<Type, Topic>();
+    // 构造期记账，给 struct_for_view。热路径 get/at 不走这里。
+    plugin_detail::note_bus(
+      self, plugin_detail::kBusGlobal, typeid(Type), typeid(Topic));
+    return bus;
   }
 };
 
@@ -104,7 +124,28 @@ template <typename Derived>
 class enable_bus<Derived, Local> : public bus_capability<Local>
 {
  public:
-  /// 取或创建 Type+Topic 的 LocalBus。
+  /// 沿 parent 取或创建槽，不把本节点记成 client。
+  ///
+  /// @tparam Type 载荷
+  /// @tparam Topic 哪一份量
+  /// @return 该 Module 上唯一的 LocalBus
+  template <typename Type, typename Topic>
+  LocalBus<Type, Topic> & resolve_local()
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (enable_bus_detail::HasLocal<Derived, Type, Topic>::value) {
+      return self.template local<Type, Topic>();
+    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
+      return self.parent().template resolve_local<Type, Topic>();
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Derived>,
+        "CreateLocalBus 需要能追溯到 enable_memory<Local>");
+      return *static_cast<LocalBus<Type, Topic> *>(nullptr);
+    }
+  }
+
+  /// 取或创建 Type+Topic 的 LocalBus，并登记本节点使用了它。
   ///
   /// @tparam Type 载荷
   /// @tparam Topic 哪一份量
@@ -112,17 +153,12 @@ class enable_bus<Derived, Local> : public bus_capability<Local>
   template <typename Type, typename Topic>
   LocalBus<Type, Topic> & CreateLocalBus()
   {
+    static_assert(std::is_base_of_v<IPlugin, Derived>, "CreateLocalBus 只属于组件");
     Derived & self = static_cast<Derived &>(*this);
-    if constexpr (enable_bus_detail::HasLocal<Derived, Type, Topic>::value) {
-      return self.template local<Type, Topic>();
-    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
-      return self.parent().template CreateLocalBus<Type, Topic>();
-    } else {
-      static_assert(
-        enable_bus_detail::dependent_false_v<Derived>,
-        "CreateLocalBus 需要能追溯到 enable_memory<Local>");
-      return *static_cast<LocalBus<Type, Topic> *>(nullptr);
-    }
+    LocalBus<Type, Topic> & bus = resolve_local<Type, Topic>();
+    plugin_detail::note_bus(
+      self, plugin_detail::kBusLocal, typeid(Type), typeid(Topic));
+    return bus;
   }
 };
 

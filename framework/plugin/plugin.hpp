@@ -2,6 +2,7 @@
 #define REFACTOR_FRAMEWORK_PLUGIN_PLUGIN_HPP
 
 #include <type_traits>
+#include <vector>
 
 #include "framework/plugin/enable_bus.hpp"
 #include "framework/plugin/enable_memory.hpp"
@@ -11,6 +12,63 @@
 
 namespace ckyf
 {
+
+namespace plugin_detail
+{
+
+/// 按基类列出本 Plugin 打开的能力名。
+///
+/// @tparam Self 具体 Plugin 类型
+/// @param out 追加目标
+template <typename Self>
+void fill_capabilities(std::vector<const char *> & out)
+{
+  if constexpr (std::is_base_of_v<port_capability, Self>) {
+    out.push_back("port");
+  }
+  if constexpr (std::is_base_of_v<trigger_capability, Self>) {
+    out.push_back("trigger");
+  }
+  if constexpr (std::is_base_of_v<enable_memory<Global>, Self>) {
+    out.push_back("memory.global");
+  }
+  if constexpr (std::is_base_of_v<enable_memory<Local>, Self>) {
+    out.push_back("memory.local");
+  }
+  if constexpr (std::is_base_of_v<bus_capability<Global>, Self>) {
+    out.push_back("bus.global");
+  }
+  if constexpr (std::is_base_of_v<bus_capability<Local>, Self>) {
+    out.push_back("bus.local");
+  }
+  if constexpr (std::is_base_of_v<enable_wire, Self>) {
+    out.push_back("wire");
+  }
+}
+
+/// 把本节点 Bank 里的槽写成 MemoryInfo。
+///
+/// @tparam Self 具体 Plugin 类型
+/// @param self 本节点
+/// @param out 追加目标
+template <typename Self>
+void fill_memories(const Self * self, std::vector<MemoryInfo> & out)
+{
+  if constexpr (std::is_base_of_v<GlobalMemoryBank, Self>) {
+    static_cast<const GlobalMemoryBank *>(self)->each_slot(
+      [self, &out](const std::type_info & type, const std::type_info & topic) {
+        out.push_back({kBusGlobal, &type, &topic, self});
+      });
+  }
+  if constexpr (std::is_base_of_v<LocalMemoryBank, Self>) {
+    static_cast<const LocalMemoryBank *>(self)->each_slot(
+      [self, &out](const std::type_info & type, const std::type_info & topic) {
+        out.push_back({kBusLocal, &type, &topic, self});
+      });
+  }
+}
+
+}  // namespace plugin_detail
 
 /// 组件聚合器。一切装配单位都是某种 Plugin，差别只在层级、上层与打开的能力。
 ///
@@ -65,6 +123,16 @@ class Plugin : public IPlugin, public Mixins...
     }
   }
 
+  void collect_capabilities(std::vector<const char *> & out) const override
+  {
+    plugin_detail::fill_capabilities<Plugin>(out);
+  }
+
+  void collect_memories(std::vector<plugin_detail::MemoryInfo> & out) const override
+  {
+    plugin_detail::fill_memories(static_cast<const Plugin *>(this), out);
+  }
+
  private:
   Parent & parent_;
 };
@@ -100,6 +168,16 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
     } else {
       return "Plugin";
     }
+  }
+
+  void collect_capabilities(std::vector<const char *> & out) const override
+  {
+    plugin_detail::fill_capabilities<Plugin>(out);
+  }
+
+  void collect_memories(std::vector<plugin_detail::MemoryInfo> & out) const override
+  {
+    plugin_detail::fill_memories(static_cast<const Plugin *>(this), out);
   }
 };
 

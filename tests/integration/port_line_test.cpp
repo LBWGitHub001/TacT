@@ -35,7 +35,13 @@ TEST(PortLine, InfoHasLinearDataflow)
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"port_line::GenerateModule\""), std::string::npos);
   EXPECT_NE(view.find("\"id\": \"0.0\""), std::string::npos);
-  EXPECT_NE(view.find("\"dataflow\""), std::string::npos);
+  EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
   EXPECT_NE(view.find("\"from\": \"0.0\""), std::string::npos);
   EXPECT_NE(view.find("\"to\": \"0.1\""), std::string::npos);
+  EXPECT_NE(
+    view.find(
+      "\"capabilities\": [\"port\", \"trigger\", \"memory.local\", "
+      "\"bus.global\", \"bus.local\"]"),
+    std::string::npos);
+  EXPECT_EQ(view.find("\"kind\": \"bus\""), std::string::npos);
 }

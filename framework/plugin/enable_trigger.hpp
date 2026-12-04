@@ -2,6 +2,7 @@
 #define REFACTOR_FRAMEWORK_PLUGIN_ENABLE_TRIGGER_HPP
 
 #include "framework/check/check_trigger.hpp"
+#include "framework/plugin/iplugin.hpp"
 
 namespace ckyf
 {
@@ -15,7 +16,7 @@ namespace ckyf
 /// @tparam Derived 完整组件（CRTP，通常是 Module）
 /// @tparam Trig 四种 Trigger 之一
 template <typename Derived, typename Trig>
-class enable_trigger : public Trig
+class enable_trigger : public trigger_capability, public Trig
 {
   static_assert(check_trigger<Trig>(), "Trig 必须是四种 Trigger 之一");
 
@@ -25,7 +26,7 @@ class enable_trigger : public Trig
 
 /// InputTrigger：wait 盯唯一 InPort 的 generation。
 template <typename Derived>
-class enable_trigger<Derived, InputTrigger> : public InputTrigger
+class enable_trigger<Derived, InputTrigger> : public trigger_capability, public InputTrigger
 {
  public:
   using TriggerType = InputTrigger;

@@ -106,13 +106,16 @@ TEST(FanoutApp, TopologyShowsFanOutFromTracker)
       "fanout_app::TrackToDebug: fanout_app::TrackerModule -> fanout_app::DebugPlotModule"),
     std::string::npos);
 
-  // Tracker 是第 3 个子 Module（id 0.2），dataflow 里它有三条出边
+  // Tracker 是第 3 个子 Module（id 0.2），links 里它有三条 Port 出边
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"fanout_app::TrackerModule\""), std::string::npos);
   EXPECT_EQ(count_of(view, "\"from\": \"0.2\""), 3);
   EXPECT_NE(view.find("\"from\": \"0.2\", \"to\": \"0.3\""), std::string::npos);
   EXPECT_NE(view.find("\"from\": \"0.2\", \"to\": \"0.5\""), std::string::npos);
   EXPECT_NE(view.find("\"from\": \"0.2\", \"to\": \"0.6\""), std::string::npos);
+  EXPECT_NE(view.find("fanout_app::ImageByTime"), std::string::npos);
+  EXPECT_NE(view.find("fanout_app::TrackFsm"), std::string::npos);
+  EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
 }
 
 TEST(FanoutApp, BranchesAgreeOnTrackerState)
