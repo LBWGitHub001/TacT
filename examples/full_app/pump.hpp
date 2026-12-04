@@ -18,7 +18,7 @@ class SyncPump
  public:
   explicit SyncPump(App & app) : app_(app) {}
 
-  /// 一拍：收串口 → 相机出帧 → 全向检测 → 分流 → 前端 → 后端 → 发串口。
+  /// 一拍：收串口 → 相机出帧 → 全向检测 → Switch 读裁判并调 Router → 前端 → 后端 → 发串口。
   void step()
   {
     app_.uart.run();

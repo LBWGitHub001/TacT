@@ -36,7 +36,7 @@ ctest --test-dir build --output-on-failure
 xdg-open build/struct/min_app.png
 ```
 
-示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。默认构建会把各示例的结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。关掉：`-DTACT_VIEW_STRUCT=OFF`。
+示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。编译示例时把结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：`-DTACT_VIEW_STRUCT=OFF`。
 
 手动画图或跑脚本测试：
 
@@ -51,7 +51,7 @@ python3 tact/tools/test_view_struct.py
 |------|------|------|
 | `TACT_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
-| `TACT_VIEW_STRUCT` | ON | 构建时写出 `build/struct/*.png` 与 `*.pdf` |
+| `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
 | `TACT_WITH_YAML` | ON | 预设 `ParaServer`，需要 yaml-cpp（`tact::yaml`） |
 
 契约用例在 `ctest` 里跑，不在配置阶段 `try_compile`。CLion 打开本目录即可。

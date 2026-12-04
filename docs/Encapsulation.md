@@ -241,7 +241,7 @@ class Device : public Plugin<Parent, layer::Device,
 };
 ```
 
-有 Port、Local Memory、两种 Bus。无 Trigger，无 `enable_thread`。`spin_once` / `spin` 保持默认空。`init()` 里 `Create*Bus` 与 Module 相同。设备循环里 `this->Port::send<Topic>()`，也可写 Bus。覆盖 `request_stop` 时先 `IPlugin::request_stop()`，再停 SDK 并 join。下游用 Module + `InputTrigger` 换手。见 [Axioms.md](Axioms.md)、[Layers.md](Layers.md)。
+Port（可空）、Local Memory、两种 Bus。无 Trigger，无 `enable_thread`。`spin_once` / `spin` 保持默认空。`init()` 里 `Create*Bus` 与 Module 相同。设备循环里 `this->Port::send<Topic>()`，也可写 Bus。覆盖 `request_stop` 时先 `IPlugin::request_stop()`，再停 SDK 并 join。下游用 Module + `InputTrigger` 换手。见 [Axioms.md](Axioms.md)、[Layers.md](Layers.md)。
 
 ### Initial
 

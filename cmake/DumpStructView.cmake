@@ -1,6 +1,8 @@
-# 构建时把各示例的 struct_for_view 画成结构图，默认打开。
+# 编译时把各示例的 struct_for_view 画成结构图，默认打开。
 #
-# 产物在 ${CMAKE_BINARY_DIR}/struct/<name>.json，以及 .png 与 .pdf（无 Graphviz 则 .dot）。
+# CMake configure 只登记目标，不跑 dump、不调 Python、不调 dot。
+# 图在编译 dump 可执行文件之后的 POST_BUILD 写出：
+# ${CMAKE_BINARY_DIR}/struct/<name>.json，以及 .png 与 .pdf（无 Graphviz 则 .dot）。
 # 调用：tact_add_struct_view(<name> <link_target> <namespace>)
 
 find_package(Python3 COMPONENTS Interpreter)
@@ -23,7 +25,7 @@ if(TACT_VIEW_STRUCT AND TACT_BUILD_EXAMPLES)
   endif()
 endif()
 
-# 为示例生成 dump 可执行文件，并在默认构建里写出结构图。
+# 为示例生成 dump 可执行文件，并在编译该目标后写出结构图。
 #
 # @param name 产物前缀，如 min_app
 # @param link_target 链接目标（静态库或 INTERFACE）
@@ -39,31 +41,23 @@ function(tact_add_struct_view name link_target ns)
     return()
   endif()
 
-  set(TACT_DUMP_NS ${ns})
-  set(_gen_cpp "${CMAKE_CURRENT_BINARY_DIR}/dump_struct.cpp")
-  configure_file(
-    "${PROJECT_SOURCE_DIR}/tact/tools/dump_struct.cpp.in"
-    "${_gen_cpp}"
-    @ONLY)
-
   set(_dump "${name}_dump_struct")
-  add_executable(${_dump} EXCLUDE_FROM_ALL "${_gen_cpp}")
+  add_executable(${_dump} EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tact/tools/dump_struct.cpp")
   target_link_libraries(${_dump} PRIVATE ${link_target})
+  target_compile_definitions(${_dump} PRIVATE TACT_DUMP_NS=${ns})
+  set_property(
+    TARGET ${_dump}
+    APPEND
+    PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py")
 
   set(_struct_dir "${CMAKE_BINARY_DIR}/struct")
   set(_json "${_struct_dir}/${name}.json")
   if(TACT_GRAPHVIZ_DOT)
     set(_png "${_struct_dir}/${name}.png")
     set(_pdf "${_struct_dir}/${name}.pdf")
-    set(_graphs "${_png}" "${_pdf}")
-  else()
-    set(_dot "${_struct_dir}/${name}.dot")
-    set(_graphs "${_dot}")
-  endif()
-
-  if(TACT_GRAPHVIZ_DOT)
     add_custom_command(
-      OUTPUT ${_graphs}
+      TARGET ${_dump}
+      POST_BUILD
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${_struct_dir}"
       COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
       COMMAND
@@ -78,13 +72,13 @@ function(tact_add_struct_view name link_target ns)
         "${_json}"
         --format pdf
         -o "${_pdf}"
-      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
-      BYPRODUCTS "${_json}"
       COMMENT "写出 ${name} 结构图（png、pdf）"
       VERBATIM)
   else()
+    set(_dot "${_struct_dir}/${name}.dot")
     add_custom_command(
-      OUTPUT ${_graphs}
+      TARGET ${_dump}
+      POST_BUILD
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${_struct_dir}"
       COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
       COMMAND
@@ -93,12 +87,12 @@ function(tact_add_struct_view name link_target ns)
         "${_json}"
         --format dot
         -o "${_dot}"
-      DEPENDS ${_dump} "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
-      BYPRODUCTS "${_json}"
       COMMENT "写出 ${name} 结构图（dot）"
       VERBATIM)
   endif()
 
-  add_custom_target(${name}_struct_view ALL DEPENDS ${_graphs})
-  add_dependencies(struct_view ${name}_struct_view)
+  add_dependencies(struct_view ${_dump})
+  if(TARGET ${name})
+    add_dependencies(${name} ${_dump})
+  endif()
 endfunction()

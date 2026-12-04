@@ -426,8 +426,9 @@ TEST(FullApp, StructViewHasNewLayers)
   EXPECT_NE(view.find("\"layer\": \"Device\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"full_app::HikCamera\""), std::string::npos);
+  EXPECT_NE(view.find("\"name\": \"full_app::Uart\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"full_app::Config\""), std::string::npos);
-  EXPECT_EQ(view.find("\"layer\": \"Router\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Router\""), std::string::npos);
 }
 
 // ---------------------------------------------------------------------------
@@ -447,6 +448,7 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   app.uart.inject_mode(Mode::AutoAim);
   app.uart.run();
   std::thread spinner([&] { app.spin(); });
+  app.uart.start();
   app.hik.start();
   app.usb0.start();
   app.usb1.start();

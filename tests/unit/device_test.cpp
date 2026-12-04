@@ -122,6 +122,34 @@ TEST(Device, CreateGlobalAndLocalBus)
   EXPECT_NE(view.find("\"scope\": \"local\""), std::string::npos);
 }
 
+struct BusOnlyDev : tact::Device<Host>
+{
+  using Base = tact::Device<Host>;
+  using typename Base::GlobalAccess;
+
+  explicit BusOnlyDev(Host & host) : Base(host) {}
+
+  tact::GlobalBus<Pose, Gimbal> * gimbal = nullptr;
+
+  void init() override
+  {
+    gimbal = &this->GlobalAccess::template CreateGlobalBus<Pose, Gimbal>();
+  }
+};
+
+TEST(Device, NoPortStillHasBus)
+{
+  static_assert(std::is_same_v<typename BusOnlyDev::LayerType, tact::layer::Device>, "");
+  static_assert(!std::is_base_of_v<tact::enable_thread, BusOnlyDev>, "");
+
+  Host app;
+  BusOnlyDev uart(app);
+  app.init();
+  ASSERT_NE(uart.gimbal, nullptr);
+  uart.gimbal->put(tact::Timestamp{1}, Pose{});
+  EXPECT_TRUE(uart.gimbal->at(tact::Timestamp{1}).has_value());
+}
+
 TEST(Device, SpinDoesNotCallRun)
 {
   Host app;

@@ -2,8 +2,10 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_UART_MODULE_HPP
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 #include "bus_util.hpp"
@@ -13,18 +15,17 @@
 namespace full_app
 {
 
-/// 串口。Timer Module：需要 GlobalBus，所以不是 Device。
+struct Application;
+
+/// 串口。Device：无 Port，用 GlobalBus 上下行。框架不开线程。
 ///
 /// - 上行：云台 / 底盘带时间戳；裁判只留最新值。
-/// - 下行：读 Tracker 内经 PlanProcess 写出的最新指令，每个新 seq 发出一次。
+/// - 下行：读 Tracker 写出的最新指令，每个新 seq 发出一次。
 ///
-/// `app.spin()` 按 1ms 节拍跑；同步测试直接 `run()`。inject_* 假装下位机来帧。
-///
-/// @tparam App 上层 App 层组件
-template <typename App>
-struct UartModule : tact::Module<App, tact::Timer<1>>
+/// 同步测试直接 `run()`；实跑 `start()`。inject_* 假装下位机来帧。
+struct Uart : tact::Device<Application>
 {
-  using Base = tact::Module<App, tact::Timer<1>>;
+  using Base = tact::Device<Application>;
   using typename Base::GlobalAccess;
 
   tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
@@ -35,7 +36,12 @@ struct UartModule : tact::Module<App, tact::Timer<1>>
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
 
-  explicit UartModule(App & app) : Base(app) {}
+  explicit Uart(Application & app) : Base(app) {}
+
+  Uart(const Uart &) = delete;
+  Uart & operator=(const Uart &) = delete;
+
+  ~Uart() { request_stop(); }
 
   void init() override
   {
@@ -45,8 +51,18 @@ struct UartModule : tact::Module<App, tact::Timer<1>>
     command = &this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>();
   }
 
-  /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在线程启动前调用。
+  /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在 `start()` 前调用。
   void attach_clock(FakeClock & clock) { clock_ = &clock; }
+
+  /// 起自持线程。同步测试不要调。
+  void start()
+  {
+    std::lock_guard<std::mutex> lock(join_mu_);
+    if (worker_.joinable()) {
+      return;
+    }
+    worker_ = std::thread([this] { loop(); });
+  }
 
   /// 下位机发来云台姿态（0x14）。
   void inject_gimbal(std::int64_t t, const GimbalPose & pose)
@@ -79,6 +95,53 @@ struct UartModule : tact::Module<App, tact::Timer<1>>
 
   /// 读串口循环的一圈：收下位机帧写入 GlobalMemory，再把新指令发出去。
   void run() override
+  {
+    this->ensure_inited();
+    poll();
+  }
+
+  void request_stop() override
+  {
+    tact::IPlugin::request_stop();
+    std::lock_guard<std::mutex> lock(join_mu_);
+    if (worker_.joinable()) {
+      worker_.join();
+    }
+  }
+
+  /// @return 已发出的指令序列副本
+  std::vector<Command> sent_log() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return sent_;
+  }
+
+  /// @return 最后一条已发出的指令；没发过则 source 为 None
+  Command last_sent() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return sent_.empty() ? Command{} : sent_.back();
+  }
+
+ private:
+  enum class Kind { Gimbal, Chassis, Referee };
+
+  struct Frame
+  {
+    Kind kind = Kind::Gimbal;
+    std::int64_t t = 0;
+    GimbalPose gimbal{};
+    ChassisState chassis{};
+    RefereeState referee{};
+  };
+
+  void push(const Frame & f)
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    rx_.push_back(f);
+  }
+
+  void poll()
   {
     std::vector<Frame> batch;
     {
@@ -118,39 +181,17 @@ struct UartModule : tact::Module<App, tact::Timer<1>>
     }
   }
 
-  /// @return 已发出的指令序列副本
-  std::vector<Command> sent_log() const
+  void loop()
   {
-    std::lock_guard<std::mutex> lock(mu_);
-    return sent_;
-  }
-
-  /// @return 最后一条已发出的指令；没发过则 source 为 None
-  Command last_sent() const
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-    return sent_.empty() ? Command{} : sent_.back();
-  }
-
- private:
-  enum class Kind { Gimbal, Chassis, Referee };
-
-  struct Frame
-  {
-    Kind kind = Kind::Gimbal;
-    std::int64_t t = 0;
-    GimbalPose gimbal{};
-    ChassisState chassis{};
-    RefereeState referee{};
-  };
-
-  void push(const Frame & f)
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-    rx_.push_back(f);
+    while (!stopping()) {
+      poll();
+      std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
   }
 
   mutable std::mutex mu_;
+  std::mutex join_mu_;
+  std::thread worker_;
   std::vector<Frame> rx_;
   std::vector<Command> sent_;
   std::uint64_t last_seq_ = 0;

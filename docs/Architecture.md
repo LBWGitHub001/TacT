@@ -27,7 +27,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 | Process / Algorithm | 两种 `enable_bus`（无 Port、无 Trigger、无 Memory 能力，沿 `parent()` 追溯） |
 | Initial | `enable_bus<Global>`（ParaServer 是一种；无 Port、无 Trigger、无线程；仅它有 `init_memory`） |
 | Router | `enable_port`（DataFanout / DataSelector；无 Trigger、无线程） |
-| Device | `enable_port` + `enable_memory<Local>` + 两种 `enable_bus`（无 Trigger、无 `enable_thread`） |
+| Device | `enable_port`（Ports 可空）+ `enable_memory<Local>` + 两种 `enable_bus`（无 Trigger、无 `enable_thread`） |
 
 `CreateGlobalBus` 是 `enable_bus<Derived, Global>` 的成员，落到带 `enable_memory<Global>` 的组件上创建槽。`CreateLocalBus` 是 Local 成员。只有 Global 能力的 App 没有 `CreateLocalBus`。有 `enable_bus` 不等于本节点有 Bank：Module / Device 的 GlobalBus 追溯到 App；Process 的 LocalBus 追溯到父 Module / Device。
 
@@ -135,7 +135,7 @@ flowchart TB
 | Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。一律混 `enable_thread`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()` / `this->GlobalAccess::CreateGlobalBus`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | Module 框架线程的停车位。`enable_trigger<Derived, Trig>` 只存在于 Module。契约：自触发、输入、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)、[Axioms.md](Axioms.md)。 |
 | enable_thread | 声明框架线程。只有 Module 可混入。`Application::spin()` 只给带此能力的直接子组件开线程并 join。见 [Thread.md](Thread.md)。 |
-| Device | `Device<Parent, Ports...>`。Port + Local Memory + 两种 Bus。无 Trigger，无 `enable_thread`。设备循环在用户代码里起，由用户在 `request_stop` 里停并 join。见 [Axioms.md](Axioms.md)、[Layers.md](Layers.md)。 |
+| Device | `Device<Parent, Ports...>`。Port（可空）+ Local Memory + 两种 Bus。无 Trigger，无 `enable_thread`。设备循环在用户代码里起，由用户在 `request_stop` 里停并 join。见 [Axioms.md](Axioms.md)、[Layers.md](Layers.md)。 |
 | Initial | `Initial<Parent>`。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。`init_memory` 创建带初值的 GlobalMemory。 |
 | Task | 即 `run` 及其内部 Process。状态机 idle / busy / shutdown 在 Trigger。框架线程只看 `enable_thread`。输入 / 信号用 `TaskLoop`。不是独立抽象类。 |
 | Process | `Process<Parent>`。Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。`parent()` 追溯。由父 `run()` 同步调用。 |
@@ -247,7 +247,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | Server | 现成 Module。`RequestPort` 收请求，`serve` 后 `ResponsePort` deliver 回复。与 ParaServer 不同（参数发布 vs 请求-应答）。 |
 | ParaServer | 现成 Initial 组件，不是 Module。`init()` 里把 YAML 经 `init_memory` 写进 GlobalBus。无 Port、无线程。 |
 | Router | 现成组件基类，`layer::Router`。有 Port，无 Trigger、无线程。`DataFanout` 分发，`DataSelector` 合并。 |
-| Device | 现成组件基类，`layer::Device`。Port + Local Memory + 两种 Bus。无 Trigger、无 `enable_thread`。框架不开线程。 |
+| Device | 现成组件基类，`layer::Device`。Port（可空）+ Local Memory + 两种 Bus。无 Trigger、无 `enable_thread`。框架不开线程。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |
 | check_application | 编译期从带 `PortsTuple` 的组件（Module / Router / Device）收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里 `static_assert`。 |
 | run | 一拍计算。IPlugin 虚函数，默认空；用户 Module::run() 覆盖。无 Port 参数。不要叫 main。 |
@@ -256,7 +256,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | spin | Application：给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Initial / Router / Device / Process 不占框架线程。见 [Thread.md](Thread.md)。 |
 | struct_info | 多行字符串：App/Module/Process 树 + 链顶 Port 数据流。类型名 demangle，方便人读。 |
 | struct_symbol | 同结构，类型名用 `typeid().name()` 原串（如 `N9port_line14GenerateModuleE`）。 |
-| struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tact/tools/view_struct.py`](../tact/tools/view_struct.py)。默认构建写到 `build/struct/`。 |
+| struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tact/tools/view_struct.py`](../tact/tools/view_struct.py)。编译时写到 `build/struct/`。 |
 | info | 已弃用，等价 `struct_info`。 |
 | ITrigger | 触发设计基类。热路径无虚函数。`wait` / `request_stop` 在组件上。 |
 | enable_trigger | `enable_trigger<Derived, Trig>`。Trig 带 `DriveTopic` 时 `wait` 转到 `wait_for_input<DriveTopic>`。 |

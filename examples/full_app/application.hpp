@@ -21,24 +21,35 @@ namespace full_app
 ///
 /// - Initial `Config`：裁判模式初值 Idle
 /// - Device 相机：SDK 风格自持线程，框架不 spin
-/// - Module `Uart`：Timer，因为要写 GlobalBus
-/// - Module `CameraSwitch`：读裁判 Bus，每帧只送三个出口之一（需要 Bus，所以不是 Router）
+/// - Device `Uart`：无 Port，用 GlobalBus 上下行
+/// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout 控制线
+/// - Router `image_route`：按 mask 把图像分到自瞄 / 能量机关 / 自定义客户端
 /// - Module 检测 / 跟踪：InputTrigger，内含 Process（检测算法、FSM、全向决策、规划）
 ///
-/// 主链：HikCamera → CameraSwitch → Aim | Buff | Client
+/// 主链：HikCamera → CameraSwitch → DataFanout → Aim | Buff | Client
 ///       AimDetector → AimTracker（Track / Decide / Plan）→ GlobalBus Command → UART
 ///       BuffDetector → BuffTracker（Track / Plan）→ 同一 Command 槽
 /// 全向：UsbCamera → OmniDet → GlobalBus；AimTracker 内 DecideProcess 取最新值
 struct Application : tact::Application<>
 {
+  using ImageRoute = tact::DataFanout<
+    Application,
+    ImageFrame,
+    SwitchToRoute,
+    RouteCtrl,
+    SwitchToAim,
+    SwitchToBuff,
+    SwitchToClient>;
+
   FakeClock clock;
 
   Config config;
   HikCamera hik;
   UsbCamera<Usb0ToDet, 0> usb0;
   UsbCamera<Usb1ToDet, 1> usb1;
-  UartModule<Application> uart;
+  Uart uart;
   CameraSwitchModule<Application> camera_switch;
+  ImageRoute image_route;
   AimDetectorModule<Application> aim_detector;
   BuffDetectorModule<Application> buff_detector;
   ClientModule<Application> client;
@@ -54,6 +65,7 @@ struct Application : tact::Application<>
         usb1(*this),
         uart(*this),
         camera_switch(*this),
+        image_route(*this),
         aim_detector(*this),
         buff_detector(*this),
         client(*this),
@@ -77,6 +89,7 @@ static_assert(
     UsbCamera<Usb0ToDet, 0>,
     UsbCamera<Usb1ToDet, 1>,
     CameraSwitchModule<Application>,
+    Application::ImageRoute,
     AimDetectorModule<Application>,
     BuffDetectorModule<Application>,
     ClientModule<Application>,
@@ -85,6 +98,34 @@ static_assert(
     OmniDetModule<Application, Usb0ToDet, Omni0Latest, 0>,
     OmniDetModule<Application, Usb1ToDet, Omni1Latest, 1>>(),
   "full_app 端口必须 1-1");
+
+template <typename App>
+void CameraSwitchModule<App>::run()
+{
+  const ImageFrame * frame = this->Port::template get<HikToSwitch>();
+  if (frame == nullptr) {
+    return;
+  }
+  const Mode mode = get_latest(referee).value_or(RefereeState{}).mode;
+  const Route route = route_for(mode);
+  switch (route) {
+    case Route::Aim:
+      to_aim.fetch_add(1);
+      break;
+    case Route::Buff:
+      to_buff.fetch_add(1);
+      break;
+    case Route::Client:
+      to_client.fetch_add(1);
+      break;
+    case Route::None:
+      break;
+  }
+  last_route.store(static_cast<int>(route));
+  this->Port::template send<RouteCtrl>(tact::FanoutControl{mask_for(route)});
+  this->Port::template send<SwitchToRoute>(*frame);
+  this->parent().image_route.run();
+}
 
 }  // namespace full_app
 

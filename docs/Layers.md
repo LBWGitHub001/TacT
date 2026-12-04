@@ -45,7 +45,7 @@ flowchart TB
 | Process | Module | 无 | 沿 `parent()` 追溯 | 无 | 无 | 父 `Module::run()` 同步调用 |
 | Initial | Application | 无 | Global；独有 `init_memory` | 无 | 无 | 不反复跑，只 `init()` 一次 |
 | Router | Application | 有 | 无 | 无 | 无 | 某条已有执行流同步调；`spin_once` = `run` |
-| Device | Application | 有 | Global + Local | 无 | **无** | 用户自己的设备循环里调 `run` / `send`；`app.spin()` 跳过 |
+| Device | Application | 可空 | Global + Local | 无 | **无** | 用户自己的设备循环里调 `run` / `send`；`app.spin()` 跳过 |
 
 默认 mixin 见 [Architecture.md](Architecture.md)。没打开的能力在该类型上不存在。
 
@@ -116,10 +116,10 @@ Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。
 
 **不能**混 `enable_thread`，因此也没有 Trigger——框架不给它持有线程、不 `spin`、不 join。
 
-除开这一点，Device 与 Module 一致：有 Port，有 Local Memory，有 GlobalBus / LocalBus。`init()` 里同样 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`。没有 `init_memory`（那是 Initial 的）。
+除开这一点，Device 与 Module 一致：可有 Port，有 Local Memory，有 GlobalBus / LocalBus。`init()` 里同样 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`。没有 `init_memory`（那是 Initial 的）。Port 可为空（只写 Bus 的串口）。
 
 - 同样是 `IPlugin`，同样登记到 Application，同样 `app.init()` 走到它。
-- 同样按 Topic 1-1 接 Port，同样进 `check_application`。
+- 有 Port 时按 Topic 1-1 接线，进 `check_application`。
 - 同样 `run()` 是一拍：`send` / `get` / Bus 写法和 Module 相同。
 - 同样出现在结构图里，`layer` 为 `Device`。JSON **没有** `"thread"`，因为那只表示框架线程；会有 `"port"`、`"memory.local"`、`"bus.global"`、`"bus.local"`。
 

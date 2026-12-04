@@ -22,7 +22,7 @@ namespace tact
 /// 下游用 Module + `InputTrigger` 换手。
 ///
 /// @tparam Parent 上层（通常是 Application）
-/// @tparam Ports InPort / OutPort 列表，至少一路
+/// @tparam Ports InPort / OutPort 列表，可为空（只写 Bus 的串口）
 template <typename Parent, typename... Ports>
 class Device : public Plugin<
                  Parent,
@@ -32,7 +32,6 @@ class Device : public Plugin<
                  enable_bus<Device<Parent, Ports...>, Global>,
                  enable_bus<Device<Parent, Ports...>, Local>>
 {
-  static_assert(sizeof...(Ports) >= 1, "Device 至少一路 Port");
   static_assert((check_detail::is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
   static_assert(check_detail::ports_unique<Ports...>(), "同一组件内 Topic 不能重复");
 

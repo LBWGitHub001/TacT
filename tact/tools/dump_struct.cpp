@@ -4,9 +4,13 @@
 
 #include "application.hpp"
 
+#ifndef TACT_DUMP_NS
+#error "TACT_DUMP_NS 必须由 CMake 定义为示例命名空间"
+#endif
+
 /// 构造示例 Application，把 `struct_for_view` 写到文件或 stdout。
 ///
-/// CMake 把 `@TACT_DUMP_NS@` 换成示例命名空间。只装配、`init()`、不 `spin`，
+/// CMake 用 `-DTACT_DUMP_NS=<namespace>` 指定示例。只装配、`init()`、不 `spin`，
 /// 这样构建时出结构图不必跑完整示例。Bus 在 init 里创建，必须先 init 再 dump。
 ///
 /// @param argc 参数个数
@@ -14,7 +18,7 @@
 /// @return 写入失败为 1，否则 0
 int main(int argc, char * argv[])
 {
-  @TACT_DUMP_NS@::Application app;
+  TACT_DUMP_NS::Application app;
   app.init();
   const std::string json = app.struct_for_view();
   if (argc >= 2) {

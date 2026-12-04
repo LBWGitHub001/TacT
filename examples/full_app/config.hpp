@@ -9,7 +9,7 @@ namespace full_app
 
 struct Application;
 
-/// 一次性准备：给裁判模式一个 Idle 初值，CameraSwitch 在尚未收到串口时走客户端路。
+/// 一次性准备：给裁判模式一个 Idle 初值，尚未收到串口时 Router 走自定义客户端。
 ///
 /// Initial，不是 Module。无 Port、无 Trigger、无线程。
 struct Config : tact::Initial<Application>

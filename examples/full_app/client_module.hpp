@@ -10,7 +10,7 @@
 namespace full_app
 {
 
-/// 自定义客户端。输入触发，只在 CameraSwitch 把图像分给它（Idle）时跑。
+/// 自定义客户端。输入触发，只在 Router 把图像分给它（Idle）时跑。
 /// 每次读最新目标信息，发布给客户端；同一帧的目标信息只发布一次。
 ///
 /// @tparam App 上层 App 层组件

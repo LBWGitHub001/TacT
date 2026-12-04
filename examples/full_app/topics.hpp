@@ -13,6 +13,8 @@ namespace full_app
 // ---------------------------------------------------------------------------
 
 struct HikToSwitch {};
+struct SwitchToRoute {};
+struct RouteCtrl {};
 struct SwitchToAim {};
 struct SwitchToBuff {};
 struct SwitchToClient {};
@@ -29,7 +31,7 @@ struct Usb1ToDet {};
 struct GimbalFrame {};
 /// 带时间戳：底盘状态，UART 写。
 struct ChassisFrame {};
-/// 最新值：裁判 / 操作手模式，UART 写，CameraSwitch / Tracker 读。
+/// 最新值：裁判 / 操作手模式，UART 写，CameraSwitch 读后送给 Router。
 struct RefereeLatest {};
 /// 最新值：云台指令，Tracker 内 PlanProcess 写，UART 读后发出。
 struct LatestCommand {};
