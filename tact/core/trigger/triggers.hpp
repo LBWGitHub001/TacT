@@ -8,9 +8,13 @@
 namespace tact
 {
 
-/// Server 默认 Trigger。core 只声明，`tact/trigger/input_trigger.hpp` 补定义。
+/// 输入门铃 Trigger。core 只声明，`tact/trigger/input_trigger.hpp` 补定义。
 template <typename Topic>
-struct server_trigger_impl;
+struct input_trigger_impl;
+
+/// Server 默认 Trigger。`input_trigger_impl` 的别名。
+template <typename Topic>
+using server_trigger_impl = input_trigger_impl<Topic>;
 
 /// 触发设计基类。热路径无虚函数。wait / request_stop 在组件上。
 class ITrigger

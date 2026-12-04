@@ -62,7 +62,7 @@ class MinAppDotTest(unittest.TestCase):
     def test_stage_nested_in_detector_cluster(self) -> None:
         self.assertIn("cluster_0_1", self.dot)
         self.assertIn("DetectStage", self.dot)
-        self.assertIn("cap port trigger memory.local bus.global bus.local", self.dot)
+        self.assertIn("cap port trigger thread memory.local bus.global bus.local", self.dot)
 
     def test_port_and_bus_edges(self) -> None:
         self.assertIn('"0.0" -> "0.1" [label="CamToDet"];', self.dot)

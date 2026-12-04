@@ -40,6 +40,10 @@ struct wire_capability
 struct trigger_capability
 {};
 
+/// 打开了线程 mixin。`struct_for_view` 用 `is_base_of` 探测。只有 Module 可持有。
+struct thread_capability
+{};
+
 namespace plugin_detail
 {
 
@@ -167,12 +171,12 @@ inline std::string json_quote(const std::string & s)
 /// `struct_symbol` / `struct_for_view`，以及 Plugin 上的 `parent()` / `highest()`。
 /// `info()` 已弃用。子表、登记、层级标签不是公开接口。
 ///
-/// - 是组件：App、Module、Stage（同一类事物的不同层级）。
+/// - 是组件：App、Module、Stage、Param、Router（同一类事物的不同层级）。
 /// - 不是组件：Port、Trigger、Memory、Bus、Wire、Highest（能力、实现细节或哨兵）。
-/// - 链条：Highest（无实例）→ Application → Module → Stage。
-/// - 能力：enable_port / enable_trigger / enable_memory<Global|Local> /
+/// - 链条：Highest（无实例）→ Application → Module | Param | Router；Stage 只挂 Module。
+/// - 能力：enable_port / enable_trigger / enable_thread / enable_memory<Global|Local> /
 ///   enable_bus<Derived, Global|Local> / enable_wire。能力函数只在对应
-///   enable_* 上。
+///   enable_* 上。只有混了 `enable_thread` 的 Module 可持有内核线程。
 /// - Memory 是 enable_memory 产生的功能，不是第四层组件。
 ///
 /// 子组件在 Plugin 构造时登记到父的 `children_`，C++17 不能反射成员。
@@ -254,12 +258,12 @@ class IPlugin
  protected:
   IPlugin() = default;
 
-  /// Application::spin 是否为本组件开线程。Continuation 为 false。
+  /// Application::spin 是否为本组件开线程。由是否混入 `enable_thread` 决定。
   ///
   /// 派生类不能经 `IPlugin*` 调另一实例的 protected 虚函数，开线程循环放在
   /// `spin_threaded_children()` 里，由本类直接读 `children_`。
   ///
-  /// @return 默认 false（App / Stage）；Module 覆盖
+  /// @return 默认 false；`Plugin` 在带 `thread_capability` 时为 true
   virtual bool owns_thread() const { return false; }
 
   /// 层级标签，供 `struct_info` / `struct_for_view` 打印。Plugin 按 Layer 覆盖。
@@ -276,7 +280,7 @@ class IPlugin
 
   /// 本类型打开的 mixin 名。Plugin 按基类填充。
   ///
-  /// @param out 追加 `port` / `trigger` / `memory.*` / `bus.*` / `wire`
+  /// @param out 追加 `port` / `trigger` / `thread` / `memory.*` / `bus.*` / `wire`
   virtual void collect_capabilities(std::vector<const char *> & out) const
   {
     (void)out;

@@ -31,6 +31,7 @@ tact_gtest(plugin_test unit/plugin_test.cpp)
 tact_gtest(trigger_test unit/trigger_test.cpp)
 tact_gtest(task_loop_test unit/task_loop_test.cpp)
 tact_gtest(spin_test unit/spin_test.cpp)
+tact_gtest(router_test unit/router_test.cpp)
 
 tact_gtest(stage_algo_test unit/stage_algo_test.cpp)
 target_link_libraries(stage_algo_test PRIVATE min_app_lib)
@@ -49,6 +50,9 @@ target_link_libraries(continue_app_test PRIVATE continue_app_lib)
 
 tact_gtest(full_app_test integration/full_app_test.cpp)
 target_link_libraries(full_app_test PRIVATE full_app_headers)
+
+tact_gtest(router_app_test integration/router_app_test.cpp)
+target_link_libraries(router_app_test PRIVATE router_app_lib)
 
 if(TARGET tact::yaml)
   add_executable(param_test unit/param_test.cpp)
@@ -139,6 +143,13 @@ tact_compile_fail(
 tact_compile_fail(
   server_missing_trigger compile_fail/server_missing_trigger.cpp
   "请 include tact/trigger/input_trigger.hpp")
+tact_compile_fail(
+  router_enable_thread compile_fail/router_enable_thread.cpp
+  "只有 Module 可以持有线程")
+tact_compile_fail(
+  fanout_zero_out compile_fail/fanout_zero_out.cpp "DataFanout 至少一路 Out")
+tact_compile_fail(
+  selector_zero_in compile_fail/selector_zero_in.cpp "DataSelector 至少一路原始数据")
 
 add_test(
   NAME layer_boundary

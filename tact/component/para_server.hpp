@@ -4,16 +4,17 @@
 #include <string>
 
 #include "tact/core/data/timestamp.hpp"
-#include "tact/component/module.hpp"
+#include "tact/core/plugin/enable_bus.hpp"
+#include "tact/core/plugin/plugin.hpp"
 #include "tact/component/impl/param_store.hpp"
 
 namespace tact
 {
 
-/// 预设参数 Module。构造期把 YAML 装进 GlobalBus，其他 Module 只拿 `ReadOnly`。
+/// 预设参数组件。构造期把 YAML 装进 GlobalBus，其他 Module 只拿 `ReadOnly`。
 ///
-/// 无 Port。`run()` 为空，也不占线程：参数只在构造期发布一次。
-/// 必须声明在消费者 Module 之前，这样它们构造时 Bus 里已经有值。
+/// 不是 Module：无 Port、无 Trigger、不占线程。`run()` / `spin()` 为空。
+/// 必须声明在消费者之前，这样它们构造时 Bus 里已经有值。
 ///
 /// 调用端：
 /// `parameter_(this->GlobalAccess::CreateGlobalBus<P, Topic>())`，
@@ -21,10 +22,16 @@ namespace tact
 ///
 /// @tparam Parent 通常是 Application
 template <typename Parent>
-class ParaServer : public Module<Parent, SelfTrigger>
+class ParaServer : public Plugin<
+                     Parent,
+                     layer::Param,
+                     enable_bus<ParaServer<Parent>, Global>>
 {
+  using Base = Plugin<Parent, layer::Param, enable_bus<ParaServer<Parent>, Global>>;
+
  public:
-  using Base = Module<Parent, SelfTrigger>;
+  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  using GlobalAccess = enable_bus<ParaServer<Parent>, Global>;
 
   /// @param parent 装配根
   explicit ParaServer(Parent & parent) : Base(parent) {}
@@ -58,16 +65,6 @@ class ParaServer : public Module<Parent, SelfTrigger>
     P value = store_.take<P>(key);
     this->GlobalAccess::template CreateGlobalBus<P, Topic>().put(Timestamp{0}, std::move(value));
   }
-
-  /// 参数已在构造期发布，这里无事可做。
-  void run() override {}
-
-  /// 不空转。`Application::spin()` 也不会给它开线程。
-  void spin() override {}
-
- protected:
-  /// 参数 Module 不占内核线程。
-  bool owns_thread() const override { return false; }
 
  private:
   ParamStore store_;

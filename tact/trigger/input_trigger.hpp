@@ -20,7 +20,7 @@ class InputTrigger : public ITrigger
 };
 
 template <typename Topic>
-struct server_trigger_impl
+struct input_trigger_impl
 {
   using type = InputTrigger<Topic>;
 };

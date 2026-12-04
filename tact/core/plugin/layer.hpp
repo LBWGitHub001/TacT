@@ -23,6 +23,14 @@ struct Module
 struct Stage
 {};
 
+/// 参数服务层级。无 Port、无 Trigger、不占线程。
+struct Param
+{};
+
+/// 端口合并 / 分发层级。有 Port，无 Trigger、不占线程。
+struct Router
+{};
+
 }  // namespace layer
 
 }  // namespace tact

@@ -2,8 +2,11 @@
 #include <string>
 #include <vector>
 
+#include <type_traits>
+
 #include "tact/component/module.hpp"
 #include "tact/component/para_server.hpp"
+#include "tact/core/plugin/enable_thread.hpp"
 #include "tact/memory/memory.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "gtest/gtest.h"
@@ -133,6 +136,17 @@ struct convert<AppParams>
 
 namespace
 {
+
+TEST(ParaServer, IsParamLayerWithoutThread)
+{
+  static_assert(std::is_same_v<typename tact::ParaServer<Host>::LayerType, tact::layer::Param>, "");
+  static_assert(!std::is_base_of_v<tact::enable_thread, tact::ParaServer<Host>>, "");
+  static_assert(!std::is_base_of_v<tact::thread_capability, tact::ParaServer<Host>>, "");
+  Host host;
+  const std::string view = host.struct_for_view();
+  EXPECT_NE(view.find("\"layer\": \"Param\""), std::string::npos);
+  EXPECT_EQ(view.find("\"thread\""), std::string::npos);
+}
 
 TEST(ParaServer, PublishesReadOnlyLatest)
 {

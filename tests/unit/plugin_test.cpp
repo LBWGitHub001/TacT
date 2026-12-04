@@ -6,6 +6,7 @@
 #include "tact/core/data/timestamp.hpp"
 #include "tact/component/module.hpp"
 #include "tact/core/plugin/enable_port.hpp"
+#include "tact/core/plugin/enable_thread.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "tact/memory/memory.hpp"
 #include "gtest/gtest.h"
@@ -46,6 +47,7 @@ TEST(Plugin, ModuleLayerHasFourCapabilities)
   static_assert(std::is_base_of_v<tact::enable_memory<tact::Local>, Mod>, "");
   static_assert(std::is_base_of_v<tact::bus_capability<tact::Global>, Mod>, "");
   static_assert(std::is_base_of_v<tact::bus_capability<tact::Local>, Mod>, "");
+  static_assert(std::is_base_of_v<tact::enable_thread, Mod>, "");
   static_assert(std::is_same_v<typename Mod::LayerType, tact::layer::Module>, "");
   static_assert(std::is_same_v<typename Mod::ParentType, AppHost>, "");
 }
@@ -133,6 +135,25 @@ TEST(Plugin, TwoApplicationsDoNotShareChildren)
   EXPECT_EQ(ta.find(typeid(mb).name()), std::string::npos);
   EXPECT_NE(tb.find(typeid(mb).name()), std::string::npos);
   EXPECT_EQ(tb.find(typeid(ma).name()), std::string::npos);
+}
+
+TEST(Plugin, ContinuationHasNoThreadCapability)
+{
+  using Cont = tact::Module<AppHost, tact::ContinuationTrigger>;
+  static_assert(!std::is_base_of_v<tact::enable_thread, Cont>, "");
+  static_assert(!std::is_base_of_v<tact::thread_capability, Cont>, "");
+  AppHost app;
+  Cont cont(app);
+  const std::string view = app.struct_for_view();
+  EXPECT_EQ(view.find("\"thread\""), std::string::npos);
+}
+
+TEST(Plugin, SelfTriggerModuleViewHasThread)
+{
+  AppHost app;
+  ModHost mod(app);
+  const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"thread\""), std::string::npos);
 }
 
 TEST(Plugin, StageSharesParentSlots)

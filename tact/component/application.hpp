@@ -28,8 +28,8 @@ class Application : public Plugin<
   Application(const Application &) = delete;
   Application & operator=(const Application &) = delete;
 
-  /// 给需要独立线程的子 Module 各开一条线程跑 `spin()`，阻塞到
-  /// `request_stop` 再 join。接续 Module 不开线程。
+  /// 给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到
+  /// `request_stop` 再 join。接续 Module、Param、Router 不开线程。
   void spin() override { this->spin_threaded_children(); }
 };
 

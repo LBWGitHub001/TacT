@@ -96,16 +96,55 @@ struct AppFromTuple<std::tuple<Ports...>>
   static constexpr bool value = all_topics_1to1<Ports...>();
 };
 
+template <typename T, typename = void>
+struct has_ports_tuple : std::false_type
+{};
+
+template <typename T>
+struct has_ports_tuple<T, std::void_t<typename T::PortsTuple>> : std::true_type
+{};
+
+template <typename T, typename = void>
+struct has_trigger_and_ports : std::false_type
+{};
+
+template <typename T>
+struct has_trigger_and_ports<T, std::void_t<typename T::TriggerType, typename T::PortsTuple>>
+  : std::true_type
+{};
+
+template <typename... Ports>
+constexpr bool unique_from_tuple(std::tuple<Ports...> *)
+{
+  return ports_unique<Ports...>();
+}
+
+template <typename Comp>
+constexpr bool check_app_component()
+{
+  static_assert(has_ports_tuple<Comp>::value, "check_application 需要 PortsTuple");
+  if constexpr (has_trigger_and_ports<Comp>::value) {
+    return check_module<Comp>();
+  } else {
+    using Tuple = typename Comp::PortsTuple;
+    static_assert(
+      unique_from_tuple(static_cast<Tuple *>(nullptr)), "同一组件内 Topic 不能重复");
+    return true;
+  }
+}
+
 }  // namespace check_detail
 
-/// 从各 Module 类型收齐端口，按 Topic 必须恰好一对且 Type 相同。
-/// @tparam Mods 用户模块类型列表
+/// 从带 `PortsTuple` 的组件（Module / Router）收齐端口，按 Topic 必须恰好一对且 Type 相同。
+/// @tparam Comps 用户模块与 Router 类型列表
 /// @return 恒为 true；一对多 / 多对一 / 缺对端 / 类型不一致则编译失败
-template <typename... Mods>
+template <typename... Comps>
 constexpr bool check_application()
 {
-  static_assert((check_module<Mods>() && ... && true), "check_application 含非法 Module");
-  using All = decltype(std::tuple_cat(std::declval<typename Mods::PortsTuple>()...));
+  static_assert(
+    (check_detail::check_app_component<Comps>() && ... && true),
+    "check_application 含非法组件");
+  using All = decltype(std::tuple_cat(std::declval<typename Comps::PortsTuple>()...));
   return check_detail::AppFromTuple<All>::value;
 }
 

@@ -28,6 +28,9 @@ void fill_capabilities(std::vector<const char *> & out)
   if constexpr (std::is_base_of_v<trigger_capability, Self>) {
     out.push_back("trigger");
   }
+  if constexpr (std::is_base_of_v<thread_capability, Self>) {
+    out.push_back("thread");
+  }
   if constexpr (std::is_base_of_v<enable_memory<Global>, Self>) {
     out.push_back("memory.global");
   }
@@ -42,6 +45,24 @@ void fill_capabilities(std::vector<const char *> & out)
   }
   if constexpr (std::is_base_of_v<wire_capability, Self>) {
     out.push_back("wire");
+  }
+}
+
+template <typename Layer>
+constexpr const char * layer_label()
+{
+  if constexpr (std::is_same_v<Layer, layer::Application>) {
+    return "Application";
+  } else if constexpr (std::is_same_v<Layer, layer::Module>) {
+    return "Module";
+  } else if constexpr (std::is_same_v<Layer, layer::Stage>) {
+    return "Stage";
+  } else if constexpr (std::is_same_v<Layer, layer::Param>) {
+    return "Param";
+  } else if constexpr (std::is_same_v<Layer, layer::Router>) {
+    return "Router";
+  } else {
+    return "Plugin";
   }
 }
 
@@ -74,8 +95,8 @@ void fill_memories(const Self * self, std::vector<MemoryInfo> & out)
 /// enable_* 不再继承 IPlugin，避免菱形。本类型继承 IPlugin 与各能力。
 ///
 /// @tparam Parent 上层组件，或 Highest
-/// @tparam Layer layer::Application / layer::Module / layer::Stage
-/// @tparam Mixins enable_port / enable_trigger / enable_memory / enable_bus 等
+/// @tparam Layer layer::Application / layer::Module / layer::Stage / Param / Router
+/// @tparam Mixins enable_port / enable_trigger / enable_thread / enable_memory / enable_bus 等
 template <typename Parent, typename Layer, typename... Mixins>
 class Plugin : public IPlugin, public Mixins...
 {
@@ -88,6 +109,7 @@ class Plugin : public IPlugin, public Mixins...
   {
     // 成员声明时 Parent 可能还不完整（App 含 Module<App>），故放在构造里检查。
     static_assert(std::is_base_of_v<IPlugin, Parent>, "Parent 必须是组件");
+    check_thread_layer();
     parent.add_child(*this);
   }
   Plugin(const Plugin &) = delete;
@@ -109,18 +131,12 @@ class Plugin : public IPlugin, public Mixins...
   const auto & highest() const { return parent_.highest(); }
 
  protected:
-  const char * layer_name() const override
+  bool owns_thread() const override
   {
-    if constexpr (std::is_same_v<Layer, layer::Application>) {
-      return "Application";
-    } else if constexpr (std::is_same_v<Layer, layer::Module>) {
-      return "Module";
-    } else if constexpr (std::is_same_v<Layer, layer::Stage>) {
-      return "Stage";
-    } else {
-      return "Plugin";
-    }
+    return std::is_base_of_v<thread_capability, Plugin>;
   }
+
+  const char * layer_name() const override { return plugin_detail::layer_label<Layer>(); }
 
   void collect_capabilities(std::vector<const char *> & out) const override
   {
@@ -133,6 +149,13 @@ class Plugin : public IPlugin, public Mixins...
   }
 
  private:
+  static constexpr void check_thread_layer()
+  {
+    if constexpr (std::is_base_of_v<thread_capability, Plugin>) {
+      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有线程");
+    }
+  }
+
   Parent & parent_;
 };
 
@@ -144,7 +167,7 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   using ParentType = Highest;
   using LayerType = Layer;
 
-  Plugin() = default;
+  Plugin() { check_thread_layer(); }
   Plugin(const Plugin &) = delete;
   Plugin & operator=(const Plugin &) = delete;
   ~Plugin() override = default;
@@ -156,18 +179,12 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   const auto & highest() const { return *this; }
 
  protected:
-  const char * layer_name() const override
+  bool owns_thread() const override
   {
-    if constexpr (std::is_same_v<Layer, layer::Application>) {
-      return "Application";
-    } else if constexpr (std::is_same_v<Layer, layer::Module>) {
-      return "Module";
-    } else if constexpr (std::is_same_v<Layer, layer::Stage>) {
-      return "Stage";
-    } else {
-      return "Plugin";
-    }
+    return std::is_base_of_v<thread_capability, Plugin>;
   }
+
+  const char * layer_name() const override { return plugin_detail::layer_label<Layer>(); }
 
   void collect_capabilities(std::vector<const char *> & out) const override
   {
@@ -177,6 +194,14 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   void collect_memories(std::vector<plugin_detail::MemoryInfo> & out) const override
   {
     plugin_detail::fill_memories(static_cast<const Plugin *>(this), out);
+  }
+
+ private:
+  static constexpr void check_thread_layer()
+  {
+    if constexpr (std::is_base_of_v<thread_capability, Plugin>) {
+      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有线程");
+    }
   }
 };
 

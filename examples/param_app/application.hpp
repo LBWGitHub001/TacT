@@ -15,7 +15,7 @@ struct Application;
 
 /// 预设参数服务。构造期载入 YAML，并按 Topic 发布到 GlobalBus。
 ///
-/// 必须是 Application 的第一个 Module 成员，消费者构造时 Bus 里已经有值。
+/// 必须是 Application 的第一个组件成员，消费者构造时 Bus 里已经有值。不是 Module。
 struct Server : tact::ParaServer<Application>
 {
   /// 内嵌 YAML，给结构图 dump 和默认启动用。

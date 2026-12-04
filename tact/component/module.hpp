@@ -7,6 +7,7 @@
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/enable_memory.hpp"
 #include "tact/core/plugin/enable_port.hpp"
+#include "tact/core/plugin/enable_thread.hpp"
 #include "tact/core/plugin/enable_trigger.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "tact/component/application.hpp"
@@ -14,11 +15,25 @@
 
 namespace tact
 {
+namespace module_detail
+{
+
+struct no_thread
+{};
+
+template <typename Trig>
+using thread_mixin = std::conditional_t<
+  std::is_same_v<Trig, ContinuationTrigger>,
+  no_thread,
+  enable_thread>;
+
+}  // namespace module_detail
 
 /// Module 层组件：Port + Trigger + 模块 Memory + GlobalBus + LocalBus。
 ///
 /// 仍是 Plugin。构造收上层。run 无 Port 参数。调用 mixin 函数必须写
 /// `this->Trigger::` / `this->Port::` / `this->GlobalAccess::` / `this->LocalAccess::`。
+/// 默认混入 `enable_thread`；`ContinuationTrigger` 不混，不占内核线程。
 ///
 /// @tparam Parent 上层组件（通常是 Application）
 /// @tparam Trig 契约 Trigger，或带 DriveTopic 的预设（如 InputTrigger<Topic>）
@@ -31,7 +46,8 @@ class Module : public Plugin<
                  enable_port<Ports...>,
                  enable_memory<Local>,
                  enable_bus<Module<Parent, Trig, Ports...>, Global>,
-                 enable_bus<Module<Parent, Trig, Ports...>, Local>>
+                 enable_bus<Module<Parent, Trig, Ports...>, Local>,
+                 module_detail::thread_mixin<Trig>>
 {
   static_assert(check_detail::module_pack_ok<Trig, Ports...>(), "Module 契约不满足");
 
@@ -42,7 +58,8 @@ class Module : public Plugin<
     enable_port<Ports...>,
     enable_memory<Local>,
     enable_bus<Module<Parent, Trig, Ports...>, Global>,
-    enable_bus<Module<Parent, Trig, Ports...>, Local>>;
+    enable_bus<Module<Parent, Trig, Ports...>, Local>,
+    module_detail::thread_mixin<Trig>>;
 
  public:
   /// 本 Module 的 Trigger。`wait` / `period` / `notify` 必须写 `this->Trigger::`。
@@ -94,12 +111,6 @@ class Module : public Plugin<
   }
 
  protected:
-  /// 接续不占自己的内核线程，由上游同线程调用 `run`。
-  bool owns_thread() const override
-  {
-    return !std::is_same_v<Trig, ContinuationTrigger>;
-  }
-
   const char * trigger_name() const override
   {
     return trigger_label(static_cast<Trig *>(nullptr));

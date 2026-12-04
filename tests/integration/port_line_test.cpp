@@ -40,7 +40,7 @@ TEST(PortLine, InfoHasLinearDataflow)
   EXPECT_NE(view.find("\"to\": \"0.1\""), std::string::npos);
   EXPECT_NE(
     view.find(
-      "\"capabilities\": [\"port\", \"trigger\", \"memory.local\", "
+      "\"capabilities\": [\"port\", \"trigger\", \"thread\", \"memory.local\", "
       "\"bus.global\", \"bus.local\"]"),
     std::string::npos);
   EXPECT_EQ(view.find("\"kind\": \"bus\""), std::string::npos);

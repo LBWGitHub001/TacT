@@ -1,6 +1,6 @@
 # 数据流机制
 
-本文约束三条数据路。分层见 [Architecture.md](Architecture.md)。触发见 [Trigger.md](Trigger.md)。Application / Module / Stage 装配见 [Encapsulation.md](Encapsulation.md)。
+本文约束三条数据路。分层见 [Architecture.md](Architecture.md)。触发见 [Trigger.md](Trigger.md)。Application / Module / Stage 装配见 [Encapsulation.md](Encapsulation.md)。线程持有见 [Thread.md](Thread.md)。
 
 三条路：
 
@@ -212,7 +212,9 @@ sequenceDiagram
 
 用户不写 `connect()`，也不声明 `Wire`。Application 持有全部 Module 实例，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<模块...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++17 不能反射成员，无法把 Module 列表塞进 `Application<>` 模板参数。
 
-运行时：Module 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module）不接线。
+运行时：Module / Router 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module / Router）不接线。
+
+一对多 / 多对一不能在 Wire 层做（破坏 1-1）。现成 Router：`DataFanout` 对所有（或 mask 选中的）Out `send` 同一份拷贝；`DataSelector` 按控制口 `index` `get` 一路再 `send` 到 Out。控制线也是普通 1-1 Port。Router 不占线程，见 [Thread.md](Thread.md)。
 
 Bus 是另一条路：有对应 `enable_bus` 的组件在构造函数里 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 

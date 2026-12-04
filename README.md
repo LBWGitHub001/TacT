@@ -4,7 +4,7 @@
 
 RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。
 
-装配单位都是组件：`Application` → `Module` → `Stage`。数据走三条路：
+装配单位都是组件：`Application` → `Module` | `Param` | `Router`；`Stage` 只挂 Module。数据走三条路：
 
 | 路 | 用户写的类型 | 用途 |
 |----|----------------|------|
@@ -12,9 +12,9 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> &` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> &` | 状态机等。只保留当前值 |
 
-何时调用一拍 `run` 由 Trigger 决定：自触发、`InputTrigger<Topic>`（听该 InPort）、接续、信号触发。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 按 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tact/tools/view_struct.py`](tact/tools/view_struct.py) 可出 Graphviz 图。
+何时调用一拍 `run` 由 Trigger 决定：自触发、`InputTrigger<Topic>`（听该 InPort）、接续、信号触发。是否占内核线程由 `enable_thread` 决定，只有 Module 可以混入。装配根用 `spin_once()` 跑一拍整棵树，用 `spin()` 给带 `enable_thread` 的 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力含 `thread`、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tact/tools/view_struct.py`](tact/tools/view_struct.py) 可出 Graphviz 图。
 
-设计约束见 [docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)。
+设计约束见 [docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)、[docs/Thread.md](docs/Thread.md)。
 
 ## 依赖
 
@@ -61,7 +61,7 @@ python3 tact/tools/test_view_struct.py
 ```
 tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口
 tact/core/        概念：IPort、Bus、Plugin、类型检查
-tact/component/   Application / Module / Stage、ParaServer、Server
+tact/component/   Application / Module / Stage、ParaServer、Server、DataFanout / DataSelector
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
@@ -70,6 +70,7 @@ examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
 examples/continue_app/ 检测线程同线程接续解算和瞄准（ContinuationTrigger）
 examples/param_app/    ParaServer 把 YAML 装进 GlobalBus，调用端只拿 ReadOnly
+examples/router_app/   DataFanout / DataSelector，控制线运行期切 mask / index
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
@@ -96,6 +97,8 @@ tact/tools/         struct_for_view → Graphviz
 
 `examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackToPlan` / `TrackToInfo` / `TrackToDebug`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
 
+`examples/router_app` 用现成 `DataFanout` / `DataSelector`（`layer::Router`，不占线程）：控制 Module 每拍 `send` mask / index，`spin_once` 里切出口和入口。合并 / 分发是 Router 内部 `get` 再 `send`，不是一条 Wire 接到多个 In。
+
 ## Bus 权限句柄
 
 `GlobalBus<Type, Topic> &` 默认可读可写，不变。需要收窄权限时，用它的三个嵌套句柄类型（`LocalBus` 同样有）：
@@ -118,7 +121,7 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-预设 Module `tact::ParaServer<App>` 读 YAML，按 Topic 把结构体 `P` 写进 `GlobalBus<P, Topic>`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`。
+预设 Param 组件 `tact::ParaServer<App>`（不是 Module）读 YAML，按 Topic 把结构体 `P` 写进 `GlobalBus<P, Topic>`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`。
 
 ```cpp
 struct Server : tact::ParaServer<App> {
@@ -137,7 +140,7 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
 };
 ```
 
-- `ParaServer` 必须声明在消费者之前，构造期 `publish` 完成后再构造那些 Module。
+- `ParaServer` 必须声明在消费者之前，构造期 `publish` 完成后再构造那些 Module。不是 Module，不占线程。
 - 调用端是 `GlobalBus<P, Topic>::ReadOnly`。`latest()` 没有 put 过返回空，`value()` 返回 `const P &`，尚未 put 抛 `logic_error`。没有 `put`。
 - key 缺失或类型不对，`publish` 抛 `std::runtime_error`。`P` 的字段形状由示例侧的 `YAML::convert<P>` 决定。
 - 改 YAML 不重编，但要重启进程；改 `P` 的字段要重编用到它的 Module。

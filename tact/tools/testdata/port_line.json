@@ -14,7 +14,7 @@
       "layer": "Module",
       "name": "port_line::GenerateModule",
       "symbol": "N9port_line14GenerateModuleE",
-      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
         {"dir": "out", "topic": "port_line::GenToLpf", "symbol": "N9port_line8GenToLpfE"}
@@ -28,7 +28,7 @@
       "layer": "Module",
       "name": "port_line::LowPassModule",
       "symbol": "N9port_line13LowPassModuleE",
-      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
         {"dir": "in", "topic": "port_line::GenToLpf", "symbol": "N9port_line8GenToLpfE"},
@@ -43,7 +43,7 @@
       "layer": "Module",
       "name": "port_line::ConvolveModule",
       "symbol": "N9port_line14ConvolveModuleE",
-      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
         {"dir": "in", "topic": "port_line::LpfToConv", "symbol": "N9port_line9LpfToConvE"}

@@ -21,7 +21,7 @@
       "layer": "Module",
       "name": "min_app::CameraModule",
       "symbol": "N7min_app12CameraModuleE",
-      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
         {"dir": "out", "topic": "min_app::CamToDet", "symbol": "N7min_app8CamToDetE"},
@@ -36,7 +36,7 @@
       "layer": "Module",
       "name": "min_app::DetectorModule",
       "symbol": "N7min_app14DetectorModuleE",
-      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
         {"dir": "in", "topic": "min_app::CamToDet", "symbol": "N7min_app8CamToDetE"},
@@ -84,7 +84,7 @@
       "layer": "Module",
       "name": "min_app::AimModule",
       "symbol": "N7min_app9AimModuleE",
-      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
         {"dir": "in", "topic": "min_app::DetToAim", "symbol": "N7min_app8DetToAimE"}
