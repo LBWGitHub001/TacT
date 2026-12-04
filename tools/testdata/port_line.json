@@ -1,0 +1,60 @@
+{
+  "id": "0",
+  "layer": "Application",
+  "name": "port_line::Application",
+  "symbol": "N9port_line11ApplicationE",
+  "capabilities": ["memory.global", "bus.global", "wire"],
+  "trigger": "",
+  "ports": [],
+  "buses": [],
+  "memories": [],
+  "children": [
+    {
+      "id": "0.0",
+      "layer": "Module",
+      "name": "port_line::GenerateModule",
+      "symbol": "N9port_line14GenerateModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {"dir": "out", "topic": "port_line::GenToLpf", "symbol": "N9port_line8GenToLpfE"}
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.1",
+      "layer": "Module",
+      "name": "port_line::LowPassModule",
+      "symbol": "N9port_line13LowPassModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "InputTrigger",
+      "ports": [
+        {"dir": "in", "topic": "port_line::GenToLpf", "symbol": "N9port_line8GenToLpfE"},
+        {"dir": "out", "topic": "port_line::LpfToConv", "symbol": "N9port_line9LpfToConvE"}
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.2",
+      "layer": "Module",
+      "name": "port_line::ConvolveModule",
+      "symbol": "N9port_line14ConvolveModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "InputTrigger",
+      "ports": [
+        {"dir": "in", "topic": "port_line::LpfToConv", "symbol": "N9port_line9LpfToConvE"}
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    }
+  ],
+  "links": [
+    {"kind": "port", "topic": "port_line::LpfToConv", "from": "0.1", "to": "0.2"},
+    {"kind": "port", "topic": "port_line::GenToLpf", "from": "0.0", "to": "0.1"}
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "0",
+  "layer": "Application",
+  "name": "fanout_app::Application",
+  "symbol": "N10fanout_app11ApplicationE",
+  "capabilities": ["memory.global", "bus.global", "wire"],
+  "trigger": "",
+  "ports": [],
+  "buses": [],
+  "memories": [
+    {
+      "scope": "global",
+      "type": "fanout_app::ImageFrame",
+      "topic": "fanout_app::ImageByTime",
+      "symbol": "N10fanout_app11ImageByTimeE"
+    }
+  ],
+  "children": [
+    {
+      "id": "0.0",
+      "layer": "Module",
+      "name": "fanout_app::CameraModule",
+      "symbol": "N10fanout_app12CameraModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {"dir": "out", "topic": "fanout_app::CamToDet", "symbol": "N10fanout_app8CamToDetE"}
+      ],
+      "buses": [
+        {
+          "scope": "global",
+          "type": "fanout_app::ImageFrame",
+          "topic": "fanout_app::ImageByTime",
+          "symbol": "N10fanout_app11ImageByTimeE"
+        }
+      ],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.2",
+      "layer": "Module",
+      "name": "fanout_app::TrackerModule",
+      "symbol": "N10fanout_app13TrackerModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "InputTrigger",
+      "ports": [
+        {"dir": "in", "topic": "fanout_app::DetToTrack", "symbol": "N10fanout_app10DetToTrackE"},
+        {"dir": "out", "topic": "fanout_app::TrackToPlan", "symbol": "N10fanout_app11TrackToPlanE"},
+        {"dir": "out", "topic": "fanout_app::TrackToInfo", "symbol": "N10fanout_app11TrackToInfoE"},
+        {"dir": "out", "topic": "fanout_app::TrackToDebug", "symbol": "N10fanout_app12TrackToDebugE"}
+      ],
+      "buses": [
+        {
+          "scope": "local",
+          "type": "fanout_app::TrackFsmState",
+          "topic": "fanout_app::TrackFsm",
+          "symbol": "N10fanout_app8TrackFsmE"
+        }
+      ],
+      "memories": [
+        {
+          "scope": "local",
+          "type": "fanout_app::TrackFsmState",
+          "topic": "fanout_app::TrackFsm",
+          "symbol": "N10fanout_app8TrackFsmE"
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "0.3",
+      "layer": "Module",
+      "name": "fanout_app::PlannerModule",
+      "symbol": "N10fanout_app13PlannerModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "SelfTrigger",
+      "ports": [
+        {"dir": "in", "topic": "fanout_app::TrackToPlan", "symbol": "N10fanout_app11TrackToPlanE"}
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.5",
+      "layer": "Module",
+      "name": "fanout_app::InfoPublisherModule",
+      "symbol": "N10fanout_app19InfoPublisherModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "InputTrigger",
+      "ports": [
+        {"dir": "in", "topic": "fanout_app::TrackToInfo", "symbol": "N10fanout_app11TrackToInfoE"}
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    },
+    {
+      "id": "0.6",
+      "layer": "Module",
+      "name": "fanout_app::DebugPlotModule",
+      "symbol": "N10fanout_app15DebugPlotModuleE",
+      "capabilities": ["port", "trigger", "memory.local", "bus.global", "bus.local"],
+      "trigger": "InputTrigger",
+      "ports": [
+        {"dir": "in", "topic": "fanout_app::TrackToDebug", "symbol": "N10fanout_app12TrackToDebugE"}
+      ],
+      "buses": [],
+      "memories": [],
+      "children": []
+    }
+  ],
+  "links": [
+    {"kind": "port", "topic": "fanout_app::TrackToPlan", "from": "0.2", "to": "0.3"},
+    {"kind": "port", "topic": "fanout_app::TrackToInfo", "from": "0.2", "to": "0.5"},
+    {"kind": "port", "topic": "fanout_app::TrackToDebug", "from": "0.2", "to": "0.6"},
+    {
+      "kind": "bus",
+      "scope": "global",
+      "type": "fanout_app::ImageFrame",
+      "topic": "fanout_app::ImageByTime",
+      "host": "0",
+      "clients": ["0.0"]
+    },
+    {
+      "kind": "bus",
+      "scope": "local",
+      "type": "fanout_app::TrackFsmState",
+      "topic": "fanout_app::TrackFsm",
+      "host": "0.2",
+      "clients": ["0.2"]
+    }
+  ]
+}

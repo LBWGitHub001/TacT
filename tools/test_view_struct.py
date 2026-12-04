@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""锁定 ``view_struct`` 对节点 id、Port 实线和 Bus 虚线的处理。"""
+
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+from view_struct import extract_json, to_dot
+
+_DIR = Path(__file__).resolve().parent
+_DATA = _DIR / "testdata"
+
+
+def _load(name: str) -> dict:
+    """读取 testdata 里的一份 JSON。"""
+    with (_DATA / name).open(encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+class ExtractJsonTest(unittest.TestCase):
+    """夹杂 struct_info 的 stdout 仍能取出 JSON 对象。"""
+
+    def test_skips_prefix_and_trailing_text(self) -> None:
+        blob = (
+            "struct_info:\nApplication x\nstruct_for_view:\n"
+            '{"id": "0", "children": []}\n'
+            "n=0 y=0.0000\n"
+        )
+        view = extract_json(blob)
+        self.assertEqual(view["id"], "0")
+
+
+class PortLineDotTest(unittest.TestCase):
+    """纯 Port 链：有节点和实线，没有 Bus 虚线。"""
+
+    def setUp(self) -> None:
+        self.dot = to_dot(_load("port_line.json"))
+
+    def test_contains_module_ids(self) -> None:
+        self.assertIn('"0.0"', self.dot)
+        self.assertIn('"0.1"', self.dot)
+        self.assertIn('"0.2"', self.dot)
+        self.assertIn("cluster_0", self.dot)
+        self.assertIn("GenerateModule", self.dot)
+
+    def test_port_edges_are_solid(self) -> None:
+        self.assertIn('"0.0" -> "0.1" [label="GenToLpf"];', self.dot)
+        self.assertIn('"0.1" -> "0.2" [label="LpfToConv"];', self.dot)
+        self.assertNotIn("style=dashed", self.dot)
+        self.assertNotIn("kind=bus", self.dot)
+
+
+class MinAppDotTest(unittest.TestCase):
+    """min_app：Port 实线加上 GlobalBus / LocalBus 虚线。"""
+
+    def setUp(self) -> None:
+        self.dot = to_dot(_load("min_app.json"))
+
+    def test_stage_nested_in_detector_cluster(self) -> None:
+        self.assertIn("cluster_0_1", self.dot)
+        self.assertIn("DetectStage", self.dot)
+        self.assertIn("cap port trigger memory.local bus.global bus.local", self.dot)
+
+    def test_port_and_bus_edges(self) -> None:
+        self.assertIn('"0.0" -> "0.1" [label="CamToDet"];', self.dot)
+        self.assertIn(
+            '"0.1" -> "0" [style=dashed, label="GlobalBus GimbalFrame"];',
+            self.dot,
+        )
+        self.assertIn(
+            '"0.1" -> "0.1" [style=dashed, label="LocalBus DetectFsm"];',
+            self.dot,
+        )
+
+
+class FanoutDotTest(unittest.TestCase):
+    """Tracker 三条 Port 出边，Camera 一条 GlobalBus。"""
+
+    def setUp(self) -> None:
+        self.dot = to_dot(_load("fanout.json"))
+
+    def test_three_port_fanout_from_tracker(self) -> None:
+        self.assertIn('"0.2" -> "0.3" [label="TrackToPlan"];', self.dot)
+        self.assertIn('"0.2" -> "0.5" [label="TrackToInfo"];', self.dot)
+        self.assertIn('"0.2" -> "0.6" [label="TrackToDebug"];', self.dot)
+
+    def test_camera_global_bus(self) -> None:
+        self.assertIn(
+            '"0.0" -> "0" [style=dashed, label="GlobalBus ImageByTime"];',
+            self.dot,
+        )
+        self.assertIn("TrackFsm", self.dot)
+
+
+if __name__ == "__main__":
+    unittest.main()
