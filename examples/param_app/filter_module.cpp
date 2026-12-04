@@ -24,7 +24,7 @@ void FilterModule::run()
   out.n = in->n;
   out.x = last;
   ++runs;
-  this->Port::send<FiltToSink>(out);
+  this->Port::send<FiltToSink>(std::move(out));
 }
 
 }  // namespace param_app

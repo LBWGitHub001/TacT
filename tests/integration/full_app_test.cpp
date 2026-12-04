@@ -432,7 +432,7 @@ TEST(FullApp, StructViewHasNewLayers)
 }
 
 // ---------------------------------------------------------------------------
-// 多线程：Device 自持线程 + app.spin() 给 Module 开框架线程
+// 多线程：Device 相机自持线程 + app.spin() 给 Module（含 UART）开框架线程
 // ---------------------------------------------------------------------------
 
 TEST(FullApp, ThreadedStopAndModeSwitch)
@@ -448,7 +448,6 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   app.uart.inject_mode(Mode::AutoAim);
   app.uart.run();
   std::thread spinner([&] { app.spin(); });
-  app.uart.start();
   app.hik.start();
   app.usb0.start();
   app.usb1.start();

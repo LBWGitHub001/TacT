@@ -26,7 +26,7 @@ void DetectorModule::run()
     out.pitch = 0.1;
     out.distance = 3.0;
   }
-  this->Port::send<DetToTrack>(out);
+  this->Port::send<DetToTrack>(std::move(out));
 }
 
 }  // namespace fanout_app

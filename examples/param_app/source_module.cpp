@@ -30,7 +30,7 @@ void SourceModule::run()
   sample.x = params.offset +
              params.amplitude * std::sin(2.0 * kPi * params.hertz * static_cast<double>(n) * dt);
   ++n;
-  this->Port::send<SrcToFilt>(sample);
+  this->Port::send<SrcToFilt>(std::move(sample));
 }
 
 }  // namespace param_app

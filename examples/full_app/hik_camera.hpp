@@ -77,7 +77,7 @@ struct HikCamera : tact::Device<App, tact::OutPort<ImageFrame, HikToSwitch>>
     frame.scene_rune = scene_rune.load();
     frame.scene_yaw = scene_yaw.load();
     frame.scene_pitch = scene_pitch.load();
-    this->Port::template send<HikToSwitch>(frame);
+    this->Port::template send<HikToSwitch>(std::move(frame));
   }
 
   void loop()

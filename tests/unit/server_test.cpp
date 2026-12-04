@@ -41,7 +41,7 @@ struct Caller : tact::Module<
       last = *r;
     }
     if (sent < 3) {
-      this->Port::deliver<Req>(sent);
+      this->Port::deliver<Req>(int{sent});
       ++sent;
     }
   }

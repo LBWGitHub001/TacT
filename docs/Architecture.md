@@ -190,7 +190,7 @@ flowchart LR
 - **LocalBus / LocalMemory**：同一对象：`LocalMemory` 继承 `LocalBus`。也是 Bus，作用域是本 Module。`init()` 里第一次 `host.CreateLocalBus<Type, Topic>()` 时在 Module 的 Bank 创建。有记忆，可以无时间戳、不查时间表。典型：状态机。
 - **PrivateData**：与 Process 一一对应，是该 Process 的私有状态，**不进 LocalMemory / GlobalMemory、也不是 Port**。只出现在设计图里，框架不实现该类型。写代码时就是 Process 的成员。
 
-函数临时量既不进存储，也不叫 PrivateData，允许拷贝。
+函数临时量既不进存储，也不叫 PrivateData；进 Port 时应 `std::move` 或送 `DataHandle`，左值 `send` 会拷贝并打 deprecated warning。
 
 ## 设计原则
 
@@ -199,7 +199,7 @@ flowchart LR
 取舍顺序，前者压过后者：
 
 1. 数据正确与线程安全
-2. 有效载荷零拷贝（针对类内成员；临时量允许拷贝）
+2. 有效载荷零拷贝：热路径 `send(T&&)` 或 `send(DataHandle)`；Fanout / Selector 共享句柄。左值 `send` 会拷 `T` 并 deprecated warning
 3. 低延迟与低抖动
 4. 内存使用可控
 5. 编译期类型安全
@@ -272,7 +272,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | GlobalMemory | `GlobalMemory<Type, Topic>`。Bank 懒创建。继承 GlobalBus。用户不写这个类型。 |
 | LocalMemory | `LocalMemory<Type, Topic>`。Bank 懒创建。继承 LocalBus。用户不写这个类型。 |
 | Channel | 某一份 GlobalMemory 内部的时间表，不是用户 API，也不是 Port。 |
-| DataHandle | 类内成员与存储共享量用的只读句柄。零拷贝指所有权移交。 |
+| DataHandle | 类内成员与存储共享量用的只读句柄。零拷贝指 move 进槽或共享 `shared_ptr`，不拷 `T`。 |
 | Process | `Process<Parent>`。无 Port、无 Trigger、无线程。`parent()` 追溯。由父 Module `run()` 同步调用。 |
 | Algorithm | `Algorithm<Parent, Ports...>`。Process 的变体。端口列表只描述，不接线。 |
 | IAlgorithm | 可替换算法的业务基类。派生类不绑 Bus / Memory。 |

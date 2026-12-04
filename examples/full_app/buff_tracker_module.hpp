@@ -13,6 +13,7 @@ namespace full_app
 {
 
 /// 能量机关后端跟踪器：符叶观测 → 规划指令。输入触发，内含状态机（LocalBus）。
+/// 规划结果 `send<BuffToUart>`，再同步调 `parent().cmd_route.run()`。
 /// 小符 / 大符由裁判模式决定，决定使用匀速还是正弦预测。
 ///
 /// @tparam App 上层 App 层组件
@@ -20,19 +21,20 @@ template <typename App>
 struct BuffTrackerModule : tact::Module<
                              App,
                              tact::InputTrigger<BuffDetToTrack>,
-                             tact::InPort<RuneObs, BuffDetToTrack>>
+                             tact::InPort<RuneObs, BuffDetToTrack>,
+                             tact::OutPort<Command, BuffToUart>>
 {
   using Base = tact::Module<
     App,
     tact::InputTrigger<BuffDetToTrack>,
-    tact::InPort<RuneObs, BuffDetToTrack>>;
+    tact::InPort<RuneObs, BuffDetToTrack>,
+    tact::OutPort<Command, BuffToUart>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
 
   tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
   tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
-  tact::GlobalBus<Command, LatestCommand> * command = nullptr;
   tact::LocalBus<BuffFsmState, BuffFsm> * fsm = nullptr;
   BuffTrackStage<BuffTrackerModule<App>> track;
   PlanStage<BuffTrackerModule<App>> plan;
@@ -49,7 +51,6 @@ struct BuffTrackerModule : tact::Module<
   {
     CREATE_GLOBAL_BUS(gimbal);
     CREATE_GLOBAL_BUS(referee);
-    CREATE_GLOBAL_BUS(command);
     CREATE_LOCAL_BUS(fsm);
   }
 
@@ -77,7 +78,8 @@ struct BuffTrackerModule : tact::Module<
     if (mode == Mode::SmallBuff || mode == Mode::BigBuff) {
       Command c = plan.process.apply(out);
       c.seq = ++seq_;
-      put_latest(command, c);
+      this->Port::template send<BuffToUart>(std::move(c));
+      this->parent().cmd_route.run();
       buff_cmds.fetch_add(1);
     } else {
       dropped.fetch_add(1);

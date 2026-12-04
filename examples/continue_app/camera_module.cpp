@@ -22,7 +22,7 @@ void CameraModule::run()
   frame.id = next_id.fetch_add(1);
   frame.armor_visible = armor_visible.load();
   pose_->put(tact::Timestamp{frame.id}, Pose{0.1, 0.0});
-  this->Port::send<CamToDet>(frame);
+  this->Port::send<CamToDet>(std::move(frame));
 }
 
 }  // namespace continue_app

@@ -79,11 +79,14 @@ class IPort {
 template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic> {
   const Type * get() const;          // 拷句柄，不 ack
+  DataHandle<Type> handle() const;   // 转发请 send(handle)
 };
 
 template <typename Type, typename Topic>
 class OutPort : public IPort<Type, Topic> {
-  void send(Type value);             // 覆盖最新，不等待
+  void send(Type && value);                 // move 进槽，不拷 T
+  void send(DataHandle<Type> handle);       // 只共享句柄
+  [[deprecated]] void send(const Type &);   // 拷 T，强制 warning
 };
 
 template <typename Type, typename Topic>
@@ -93,7 +96,9 @@ class RequestPort : public IPort<Type, Topic> {
 
 template <typename Type, typename Topic>
 class ResponsePort : public IPort<Type, Topic> {
-  void deliver(Type value);          // 槽深 1，等到 take
+  void deliver(Type && value);              // move 进槽，等到 take
+  void deliver(DataHandle<Type> handle);    // 只移交句柄
+  [[deprecated]] void deliver(const Type &);
 };
 ```
 
@@ -102,10 +107,12 @@ class ResponsePort : public IPort<Type, Topic> {
 | 方法 | 在谁身上 | 做什么 |
 |------|----------|--------|
 | `get()` | InPort | 读当前句柄，空则尚未到达；不 ack |
-| `send(value)` | OutPort | 覆盖写入、`generation++`、叫醒等待的 In |
+| `handle()` | InPort | 当前槽的 `DataHandle`；转发请 `send(handle)`，不要 `send(*get())` |
+| `send(T&&)` / `send(DataHandle)` | OutPort | 覆盖写入、`generation++`、叫醒等待的 In；不拷 `T` |
+| `send(const T&)` | OutPort | 拷 `T` 进槽，并打 `deprecated` warning |
 | `take()` | RequestPort | 读当前句柄并确认交付 |
-| `deliver(value)` | ResponsePort | 写入后堵住，直到对端 `take` |
-| `get<Topic>()` / `send<Topic>()` | enable_port | 流水线 |
+| `deliver(T&&)` / `deliver(DataHandle)` | ResponsePort | 写入后堵住，直到对端 `take`；不拷 `T` |
+| `get<Topic>()` / `send<Topic>()` / `handle<Topic>()` | enable_port | 流水线 |
 | `take<Topic>()` / `deliver<Topic>()` | enable_port | 可靠交付 |
 | `input_generation()` | 带 DriveTopic 的 Module | DriveTopic 对应入端的代数 |
 | `wait()` | `InputTrigger<Topic>` 模块 | 听该 Topic 入端门铃 |
@@ -121,9 +128,11 @@ class ResponsePort : public IPort<Type, Topic> {
 | 对象 | 规则 |
 |------|------|
 | 类内成员（Port 两端持有的句柄、可复用缓冲） | 零拷贝，只移交或共享所有权 |
-| 临时量（栈上局部对象、当帧算完即丢的中间值） | 允许拷贝，不为此做句柄 |
+| 临时量（栈上局部对象、当帧算完即丢的中间值） | 只应 `std::move` 进 `send(T&&)`；move 进槽一次后只交 `DataHandle` |
+| 转发 / 一对多 | `send(handle)`；`DataFanout` / `DataSelector` 共享同一句柄，不拷 `T` |
+| 左值 `send(x)` / `send(*ptr)` | 仍能编译，但会拷 `T`，并强制 `deprecated` warning |
 
-无损失指的是 Wire：没有记忆、没有查时间、没有换成另一份数据。栈上临时 `send` 会先拷进 OutPort 槽，再交给这一个 In 的句柄。
+无损失指的是 Wire：没有记忆、没有查时间、没有换成另一份数据。热路径 `send(std::move(x))` 或 `send(handle)` 不拷 `T`。
 
 ```mermaid
 classDiagram
@@ -214,7 +223,7 @@ sequenceDiagram
 
 运行时：Module / Router / Device 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module / Router / Device）不接线。
 
-一对多 / 多对一不能在 Wire 层做（破坏 1-1）。现成 Router：`DataFanout` 对所有（或 mask 选中的）Out `send` 同一份拷贝；`DataSelector` 按控制口 `index` `get` 一路再 `send` 到 Out。控制线也是普通 1-1 Port。Router 不占线程，见 [Thread.md](Thread.md)。
+一对多 / 多对一不能在 Wire 层做（破坏 1-1）。现成 Router：`DataFanout` 对所有（或 mask 选中的）Out `send` 同一句柄（共享一份 `T`）；`DataSelector` 按控制口 `index` 取一路 `handle` 再 `send` 到 Out。控制线小结构体仍走 `send(T&&)`。控制线也是普通 1-1 Port。Router 不占线程，见 [Thread.md](Thread.md)。
 
 Bus 是另一条路：有对应 `enable_bus` 的组件在 `init()` 里 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 
@@ -360,7 +369,7 @@ fsm.put(next);
 const FsmState *s = fsm.get();
 ```
 
-**PrivateData 不是 LocalMemory。** 它只属于某一个 Process，别的 Process 看不见。只出现在设计里，框架不实现该类型。写代码时就是 Process 的成员。函数临时量既不进存储，也不叫 PrivateData，允许拷贝。
+**PrivateData 不是 LocalMemory。** 它只属于某一个 Process，别的 Process 看不见。只出现在设计里，框架不实现该类型。写代码时就是 Process 的成员。函数临时量既不进存储，也不叫 PrivateData；进 Port 时应 `std::move`，不要靠拷贝。
 
 ## 对照
 

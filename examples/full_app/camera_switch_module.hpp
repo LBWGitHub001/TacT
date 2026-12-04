@@ -2,6 +2,7 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_CAMERA_SWITCH_MODULE_HPP
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 
 #include "bus_util.hpp"
@@ -42,9 +43,15 @@ inline std::uint64_t mask_for(Route route)
   return 0;
 }
 
-/// 读裁判 Bus 上的模式标志，把本帧图像和控制线交给 DataFanout。
+/// 出口 → DataSelector index。0 自瞄指令，1 能量机关指令。
+inline std::size_t cmd_index_for(Route route)
+{
+  return route == Route::Buff ? std::size_t{1} : std::size_t{0};
+}
+
+/// 读裁判 Bus 上的模式标志，把本帧图像、Fanout 控制线和指令 Selector 控制线送出。
 ///
-/// 需要读 GlobalBus，所以自己是 Module；真正一对多分发是 Router（无 Bus）。
+/// 需要读 GlobalBus，所以自己是 Module；真正一对多 / 多对一是 Router（无 Bus）。
 /// Router 无 Trigger，由本 `run()` 同步调用 `parent().image_route.run()`。
 /// 没被选中的前端继续 idle。
 ///
@@ -55,14 +62,16 @@ struct CameraSwitchModule : tact::Module<
                               tact::InputTrigger<HikToSwitch>,
                               tact::InPort<ImageFrame, HikToSwitch>,
                               tact::OutPort<ImageFrame, SwitchToRoute>,
-                              tact::OutPort<tact::FanoutControl, RouteCtrl>>
+                              tact::OutPort<tact::FanoutControl, RouteCtrl>,
+                              tact::OutPort<tact::SelectorControl, CmdSelCtrl>>
 {
   using Base = tact::Module<
     App,
     tact::InputTrigger<HikToSwitch>,
     tact::InPort<ImageFrame, HikToSwitch>,
     tact::OutPort<ImageFrame, SwitchToRoute>,
-    tact::OutPort<tact::FanoutControl, RouteCtrl>>;
+    tact::OutPort<tact::FanoutControl, RouteCtrl>,
+    tact::OutPort<tact::SelectorControl, CmdSelCtrl>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 

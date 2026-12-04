@@ -16,7 +16,7 @@ class DataHandle
  public:
   DataHandle() = default;
 
-  /// 把值移进共享块。栈上临时量允许这一次拷贝/移动。
+  /// 把右值移进共享块。之后只共享所有权，不拷 `T`。
   /// @param value 要托管的载荷
   explicit DataHandle(T value) : ptr_(std::make_shared<const T>(std::move(value))) {}
 

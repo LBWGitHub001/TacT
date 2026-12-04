@@ -65,7 +65,7 @@ struct UsbCamera : tact::Device<App, tact::OutPort<ImageFrame, OutTopic>>
     frame.t = frame.id;
     frame.source = Source;
     frame.scene_armors = scene_armors.load();
-    this->Port::template send<OutTopic>(frame);
+    this->Port::template send<OutTopic>(std::move(frame));
   }
 
   void loop()

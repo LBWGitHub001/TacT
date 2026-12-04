@@ -51,13 +51,14 @@ class DataSelector : public Router<
 
   void run() final
   {
-    if (const Type * v = pick()) {
-      this->Port::template send<OutTopic>(*v);
+    DataHandle<Type> h = pick();
+    if (h) {
+      this->Port::template send<OutTopic>(h);
     }
   }
 
  private:
-  const Type * pick() const
+  DataHandle<Type> pick() const
   {
     const SelectorControl * c = this->Port::template get<CtrlTopic>();
     const std::size_t index = c != nullptr ? c->index : 0;
@@ -65,10 +66,10 @@ class DataSelector : public Router<
   }
 
   template <std::size_t... I>
-  const Type * pick_at(std::size_t index, std::index_sequence<I...>) const
+  DataHandle<Type> pick_at(std::size_t index, std::index_sequence<I...>) const
   {
-    const Type * result = nullptr;
-    (void)((I == index && (result = this->Port::template get<InTopics>(), true)) || ...);
+    DataHandle<Type> result;
+    (void)((I == index && (result = this->Port::template handle<InTopics>(), true)) || ...);
     return result;
   }
 };

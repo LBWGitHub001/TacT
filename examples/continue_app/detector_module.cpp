@@ -28,8 +28,8 @@ void DetectorModule::run()
     obs.distance = 3.0;
   }
   const Solved solved = solver.apply(obs);
-  const Command cmd = aimer.apply(solved);
-  this->Port::send<AimToUart>(cmd);
+  Command cmd = aimer.apply(solved);
+  this->Port::send<AimToUart>(std::move(cmd));
   last_frame.store(frame->id);
 }
 

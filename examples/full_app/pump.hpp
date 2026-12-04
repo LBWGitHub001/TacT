@@ -8,8 +8,8 @@ namespace full_app
 
 /// 单线程同步推进器：不开线程，按拓扑序走一拍。
 ///
-/// Device 的 `spin_once` 为空，这里显式 `run()` 出一帧。
-/// InputTrigger 只在门铃前进时 `run`。UART / 规划在 Tracker 的 Process 里同步写出。
+/// Device 相机的 `spin_once` 为空，这里显式 `run()` 出一帧。
+/// InputTrigger 只在门铃前进时 `run`。规划在 Tracker 里 `send`，Selector 合成后 UART 门铃响。
 ///
 /// @tparam App full_app::Application
 template <typename App>
@@ -36,7 +36,7 @@ class SyncPump
 
     advance(app_.aim_tracker, g_aim_trk_);
     advance(app_.buff_tracker, g_buff_trk_);
-    app_.uart.run();
+    advance(app_.uart, g_uart_);
   }
 
  private:
@@ -61,6 +61,7 @@ class SyncPump
   std::uint64_t g_buff_trk_ = 0;
   std::uint64_t g_omni0_ = 0;
   std::uint64_t g_omni1_ = 0;
+  std::uint64_t g_uart_ = 0;
 };
 
 }  // namespace full_app

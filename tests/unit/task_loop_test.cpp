@@ -49,7 +49,7 @@ TEST(TaskLoop, InputModuleSeesLatestAndStops)
 
   constexpr int kSends = 5;
   for (int i = 0; i < kSends; ++i) {
-    src.send<TopicLoop>(i);
+    src.send<TopicLoop>(int{i});
   }
 
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);

@@ -83,11 +83,12 @@ void TrackerModule::run()
     out.distance = last_target_.distance;
   }
 
-  // 一对多：三个 Topic，三次显式 send。
-  this->Port::send<TrackToPlan>(out);
-  this->Port::send<TrackToInfo>(out);
-  this->Port::send<TrackToDebug>(out);
-  sent_ids.push(out.frame_id);
+  const auto frame_id = out.frame_id;
+  tact::DataHandle<TargetFrame> h(std::move(out));
+  this->Port::send<TrackToPlan>(h);
+  this->Port::send<TrackToInfo>(h);
+  this->Port::send<TrackToDebug>(h);
+  sent_ids.push(frame_id);
 }
 
 }  // namespace fanout_app

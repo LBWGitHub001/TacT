@@ -13,6 +13,7 @@ namespace full_app
 {
 
 /// 自瞄后端：装甲板 → 跟踪 / 全向决策 / 规划。输入触发，状态机在 LocalBus。
+/// 规划结果 `send<AimToUart>`，再同步调 `parent().cmd_route.run()`。
 ///
 /// 全向决策是本 Module 内的 Process，不是另开 SelfTrigger Module。
 ///
@@ -21,12 +22,14 @@ template <typename App>
 struct AimTrackerModule : tact::Module<
                             App,
                             tact::InputTrigger<AimDetToTrack>,
-                            tact::InPort<ArmorList, AimDetToTrack>>
+                            tact::InPort<ArmorList, AimDetToTrack>,
+                            tact::OutPort<Command, AimToUart>>
 {
   using Base = tact::Module<
     App,
     tact::InputTrigger<AimDetToTrack>,
-    tact::InPort<ArmorList, AimDetToTrack>>;
+    tact::InPort<ArmorList, AimDetToTrack>,
+    tact::OutPort<Command, AimToUart>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
@@ -36,7 +39,6 @@ struct AimTrackerModule : tact::Module<
   tact::GlobalBus<OmniDetection, Omni1Latest> * omni1 = nullptr;
   tact::GlobalBus<TargetInfo, TargetInfoLatest> * target_info = nullptr;
   tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
-  tact::GlobalBus<Command, LatestCommand> * command = nullptr;
   tact::LocalBus<AimFsmState, AimFsm> * fsm = nullptr;
   AimTrackStage<AimTrackerModule<App>> track;
   DecideStage<AimTrackerModule<App>> decide;
@@ -58,7 +60,6 @@ struct AimTrackerModule : tact::Module<
     CREATE_GLOBAL_BUS(omni1);
     CREATE_GLOBAL_BUS(target_info);
     CREATE_GLOBAL_BUS(referee);
-    CREATE_GLOBAL_BUS(command);
     CREATE_LOCAL_BUS(fsm);
   }
 
@@ -99,7 +100,8 @@ struct AimTrackerModule : tact::Module<
     if (mode == Mode::AutoAim) {
       Command c = plan.process.apply(out);
       c.seq = ++seq_;
-      put_latest(command, c);
+      this->Port::template send<AimToUart>(std::move(c));
+      this->parent().cmd_route.run();
       aim_cmds.fetch_add(1);
     } else {
       dropped.fetch_add(1);

@@ -45,19 +45,31 @@ class ResponsePort : public IPort<Type, Topic>
     }
   }
 
-  /// 写入槽并等到对端 take 走这一份。上一份未 take 则先等。
+  /// 把右值移进槽并等到对端 take。不拷 `Type`。
   /// @param value 载荷
-  void deliver(Type value)
+  void deliver(Type && value) { deliver(DataHandle<Type>(std::move(value))); }
+
+  /// 只移交句柄，等到对端 take。
+  /// @param handle 已有载荷
+  void deliver(DataHandle<Type> handle)
   {
     std::unique_lock<std::mutex> lock(mu_);
     cv_.wait(lock, [&] { return stop_ || taken_ >= generation_; });
     if (stop_) {
       return;
     }
-    handle_ = DataHandle<Type>(std::move(value));
+    handle_ = std::move(handle);
     ++generation_;
     cv_.notify_all();
     cv_.wait(lock, [&] { return stop_ || taken_ >= generation_; });
+  }
+
+  /// 从左值拷进槽。会拷 `Type`，请改 `std::move` 或 `DataHandle`。
+  /// @param value 载荷
+  [[deprecated("deliver 拷贝了 T，请 std::move 或送 DataHandle")]]
+  void deliver(const Type & value)
+  {
+    deliver(DataHandle<Type>(Type(value)));
   }
 
   template <typename Host>

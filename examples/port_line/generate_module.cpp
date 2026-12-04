@@ -22,7 +22,7 @@ void GenerateModule::run()
   sample.n = n_;
   sample.x = std::sin(2.0f * kPi * kHertz * static_cast<float>(n_) * dt);
   ++n_;
-  this->Port::send<GenToLpf>(sample);
+  this->Port::send<GenToLpf>(std::move(sample));
 }
 
 }  // namespace port_line

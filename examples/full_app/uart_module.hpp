@@ -2,10 +2,8 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_UART_MODULE_HPP
 
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <mutex>
-#include <thread>
 #include <vector>
 
 #include "bus_util.hpp"
@@ -15,24 +13,27 @@
 namespace full_app
 {
 
-/// 串口。Device：无 Port，用 GlobalBus 上下行。框架不开线程。
+/// 串口。Module：`InputTrigger<CmdToUart>` 听指令门铃；同一拍里收上行、发下行。
+///
+/// 收发一体，只有这一条框架线程碰「库」（这里是假队列）。不要再起自持线程。
 ///
 /// - 上行：云台 / 底盘带时间戳；裁判只留最新值。
-/// - 下行：读 Tracker 写出的最新指令，每个新 seq 发出一次。
+/// - 下行：门铃响后 `get<CmdToUart>()`，每个新 seq 发出一次。
 ///
-/// 同步测试直接 `run()`；实跑 `start()`。inject_* 假装下位机来帧。
+/// 同步测试直接 `run()`（先收 IMU 再出帧）。实跑靠 `app.spin()`。inject_* 假装下位机来帧。
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct Uart : tact::Device<App>
+struct Uart : tact::Module<App, tact::InputTrigger<CmdToUart>, tact::InPort<Command, CmdToUart>>
 {
-  using Base = tact::Device<App>;
+  using Base =
+    tact::Module<App, tact::InputTrigger<CmdToUart>, tact::InPort<Command, CmdToUart>>;
+  using typename Base::Port;
   using typename Base::GlobalAccess;
 
   tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
   tact::GlobalBus<ChassisState, ChassisFrame> * chassis = nullptr;
   tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
-  tact::GlobalBus<Command, LatestCommand> * command = nullptr;
 
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
@@ -42,30 +43,17 @@ struct Uart : tact::Device<App>
   Uart(const Uart &) = delete;
   Uart & operator=(const Uart &) = delete;
 
-  ~Uart() { request_stop(); }
-
   void init() override
   {
     CREATE_GLOBAL_BUS(gimbal);
     CREATE_GLOBAL_BUS(chassis);
     CREATE_GLOBAL_BUS(referee);
-    CREATE_GLOBAL_BUS(command);
   }
 
-  /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在 `start()` 前调用。
+  /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在 `spin()` 前调用。
   void attach_clock(FakeClock & clock) { clock_ = &clock; }
 
-  /// 起自持线程。同步测试不要调。
-  void start()
-  {
-    std::lock_guard<std::mutex> lock(join_mu_);
-    if (worker_.joinable()) {
-      return;
-    }
-    worker_ = std::thread([this] { loop(); });
-  }
-
-  /// 下位机发来云台姿态（0x14）。
+  /// 下位机发来云台姿态（0x14）。下一拍 `run()` 写入 GlobalBus。
   void inject_gimbal(std::int64_t t, const GimbalPose & pose)
   {
     Frame f{};
@@ -86,29 +74,24 @@ struct Uart : tact::Device<App>
   }
 
   /// 下位机发来裁判 / 操作手模式（0x2F）。
+  ///
+  /// 总线已绑定时立刻写入，CameraSwitch 不必等指令门铃才看到切模式。
   void inject_mode(Mode mode, int right_down = 0)
   {
+    RefereeState state{mode, right_down};
+    if (referee != nullptr) {
+      put_latest(referee, state);
+      rx_count.fetch_add(1);
+      return;
+    }
     Frame f{};
     f.kind = Kind::Referee;
-    f.referee = RefereeState{mode, right_down};
+    f.referee = state;
     push(f);
   }
 
-  /// 读串口循环的一圈：收下位机帧写入 GlobalMemory，再把新指令发出去。
-  void run() override
-  {
-    this->ensure_inited();
-    poll();
-  }
-
-  void request_stop() override
-  {
-    tact::IPlugin::request_stop();
-    std::lock_guard<std::mutex> lock(join_mu_);
-    if (worker_.joinable()) {
-      worker_.join();
-    }
-  }
+  /// 一拍：收下位机帧写入 GlobalMemory，再把新指令发出去。
+  void run() override { poll(); }
 
   /// @return 已发出的指令序列副本
   std::vector<Command> sent_log() const
@@ -173,8 +156,8 @@ struct Uart : tact::Device<App>
       }
     }
 
-    const auto cmd = get_latest(command);
-    if (cmd.has_value() && cmd->seq != last_seq_) {
+    const Command * cmd = this->Port::template get<CmdToUart>();
+    if (cmd != nullptr && cmd->seq != last_seq_) {
       last_seq_ = cmd->seq;
       std::lock_guard<std::mutex> lock(mu_);
       sent_.push_back(*cmd);
@@ -182,17 +165,7 @@ struct Uart : tact::Device<App>
     }
   }
 
-  void loop()
-  {
-    while (!this->stopping()) {
-      poll();
-      std::this_thread::sleep_for(std::chrono::microseconds(200));
-    }
-  }
-
   mutable std::mutex mu_;
-  std::mutex join_mu_;
-  std::thread worker_;
   std::vector<Frame> rx_;
   std::vector<Command> sent_;
   std::uint64_t last_seq_ = 0;

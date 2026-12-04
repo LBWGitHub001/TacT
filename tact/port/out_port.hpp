@@ -46,16 +46,20 @@ class OutPort : public IPort<Type, Topic>
     }
   }
 
-  /// 写入当前槽并增加 generation，叫醒等待的 In。覆盖策略：只留最新一份。
-  /// @param value 本拍载荷；会移进槽里的 DataHandle
-  void send(Type value)
+  /// 把右值移进槽。覆盖最新，叫醒等待的 In。不拷 `Type`。
+  /// @param value 本拍载荷
+  void send(Type && value) { publish(DataHandle<Type>(std::move(value))); }
+
+  /// 只移交句柄。多路 `send` 同一句柄则共享一份 `Type`。
+  /// @param handle 已有载荷
+  void send(DataHandle<Type> handle) { publish(std::move(handle)); }
+
+  /// 从左值拷进槽。会拷 `Type`，请改 `std::move` 或 `DataHandle`。
+  /// @param value 本拍载荷
+  [[deprecated("send 拷贝了 T，请 std::move 或送 DataHandle")]]
+  void send(const Type & value)
   {
-    {
-      std::lock_guard<std::mutex> lock(mu_);
-      handle_ = DataHandle<Type>(std::move(value));
-      ++generation_;
-    }
-    cv_.notify_all();
+    publish(DataHandle<Type>(Type(value)));
   }
 
   /// 登记到 Application 的 PortBank。两端齐了就 attach。
@@ -89,6 +93,16 @@ class OutPort : public IPort<Type, Topic>
   }
 
  private:
+  void publish(DataHandle<Type> handle)
+  {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      handle_ = std::move(handle);
+      ++generation_;
+    }
+    cv_.notify_all();
+  }
+
   DataHandle<Type> handle() const
   {
     std::lock_guard<std::mutex> lock(mu_);

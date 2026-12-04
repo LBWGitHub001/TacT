@@ -22,6 +22,10 @@ struct AimDetToTrack {};
 struct BuffDetToTrack {};
 struct Usb0ToDet {};
 struct Usb1ToDet {};
+struct AimToUart {};
+struct BuffToUart {};
+struct CmdToUart {};
+struct CmdSelCtrl {};
 
 // ---------------------------------------------------------------------------
 // GlobalBus Topic（跨 Module 存储）
@@ -33,8 +37,6 @@ struct GimbalFrame {};
 struct ChassisFrame {};
 /// 最新值：裁判 / 操作手模式，UART 写，CameraSwitch 读后送给 Router。
 struct RefereeLatest {};
-/// 最新值：云台指令，Tracker 内 PlanProcess 写，UART 读后发出。
-struct LatestCommand {};
 /// 最新值：给自定义客户端看的目标信息，AimTracker 写，Client 读。
 struct TargetInfoLatest {};
 /// 最新值：两路全向检测结果，各自一个 Topic（同一 Topic 不能多写者）。

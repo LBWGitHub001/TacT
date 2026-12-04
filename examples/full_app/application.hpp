@@ -21,14 +21,15 @@ namespace full_app
 ///
 /// - Parameter：裁判模式初值 Idle
 /// - Device 相机：SDK 风格自持线程，框架不 spin
-/// - Device `Uart`：无 Port，用 GlobalBus 上下行
-/// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout 控制线
+/// - Module `Uart`：`InputTrigger<CmdToUart>` 听指令；同一拍收上行、发下行
+/// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout / Selector 控制线
 /// - Router `image_route`：按 mask 把图像分到自瞄 / 能量机关 / 自定义客户端
+/// - Router `cmd_route`：按 index 把自瞄 / 能量机关指令合成一路给 UART
 /// - Module 检测 / 跟踪：InputTrigger，内含 Process（检测算法、FSM、全向决策、规划）
 ///
 /// 主链：HikCamera → CameraSwitch → DataFanout → Aim | Buff | Client
-///       AimDetector → AimTracker（Track / Decide / Plan）→ GlobalBus Command → UART
-///       BuffDetector → BuffTracker（Track / Plan）→ 同一 Command 槽
+///       AimDetector → AimTracker（Track / Decide / Plan）→ DataSelector → UART
+///       BuffDetector → BuffTracker（Track / Plan）→ 同一 Selector
 /// 全向：UsbCamera → OmniDet → GlobalBus；AimTracker 内 DecideProcess 取最新值
 struct Application : tact::Application<>
 {
@@ -40,6 +41,13 @@ struct Application : tact::Application<>
     SwitchToAim,
     SwitchToBuff,
     SwitchToClient>;
+  using CmdRoute = tact::DataSelector<
+    Application,
+    Command,
+    CmdToUart,
+    CmdSelCtrl,
+    AimToUart,
+    BuffToUart>;
 
   FakeClock clock;
 
@@ -50,6 +58,7 @@ struct Application : tact::Application<>
   Uart<Application> uart;
   CameraSwitchModule<Application> camera_switch;
   ImageRoute image_route;
+  CmdRoute cmd_route;
   AimDetectorModule<Application> aim_detector;
   BuffDetectorModule<Application> buff_detector;
   ClientModule<Application> client;
@@ -66,6 +75,7 @@ struct Application : tact::Application<>
         uart(*this),
         camera_switch(*this),
         image_route(*this),
+        cmd_route(*this),
         aim_detector(*this),
         buff_detector(*this),
         client(*this),
@@ -88,8 +98,10 @@ static_assert(
     HikCamera<Application>,
     UsbCamera<Application, Usb0ToDet, 0>,
     UsbCamera<Application, Usb1ToDet, 1>,
+    Uart<Application>,
     CameraSwitchModule<Application>,
     Application::ImageRoute,
+    Application::CmdRoute,
     AimDetectorModule<Application>,
     BuffDetectorModule<Application>,
     ClientModule<Application>,
@@ -123,7 +135,8 @@ void CameraSwitchModule<App>::run()
   }
   last_route.store(static_cast<int>(route));
   this->Port::template send<RouteCtrl>(tact::FanoutControl{mask_for(route)});
-  this->Port::template send<SwitchToRoute>(*frame);
+  this->Port::template send<CmdSelCtrl>(tact::SelectorControl{cmd_index_for(route)});
+  this->Port::template send<SwitchToRoute>(this->Port::template handle<HikToSwitch>());
   this->parent().image_route.run();
 }
 

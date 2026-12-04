@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "tact/core/check/port_traits.hpp"
+#include "tact/core/data/data_handle.hpp"
 #include "tact/core/plugin/iplugin.hpp"
 
 namespace tact
@@ -102,6 +103,18 @@ class enable_port : public port_capability, public Ports...
       Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
     static_assert(!std::is_void_v<Port>, "get 未声明的 Topic");
     return static_cast<const Port &>(*this).get();
+  }
+
+  /// 按 Topic 取 InPort 句柄，供零拷贝转发。
+  /// @tparam Topic 输入标签
+  /// @return 当前句柄；未到达为空
+  template <typename Topic>
+  auto handle() const
+  {
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
+    static_assert(!std::is_void_v<Port>, "handle 未声明的 Topic");
+    return static_cast<const Port &>(*this).handle();
   }
 
   /// 按 Topic 可靠写入对应 ResponsePort。等到对端 take。

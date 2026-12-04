@@ -42,7 +42,11 @@ class InPort : public IPort<Type, Topic>
   }
 
   /// @return 当前载荷；尚未到达或未配对为空
-  const Type * get() const
+  const Type * get() const { return handle().get(); }
+
+  /// 当前槽的句柄。空则尚未到达或未配对。转发请 `send(handle)`，不要 `send(*get())`。
+  /// @return 共享所有权的句柄
+  DataHandle<Type> handle() const
   {
     OutPort<Type, Topic> * out = nullptr;
     {
@@ -50,10 +54,10 @@ class InPort : public IPort<Type, Topic>
       out = out_;
     }
     if (out == nullptr) {
-      return nullptr;
+      return {};
     }
     last_handle_ = out->handle();
-    return last_handle_.get();
+    return last_handle_;
   }
 
   /// @return 对端 generation；未配对为 0

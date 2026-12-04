@@ -27,7 +27,7 @@ void PlannerModule::run()
   cmd.yaw = target->valid ? target->yaw : 0.0;
   cmd.pitch = target->valid ? target->pitch : 0.0;
   cmd.seq = ++seq_;
-  this->Port::send<PlanToUart>(cmd);
+  this->Port::send<PlanToUart>(std::move(cmd));
   planned.fetch_add(1);
 }
 

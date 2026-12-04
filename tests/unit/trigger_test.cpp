@@ -208,7 +208,7 @@ TEST(Trigger, TimerSpinDeliversToInput)
   {
     using Module::Module;
     int n = 0;
-    void run() override { this->Port::template send<TopicTick>(++n); }
+    void run() override { this->Port::template send<TopicTick>(int{++n}); }
   };
   struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicTick>, tact::InPort<int, TopicTick>>
   {

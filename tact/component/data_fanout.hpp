@@ -53,28 +53,28 @@ class DataFanout : public Router<
 
   void run() final
   {
-    const Type * v = this->Port::template get<InTopic>();
-    if (v == nullptr) {
+    DataHandle<Type> h = this->Port::template handle<InTopic>();
+    if (!h) {
       return;
     }
     const FanoutControl * c = this->Port::template get<CtrlTopic>();
     const std::uint64_t mask = c != nullptr ? c->mask : ~std::uint64_t{0};
-    send_masked(mask, *v, std::index_sequence_for<OutTopics...>{});
+    send_masked(mask, h, std::index_sequence_for<OutTopics...>{});
   }
 
  private:
   template <std::size_t I, typename Topic>
-  void send_bit(std::uint64_t mask, const Type & value)
+  void send_bit(std::uint64_t mask, const DataHandle<Type> & handle)
   {
     if ((mask & (std::uint64_t{1} << I)) != 0) {
-      this->Port::template send<Topic>(value);
+      this->Port::template send<Topic>(handle);
     }
   }
 
   template <std::size_t... I>
-  void send_masked(std::uint64_t mask, const Type & value, std::index_sequence<I...>)
+  void send_masked(std::uint64_t mask, const DataHandle<Type> & handle, std::index_sequence<I...>)
   {
-    (send_bit<I, OutTopics>(mask, value), ...);
+    (send_bit<I, OutTopics>(mask, handle), ...);
   }
 };
 
