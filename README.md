@@ -14,7 +14,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 
 生命周期：构造（登记 + `install_ports`）→ `app.init()` 串行走整树 → 才允许 `run` / `spin` / `spin_once`。Create*Bus 写在用户 `init()`。何时调用一拍 `run` 由 Trigger 决定：自触发、`InputTrigger<Topic>`（听该 InPort）、信号触发。Trigger 只存在于 Module。框架线程由 `enable_thread` 声明，只有 Module 可以混入。同线程后续计算是 Module 内的 Process，没有 Trigger。Device 自持线程，在 `init()` 里起、框架不创建、不 join。装配根用 `spin_once()` 跑一拍整棵树（Device / Initial / Process 默认空），用 `spin()` 给带 `enable_thread` 的 Module 开线程直到 `request_stop()`。`struct_info()` 打印可读树，`struct_symbol()` 打印 mangled 名，`struct_for_view()` 打印给可视化用的 JSON（能力含 `thread`、Port、Bus、Memory，链顶 `links`）。`info()` 已弃用。把 JSON 交给 [`tact/tools/view_struct.py`](tact/tools/view_struct.py) 可出 Graphviz 图。
 
-设计约束见 [docs/Axioms.md](docs/Axioms.md)、[docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)、[docs/Thread.md](docs/Thread.md)。
+设计约束见 [docs/Axioms.md](docs/Axioms.md)、[docs/Layers.md](docs/Layers.md)、[docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)、[docs/Thread.md](docs/Thread.md)。
 
 ## 依赖
 

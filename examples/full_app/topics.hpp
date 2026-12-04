@@ -38,8 +38,6 @@ struct TargetInfoLatest {};
 /// 最新值：两路全向检测结果，各自一个 Topic（同一 Topic 不能多写者）。
 struct Omni0Latest {};
 struct Omni1Latest {};
-/// 最新值：OmniDecider 的决策，AimTracker 读。
-struct DecidedOmniLatest {};
 
 // ---------------------------------------------------------------------------
 // LocalBus Topic（模块内状态机）

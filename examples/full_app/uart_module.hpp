@@ -13,19 +13,18 @@
 namespace full_app
 {
 
-/// 串口。自触发，不走 Port：上行写 GlobalMemory，下行读 GlobalMemory。
+/// 串口。Timer Module：需要 GlobalBus，所以不是 Device。
 ///
-/// - 上行（下位机 → 视觉）：云台姿态、底盘状态带时间戳；裁判 / 模式只留最新值。
-///   对齐 io/protocol.hpp 的 GimbalToVision / ChassisToVision / ReferenceToVision。
-/// - 下行（视觉 → 下位机）：读 Tracker 内经 PlanProcess 写出的最新指令，每个新指令发出一次。
+/// - 上行：云台 / 底盘带时间戳；裁判只留最新值。
+/// - 下行：读 Tracker 内经 PlanProcess 写出的最新指令，每个新 seq 发出一次。
 ///
-/// 下位机用 inject_* 假装发来一帧；run() 当作读串口循环的一圈。
+/// `app.spin()` 按 1ms 节拍跑；同步测试直接 `run()`。inject_* 假装下位机来帧。
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct UartModule : tact::Module<App, tact::SelfTrigger>
+struct UartModule : tact::Module<App, tact::Timer<1>>
 {
-  using Base = tact::Module<App, tact::SelfTrigger>;
+  using Base = tact::Module<App, tact::Timer<1>>;
   using typename Base::GlobalAccess;
 
   tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;

@@ -2,14 +2,13 @@
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <string>
 #include <thread>
 
 #include "application.hpp"
 #include "tact/core/data/timestamp.hpp"
-#include "tact/trigger/impl/task_loop.hpp"
 #include "gtest/gtest.h"
 #include "pump.hpp"
-#include "self_loop.hpp"
 
 namespace
 {
@@ -242,7 +241,7 @@ TEST(FullApp, OmniLostDecide)
   EXPECT_NEAR(c.pitch, 0.1, 1e-9);
   EXPECT_EQ(r.app.omni_det0.runs.load(), 1);
   EXPECT_EQ(r.app.omni_det1.runs.load(), 1);
-  EXPECT_GE(r.app.omni_decider.valid_decisions.load(), 1);
+  EXPECT_GE(r.app.aim_tracker.valid_decisions.load(), 1);
 }
 
 TEST(FullApp, OmniPrefersMoreArmors)
@@ -418,8 +417,21 @@ TEST(FullApp, TwoApplicationsDoNotInterfere)
   EXPECT_EQ(a.aim_state(), TrackState::Tracking);
 }
 
+TEST(FullApp, StructViewHasNewLayers)
+{
+  Application app;
+  app.init();
+  const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"layer\": \"Initial\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Device\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
+  EXPECT_NE(view.find("\"name\": \"full_app::HikCamera\""), std::string::npos);
+  EXPECT_NE(view.find("\"name\": \"full_app::Config\""), std::string::npos);
+  EXPECT_EQ(view.find("\"layer\": \"Router\""), std::string::npos);
+}
+
 // ---------------------------------------------------------------------------
-// 多线程：真实线程拓扑，中途切模式
+// 多线程：Device 自持线程 + app.spin() 给 Module 开框架线程
 // ---------------------------------------------------------------------------
 
 TEST(FullApp, ThreadedStopAndModeSwitch)
@@ -432,98 +444,40 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   app.usb0.scene_armors = 1;
   app.usb1.scene_armors = 2;
 
-  // 自触发：自管线程，不用 TaskLoop
-  full_app::SelfLoop<decltype(app.hik)> hik(app.hik, 500us);
-  full_app::SelfLoop<decltype(app.uart)> uart(app.uart, 200us);
-  full_app::SelfLoop<decltype(app.usb0)> usb0(app.usb0, 500us);
-  full_app::SelfLoop<decltype(app.usb1)> usb1(app.usb1, 500us);
-  full_app::SelfLoop<decltype(app.omni_decider)> decider(app.omni_decider, 500us);
-
-  // 输入触发：TaskLoop
-  tact::TaskLoop<decltype(app.camera_switch)> sw(app.camera_switch);
-  tact::TaskLoop<decltype(app.aim_detector)> aim_det(app.aim_detector);
-  tact::TaskLoop<decltype(app.buff_detector)> buff_det(app.buff_detector);
-  tact::TaskLoop<decltype(app.client)> client(app.client);
-  tact::TaskLoop<decltype(app.omni_det0)> omni0(app.omni_det0);
-  tact::TaskLoop<decltype(app.omni_det1)> omni1(app.omni_det1);
-
-  tact::TaskLoop<decltype(app.aim_tracker)> aim_trk(app.aim_tracker);
-  tact::TaskLoop<decltype(app.buff_tracker)> buff_trk(app.buff_tracker);
-
   app.uart.inject_mode(Mode::AutoAim);
-  hik.start();
-  uart.start();
-  usb0.start();
-  usb1.start();
-  decider.start();
-  sw.start();
-  aim_det.start();
-  buff_det.start();
-  client.start();
-  omni0.start();
-  omni1.start();
-  aim_trk.start();
-  buff_trk.start();
+  app.uart.run();
+  std::thread spinner([&] { app.spin(); });
+  app.hik.start();
+  app.usb0.start();
+  app.usb1.start();
 
-  // 自瞄
   ASSERT_TRUE(wait_for(
     [&] { return app.aim_tracker.aim_cmds.load() >= 10 && app.uart.sent_count.load() >= 10; }, 5s));
   EXPECT_EQ(app.buff_detector.runs.load(), 0);
   EXPECT_EQ(app.client.frames.load(), 0);
-  EXPECT_GT(app.omni_decider.valid_decisions.load(), 0);
+  EXPECT_GT(app.aim_tracker.valid_decisions.load(), 0);
 
-  // 切大符
   app.hik.scene_rune = true;
   app.uart.inject_mode(Mode::SmallBuff);
   ASSERT_TRUE(wait_for([&] { return app.buff_tracker.buff_cmds.load() >= 10; }, 5s));
   EXPECT_EQ(app.uart.last_sent().source, CmdSource::Buff);
 
-  // 切回自瞄
   const int aim_before = app.aim_tracker.aim_cmds.load();
   app.uart.inject_mode(Mode::AutoAim);
   ASSERT_TRUE(wait_for([&] { return app.aim_tracker.aim_cmds.load() >= aim_before + 10; }, 5s));
 
-  // 切到 Idle：图像送客户端
   app.uart.inject_mode(Mode::Idle);
   ASSERT_TRUE(wait_for([&] { return app.client.frames.load() >= 10; }, 5s));
   EXPECT_GE(app.client.published.load(), 1);
 
-  // 停机：自触发先停，输入触发按下游优先停，避免上游把下游的门铃永久置位
-  hik.request_stop();
-  usb0.request_stop();
-  usb1.request_stop();
-  decider.request_stop();
-  aim_trk.request_stop();
-  buff_trk.request_stop();
-  aim_det.request_stop();
-  buff_det.request_stop();
-  client.request_stop();
-  sw.request_stop();
-  omni0.request_stop();
-  omni1.request_stop();
-  uart.request_stop();
+  app.request_stop();
+  spinner.join();
 
-  hik.join();
-  usb0.join();
-  usb1.join();
-  decider.join();
-  aim_trk.join();
-  buff_trk.join();
-  aim_det.join();
-  buff_det.join();
-  client.join();
-  sw.join();
-  omni0.join();
-  omni1.join();
-  uart.join();
-
-  // 三条通路都真的跑过
   EXPECT_GT(app.aim_tracker.runs.load(), 0);
   EXPECT_GT(app.buff_tracker.runs.load(), 0);
   EXPECT_GT(app.camera_switch.to_aim.load(), 0);
   EXPECT_GT(app.camera_switch.to_buff.load(), 0);
   EXPECT_GT(app.camera_switch.to_client.load(), 0);
-  // 共享时钟下，IMU 多数能 at(t) 命中
   EXPECT_GT(app.aim_tracker.imu_hits.load(), 0);
 }
 

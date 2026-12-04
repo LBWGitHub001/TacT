@@ -12,12 +12,9 @@
 namespace full_app
 {
 
-/// 自瞄后端跟踪器：装甲板 → 规划指令。输入触发，内含状态机（LocalBus）。
+/// 自瞄后端：装甲板 → 跟踪 / 全向决策 / 规划。输入触发，状态机在 LocalBus。
 ///
-/// - 云台姿态按装甲板时间戳 at(t)，miss 时用默认姿态继续。
-/// - 全向决策取最新值：Lost 且主相机没有装甲板时进入 Switching。
-/// - 每拍写一份给客户端看的 TargetInfo。
-/// - 模式匹配时经 PlanProcess 写 LatestCommand。
+/// 全向决策是本 Module 内的 Process，不是另开 SelfTrigger Module。
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
@@ -35,12 +32,14 @@ struct AimTrackerModule : tact::Module<
   using typename Base::LocalAccess;
 
   tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
-  tact::GlobalBus<OmniDecision, DecidedOmniLatest> * decided = nullptr;
+  tact::GlobalBus<OmniDetection, Omni0Latest> * omni0 = nullptr;
+  tact::GlobalBus<OmniDetection, Omni1Latest> * omni1 = nullptr;
   tact::GlobalBus<TargetInfo, TargetInfoLatest> * target_info = nullptr;
   tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
   tact::GlobalBus<Command, LatestCommand> * command = nullptr;
   tact::LocalBus<AimFsmState, AimFsm> * fsm = nullptr;
   AimTrackStage<AimTrackerModule<App>> track;
+  DecideStage<AimTrackerModule<App>> decide;
   PlanStage<AimTrackerModule<App>> plan;
 
   std::atomic<int> runs{0};
@@ -48,13 +47,15 @@ struct AimTrackerModule : tact::Module<
   std::atomic<int> imu_misses{0};
   std::atomic<int> aim_cmds{0};
   std::atomic<int> dropped{0};
+  std::atomic<int> valid_decisions{0};
 
-  explicit AimTrackerModule(App & app) : Base(app), track(*this), plan(*this) {}
+  explicit AimTrackerModule(App & app) : Base(app), track(*this), decide(*this), plan(*this) {}
 
   void init() override
   {
     gimbal = &this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>();
-    decided = &this->GlobalAccess::template CreateGlobalBus<OmniDecision, DecidedOmniLatest>();
+    omni0 = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni0Latest>();
+    omni1 = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni1Latest>();
     target_info = &this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>();
     referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
     command = &this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>();
@@ -77,7 +78,12 @@ struct AimTrackerModule : tact::Module<
     } else {
       imu_misses.fetch_add(1);
     }
-    const OmniDecision omni = get_latest(decided).value_or(OmniDecision{});
+    const OmniDecision omni = decide.process.apply(
+      get_latest(omni0).value_or(OmniDetection{}),
+      get_latest(omni1).value_or(OmniDetection{}));
+    if (omni.valid) {
+      valid_decisions.fetch_add(1);
+    }
 
     const AimTarget out = track.process.apply(*armors, pose, pose_handle.has_value(), omni);
 

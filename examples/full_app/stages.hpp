@@ -251,7 +251,7 @@ struct PlanStage : tact::Process<Parent>
   explicit PlanStage(Parent & m) : tact::Process<Parent>(m), process{planner, gate} {}
 };
 
-// --- 全向决策 --------------------------------------------------------------
+// --- 全向决策（挂在 AimTracker 内，不另开 Module）--------------------------
 
 struct DecideProcess
 {

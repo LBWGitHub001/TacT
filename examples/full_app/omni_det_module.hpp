@@ -11,8 +11,7 @@
 namespace full_app
 {
 
-/// 全向检测。输入触发，一路相机一个 Module。结果写进自己的「最新值」槽，不走 Port：
-/// 多路相机各有自己的 DriveTopic，不把几路 InPort 汇进同一个 Module。
+/// 全向检测。输入触发，一路 USB Device 一个 Module。结果写最新值槽，供 AimTracker 内 DecideProcess 读。
 ///
 /// @tparam App 上层 App 层组件
 /// @tparam InTopic 本路相机的 Topic

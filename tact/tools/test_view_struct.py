@@ -130,7 +130,7 @@ class DeviceAppDotTest(unittest.TestCase):
         self.assertIn("fillcolor=lightpink", self.dot)
         self.assertIn('"0.0" -> "0.1" [label="Cam"];', self.dot)
         self.assertIn(
-            '"0.0" [label="Device CameraDevice\\ncap port\\nout Cam", fillcolor=lightpink];',
+            '"0.0" [label="Device CameraDevice\\ncap port memory.local bus.global bus.local\\nout Cam", fillcolor=lightpink];',
             self.dot,
         )
         self.assertNotIn("style=dashed", self.dot)

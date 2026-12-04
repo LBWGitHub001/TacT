@@ -2,6 +2,7 @@
 
 系统梳理从本文开始。什么是什么、什么允许、什么禁止，只在这里立。其它文档只讲机制，不另立一套定义。
 
+- 六种层级的特点：[Layers.md](Layers.md)
 - 分层、目录、能力包：[Architecture.md](Architecture.md)
 - Port / Wire / Bus / Memory：[Dataflow.md](Dataflow.md)
 - Module 上 `wait` → `run`：[Trigger.md](Trigger.md)
@@ -26,7 +27,7 @@
 - **自持线程**：Device（或用户代码）自己 `std::thread` / SDK 回调。框架不创建、不调度、不 join。不混 `enable_thread`，JSON 不含 `"thread"`。
 - 「只有 Module 可以持有线程」精确含义：**只有 Module 的线程由框架创建和 join。** Device 可以有线程，框架看不见。
 
-**A3. 一个 Module 的 `run` / 端口，全局至多一条内核线程在碰。** 框架循环和自持不得叠在同一个 Module 上。Device 的内部线程只允许 `send`（或调自己的 `run` 当一拍），禁止去调别的 Module 的 `run()`。
+**A3. 一个 Module 的 `run` / 端口，全局至多一条内核线程在碰。** 框架循环和自持不得叠在同一个 Module 上。Device 的内部循环只允许 `send`、写自己拿到的 Bus，或调自己的 `run()` 当一拍；禁止去调别的 Module 的 `run()`。
 
 **A4. `run()` 永远是一拍。** 不循环、不 `wait`、不 `join`。循环在框架的 `spin()`（`wait` → `run`）或 Device 自己的内部线程里。
 
@@ -46,7 +47,7 @@
 | Algorithm | Process 的变体。模板参数列出端口类型，不接线、不进 PortBank。数据由父 Module `get`/`send` 或函数参数喂入。 |
 | Initial | 一次性准备。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。可 GlobalBus。`init_memory` 只能写在本类型上。ParaServer 是它的一种。 |
 | Router | 端口合并 / 分发（DataFanout / DataSelector）。有 Port，无 Trigger，无线程。`spin_once()` = `run()`。持续跑须由 Module 同步调用。 |
-| Device | 图外执行体。有 Port，无 Trigger，无 `enable_thread`。自持线程；框架不 `spin`、不 join。内部线程可 `send`；`request_stop` 里用户停 SDK 并 join。`spin_once` 保持默认空，不冒充 SDK 线程。 |
+| Device | 有 Port，可有 Local Memory 与两种 Bus。无 Trigger，无 `enable_thread`。框架不 `spin`、不 join。设备循环可 `send` / 写 Bus；`request_stop` 里用户停 SDK 并 join。`spin_once` 保持默认空。 |
 
 ## 定义：能力与执行
 
@@ -61,7 +62,7 @@
 ## 定义：数据
 
 - **Port / Wire**：跨组件直连，1-1，无记忆。用户写 In/Out，实现是 Wire。只出现在 Application 的 Module / Router / Device 上。
-- **GlobalBus / LocalBus**：有记忆的存储口。Create*Bus 写在 `init()`，按类型取指针或句柄。带初值的创建（`init_memory`）只能在 Initial 上。Process 可用。
+- **GlobalBus / LocalBus**：有记忆的存储口。Create*Bus 写在 `init()`，按类型取指针或句柄。带初值的创建（`init_memory`）只能在 Initial 上。Module / Device / Process / Initial 按各自能力使用。
 - **Topic**：编译期类型，不是字符串。
 
 ## 换手
@@ -95,8 +96,7 @@ flowchart LR
 
 - Device / Router / Initial / Process / Application 混 `enable_thread` 或 `enable_trigger`。
 - 未 `Application::init()` 就 `run` / `spin` / `spin_once`。
-- Module 上调用 `init_memory`（没有这个成员）。
+- Module / Device 上调用 `init_memory`（没有这个成员）。
 - Process 混 Port（不接线、不进 PortBank）。Algorithm 的端口列表只是描述。
-- Device 混 Bus / Memory（与 Router 一样只有 Port）。
-- 自持线程调用其它 Module 的 `run()`。
+- 自持的设备循环调用其它 Module 的 `run()`。
 - 把 Process 做成 Application 子组件，与 Module 平级。

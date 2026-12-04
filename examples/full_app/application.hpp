@@ -7,58 +7,63 @@
 #include "buff_tracker_module.hpp"
 #include "camera_switch_module.hpp"
 #include "client_module.hpp"
-#include "tact/tact.hpp"
-#include "hik_camera_module.hpp"
-#include "omni_decider_module.hpp"
+#include "config.hpp"
+#include "hik_camera.hpp"
 #include "omni_det_module.hpp"
+#include "tact/tact.hpp"
 #include "uart_module.hpp"
-#include "usb_camera_module.hpp"
+#include "usb_camera.hpp"
 
 namespace full_app
 {
 
-/// 装配根：主链 8 个 Module + 全向感知 5 个 Module。
+/// 装配根。按层级分工：
 ///
-/// 主链：HikCamera → CameraSwitch →（AimDetector | BuffDetector | Client）
-///       AimDetector → AimTracker → PlanProcess → GlobalBus Command → UART
-///       BuffDetector → BuffTracker → PlanProcess → GlobalBus Command → UART
-/// 全向：UsbCamera0/1 → OmniDet0/1 → GlobalMemory → OmniDecider → AimTracker
+/// - Initial `Config`：裁判模式初值 Idle
+/// - Device 相机：SDK 风格自持线程，框架不 spin
+/// - Module `Uart`：Timer，因为要写 GlobalBus
+/// - Module `CameraSwitch`：读裁判 Bus，每帧只送三个出口之一（需要 Bus，所以不是 Router）
+/// - Module 检测 / 跟踪：InputTrigger，内含 Process（检测算法、FSM、全向决策、规划）
+///
+/// 主链：HikCamera → CameraSwitch → Aim | Buff | Client
+///       AimDetector → AimTracker（Track / Decide / Plan）→ GlobalBus Command → UART
+///       BuffDetector → BuffTracker（Track / Plan）→ 同一 Command 槽
+/// 全向：UsbCamera → OmniDet → GlobalBus；AimTracker 内 DecideProcess 取最新值
 struct Application : tact::Application<>
 {
   FakeClock clock;
 
-  HikCameraModule<Application> hik;
+  Config config;
+  HikCamera hik;
+  UsbCamera<Usb0ToDet, 0> usb0;
+  UsbCamera<Usb1ToDet, 1> usb1;
+  UartModule<Application> uart;
   CameraSwitchModule<Application> camera_switch;
   AimDetectorModule<Application> aim_detector;
   BuffDetectorModule<Application> buff_detector;
   ClientModule<Application> client;
-  UartModule<Application> uart;
   AimTrackerModule<Application> aim_tracker;
   BuffTrackerModule<Application> buff_tracker;
-
-  UsbCameraModule<Application, Usb0ToDet, 0> usb0;
-  UsbCameraModule<Application, Usb1ToDet, 1> usb1;
   OmniDetModule<Application, Usb0ToDet, Omni0Latest, 0> omni_det0;
   OmniDetModule<Application, Usb1ToDet, Omni1Latest, 1> omni_det1;
-  OmniDeciderModule<Application> omni_decider;
 
   Application()
-      : hik(*this),
+      : config(*this),
+        hik(*this),
+        usb0(*this),
+        usb1(*this),
+        uart(*this),
         camera_switch(*this),
         aim_detector(*this),
         buff_detector(*this),
         client(*this),
-        uart(*this),
         aim_tracker(*this),
         buff_tracker(*this),
-        usb0(*this),
-        usb1(*this),
         omni_det0(*this),
-        omni_det1(*this),
-        omni_decider(*this)
+        omni_det1(*this)
   {}
 
-  /// 让相机与串口共用同一个假时钟（线程测试用）：相机每帧推进，串口按时钟提前下发 IMU。
+  /// 相机与串口共用假时钟（线程测试）：相机每帧推进，串口按时钟提前下发 IMU。
   void use_shared_clock()
   {
     hik.attach_clock(clock);
@@ -68,19 +73,17 @@ struct Application : tact::Application<>
 
 static_assert(
   tact::check_application<
-    HikCameraModule<Application>,
+    HikCamera,
+    UsbCamera<Usb0ToDet, 0>,
+    UsbCamera<Usb1ToDet, 1>,
     CameraSwitchModule<Application>,
     AimDetectorModule<Application>,
     BuffDetectorModule<Application>,
     ClientModule<Application>,
-    UartModule<Application>,
     AimTrackerModule<Application>,
     BuffTrackerModule<Application>,
-    UsbCameraModule<Application, Usb0ToDet, 0>,
-    UsbCameraModule<Application, Usb1ToDet, 1>,
     OmniDetModule<Application, Usb0ToDet, Omni0Latest, 0>,
-    OmniDetModule<Application, Usb1ToDet, Omni1Latest, 1>,
-    OmniDeciderModule<Application>>(),
+    OmniDetModule<Application, Usb1ToDet, Omni1Latest, 1>>(),
   "full_app 端口必须 1-1");
 
 }  // namespace full_app

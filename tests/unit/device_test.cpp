@@ -60,7 +60,9 @@ TEST(Device, LayerHasPortWithoutTriggerOrThread)
   CamDev cam(app);
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"layer\": \"Device\""), std::string::npos);
-  EXPECT_NE(view.find("\"capabilities\": [\"port\"]"), std::string::npos);
+  EXPECT_NE(
+    view.find("\"capabilities\": [\"port\", \"memory.local\", \"bus.global\", \"bus.local\"]"),
+    std::string::npos);
   EXPECT_EQ(view.find("\"thread\""), std::string::npos);
 }
 
@@ -73,6 +75,51 @@ TEST(Device, EmitThenDownstreamRunGetsFrame)
   sink.run();
   EXPECT_EQ(sink.count, 1);
   EXPECT_EQ(sink.last, 3);
+}
+
+struct Pose
+{};
+
+struct Gimbal
+{};
+
+struct Fsm
+{};
+
+struct CamDevWithBus : tact::Device<Host, tact::OutPort<Frame, Cam>>
+{
+  using Base = tact::Device<Host, tact::OutPort<Frame, Cam>>;
+  using typename Base::GlobalAccess;
+  using typename Base::LocalAccess;
+
+  explicit CamDevWithBus(Host & host) : Base(host) {}
+
+  tact::GlobalBus<Pose, Gimbal> * gimbal = nullptr;
+  tact::LocalBus<int, Fsm> * fsm = nullptr;
+
+  void init() override
+  {
+    gimbal = &this->GlobalAccess::template CreateGlobalBus<Pose, Gimbal>();
+    fsm = &this->LocalAccess::template CreateLocalBus<int, Fsm>();
+  }
+};
+
+TEST(Device, CreateGlobalAndLocalBus)
+{
+  Host app;
+  CamDevWithBus cam(app);
+  app.init();
+  ASSERT_NE(cam.gimbal, nullptr);
+  ASSERT_NE(cam.fsm, nullptr);
+  cam.gimbal->put(tact::Timestamp{1}, Pose{});
+  cam.fsm->put(7);
+  EXPECT_TRUE(cam.gimbal->at(tact::Timestamp{1}).has_value());
+  EXPECT_EQ(*cam.fsm->get(), 7);
+
+  const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
+  EXPECT_NE(view.find("Gimbal"), std::string::npos);
+  EXPECT_NE(view.find("\"scope\": \"local\""), std::string::npos);
 }
 
 TEST(Device, SpinDoesNotCallRun)

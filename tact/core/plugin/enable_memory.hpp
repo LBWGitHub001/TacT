@@ -10,7 +10,7 @@ namespace tact
 /// 本组件能存数据。Memory 不是独立组件，而是本能力产生的功能。
 ///
 /// `Global`：App 层全局槽（`memory<Type, Topic>()`）。
-/// `Local`：Module 层模块槽（`local<Type, Topic>()`）。
+/// `Local`：本组件的局部槽（Module / Device 的 `local<Type, Topic>()`）。
 /// 用户组件不写 GlobalMemory / LocalMemory 类型。
 ///
 /// @tparam Scope Global 或 Local

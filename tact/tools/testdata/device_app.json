@@ -19,7 +19,10 @@
       "name": "device_app::CameraDevice",
       "symbol": "N10device_app12CameraDeviceE",
       "capabilities": [
-        "port"
+        "port",
+        "memory.local",
+        "bus.global",
+        "bus.local"
       ],
       "trigger": "",
       "ports": [

@@ -8,7 +8,7 @@
 - **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> *`。访问 App 的 `enable_memory<Global>`。`init()` 里 `host.CreateGlobalBus<Type, Topic>()`，Bank 懒创建 `GlobalMemory`。`GlobalMemory : GlobalBus`，同一对象。有记忆，查时间可能有损失。带初值只能用 Initial 的 `init_memory`。
 - **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> *`。访问 Module 的 `enable_memory<Local>`。`init()` 里 `host.CreateLocalBus<Type, Topic>()`，Bank 懒创建 `LocalMemory`。`LocalMemory : LocalBus`。Local **也是 Bus**，作用域不同。
 
-没有 GlobalBus 能力的组件不能碰 GlobalMemory。只有 Global 能力的 App 没有 `CreateLocalBus`。Process 之间没有 Port。
+没有 GlobalBus 能力的组件不能碰 GlobalMemory。只有 Global 能力的 App 没有 `CreateLocalBus`。Module / Device 默认可两种 Bus。Process 之间没有 Port。
 
 ## 总图
 

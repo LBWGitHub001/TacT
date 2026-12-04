@@ -25,8 +25,8 @@ inline Route route_for(Mode mode)
   return Route::Client;
 }
 
-/// 数据选择输出器。不是广播：每帧只 send 三个出口中的一个，由裁判 / 操作手模式决定。
-/// 没被选中的前端 InputTrigger 继续 idle。
+/// 按裁判模式把主相机帧送到 Aim / Buff / Client 其中一个出口。
+/// 需要读 GlobalBus，所以是 Module 而不是 Router；没被选中的前端继续 idle。
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>

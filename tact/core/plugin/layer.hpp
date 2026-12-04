@@ -32,7 +32,7 @@ struct Initial
 struct Router
 {};
 
-/// 自持线程源头。有 Port，无 Trigger、无 enable_thread。框架不创建、不 join。
+/// 带 Port / Bus / Memory。无 Trigger、无 enable_thread。框架不创建、不 join。
 struct Device
 {};
 

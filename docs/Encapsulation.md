@@ -1,6 +1,6 @@
 # 封装
 
-本文约束装配。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)，端口与存储见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，线程持有见 [Thread.md](Thread.md)。完整装配示例只在本文。
+本文约束装配。公理见 [Axioms.md](Axioms.md)。层级特点见 [Layers.md](Layers.md)。分层见 [Architecture.md](Architecture.md)，端口与存储见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，线程持有见 [Thread.md](Thread.md)。完整装配示例只在本文。
 
 **装配单位都是组件。** App 是 `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`，再**组合**下一层 Module 组件。每个 Module 构造收 `Parent &`。Process 只挂 Module，用 `parent()` 追溯。Algorithm 是 Process 的变体：模板列出端口，不接线。`IAlgorithm` 仍可写：算法不绑 Bus。
 
@@ -75,7 +75,7 @@ class Application : public Plugin<Highest, layer::Application,
 - 打开 `enable_wire`（`tact/port/`）：本实例一份 PortBank，带 Port 的子组件构造时把端口登记进来
 - `Server` 是现成 Module：`RequestPort` + `ResponsePort`，用户只写 `serve`。`ParaServer` 是 Initial 组件（不是 Module），管 YAML 参数，不是请求-应答
 - `DataFanout` / `DataSelector` 是 Router 组件：端口分发 / 合并，不占线程
-- `Device` 是自持线程源头：有 Port，无 Trigger；框架不 `spin`、不 join
+- `Device` 有 Port、Bus、Memory，无 Trigger；框架不 `spin`、不 join
 - 各 Module / Initial / Router / Device 构造都收 `*this`
 - **不**手写 `connect()`：PortBank 按 Topic 把唯一 Out 与唯一 In 配成 Wire。派生 App 里 `static_assert(check_application<带 PortsTuple 的组件...>())`
 - 一拍跑整棵树：`app.spin_once()`（按成员构造顺序调各子组件的 `spin_once` / `run`）。Process 仍由用户在父 `run()` 内部调用
@@ -232,12 +232,16 @@ class Algorithm : public Process<Parent> {
 
 ```cpp
 template <typename Parent, typename... Ports>
-class Device : public Plugin<Parent, layer::Device, enable_port<Ports...>> {
+class Device : public Plugin<Parent, layer::Device,
+                             enable_port<Ports...>,
+                             enable_memory<Local>,
+                             enable_bus<Device<...>, Global>,
+                             enable_bus<Device<...>, Local>> {
   explicit Device(Parent & parent);
 };
 ```
 
-有 Port，无 Trigger，无 `enable_thread`，无 Bus。`spin_once` / `spin` 保持默认空。内部线程在 `init()` 里起，`this->Port::send<Topic>()`。覆盖 `request_stop` 时先 `IPlugin::request_stop()`，再停 SDK 并 join。下游用 Module + `InputTrigger` 换手。见 [Axioms.md](Axioms.md)。
+有 Port、Local Memory、两种 Bus。无 Trigger，无 `enable_thread`。`spin_once` / `spin` 保持默认空。`init()` 里 `Create*Bus` 与 Module 相同。设备循环里 `this->Port::send<Topic>()`，也可写 Bus。覆盖 `request_stop` 时先 `IPlugin::request_stop()`，再停 SDK 并 join。下游用 Module + `InputTrigger` 换手。见 [Axioms.md](Axioms.md)、[Layers.md](Layers.md)。
 
 ### Initial
 

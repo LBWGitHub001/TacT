@@ -8,9 +8,8 @@ namespace full_app
 
 /// 单线程同步推进器：不开线程，按拓扑序走一拍。
 ///
-/// 严格模拟 InputTrigger 的语义：只有输入门铃（generation）前进过的 Module 才 run。
-/// Tracker 内的 PlanProcess 在 `run()` 里同步写出指令。
-/// 自触发的相机 / 串口 / 决策每拍各 run 一次。
+/// Device 的 `spin_once` 为空，这里显式 `run()` 出一帧。
+/// InputTrigger 只在门铃前进时 `run`。UART / 规划在 Tracker 的 Process 里同步写出。
 ///
 /// @tparam App full_app::Application
 template <typename App>
@@ -19,7 +18,7 @@ class SyncPump
  public:
   explicit SyncPump(App & app) : app_(app) {}
 
-  /// 一拍：收串口 → 相机出帧 → 全向 → 分流 → 前端 → 后端 → 发串口。
+  /// 一拍：收串口 → 相机出帧 → 全向检测 → 分流 → 前端 → 后端 → 发串口。
   void step()
   {
     app_.uart.run();
@@ -29,7 +28,6 @@ class SyncPump
 
     advance(app_.omni_det0, g_omni0_);
     advance(app_.omni_det1, g_omni1_);
-    app_.omni_decider.run();
 
     advance(app_.camera_switch, g_switch_);
     advance(app_.aim_detector, g_aim_det_);

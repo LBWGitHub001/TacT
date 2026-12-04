@@ -46,6 +46,8 @@ TEST(DeviceApp, ViewLayerIsDeviceWithoutThreadCapability)
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"layer\": \"Device\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Module\""), std::string::npos);
-  EXPECT_NE(view.find("\"capabilities\": [\"port\"]"), std::string::npos);
+  EXPECT_NE(
+    view.find("\"capabilities\": [\"port\", \"memory.local\", \"bus.global\", \"bus.local\"]"),
+    std::string::npos);
   EXPECT_NE(view.find("\"trigger\": \"InputTrigger\""), std::string::npos);
 }

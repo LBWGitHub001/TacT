@@ -1,6 +1,6 @@
 # 线程持有
 
-本文约束谁创建、谁 join 内核线程。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)。何时调用 `run` 见 [Trigger.md](Trigger.md)。装配见 [Encapsulation.md](Encapsulation.md)。
+本文约束谁创建、谁 join 内核线程。公理见 [Axioms.md](Axioms.md)。层级特点见 [Layers.md](Layers.md)。分层见 [Architecture.md](Architecture.md)。何时调用 `run` 见 [Trigger.md](Trigger.md)。装配见 [Encapsulation.md](Encapsulation.md)。
 
 **Trigger 只存在于有框架线程的 Module**（A1）。`enable_trigger` 是那条框架线程的停车位。是否由 `Application::spin()` 开一条内核线程，只看有没有混入 `enable_thread`。
 

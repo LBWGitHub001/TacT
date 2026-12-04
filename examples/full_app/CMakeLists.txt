@@ -9,15 +9,14 @@ set(FULL_APP_HEADERS
   buff_tracker_module.hpp
   camera_switch_module.hpp
   client_module.hpp
-  hik_camera_module.hpp
-  omni_decider_module.hpp
+  config.hpp
+  hik_camera.hpp
   omni_det_module.hpp
   pump.hpp
-  self_loop.hpp
   stages.hpp
   topics.hpp
   uart_module.hpp
-  usb_camera_module.hpp)
+  usb_camera.hpp)
 
 add_library(full_app_headers INTERFACE)
 target_include_directories(full_app_headers INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
