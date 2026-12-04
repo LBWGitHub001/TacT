@@ -2,6 +2,7 @@
 #define TACT_COMPONENT_APPLICATION_HPP
 
 #include "tact/core/plugin/plugin.hpp"
+#include "tact/port/enable_wire.hpp"
 
 namespace tact
 {

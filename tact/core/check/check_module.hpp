@@ -49,12 +49,12 @@ template <typename Trig, typename... Ports>
 constexpr bool module_pack_ok()
 {
   static_assert(check_trigger<Trig>(), "Trig 必须是四种 Trigger 之一");
-  static_assert((is_port_v<Ports> && ... && true), "Ports 必须是 InPort 或 OutPort");
+  static_assert((is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
   static_assert(ports_unique<Ports...>(), "同一 Module 内 Topic 不能重复");
   if constexpr (has_drive_topic_v<Trig>) {
     static_assert(
       has_in_topic<typename Trig::DriveTopic, Ports...>(),
-      "DriveTopic 必须是本 Module 的 InPort");
+      "DriveTopic 必须是本 Module 的入端");
   }
   return true;
 }

@@ -186,9 +186,9 @@ struct Application : tact::Application<> {
 - **下游更快**：Module `wait` 直到 DriveTopic 的 InPort generation 变新。下游 idle，不错数据。
 - **上游更快**：槽里只能有一份。策略写在 Trigger / `send` 侧，不写进 IPort「无损失」（无损失仍是：交到的就是发出的那份句柄）。
 
-| 策略 | 行为 | 结果 |
+| 策略 | 端口 | 行为 |
 |------|------|------|
-| 覆盖（默认） | 上游 `send` 盖槽、generation++，不等下游 | 下游每次 `run` 拿到当时槽里最新的一份；中间帧丢。门铃只保证有更新，不保证每一拍都被 `run` |
-| 阻塞 | 下游未消费完则上游 `send` 卡住 | 上游被拖成下游频率；不丢帧，相机/串口可能积硬件缓冲 |
+| 覆盖（流水线） | `OutPort::send` / `InPort::get` | 上游盖槽、不等下游。中间帧可丢。 |
+| 阻塞（可靠） | `ResponsePort::deliver` / `RequestPort::take` | 槽深 1。`deliver` 等到对端 `take`。不丢、不排队。 |
 
-不要用加长队列当第三种策略。自触发相机循环里 `send` 走覆盖时，检测 busy 期间槽可以一盖再盖；检测回到 idle 后 `wait` 立刻被当前 generation 叫醒。
+不要用加长队列当第三种策略。自触发相机循环里 `send` 走覆盖时，检测 busy 期间槽可以一盖再盖；检测回到 idle 后 `wait` 立刻被当前 generation 叫醒。请求-应答用 `Server` 与 `RequestPort` / `ResponsePort`，不要改流水线 `send`。

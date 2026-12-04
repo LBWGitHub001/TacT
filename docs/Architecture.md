@@ -29,17 +29,18 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
 ## core 与现成实现
 
-`tact/` 分成概念层和三份现成实现，具体业务放在框架之外（`examples/` 和用户自己的模块）。依赖只能自上而下：业务 → component / memory / trigger → core，业务也可以直接依赖 core。三份实现互不 include。
+`tact/` 分成概念层和现成实现，具体业务放在框架之外（`examples/` 和用户自己的模块）。依赖只能自上而下：业务 → component / memory / trigger / port → core，业务也可以直接依赖 core。component 可以 include `tact/port/`；port / memory / trigger 互不 include。
 
 | 层 | 放什么 | 判定 |
 |----|--------|------|
-| core | 概念：Plugin / Layer / enable_*、Bus 接口与权限句柄、`imemory`、`memory_bank`、Port 模板、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
-| component | `Application` / `Module` / `Stage`、`ParaServer`；`impl/param_store.hpp` | 现成组件 |
+| core | 概念：Plugin / Layer / enable_*、Bus 接口、`imemory`、`memory_bank`、`IPort`、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
+| component | `Application` / `Module` / `Stage`、`ParaServer`、`Server`；`impl/param_store.hpp` | 现成组件 |
+| port | `InPort` / `OutPort`、`RequestPort` / `ResponsePort`、`PortBank`、`enable_wire` | 现成端口 |
 | memory | `GlobalMemory` / `LocalMemory`、`memory.hpp` | 现成存储 |
 | trigger | `Timer`、`InputTrigger<Topic>`；`impl/task_loop.hpp` | 现成触发器 |
 | 业务 | `examples/`、装甲板识别、EKF 等 | 不进 `tact/` |
 
-用户入口是 [`tact/tact.hpp`](../tact/tact.hpp)。core 不得 `#include "tact/component` / `"tact/memory` / `"tact/trigger` / `"tact/tact.hpp"`（不含 `tact/core/memory`、`tact/core/trigger`）。component / memory / trigger 不得互相 include，也不得 include 总头，也不得依赖 `examples/` 或 `tests/`。
+用户入口是 [`tact/tact.hpp`](../tact/tact.hpp)。core 不得 `#include "tact/component` / `"tact/memory` / `"tact/trigger` / `"tact/port` / `"tact/tact.hpp"`（不含 `tact/core/memory`、`tact/core/trigger`、`tact/core/port`）。component / memory / trigger 不得互相 include；port 不得 include 那三份。也不得 include 总头，也不得依赖 `examples/` 或 `tests/`。
 
 默认 Memory 通过 core 里声明、memory 目录里定义的 trait 注入：
 
@@ -234,8 +235,9 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | enable_wire | Application 的接线能力。持有本实例 PortBank。不是第四层组件。 |
 | PortBank | 按 Topic 登记唯一 Out / In。用户不写这个类型。两个 Application 各有一份。 |
 | Module | `Module<Parent, Trig, Ports...>`。以无参 `run` 为契约。构造时把端口登记到 `highest()` 的 PortBank。 |
-| IPort | 直连设计基类。当前槽 + generation。无虚函数、无历史。门铃 `wait_until` 用 OutPort 上的锁；未配对时在 InPort 上等 attach 或 `stop_wait`。 |
-| Port | `InPort<Type, Topic>` / `OutPort<Type, Topic>`，从 IPort 派生。只出现在 Module 的 `enable_port`。 |
+| IPort | 直连概念。只有 Type / Topic。无锁、无槽。现成实现在 `tact/port/`。 |
+| Port | 流水线 `InPort` / `OutPort`（`send` / `get`，覆盖最新）；可靠 `RequestPort` / `ResponsePort`（`take` / `deliver`，槽深 1）。同一 Topic 两端必须同种。 |
+| Server | 现成组件。`RequestPort` 收请求，`serve` 后 `ResponsePort` deliver 回复。与 ParaServer 不同（参数发布 vs 请求-应答）。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |
 | check_application | 编译期从 Module 类型列表收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里 `static_assert`。 |
 | run | 一拍计算。IPlugin 虚函数，默认空；用户 Module::run() 覆盖。无 Port 参数。不要叫 main。 |
@@ -250,7 +252,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | TaskLoop | Input / Signal 的内核循环：`wait` → `run`，直到 `request_stop`。SelfTrigger 不要用。 |
 | SelfTrigger | 自触发。框架不管 wait；相机/串口自己循环。 |
 | Timer | `Timer<Count, Period=milli>`，SelfTrigger 派生。`Period` 可以是 ratio 或 chrono duration。`Timer<2>` / `Timer<2, milliseconds>` 为 2ms，`Timer<1, ratio<1>>` / `Timer<1, seconds>` 为 1s。用户 `run()` 必须写 `this->Trigger::period()`。 |
-| InputTrigger | 预设。`InputTrigger<Topic>`，`DriveTopic = Topic`。`wait` 听该 InPort 的 generation；其它 InPort 只 `get`。 |
+| InputTrigger | 预设。`InputTrigger<Topic>`，`DriveTopic = Topic`。`wait` 听该入端（`InPort` 或 `RequestPort`）的 generation。 |
 | ContinuationTrigger | 接续。上游线程里阻塞调用下游 `run`，不开新线程。 |
 | SignalTrigger | 信号触发。Module 公开 `notify()`；`wait` 可跨线程被叫醒。 |
 | IMemory | 存储设计基类。热路径无虚函数。不是用户写的成员类型。 |

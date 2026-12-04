@@ -19,6 +19,12 @@ class InputTrigger : public ITrigger
   using DriveTopic = Topic;
 };
 
+template <typename Topic>
+struct server_trigger_impl
+{
+  using type = InputTrigger<Topic>;
+};
+
 }  // namespace tact
 
 #endif  // TACT_TRIGGER_INPUT_TRIGGER_HPP

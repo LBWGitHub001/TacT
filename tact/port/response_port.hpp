@@ -1,0 +1,133 @@
+#ifndef TACT_PORT_RESPONSE_PORT_HPP
+#define TACT_PORT_RESPONSE_PORT_HPP
+
+#include <condition_variable>
+#include <cstdint>
+#include <mutex>
+#include <utility>
+
+#include "tact/core/check/port_traits.hpp"
+#include "tact/core/data/data_handle.hpp"
+#include "tact/core/port/iport.hpp"
+#include "tact/port/port_bank.hpp"
+
+namespace tact
+{
+
+template <typename Type, typename Topic>
+class RequestPort;
+
+template <typename... Ports>
+class enable_port;
+
+/// 可靠输出端。对应流水线 OutPort。槽深 1，`deliver` 等到对端 `take`。
+///
+/// @tparam Type 载荷
+/// @tparam Topic 谁连谁
+template <typename Type, typename Topic>
+class ResponsePort : public IPort<Type, Topic>
+{
+  template <typename T, typename TopicT>
+  friend class RequestPort;
+  template <typename... Ports>
+  friend class enable_port;
+
+ public:
+  ResponsePort() = default;
+  ResponsePort(const ResponsePort &) = delete;
+  ResponsePort & operator=(const ResponsePort &) = delete;
+
+  ~ResponsePort()
+  {
+    if (bank_ != nullptr) {
+      bank_->unregister_out(*this);
+      bank_ = nullptr;
+    }
+  }
+
+  /// 写入槽并等到对端 take 走这一份。上一份未 take 则先等。
+  /// @param value 载荷
+  void deliver(Type value)
+  {
+    std::unique_lock<std::mutex> lock(mu_);
+    cv_.wait(lock, [&] { return stop_ || taken_ >= generation_; });
+    if (stop_) {
+      return;
+    }
+    handle_ = DataHandle<Type>(std::move(value));
+    ++generation_;
+    cv_.notify_all();
+    cv_.wait(lock, [&] { return stop_ || taken_ >= generation_; });
+  }
+
+  template <typename Host>
+  void bind(Host & host)
+  {
+    auto & bank = static_cast<PortBank &>(host);
+    bank_ = &bank;
+    bank.register_out(*this);
+  }
+
+  void wait_until(std::uint64_t last)
+  {
+    std::unique_lock<std::mutex> lock(mu_);
+    cv_.wait(lock, [&] { return stop_ || generation_ > last; });
+  }
+
+  void stop_wait()
+  {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      stop_ = true;
+    }
+    cv_.notify_all();
+  }
+
+ private:
+  void ack(std::uint64_t gen)
+  {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      if (gen > taken_) {
+        taken_ = gen;
+      }
+    }
+    cv_.notify_all();
+  }
+
+  DataHandle<Type> handle() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return handle_;
+  }
+
+  std::uint64_t generation() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return generation_;
+  }
+
+  PortBank * bank_ = nullptr;
+  mutable std::mutex mu_;
+  std::condition_variable cv_;
+  DataHandle<Type> handle_;
+  std::uint64_t generation_ = 0;
+  std::uint64_t taken_ = 0;
+  bool stop_ = false;
+};
+
+namespace check_detail
+{
+
+template <typename Type, typename Topic>
+struct IsOutPort<ResponsePort<Type, Topic>> : std::true_type
+{};
+
+template <typename Type, typename Topic>
+struct IsReliablePort<ResponsePort<Type, Topic>> : std::true_type
+{};
+
+}  // namespace check_detail
+}  // namespace tact
+
+#endif  // TACT_PORT_RESPONSE_PORT_HPP

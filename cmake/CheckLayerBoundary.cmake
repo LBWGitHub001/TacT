@@ -1,9 +1,13 @@
-# core 不得 include 现成实现目录；component / memory / trigger 互不 include，也不得依赖 examples / tests。
+# core 不得 include 现成实现目录；component / memory / trigger / port 互不 include
+# （component 可以 include tact/port），也不得依赖 examples / tests。
 if(NOT DEFINED CORE_DIR)
   message(FATAL_ERROR "CheckLayerBoundary: CORE_DIR required")
 endif()
 if(NOT DEFINED COMPONENT_DIR OR NOT DEFINED MEMORY_DIR OR NOT DEFINED TRIGGER_DIR)
   message(FATAL_ERROR "CheckLayerBoundary: COMPONENT_DIR, MEMORY_DIR, TRIGGER_DIR required")
+endif()
+if(NOT DEFINED PORT_DIR)
+  message(FATAL_ERROR "CheckLayerBoundary: PORT_DIR required")
 endif()
 
 function(check_no_include dir forbidden label)
@@ -21,9 +25,10 @@ endfunction()
 check_no_include("${CORE_DIR}" "tact/component" "core 不得 include component")
 check_no_include("${CORE_DIR}" "tact/memory" "core 不得 include memory")
 check_no_include("${CORE_DIR}" "tact/trigger" "core 不得 include trigger")
+check_no_include("${CORE_DIR}" "tact/port" "core 不得 include port")
 check_no_include("${CORE_DIR}" "tact/tact.hpp" "core 不得 include 总头")
 
-set(_concrete "${COMPONENT_DIR};${MEMORY_DIR};${TRIGGER_DIR}")
+set(_concrete "${COMPONENT_DIR};${MEMORY_DIR};${TRIGGER_DIR};${PORT_DIR}")
 foreach(_dir IN LISTS _concrete)
   check_no_include("${_dir}" "examples/" "现成实现不得依赖 examples")
   check_no_include("${_dir}" "tests/" "现成实现不得依赖 tests")
@@ -34,5 +39,10 @@ check_no_include("${COMPONENT_DIR}" "tact/memory" "component 不得 include memo
 check_no_include("${COMPONENT_DIR}" "tact/trigger" "component 不得 include trigger")
 check_no_include("${MEMORY_DIR}" "tact/component" "memory 不得 include component")
 check_no_include("${MEMORY_DIR}" "tact/trigger" "memory 不得 include trigger")
+check_no_include("${MEMORY_DIR}" "tact/port" "memory 不得 include port")
 check_no_include("${TRIGGER_DIR}" "tact/component" "trigger 不得 include component")
 check_no_include("${TRIGGER_DIR}" "tact/memory" "trigger 不得 include memory")
+check_no_include("${TRIGGER_DIR}" "tact/port" "trigger 不得 include port")
+check_no_include("${PORT_DIR}" "tact/component" "port 不得 include component")
+check_no_include("${PORT_DIR}" "tact/memory" "port 不得 include memory")
+check_no_include("${PORT_DIR}" "tact/trigger" "port 不得 include trigger")

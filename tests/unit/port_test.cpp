@@ -4,8 +4,8 @@
 #include <thread>
 
 #include "tact/component/module.hpp"
+#include "tact/port/ports.hpp"
 #include "tact/trigger/input_trigger.hpp"
-#include "tact/core/port/ports.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -183,6 +183,78 @@ TEST(Port, SameTopicDifferentTypeThrows)
   FakeApp app;
   OutA out_int(app);
   EXPECT_THROW((OutDouble{app}), std::logic_error);
+}
+
+struct RespA : tact::Module<FakeApp, tact::SelfTrigger, tact::ResponsePort<int, TopicA>>
+{
+  using Module::Module;
+};
+
+struct ReqA : tact::Module<FakeApp, tact::InputTrigger<TopicA>, tact::RequestPort<int, TopicA>>
+{
+  using Module::Module;
+  void run() {}
+};
+
+TEST(Port, DeliverWaitsUntilTake)
+{
+  FakeApp app;
+  RespA out(app);
+  ReqA in(app);
+  std::atomic<bool> delivered{false};
+  std::thread th([&] {
+    out.deliver<TopicA>(9);
+    delivered.store(true);
+  });
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(80);
+  while (!delivered.load() && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  EXPECT_FALSE(delivered.load());
+  const int * got = in.take<TopicA>();
+  ASSERT_NE(got, nullptr);
+  EXPECT_EQ(*got, 9);
+  th.join();
+  EXPECT_TRUE(delivered.load());
+}
+
+TEST(Port, SendDoesNotBlock)
+{
+  FakeApp app;
+  OutA out(app);
+  InA in(app);
+  out.send<TopicA>(1);
+  out.send<TopicA>(2);
+  EXPECT_EQ(*in.get<TopicA>(), 2);
+}
+
+TEST(Port, DeliverStopUnblocks)
+{
+  FakeApp app;
+  RespA out(app);
+  ReqA in(app);
+  std::atomic<bool> returned{false};
+  std::thread th([&] {
+    out.deliver<TopicA>(1);
+    returned.store(true);
+  });
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(80);
+  while (std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  EXPECT_FALSE(returned.load());
+  in.request_stop();
+  th.join();
+  EXPECT_TRUE(returned.load());
+}
+
+TEST(Port, MixStreamOutWithRequestThrows)
+{
+  FakeApp app;
+  OutA out(app);
+  EXPECT_THROW(
+    (tact::Module<FakeApp, tact::SelfTrigger, tact::RequestPort<int, TopicA>>(app)),
+    std::logic_error);
 }
 
 }  // namespace

@@ -71,7 +71,8 @@ class Application : public Plugin<Highest, layer::Application,
 职责：
 
 - 打开 `enable_memory<Global>`：第一次 `CreateGlobalBus` 时 Bank 懒创建槽（坐标系、底盘状态等，一份量一个实例）
-- 打开 `enable_wire`：本实例一份 PortBank，Module 构造时把端口登记进来
+- 打开 `enable_wire`（`tact/port/`）：本实例一份 PortBank，Module 构造时把端口登记进来
+- `Server` 是现成 Module：`RequestPort` + `ResponsePort`，用户只写 `serve`。ParaServer 管 YAML 参数，不是请求-应答
 - 各 Module 构造都收 `*this`
 - **不**手写 `connect()`：PortBank 按 Topic 把唯一 Out 与唯一 In 配成 Wire。派生 App 里 `static_assert(check_application<模块...>())`
 - 一拍跑整棵树：`app.spin_once()`（按成员构造顺序调各 Module 的 `run`）。Stage 仍由用户 `run()` 内部调用

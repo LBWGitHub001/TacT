@@ -1,13 +1,14 @@
-#ifndef TACT_CORE_PORT_IN_PORT_HPP
-#define TACT_CORE_PORT_IN_PORT_HPP
+#ifndef TACT_PORT_IN_PORT_HPP
+#define TACT_PORT_IN_PORT_HPP
 
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
 
+#include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
-#include "tact/core/port/out_port.hpp"
-#include "tact/core/port/port_bank.hpp"
+#include "tact/port/out_port.hpp"
+#include "tact/port/port_bank.hpp"
 
 namespace tact
 {
@@ -15,10 +16,7 @@ namespace tact
 template <typename... Ports>
 class enable_port;
 
-/// 直连输入端。同一 Application、同一 Topic 只能有一个 InPort。
-///
-/// 构造时不接线；`bind(PortBank &)` 由 Module 在 `parent_` 就绪后调用。
-/// 未配对时 `wait_until` 阻塞到 `attach` 或 `stop_wait`，避免 TaskLoop 空转。
+/// 流水线输入端。`get` 只拷句柄，不确认交付。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
@@ -34,7 +32,6 @@ class InPort : public IPort<Type, Topic>
   InPort(const InPort &) = delete;
   InPort & operator=(const InPort &) = delete;
 
-  /// 从本实例的接线表注销。
   ~InPort()
   {
     if (bank_ != nullptr) {
@@ -73,24 +70,14 @@ class InPort : public IPort<Type, Topic>
     return out->generation();
   }
 
- protected:
-  /// 登记到 Application 的 PortBank。两端齐了就 attach。
-  ///
-  /// `enable_port::install_ports` 在 Module 构造里调用。
-  ///
-  /// @param bank 本 Application 的接线表
-  /// @throws std::logic_error 该 App 上 Topic 已有另一个 In，或 Type 不一致
-  void bind(PortBank & bank)
+  template <typename Host>
+  void bind(Host & host)
   {
+    auto & bank = static_cast<PortBank &>(host);
     bank_ = &bank;
     bank.register_in(*this);
   }
 
-  /// 由 PortBank 在配对或注销时调用。
-  ///
-  /// 未配对的 `wait_until` 等在本端 cv 上；attach 后必须 notify，否则会一直睡。
-  ///
-  /// @param out 对端；空指针表示断开
   void attach(OutPort<Type, Topic> * out)
   {
     {
@@ -100,11 +87,6 @@ class InPort : public IPort<Type, Topic>
     cv_.notify_all();
   }
 
-  /// 等到对端 generation > last。未配对则等到 attach 或 stop_wait。
-  ///
-  /// 先在本端等齐对端，再转入 OutPort 门铃；两把锁不嵌套，避免和 send 死锁。
-  ///
-  /// @param last 上次见到的代数
   void wait_until(std::uint64_t last)
   {
     OutPort<Type, Topic> * out = nullptr;
@@ -121,7 +103,6 @@ class InPort : public IPort<Type, Topic>
     }
   }
 
-  /// 叫醒未配对等待，并转给对端 OutPort。不与 Module 的 request_stop 同名。
   void stop_wait()
   {
     OutPort<Type, Topic> * out = nullptr;
@@ -145,6 +126,18 @@ class InPort : public IPort<Type, Topic>
   bool stop_ = false;
 };
 
+namespace check_detail
+{
+
+template <typename Type, typename Topic>
+struct IsInPort<InPort<Type, Topic>> : std::true_type
+{};
+
+template <typename Type, typename Topic>
+struct IsStreamPort<InPort<Type, Topic>> : std::true_type
+{};
+
+}  // namespace check_detail
 }  // namespace tact
 
-#endif  // TACT_CORE_PORT_IN_PORT_HPP
+#endif  // TACT_PORT_IN_PORT_HPP

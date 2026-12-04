@@ -4,7 +4,7 @@
 
 三条路：
 
-- **直连**：用户写 `InPort` / `OutPort`。Application 按 Topic 接成 **Wire**（用户不写 Wire）。一条线 1-1。无记忆、无损失。
+- **直连**：用户写 `InPort` / `OutPort`（流水线）或 `RequestPort` / `ResponsePort`（可靠交付）。Application 按 Topic 接成 **Wire**（用户不写 Wire）。一条线 1-1。core 只有 `IPort`。
 - **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> &`。访问 App 的 `enable_memory<Global>`。构造期 `host.CreateGlobalBus<Type, Topic>()`，Bank 懒创建 `GlobalMemory`。`GlobalMemory : GlobalBus`，同一对象。有记忆，查时间可能有损失。
 - **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> &`。访问 Module 的 `enable_memory<Local>`。构造期 `host.CreateLocalBus<Type, Topic>()`，Bank 懒创建 `LocalMemory`。`LocalMemory : LocalBus`。Local **也是 Bus**，作用域不同。
 
@@ -60,7 +60,7 @@ flowchart TB
 
 直连边的设计基类。与 IMemory **不互相继承**。热路径 **无虚函数**：`Type` / `Topic` 编译期钉死。
 
-不存历史、不进 GlobalMemory / LocalMemory、不查时间、没有 RingBuffer。也没有 `put(t)` / `at(t)`。槽里只放当前句柄（或空）。配对后两端口共用这一槽，那条实现边叫 Wire。OutPort 的 `send` / `wait_until` 用互斥量做门铃；`get` 只拷句柄。
+不存历史、不进 GlobalMemory / LocalMemory、不查时间、没有 RingBuffer。也没有 `put(t)` / `at(t)`。`IPort` 本身无槽。槽在现成 `OutPort` / `ResponsePort` 上；配对后入端指向同一槽，那条实现边叫 Wire。
 
 - `Type`：线上走的载荷（`ImageFrame`、`DetectionList`）。
 - `Topic`：这条 1-1 线是谁连谁（`CamToDet`）。不是 GlobalBus / LocalBus 上的 Topic，也不是 ROS 那种可多订的名字。
@@ -72,19 +72,28 @@ struct DetToAim {};
 
 template <typename Type, typename Topic>
 class IPort {
-  // 当前槽：DataHandle<Type>（或空）
-  // generation：Out 写入后 +1，供输入触发
+  using Payload = Type;
+  using TopicTag = Topic;
 };
 
 template <typename Type, typename Topic>
 class InPort : public IPort<Type, Topic> {
-  const Type * get() const;          // 当前句柄，未到达为空
-  std::uint64_t generation() const;  // 门铃；DriveTopic 模块也可用 input_generation()
+  const Type * get() const;          // 拷句柄，不 ack
 };
 
 template <typename Type, typename Topic>
 class OutPort : public IPort<Type, Topic> {
-  void send(Type value);             // 写槽、generation++、notify
+  void send(Type value);             // 覆盖最新，不等待
+};
+
+template <typename Type, typename Topic>
+class RequestPort : public IPort<Type, Topic> {
+  const Type * take();               // 拷句柄并 ack
+};
+
+template <typename Type, typename Topic>
+class ResponsePort : public IPort<Type, Topic> {
+  void deliver(Type value);          // 槽深 1，等到 take
 };
 ```
 
@@ -92,14 +101,16 @@ class OutPort : public IPort<Type, Topic> {
 
 | 方法 | 在谁身上 | 做什么 |
 |------|----------|--------|
-| `get()` | InPort | 读当前句柄，空则尚未到达 |
-| `generation()` | InPort | 门铃代数 |
-| `send(value)` | OutPort | 写入槽、`generation++`、叫醒等待的 In |
-| `get<Topic>()` / `send<Topic>()` | enable_port | 按 Topic 转到对应端口 |
-| `input_generation()` | 带 DriveTopic 的 Module | DriveTopic 对应 InPort 的代数 |
-| `wait()` | `InputTrigger<Topic>` 模块 | 听该 Topic 的 InPort 门铃 |
+| `get()` | InPort | 读当前句柄，空则尚未到达；不 ack |
+| `send(value)` | OutPort | 覆盖写入、`generation++`、叫醒等待的 In |
+| `take()` | RequestPort | 读当前句柄并确认交付 |
+| `deliver(value)` | ResponsePort | 写入后堵住，直到对端 `take` |
+| `get<Topic>()` / `send<Topic>()` | enable_port | 流水线 |
+| `take<Topic>()` / `deliver<Topic>()` | enable_port | 可靠交付 |
+| `input_generation()` | 带 DriveTopic 的 Module | DriveTopic 对应入端的代数 |
+| `wait()` | `InputTrigger<Topic>` 模块 | 听该 Topic 入端门铃 |
 
-同一 `Topic` 在整个 Application 里必须恰好一个 `OutPort<T, Topic>` 和一个 `InPort<T, Topic>`，且 `T` 相同。派生 App 里 `static_assert(check_application<模块...>())`，否则编译失败。一对多 / 多对一不允许：两路下游 = 两个 Topic。左右相机是 `LeftToDet` / `RightToDet`，类型都可以是 `ImageFrame`。两个 Application 实例各有一份 PortBank，Topic 互不抢。
+同一 `Topic` 必须恰好一对，且两端同种：`OutPort` 配 `InPort`，或 `ResponsePort` 配 `RequestPort`。`T` 相同。派生 App 里 `static_assert(check_application<模块...>())`。一对多 / 多对一不允许。两个 Application 实例各有一份 PortBank，Topic 互不抢。
 
 用户 **无** `connect()`。Module 构造后把端口登记到本 Application 的 PortBank；两端齐了就把 In 接到唯一 Out 的槽（Wire）。不是进程级扫描。
 

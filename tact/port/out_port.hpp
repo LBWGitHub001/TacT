@@ -1,14 +1,15 @@
-#ifndef TACT_CORE_PORT_OUT_PORT_HPP
-#define TACT_CORE_PORT_OUT_PORT_HPP
+#ifndef TACT_PORT_OUT_PORT_HPP
+#define TACT_PORT_OUT_PORT_HPP
 
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
 #include <utility>
 
+#include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/port/iport.hpp"
-#include "tact/core/port/port_bank.hpp"
+#include "tact/port/port_bank.hpp"
 
 namespace tact
 {
@@ -19,10 +20,7 @@ class InPort;
 template <typename... Ports>
 class enable_port;
 
-/// 直连输出端。持有当前槽。同一 Application、同一 Topic 只能有一个 OutPort。
-///
-/// 构造时不接线；`bind(PortBank &)` 由 Module 在 `parent_` 就绪后调用。
-/// 析构走事先记下的 bank 指针，不能再沿 `parent()`（成员先于基类销毁）。
+/// 流水线输出端。持有当前槽。覆盖最新，不等待对端。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
@@ -60,15 +58,14 @@ class OutPort : public IPort<Type, Topic>
     cv_.notify_all();
   }
 
- protected:
   /// 登记到 Application 的 PortBank。两端齐了就 attach。
   ///
-  /// `enable_port::install_ports` 在 Module 构造里调用。
-  ///
-  /// @param bank 本 Application 的接线表
-  /// @throws std::logic_error 该 App 上 Topic 已有另一个 Out，或 Type 不一致
-  void bind(PortBank & bank)
+  /// @tparam Host 带 PortBank 的 Application
+  /// @param host 本 Application
+  template <typename Host>
+  void bind(Host & host)
   {
+    auto & bank = static_cast<PortBank &>(host);
     bank_ = &bank;
     bank.register_out(*this);
   }
@@ -81,7 +78,7 @@ class OutPort : public IPort<Type, Topic>
     cv_.wait(lock, [&] { return stop_ || generation_ > last; });
   }
 
-  /// 唤醒正在 wait_until 的线程，供停机。不与 Module 的 request_stop 同名。
+  /// 唤醒正在 wait_until 的线程，供停机。
   void stop_wait()
   {
     {
@@ -92,14 +89,12 @@ class OutPort : public IPort<Type, Topic>
   }
 
  private:
-  /// @return 当前句柄副本；尚未 send 过为空
   DataHandle<Type> handle() const
   {
     std::lock_guard<std::mutex> lock(mu_);
     return handle_;
   }
 
-  /// @return 门铃代数；从未 send 为 0
   std::uint64_t generation() const
   {
     std::lock_guard<std::mutex> lock(mu_);
@@ -114,6 +109,18 @@ class OutPort : public IPort<Type, Topic>
   bool stop_ = false;
 };
 
+namespace check_detail
+{
+
+template <typename Type, typename Topic>
+struct IsOutPort<OutPort<Type, Topic>> : std::true_type
+{};
+
+template <typename Type, typename Topic>
+struct IsStreamPort<OutPort<Type, Topic>> : std::true_type
+{};
+
+}  // namespace check_detail
 }  // namespace tact
 
-#endif  // TACT_CORE_PORT_OUT_PORT_HPP
+#endif  // TACT_PORT_OUT_PORT_HPP

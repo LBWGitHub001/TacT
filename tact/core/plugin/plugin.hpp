@@ -6,7 +6,6 @@
 
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/enable_memory.hpp"
-#include "tact/core/plugin/enable_wire.hpp"
 #include "tact/core/plugin/iplugin.hpp"
 #include "tact/core/plugin/layer.hpp"
 
@@ -41,7 +40,7 @@ void fill_capabilities(std::vector<const char *> & out)
   if constexpr (std::is_base_of_v<bus_capability<Local>, Self>) {
     out.push_back("bus.local");
   }
-  if constexpr (std::is_base_of_v<enable_wire, Self>) {
+  if constexpr (std::is_base_of_v<wire_capability, Self>) {
     out.push_back("wire");
   }
 }

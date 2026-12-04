@@ -32,6 +32,10 @@ class IPlugin;
 struct port_capability
 {};
 
+/// 打开了接线 mixin。现成 `enable_wire` 在 `tact/port/`。
+struct wire_capability
+{};
+
 /// 打开了 Trigger mixin。`struct_for_view` 用 `is_base_of` 探测。
 struct trigger_capability
 {};

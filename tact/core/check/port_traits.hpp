@@ -3,9 +3,6 @@
 
 #include <type_traits>
 
-#include "tact/core/port/in_port.hpp"
-#include "tact/core/port/out_port.hpp"
-
 namespace tact
 {
 namespace check_detail
@@ -15,46 +12,36 @@ template <typename T>
 struct IsInPort : std::false_type
 {};
 
-template <typename Type, typename Topic>
-struct IsInPort<InPort<Type, Topic>> : std::true_type
-{};
-
 template <typename T>
 struct IsOutPort : std::false_type
 {};
 
-template <typename Type, typename Topic>
-struct IsOutPort<OutPort<Type, Topic>> : std::true_type
+template <typename T>
+struct IsStreamPort : std::false_type
 {};
 
 template <typename T>
-struct PortTopic;
+struct IsReliablePort : std::false_type
+{};
 
-template <typename Type, typename Topic>
-struct PortTopic<InPort<Type, Topic>>
-{
-  using type = Topic;
-};
-
-template <typename Type, typename Topic>
-struct PortTopic<OutPort<Type, Topic>>
-{
-  using type = Topic;
-};
+template <typename T, typename = void>
+struct PortTopic
+{};
 
 template <typename T>
-struct PortPayload;
-
-template <typename Type, typename Topic>
-struct PortPayload<InPort<Type, Topic>>
+struct PortTopic<T, std::void_t<typename T::TopicTag>>
 {
-  using type = Type;
+  using type = typename T::TopicTag;
 };
 
-template <typename Type, typename Topic>
-struct PortPayload<OutPort<Type, Topic>>
+template <typename T, typename = void>
+struct PortPayload
+{};
+
+template <typename T>
+struct PortPayload<T, std::void_t<typename T::Payload>>
 {
-  using type = Type;
+  using type = typename T::Payload;
 };
 
 template <typename T>
@@ -62,6 +49,12 @@ constexpr bool is_in_port_v = IsInPort<T>::value;
 
 template <typename T>
 constexpr bool is_out_port_v = IsOutPort<T>::value;
+
+template <typename T>
+constexpr bool is_stream_port_v = IsStreamPort<T>::value;
+
+template <typename T>
+constexpr bool is_reliable_port_v = IsReliablePort<T>::value;
 
 template <typename T>
 constexpr bool is_port_v = is_in_port_v<T> || is_out_port_v<T>;

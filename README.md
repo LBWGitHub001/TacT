@@ -59,9 +59,10 @@ python3 tact/tools/test_view_struct.py
 ## 目录
 
 ```
-tact/tact.hpp     用户总头：一次收齐组件、存储、触发器
-tact/core/        概念：编译期接线、Bus 定义、Plugin、类型检查
-tact/component/   Application / Module / Stage、ParaServer
+tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口
+tact/core/        概念：IPort、Bus、Plugin、类型检查
+tact/component/   Application / Module / Stage、ParaServer、Server
+tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
 examples/min_app/      相机 → 检测 / 录制 → 瞄准
@@ -76,7 +77,7 @@ docs/               设计约束
 tact/tools/         struct_for_view → Graphviz
 ```
 
-依赖只能自上而下：业务 → component / memory / trigger → core。三份实现互不 include。业务也可以直接依赖 core。用户写 `#include "tact/tact.hpp"` 即可；仍可按目录细拆。`CreateGlobalBus` 必须见到 `tact/memory/memory.hpp`（总头已带上）。`ParaServer` 只在链接 `tact::yaml` 时进入总头。
+依赖只能自上而下：业务 → component / memory / trigger / port → core。component 可以 include `tact/port/`，其余现成实现互不 include。业务也可以直接依赖 core。用户写 `#include "tact/tact.hpp"` 即可。`CreateGlobalBus` 必须见到 `tact/memory/memory.hpp`。`ParaServer` 只在链接 `tact::yaml` 时进入总头。流水线用 `send` / `get`；可靠交付用 `ResponsePort::deliver` / `RequestPort::take`。
 
 ## 最小应用
 

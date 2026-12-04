@@ -23,6 +23,7 @@ function(tact_gtest name)
 endfunction()
 
 tact_gtest(port_test unit/port_test.cpp)
+tact_gtest(server_test unit/server_test.cpp)
 tact_gtest(memory_test unit/memory_test.cpp)
 tact_gtest(bus_handle_test unit/bus_handle_test.cpp)
 tact_gtest(module_test unit/module_test.cpp)
@@ -84,7 +85,7 @@ endfunction()
 
 tact_compile_fail(
   input_trigger_zero_in compile_fail/input_trigger_zero_in.cpp
-  "DriveTopic 必须是本 Module 的 InPort")
+  "DriveTopic 必须是本 Module 的入端")
 tact_compile_fail(
   app_two_out compile_fail/app_two_out.cpp "check_application Topic 必须 1-1")
 tact_compile_fail(
@@ -132,6 +133,12 @@ tact_compile_fail(
   create_global_without_preset_memory
   compile_fail/create_global_without_preset_memory.cpp
   "请 include tact/memory/memory.hpp")
+tact_compile_fail(
+  port_kind_mismatch compile_fail/port_kind_mismatch.cpp
+  "同一 Topic 两端必须同种")
+tact_compile_fail(
+  server_missing_trigger compile_fail/server_missing_trigger.cpp
+  "请 include tact/trigger/input_trigger.hpp")
 
 add_test(
   NAME layer_boundary
@@ -141,4 +148,5 @@ add_test(
     "-DCOMPONENT_DIR=${PROJECT_SOURCE_DIR}/tact/component"
     "-DMEMORY_DIR=${PROJECT_SOURCE_DIR}/tact/memory"
     "-DTRIGGER_DIR=${PROJECT_SOURCE_DIR}/tact/trigger"
+    "-DPORT_DIR=${PROJECT_SOURCE_DIR}/tact/port"
     -P "${PROJECT_SOURCE_DIR}/cmake/CheckLayerBoundary.cmake")

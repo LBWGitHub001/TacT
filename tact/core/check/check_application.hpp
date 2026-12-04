@@ -40,11 +40,32 @@ constexpr auto payload_if_topic()
 }
 
 template <typename Topic, typename... Ports>
+constexpr bool topic_in_is_stream()
+{
+  return (
+    (is_in_port_v<Ports> && is_stream_port_v<Ports> &&
+     std::is_same_v<typename PortTopic<Ports>::type, Topic>) ||
+    ...);
+}
+
+template <typename Topic, typename... Ports>
+constexpr bool topic_out_is_stream()
+{
+  return (
+    (is_out_port_v<Ports> && is_stream_port_v<Ports> &&
+     std::is_same_v<typename PortTopic<Ports>::type, Topic>) ||
+    ...);
+}
+
+template <typename Topic, typename... Ports>
 constexpr bool topic_pair_ok()
 {
   constexpr std::size_t n_in = count_in_topic<Topic, Ports...>();
   constexpr std::size_t n_out = count_out_topic<Topic, Ports...>();
   static_assert(n_in == 1 && n_out == 1, "check_application Topic 必须 1-1");
+  static_assert(
+    topic_in_is_stream<Topic, Ports...>() == topic_out_is_stream<Topic, Ports...>(),
+    "check_application 同一 Topic 两端必须同种：OutPort 配 InPort，或 ResponsePort 配 RequestPort");
   using InT = std::decay_t<decltype(payload_if_topic<Topic, Ports...>())>;
   // 上面取到的是 pack 里第一个匹配该 Topic 的端口载荷；再要求所有匹配端口载荷相同
   static_assert(

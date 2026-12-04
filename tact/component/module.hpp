@@ -10,6 +10,7 @@
 #include "tact/core/plugin/enable_trigger.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "tact/component/application.hpp"
+#include "tact/port/ports.hpp"
 
 namespace tact
 {

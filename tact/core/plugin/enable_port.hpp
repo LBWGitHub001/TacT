@@ -8,9 +8,8 @@
 #include <utility>
 #include <vector>
 
-#include "tact/core/plugin/enable_wire.hpp"
+#include "tact/core/check/port_traits.hpp"
 #include "tact/core/plugin/iplugin.hpp"
-#include "tact/core/port/ports.hpp"
 
 namespace tact
 {
@@ -21,55 +20,57 @@ class enable_trigger;
 namespace enable_port_detail
 {
 
-template <typename Wanted, typename... Ports>
-struct FindOut
+enum class FindKind
+{
+  StreamOut,
+  StreamIn,
+  ReliableOut,
+  ReliableIn,
+  AnyIn
+};
+
+template <typename P, FindKind Kind>
+constexpr bool match_kind()
+{
+  using check_detail::is_in_port_v;
+  using check_detail::is_out_port_v;
+  using check_detail::is_reliable_port_v;
+  using check_detail::is_stream_port_v;
+  if constexpr (Kind == FindKind::StreamOut) {
+    return is_out_port_v<P> && is_stream_port_v<P>;
+  } else if constexpr (Kind == FindKind::StreamIn) {
+    return is_in_port_v<P> && is_stream_port_v<P>;
+  } else if constexpr (Kind == FindKind::ReliableOut) {
+    return is_out_port_v<P> && is_reliable_port_v<P>;
+  } else if constexpr (Kind == FindKind::ReliableIn) {
+    return is_in_port_v<P> && is_reliable_port_v<P>;
+  } else {
+    return is_in_port_v<P>;
+  }
+}
+
+template <typename Wanted, FindKind Kind, typename... Ports>
+struct FindPort
 {
   using type = void;
 };
 
-template <typename Wanted, typename Type, typename Topic, typename... Rest>
-struct FindOut<Wanted, OutPort<Type, Topic>, Rest...>
+template <typename Wanted, FindKind Kind, typename First, typename... Rest>
+struct FindPort<Wanted, Kind, First, Rest...>
 {
   using type = std::conditional_t<
-    std::is_same_v<Wanted, Topic>,
-    OutPort<Type, Topic>,
-    typename FindOut<Wanted, Rest...>::type>;
-};
-
-template <typename Wanted, typename First, typename... Rest>
-struct FindOut<Wanted, First, Rest...>
-{
-  using type = typename FindOut<Wanted, Rest...>::type;
-};
-
-template <typename Wanted, typename... Ports>
-struct FindIn
-{
-  using type = void;
-};
-
-template <typename Wanted, typename Type, typename Topic, typename... Rest>
-struct FindIn<Wanted, InPort<Type, Topic>, Rest...>
-{
-  using type = std::conditional_t<
-    std::is_same_v<Wanted, Topic>,
-    InPort<Type, Topic>,
-    typename FindIn<Wanted, Rest...>::type>;
-};
-
-template <typename Wanted, typename First, typename... Rest>
-struct FindIn<Wanted, First, Rest...>
-{
-  using type = typename FindIn<Wanted, Rest...>::type;
+    match_kind<First, Kind>() && std::is_same_v<Wanted, typename First::TopicTag>,
+    First,
+    typename FindPort<Wanted, Kind, Rest...>::type>;
 };
 
 }  // namespace enable_port_detail
 
-/// 本组件的开放接口。公开继承 InPort / OutPort，热路径无虚函数。
+/// 本组件的开放接口。公开继承端口类型，热路径无虚函数。
 ///
-/// 继承 `port_capability` 供 `struct_for_view` 探测是否打开了 Port。
+/// 流水线用 `send` / `get`；可靠交付用 `deliver` / `take`。
 ///
-/// @tparam Ports InPort / OutPort 列表
+/// @tparam Ports InPort / OutPort / RequestPort / ResponsePort 列表
 template <typename... Ports>
 class enable_port : public port_capability, public Ports...
 {
@@ -79,64 +80,89 @@ class enable_port : public port_capability, public Ports...
  public:
   using PortsTuple = std::tuple<Ports...>;
 
-  /// 按 Topic 写入对应 OutPort。
+  /// 按 Topic 写入对应 OutPort（覆盖）。
   /// @tparam Topic 输出标签
   /// @param value 载荷
   template <typename Topic, typename Value>
   void send(Value && value)
   {
-    using Port = typename enable_port_detail::FindOut<Topic, Ports...>::type;
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
     static_assert(!std::is_void_v<Port>, "send 未声明的 Topic");
     static_cast<Port &>(*this).send(std::forward<Value>(value));
   }
 
-  /// 按 Topic 读对应 InPort。
+  /// 按 Topic 读对应 InPort（不 ack）。
   /// @tparam Topic 输入标签
   /// @return 当前载荷；未到达为空
   template <typename Topic>
   const auto * get() const
   {
-    using Port = typename enable_port_detail::FindIn<Topic, Ports...>::type;
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
     static_assert(!std::is_void_v<Port>, "get 未声明的 Topic");
     return static_cast<const Port &>(*this).get();
   }
 
+  /// 按 Topic 可靠写入对应 ResponsePort。等到对端 take。
+  /// @tparam Topic 输出标签
+  /// @param value 载荷
+  template <typename Topic, typename Value>
+  void deliver(Value && value)
+  {
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
+    static_assert(!std::is_void_v<Port>, "deliver 未声明的 Topic");
+    static_cast<Port &>(*this).deliver(std::forward<Value>(value));
+  }
+
+  /// 按 Topic 可靠读取对应 RequestPort，并确认交付。
+  /// @tparam Topic 输入标签
+  /// @return 当前载荷；未到达为空
+  template <typename Topic>
+  const auto * take()
+  {
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
+    static_assert(!std::is_void_v<Port>, "take 未声明的 Topic");
+    return static_cast<Port &>(*this).take();
+  }
+
  protected:
-  /// @tparam Topic 要读 generation 的 InPort
-  /// @return 该 InPort 的 generation；未声明则编译失败
+  /// @tparam Topic 要读 generation 的入端
+  /// @return 该入端的 generation；未声明则编译失败
   template <typename Topic>
   std::uint64_t port_generation() const
   {
-    using Port = typename enable_port_detail::FindIn<Topic, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的 InPort");
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::AnyIn, Ports...>::type;
+    static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的入端");
     return static_cast<const Port &>(*this).generation();
   }
 
   /// 把本组件的端口登记到 Application 的 PortBank。
   ///
-  /// 必须在 Plugin 记下 `parent_` 之后调用：端口是 mixin 基类，构造时还走不到
-  /// `highest()`。`Module` 构造函数会调。
+  /// 必须在 Plugin 记下 `parent_` 之后调用。`Module` 构造函数会调。
   ///
-  /// @tparam Host 链顶 Application（须带 `enable_wire`）
+  /// @tparam Host 链顶 Application（须能转到 PortBank）
   /// @param host `highest()` 返回的 Application
-  /// @throws std::logic_error 该 App 上 Topic 重复或 Type 不一致
+  /// @throws std::logic_error 该 App 上 Topic 重复、种类混用或 Type 不一致
   template <typename Host>
   void install_ports(Host & host)
   {
-    static_assert(
-      std::is_base_of_v<enable_wire, std::remove_reference_t<Host>>,
-      "Port 必须接到带 enable_wire 的 Application");
-    auto & bank = static_cast<enable_wire &>(host);
-    (static_cast<Ports &>(*this).bind(bank), ...);
+    if constexpr (sizeof...(Ports) > 0) {
+      (static_cast<Ports &>(*this).bind(host), ...);
+    }
   }
 
-  /// 等到 Topic 对应 InPort 的 generation 比上次 wait 时更新。
+  /// 等到 Topic 对应入端的 generation 比上次 wait 时更新。
   /// @tparam Topic DriveTopic
   template <typename Topic>
   void wait_for_input()
   {
-    using Port = typename enable_port_detail::FindIn<Topic, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的 InPort");
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::AnyIn, Ports...>::type;
+    static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的入端");
     auto & in = static_cast<Port &>(*this);
     in.wait_until(last_input_generation_);
     last_input_generation_ = in.generation();
@@ -158,24 +184,11 @@ class enable_port : public port_capability, public Ports...
   }
 
  private:
-  template <typename Type, typename Topic>
-  static void emit_port_impl(
-    std::vector<plugin_detail::PortInfo> & out, const OutPort<Type, Topic> *)
-  {
-    out.push_back(plugin_detail::PortInfo{true, &typeid(Topic), nullptr});
-  }
-
-  template <typename Type, typename Topic>
-  static void emit_port_impl(
-    std::vector<plugin_detail::PortInfo> & out, const InPort<Type, Topic> *)
-  {
-    out.push_back(plugin_detail::PortInfo{false, &typeid(Topic), nullptr});
-  }
-
   template <typename Port>
   static void emit_port(std::vector<plugin_detail::PortInfo> & out)
   {
-    emit_port_impl(out, static_cast<const Port *>(nullptr));
+    out.push_back(plugin_detail::PortInfo{
+      check_detail::is_out_port_v<Port>, &typeid(typename Port::TopicTag), nullptr});
   }
 
   std::uint64_t last_input_generation_ = 0;
