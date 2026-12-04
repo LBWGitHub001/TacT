@@ -2,21 +2,21 @@
 
 TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
-本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)，线程持有见 [Thread.md](Thread.md)。
+公理与定义见 [Axioms.md](Axioms.md)。本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)，线程持有见 [Thread.md](Thread.md)。
 
 装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。谁持有内核线程只在 Thread。`spin` / `spin_once` / `struct_info` / `struct_symbol` / `struct_for_view` 是 IPlugin 的装配与生命周期，不进 send/get。
 
 ## 组件
 
-**装配单位都是组件**：`IPlugin`，经 `Plugin<Parent, Layer, 能力...>` 打开一组能力。App / Module / Stage / Param / Router 是同一类事物的不同层级，不是多套对象模型。
+**装配单位都是组件**：`IPlugin`，经 `Plugin<Parent, Layer, 能力...>` 打开一组能力。App / Module / Stage / Param / Router / Device 是同一类事物的不同层级，不是多套对象模型。定义见 [Axioms.md](Axioms.md)。
 
-- **是组件**：App、Module、Stage、Param、Router。能被上一层包含。
+- **是组件**：App、Module、Stage、Param、Router、Device。能被上一层包含。
 - **不是组件**：Port、Trigger、Memory、Bus、Wire、Highest。它们是能力、实现细节或哨兵。
-- **链条**：`Highest`（无实例）→ Application → Module | Param | Router；Stage 只挂 Module。`parent()` 得直接上层，`highest()` 得链顶 Application。Plugin 构造时把子组件登记到父节点，供 `spin` / `struct_info` 递归；子表不是用户 API。
-- **层级标签**：`layer::Application` / `layer::Module` / `layer::Stage` / `layer::Param` / `layer::Router`。
+- **链条**：`Highest`（无实例）→ Application → Module | Param | Router | Device；Stage 只挂 Module。`parent()` 得直接上层，`highest()` 得链顶 Application。Plugin 构造时把子组件登记到父节点，供 `spin` / `struct_info` 递归；子表不是用户 API。
+- **层级标签**：`layer::Application` / `layer::Module` / `layer::Stage` / `layer::Param` / `layer::Router` / `layer::Device`。
 - **能力**：`enable_port` / `enable_trigger` / `enable_thread` / `enable_memory<Global|Local>` / `enable_bus<Derived, Global|Local>` / `enable_wire`。未打开的能力在该类型上不存在。能力函数只在对应 enable_* 上。
 - **Memory** 是 `enable_memory` 产生的功能，不是第四层组件。用户不写 `GlobalMemory` / `LocalMemory` 成员；第一次 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 时在对应 Bank 里懒创建。
-- **线程**：只有混了 `enable_thread` 的 Module 可持有内核线程。Trigger 不隐含线程。见 [Thread.md](Thread.md)。
+- **线程**：只有 Module 的线程由框架创建和 join。Trigger 只存在于有框架线程的 Module。Device 可有自持线程，框架看不见。见 [Thread.md](Thread.md)。
 
 默认能力包：
 
@@ -27,6 +27,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 | Stage | 两种 `enable_bus`（无 Memory 能力，沿 `parent()` 追溯） |
 | Param | `enable_bus<Global>`（ParaServer；无 Port、无 Trigger、无线程） |
 | Router | `enable_port`（DataFanout / DataSelector；无 Trigger、无线程） |
+| Device | `enable_port`（自持线程源头；无 Trigger、无 `enable_thread`） |
 
 `CreateGlobalBus` 是 `enable_bus<Derived, Global>` 的成员，落到带 `enable_memory<Global>` 的组件上创建槽。`CreateLocalBus` 是 Local 成员。只有 Global 能力的 App 没有 `CreateLocalBus`。
 
@@ -37,7 +38,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 | 层 | 放什么 | 判定 |
 |----|--------|------|
 | core | 概念：Plugin / Layer / enable_*、Bus 接口、`imemory`、`memory_bank`、`IPort`、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
-| component | `Application` / `Module` / `Stage`、`ParaServer`、`Server`、`Router` / `DataFanout` / `DataSelector`；`impl/param_store.hpp` | 现成组件 |
+| component | `Application` / `Module` / `Stage`、`ParaServer`、`Server`、`Router` / `DataFanout` / `DataSelector`、`Device`；`impl/param_store.hpp` | 现成组件 |
 | port | `InPort` / `OutPort`、`RequestPort` / `ResponsePort`、`PortBank`、`enable_wire` | 现成端口 |
 | memory | `GlobalMemory` / `LocalMemory`、`memory.hpp` | 现成存储 |
 | trigger | `Timer`、`InputTrigger<Topic>`；`impl/task_loop.hpp` | 现成触发器 |
@@ -51,7 +52,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 - [`tact/memory/global_memory.hpp`](../tact/memory/global_memory.hpp) 补定义，默认时间表容量 16；`LocalMemory` 同理。
 - `CreateGlobalBus` 的翻译单元必须见到 `tact/memory/memory.hpp`（`#include "tact/tact.hpp"` 已带上）。漏 include 时 `memory_bank` 会 static_assert 提示该路径。
 
-Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `ContinuationTrigger` / `SignalTrigger`）。带 `DriveTopic` 的 Trig 由 core 的 `enable_trigger` 听对应 InPort。`Timer`、`InputTrigger<Topic>` 与 `TaskLoop` 在 `tact/trigger/`。`Application` / `Module` / `Stage` 在 `tact/component/`；用户仍可用 `Plugin<...>` 自己拼一套。
+Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `ContinuationTrigger` / `SignalTrigger`）。带 `DriveTopic` 的 Trig 由 core 的 `enable_trigger` 听对应 InPort。`Timer`、`InputTrigger<Topic>` 与 `TaskLoop` 在 `tact/trigger/`。`Application` / `Module` / `Stage` / `Device` 在 `tact/component/`；用户仍可用 `Plugin<...>` 自己拼一套。
 
 ## 术语
 
@@ -130,11 +131,12 @@ flowchart TB
 
 | 层 | 职责 |
 |----|------|
-| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Param / Router，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<模块与 Router...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
-| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。默认混 `enable_thread`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()` / `this->GlobalAccess::CreateGlobalBus`。见 [Encapsulation.md](Encapsulation.md)。 |
-| Trigger | 决定何时调用 `run`。`enable_trigger<Derived, Trig>` 是组件能力。不决定是否占内核线程。契约：自触发、接续、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)。 |
-| enable_thread | 组件能力。只有 Module 可混入。`Application::spin()` 只给带此能力的直接子组件开线程。见 [Thread.md](Thread.md)。 |
-| Task | 即 `run` 及其内部 Stage。状态机 idle / busy / shutdown 在 Trigger。是否持有内核线程只看 `enable_thread`。输入 / 信号用 `TaskLoop`。不是独立抽象类。 |
+| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Param / Router / Device，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<带 PortsTuple 的组件...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。默认混 `enable_thread`（接续除外）。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()` / `this->GlobalAccess::CreateGlobalBus`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Trigger | Module 框架线程的停车位。`enable_trigger<Derived, Trig>` 只存在于 Module。契约：自触发、接续、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)、[Axioms.md](Axioms.md)。 |
+| enable_thread | 声明框架线程。只有 Module 可混入。`Application::spin()` 只给带此能力的直接子组件开线程并 join。见 [Thread.md](Thread.md)。 |
+| Device | `Device<Parent, Ports...>`。有 Port，无 Trigger，无 `enable_thread`。自持线程由用户在 `request_stop` 里停并 join。见 [Axioms.md](Axioms.md)。 |
+| Task | 即 `run` 及其内部 Stage。状态机 idle / busy / shutdown 在 Trigger。框架线程只看 `enable_thread`。输入 / 信号用 `TaskLoop`。不是独立抽象类。 |
 | Stage | `Stage<Parent>`。`run` 里的一个处理步骤。无 Port、无自己的 Memory。`parent()` 追溯到父组件。内含 Process 与 Algorithm。 |
 | Process | Stage 里相对固定的部分：取 LocalBus、组参数、调用 Algorithm。 |
 | Algorithm | 由 `IAlgorithm` 派生，可替换。不绑 Bus / Memory。 |
@@ -212,7 +214,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 
 **初始化**：
 
-1. 各 Module / Router 经 `enable_port` 公开继承 `InPort` / `OutPort`，并实现无参 `run`。同一 Port Topic 恰好一对。用户不写 `connect()`、不写 Wire；派生 App 里 `static_assert(check_application<模块与 Router...>())`。构造后把端口登记到本 App 的 PortBank。
+1. 各 Module / Router / Device 经 `enable_port` 公开继承 `InPort` / `OutPort`。同一 Port Topic 恰好一对。用户不写 `connect()`、不写 Wire；派生 App 里 `static_assert(check_application<带 PortsTuple 的组件...>())`。构造后把端口登记到本 App 的 PortBank。
 2. App 层组件带 `enable_memory<Global>` 与 `enable_wire`。每个 Module 构造收父 App（`camera(*this)`）。构造函数写 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()` / `this->LocalAccess::CreateLocalBus`。缺能力则编译失败。不能先默认构造再绑引用。
 3. Stage 只带两种 `enable_bus`，构造 `stage(parent)`，用 `parent()` 追溯。不写 Memory 成员。
 
@@ -244,11 +246,12 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | Server | 现成 Module。`RequestPort` 收请求，`serve` 后 `ResponsePort` deliver 回复。与 ParaServer 不同（参数发布 vs 请求-应答）。 |
 | ParaServer | 现成 Param 组件，不是 Module。构造期把 YAML 写进 GlobalBus。无 Port、无线程。 |
 | Router | 现成组件基类，`layer::Router`。有 Port，无 Trigger、无线程。`DataFanout` 分发，`DataSelector` 合并。 |
+| Device | 现成组件基类，`layer::Device`。有 Port，无 Trigger、无 `enable_thread`。自持线程框架不管。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |
-| check_application | 编译期从带 `PortsTuple` 的组件（Module / Router）收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里 `static_assert`。 |
+| check_application | 编译期从带 `PortsTuple` 的组件（Module / Router / Device）收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里 `static_assert`。 |
 | run | 一拍计算。IPlugin 虚函数，默认空；用户 Module::run() 覆盖。无 Port 参数。不要叫 main。 |
-| spin_once | Application：按登记顺序对每个子组件调 `spin_once`。Module / Router：只调 `run()`，不自动跑 Stage。 |
-| spin | Application：给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation / Param / Router 不占线程。见 [Thread.md](Thread.md)。 |
+| spin_once | Application：按登记顺序对每个子组件调 `spin_once`。Module / Router：只调 `run()`，不自动跑 Stage。Device / Param：默认空。 |
+| spin | Application：给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到 `request_stop`。Module：`wait` → `run` 循环（同 TaskLoop）。Continuation / Param / Router / Device 不占框架线程。见 [Thread.md](Thread.md)。 |
 | struct_info | 多行字符串：App/Module/Stage 树 + 链顶 Port 数据流。类型名 demangle，方便人读。 |
 | struct_symbol | 同结构，类型名用 `typeid().name()` 原串（如 `N9port_line14GenerateModuleE`）。 |
 | struct_for_view | JSON：节点 `id` / `layer` / `name` / `symbol` / `capabilities` / `trigger` / `ports` / `buses` / `memories` / `children`。链顶 `links`：`kind=port` 为 1-1 实线，`kind=bus` 为 host 与 clients。消费方 [`tact/tools/view_struct.py`](../tact/tools/view_struct.py)。默认构建写到 `build/struct/`。 |

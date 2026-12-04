@@ -29,7 +29,7 @@ class Application : public Plugin<
   Application & operator=(const Application &) = delete;
 
   /// 给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到
-  /// `request_stop` 再 join。接续 Module、Param、Router 不开线程。
+  /// `request_stop` 再 join。接续 Module、Param、Router、Device 不开框架线程。
   void spin() override { this->spin_threaded_children(); }
 };
 

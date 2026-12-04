@@ -135,8 +135,8 @@ constexpr bool check_app_component()
 
 }  // namespace check_detail
 
-/// 从带 `PortsTuple` 的组件（Module / Router）收齐端口，按 Topic 必须恰好一对且 Type 相同。
-/// @tparam Comps 用户模块与 Router 类型列表
+/// 从带 `PortsTuple` 的组件（Module / Router / Device）收齐端口，按 Topic 必须恰好一对且 Type 相同。
+/// @tparam Comps 用户模块、Router、Device 类型列表
 /// @return 恒为 true；一对多 / 多对一 / 缺对端 / 类型不一致则编译失败
 template <typename... Comps>
 constexpr bool check_application()

@@ -1,33 +1,39 @@
 # 线程持有
 
-本文约束谁可以持有内核线程。分层见 [Architecture.md](Architecture.md)。何时调用 `run` 见 [Trigger.md](Trigger.md)。装配见 [Encapsulation.md](Encapsulation.md)。
+本文约束谁创建、谁 join 内核线程。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)。何时调用 `run` 见 [Trigger.md](Trigger.md)。装配见 [Encapsulation.md](Encapsulation.md)。
 
-**Trigger 不隐含线程。** `enable_trigger` 只决定何时 `run`。是否由 `Application::spin()` 开一条内核线程，只看有没有混入 `enable_thread`。
+**Trigger 只存在于有框架线程的 Module**（A1）。`enable_trigger` 是那条框架线程的停车位。是否由 `Application::spin()` 开一条内核线程，只看有没有混入 `enable_thread`。
+
+框架线程与自持线程不是同一种东西（A2）：前者框架创建并 join，诊断 JSON 含 `"thread"`；后者 Device 自己持有，框架看不见。
 
 ## 谁可以持有线程
 
-| 组件 | `enable_thread` | `spin()` 开线程 |
-|------|-----------------|-----------------|
-| 默认 Module（SelfTrigger / InputTrigger / SignalTrigger / Timer） | 有 | 是 |
-| `ContinuationTrigger` 的 Module | 无 | 否 |
-| Application | 无 | 否（它给子组件开线程） |
-| Stage | 无 | 否 |
-| `layer::Param`（ParaServer） | 无 | 否 |
-| `layer::Router`（DataFanout / DataSelector） | 无 | 否 |
+| 组件 | `enable_thread` | `spin()` 开线程 | 私有线程 |
+|------|-----------------|-----------------|----------|
+| 默认 Module（SelfTrigger / InputTrigger / SignalTrigger / Timer） | 有 | 是 | 否 |
+| `ContinuationTrigger` 的 Module | 无 | 否 | 否（已知例外，见 Axioms） |
+| Application | 无 | 否（它给子 Module 开线程） | 否 |
+| Stage | 无 | 否 | 否 |
+| `layer::Param`（ParaServer） | 无 | 否 | 否 |
+| `layer::Router`（DataFanout / DataSelector） | 无 | 否 | 否 |
+| `layer::Device` | 无 | 否 | 可以；框架不创建、不 join |
 
-编译期钉死：只有 `layer::Module` 允许混 `enable_thread`。给 Router / Param / App / Stage 混入会 static_assert「只有 Module 可以持有线程」。
+编译期钉死：只有 `layer::Module` 允许混 `enable_thread` 或 `enable_trigger`。给 Device / Router / Param / App / Stage 混入会 static_assert「只有 Module 可以持有线程」或「只有 Module 可以持有 Trigger」。
 
-用户不调用 `owns_thread()`。诊断 JSON `struct_for_view` 的 `capabilities` 在混了该能力时含 `"thread"`。
+「只有 Module 可以持有线程」精确含义：**只有 Module 的线程由框架创建和 join。** Device 可以有自持线程，不进 `owns_thread()`，JSON 不含 `"thread"`。
+
+用户不调用 `owns_thread()`。诊断 JSON `struct_for_view` 的 `capabilities` 在混了 `enable_thread` 时含 `"thread"`。
 
 ## spin / spin_once / 停机
 
-- `app.spin_once()`：按子表对每个子组件 `spin_once()`。Module 与 Router 都覆盖为 `run()`。Param 用默认空实现。
-- `app.spin()`：只给直接子组件中 `owns_thread()` 为真的开线程，跑该组件的 `spin()`（`wait` → `run`，同 TaskLoop）。无线程的组件不会被拉起。
-- 无线程组件要持续工作：出现在 `spin_once` 里，或由某个带 `enable_thread` 的 Module 在 `run()` 里同步调用 `router.run()`。
-- `request_stop()` 置停、叫醒 `wait`（带 DriveTopic 时还会 `stop_wait` 端口门铃）、递归子组件，然后 `spin()` join。
+- `app.spin_once()`：按子表对每个子组件 `spin_once()`。Module 与 Router 都覆盖为 `run()`。Device / Param 用默认空实现，不冒充 SDK 线程。
+- `app.spin()`：只给直接子组件中 `owns_thread()` 为真的开线程，跑该组件的 `spin()`（`wait` → `run`，同 TaskLoop）。无 `enable_thread` 的组件不会被拉起。
+- Router 要持续工作：由某个带 `enable_thread` 的 Module 在 `run()` 里同步调用 `router.run()`。
+- Device 要持续工作：靠自持线程 `send`；下游用 Module + `InputTrigger` 换手。
+- `request_stop()` 置停、叫醒 `wait`（带 DriveTopic 时还会 `stop_wait` 端口门铃）、递归子组件，然后 `spin()` join 框架线程。Device 必须在自己的 `request_stop` 里停 SDK 并 join 自持线程。
 
 接续 Module 有 Trigger、无 `enable_thread`：`spin()` 不开线程。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop，见 [Trigger.md](Trigger.md)。
 
 ## 与 Port 的关系
 
-Sink 等 Module 可以听数据门铃并占线程。DataSelector / DataFanout 做端口合并 / 分发，不占线程。控制线是普通 `InPort`，不是 Router 上的 `InputTrigger`。
+Sink 等 Module 可以听数据门铃并占框架线程。DataSelector / DataFanout 做端口合并 / 分发，不占线程。Device 从自持线程 `send`，不占框架线程。控制线是普通 `InPort`，不是 Router 上的 `InputTrigger`。

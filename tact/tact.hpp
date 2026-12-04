@@ -16,6 +16,7 @@
 #include "tact/trigger/impl/task_loop.hpp"
 #include "tact/component/module.hpp"
 #include "tact/component/server.hpp"
+#include "tact/component/device.hpp"
 #include "tact/component/data_fanout.hpp"
 #include "tact/component/data_selector.hpp"
 

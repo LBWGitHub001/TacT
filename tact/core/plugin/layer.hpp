@@ -31,6 +31,10 @@ struct Param
 struct Router
 {};
 
+/// 自持线程源头。有 Port，无 Trigger、无 enable_thread。框架不创建、不 join。
+struct Device
+{};
+
 }  // namespace layer
 
 }  // namespace tact

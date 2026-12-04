@@ -12,9 +12,10 @@ namespace tact
 
 /// 本组件可执行。公开继承 Trig，wait / notify 在组件上。
 ///
-/// 带 DriveTopic 的 Trig：wait 转到 Derived 的 wait_for_input<DriveTopic>。
-/// SignalTrigger 的 wait / notify / request_stop 在基类上，可跨线程。
-/// SelfTrigger / ContinuationTrigger 的 wait 为空操作。Timer 派生覆盖 wait。
+/// 只有 Module 可混入（框架线程的停车位）。带 DriveTopic 的 Trig：wait
+/// 转到 Derived 的 wait_for_input<DriveTopic>。SignalTrigger 的 wait /
+/// notify / request_stop 在基类上，可跨线程。SelfTrigger /
+/// ContinuationTrigger 的 wait 为空操作。Timer 派生覆盖 wait。
 ///
 /// @tparam Derived 完整组件（CRTP，通常是 Module）
 /// @tparam Trig 契约 Trigger，或带 DriveTopic 的预设 Trigger

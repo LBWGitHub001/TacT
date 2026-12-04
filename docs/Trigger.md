@@ -1,8 +1,8 @@
 # 触发机制
 
-本文约束何时调用 `run`。分层见 [Architecture.md](Architecture.md)，数据走 Port / Wire、GlobalBus / LocalBus 见 [Dataflow.md](Dataflow.md)，封装见 [Encapsulation.md](Encapsulation.md)，谁持有内核线程见 [Thread.md](Thread.md)。
+本文约束何时调用 Module 的 `run`。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)，数据走 Port / Wire、GlobalBus / LocalBus 见 [Dataflow.md](Dataflow.md)，封装见 [Encapsulation.md](Encapsulation.md)，谁持有内核线程见 [Thread.md](Thread.md)。
 
-Trigger **只决定何时调用 Module 的 `run`**。不运数据：图像、检测走 Port；坐标系经 GlobalBus；状态机走 LocalBus。**不决定是否占内核线程**——那是 `enable_thread`。
+Trigger 是 **Module 框架线程的停车位**：`wait` 挂起这条线程，门铃 / `notify` 叫醒，再 `run` 一拍。不运数据：图像、检测走 Port；坐标系经 GlobalBus；状态机走 LocalBus。只有 Module 可混 `enable_trigger`。Router / Param / Device 无 Trigger。框架是否开线程看 `enable_thread`，见 [Thread.md](Thread.md)。
 
 `enable_trigger` 是组件能力。与 IPort / IMemory 同一口径：设计基类，热路径 **无虚函数**。Module 经 `enable_trigger<Module<...>, Trig>` **公开继承**一个 Trigger（`Module<Parent, Trig, Ports...>`）。一个 Module 只选一种。`wait` / `notify` / `request_stop` 在 Module 上，不是另有一个 Trigger 成员。见 [Encapsulation.md](Encapsulation.md)。
 
@@ -10,11 +10,11 @@ Trigger **只决定何时调用 Module 的 `run`**。不运数据：图像、检
 
 ## 潜在线程与状态机
 
-每个 Module 的 **Task**（`run` 所在的执行流）有 idle / busy / shutdown 状态。**是否持有内核线程只看 `enable_thread`**，见 [Thread.md](Thread.md)。
+每个 Module 的 **Task**（`run` 所在的执行流）有 idle / busy / shutdown 状态。框架线程只看 `enable_thread`，见 [Thread.md](Thread.md)。
 
 - 默认 Module（自触发 / 输入 / 信号）混了 `enable_thread`：`Application::spin()` 开一条会等待的内核线程。
-- **接续不占新线程**：不混 `enable_thread`；在上游线程里直接、阻塞地调用后一个 `run`。
-- Router / ParaServer 无 Trigger，也无 `enable_thread`。
+- **接续不占新线程**：不混 `enable_thread`；在上游线程里直接、阻塞地调用后一个 `run`（已知例外，见 [Axioms.md](Axioms.md)）。
+- Router / ParaServer / Device 无 Trigger，也无 `enable_thread`。Device 的持续运行靠自持线程。
 
 触发一旦成立，**立刻**进入 `run`，不等调度器排队。不要做成 ROS executor，不要按名字注册 callback。
 
@@ -26,7 +26,7 @@ Trigger **只决定何时调用 Module 的 `run`**。不运数据：图像、检
 | busy | 正在执行 `run`（接续时还包括阻塞跑下游 Task） |
 | shutdown | 正在/已经停，不再接触发 |
 
-自触发不走框架的 `wait()`，但仍有 busy / shutdown，便于停相机、串口线程。
+自触发 Module 的框架 `wait()` 为空，`run()` 必须自己阻塞（ioctl 等）；否则 `spin()` 空转。SDK 回调线程应写成 Device，不要挂 SelfTrigger。
 
 ```mermaid
 stateDiagram
@@ -51,8 +51,8 @@ loop.join();
 也可以从 Application 一次拉起：
 
 ```cpp
-app.spin();            // 只给混了 enable_thread 的子 Module 开线程
-app.request_stop();    // 递归停子组件并叫醒 wait
+app.spin();            // 只给混了 enable_thread 的子 Module 开框架线程
+app.request_stop();    // 递归停子组件并叫醒 wait；Device 在自己的 override 里 join
 ```
 
 `ContinuationTrigger` 不混 `enable_thread`：`Application::spin()` 不开它的线程。接续仍写在上游同线程，或用 `spin_once()` 按声明顺序跑到它。两个 Tracker 接续同一个 Gimbal 仍用手写 ChainLoop。
@@ -121,7 +121,9 @@ classDiagram
 
 ### 自触发器
 
-自定义代码自主跑：**框架不做触发管理**。相机 `ioctl`、串口读循环自己阻塞，自己调用 `run` 或 `send`。没有框架 `wait()` 门铃。外界不能靠 Trigger 叫醒它；停机走 shutdown。
+SelfTrigger Module 仍有框架线程，`wait` 为空。合法用法：`run()` 里阻塞 IO（`ioctl`、串口读），由 `spin()` 开的那条线程卡住。外界不能靠 Trigger 叫醒它；停机走 shutdown。
+
+SDK / 回调自带线程的源头写成 Device：无 Trigger，内部线程 `send`，下游 Module 用 `InputTrigger` 换手。见 [Axioms.md](Axioms.md)。
 
 ### 计时器 Timer
 

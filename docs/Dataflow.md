@@ -1,6 +1,6 @@
 # 数据流机制
 
-本文约束三条数据路。分层见 [Architecture.md](Architecture.md)。触发见 [Trigger.md](Trigger.md)。Application / Module / Stage 装配见 [Encapsulation.md](Encapsulation.md)。线程持有见 [Thread.md](Thread.md)。
+本文约束三条数据路。公理见 [Axioms.md](Axioms.md)。分层见 [Architecture.md](Architecture.md)。触发见 [Trigger.md](Trigger.md)。Application / Module / Stage / Device 装配见 [Encapsulation.md](Encapsulation.md)。线程持有见 [Thread.md](Thread.md)。
 
 三条路：
 
@@ -110,7 +110,7 @@ class ResponsePort : public IPort<Type, Topic> {
 | `input_generation()` | 带 DriveTopic 的 Module | DriveTopic 对应入端的代数 |
 | `wait()` | `InputTrigger<Topic>` 模块 | 听该 Topic 入端门铃 |
 
-同一 `Topic` 必须恰好一对，且两端同种：`OutPort` 配 `InPort`，或 `ResponsePort` 配 `RequestPort`。`T` 相同。派生 App 里 `static_assert(check_application<模块...>())`。一对多 / 多对一不允许。两个 Application 实例各有一份 PortBank，Topic 互不抢。
+同一 `Topic` 必须恰好一对，且两端同种：`OutPort` 配 `InPort`，或 `ResponsePort` 配 `RequestPort`。`T` 相同。派生 App 里 `static_assert(check_application<带 PortsTuple 的组件...>())`。一对多 / 多对一不允许。两个 Application 实例各有一份 PortBank，Topic 互不抢。
 
 用户 **无** `connect()`。Module 构造后把端口登记到本 Application 的 PortBank；两端齐了就把 In 接到唯一 Out 的槽（Wire）。不是进程级扫描。
 
@@ -210,9 +210,9 @@ sequenceDiagram
 
 ### 接线（Wire）
 
-用户不写 `connect()`，也不声明 `Wire`。Application 持有全部 Module 实例，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<模块...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++17 不能反射成员，无法把 Module 列表塞进 `Application<>` 模板参数。
+用户不写 `connect()`，也不声明 `Wire`。Application 持有全部带 Port 的子组件，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<带 PortsTuple 的组件...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++17 不能反射成员，无法把组件列表塞进 `Application<>` 模板参数。
 
-运行时：Module / Router 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module / Router）不接线。
+运行时：Module / Router / Device 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module / Router / Device）不接线。
 
 一对多 / 多对一不能在 Wire 层做（破坏 1-1）。现成 Router：`DataFanout` 对所有（或 mask 选中的）Out `send` 同一份拷贝；`DataSelector` 按控制口 `index` `get` 一路再 `send` 到 Out。控制线也是普通 1-1 Port。Router 不占线程，见 [Thread.md](Thread.md)。
 

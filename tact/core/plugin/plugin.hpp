@@ -61,6 +61,8 @@ constexpr const char * layer_label()
     return "Param";
   } else if constexpr (std::is_same_v<Layer, layer::Router>) {
     return "Router";
+  } else if constexpr (std::is_same_v<Layer, layer::Device>) {
+    return "Device";
   } else {
     return "Plugin";
   }
@@ -95,7 +97,7 @@ void fill_memories(const Self * self, std::vector<MemoryInfo> & out)
 /// enable_* 不再继承 IPlugin，避免菱形。本类型继承 IPlugin 与各能力。
 ///
 /// @tparam Parent 上层组件，或 Highest
-/// @tparam Layer layer::Application / layer::Module / layer::Stage / Param / Router
+/// @tparam Layer layer::Application / layer::Module / layer::Stage / Param / Router / Device
 /// @tparam Mixins enable_port / enable_trigger / enable_thread / enable_memory / enable_bus 等
 template <typename Parent, typename Layer, typename... Mixins>
 class Plugin : public IPlugin, public Mixins...
@@ -110,6 +112,7 @@ class Plugin : public IPlugin, public Mixins...
     // 成员声明时 Parent 可能还不完整（App 含 Module<App>），故放在构造里检查。
     static_assert(std::is_base_of_v<IPlugin, Parent>, "Parent 必须是组件");
     check_thread_layer();
+    check_trigger_layer();
     parent.add_child(*this);
   }
   Plugin(const Plugin &) = delete;
@@ -156,6 +159,13 @@ class Plugin : public IPlugin, public Mixins...
     }
   }
 
+  static constexpr void check_trigger_layer()
+  {
+    if constexpr (std::is_base_of_v<trigger_capability, Plugin>) {
+      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有 Trigger");
+    }
+  }
+
   Parent & parent_;
 };
 
@@ -167,7 +177,11 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   using ParentType = Highest;
   using LayerType = Layer;
 
-  Plugin() { check_thread_layer(); }
+  Plugin()
+  {
+    check_thread_layer();
+    check_trigger_layer();
+  }
   Plugin(const Plugin &) = delete;
   Plugin & operator=(const Plugin &) = delete;
   ~Plugin() override = default;
@@ -201,6 +215,13 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
   {
     if constexpr (std::is_base_of_v<thread_capability, Plugin>) {
       static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有线程");
+    }
+  }
+
+  static constexpr void check_trigger_layer()
+  {
+    if constexpr (std::is_base_of_v<trigger_capability, Plugin>) {
+      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有 Trigger");
     }
   }
 };

@@ -40,7 +40,8 @@ struct wire_capability
 struct trigger_capability
 {};
 
-/// 打开了线程 mixin。`struct_for_view` 用 `is_base_of` 探测。只有 Module 可持有。
+/// 打开了线程 mixin。`struct_for_view` 用 `is_base_of` 探测。
+/// 只有 Module 的线程由框架创建和 join。
 struct thread_capability
 {};
 
@@ -258,7 +259,8 @@ class IPlugin
  protected:
   IPlugin() = default;
 
-  /// Application::spin 是否为本组件开线程。由是否混入 `enable_thread` 决定。
+  /// Application::spin 是否为本组件开框架线程。由是否混入 `enable_thread` 决定。
+  /// Device 的自持线程不走这里。
   ///
   /// 派生类不能经 `IPlugin*` 调另一实例的 protected 虚函数，开线程循环放在
   /// `spin_threaded_children()` 里，由本类直接读 `children_`。
