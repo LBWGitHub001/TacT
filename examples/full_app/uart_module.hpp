@@ -7,8 +7,9 @@
 #include <vector>
 
 #include "bus_util.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -24,15 +25,15 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
+struct UartModule : tact::Module<App, tact::SelfTrigger>
 {
-  using Base = ckyf::Module<App, ckyf::SelfTrigger>;
+  using Base = tact::Module<App, tact::SelfTrigger>;
   using typename Base::GlobalAccess;
 
-  ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
-  ckyf::GlobalBus<ChassisState, ChassisFrame> & chassis;
-  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
-  ckyf::GlobalBus<Command, LatestCommand> & command;
+  tact::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
+  tact::GlobalBus<ChassisState, ChassisFrame> & chassis;
+  tact::GlobalBus<RefereeState, RefereeLatest> & referee;
+  tact::GlobalBus<Command, LatestCommand> & command;
 
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
@@ -88,10 +89,10 @@ struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
     for (const Frame & f : batch) {
       switch (f.kind) {
         case Kind::Gimbal:
-          gimbal.put(ckyf::Timestamp{f.t}, f.gimbal);
+          gimbal.put(tact::Timestamp{f.t}, f.gimbal);
           break;
         case Kind::Chassis:
-          chassis.put(ckyf::Timestamp{f.t}, f.chassis);
+          chassis.put(tact::Timestamp{f.t}, f.chassis);
           break;
         case Kind::Referee:
           put_latest(referee, f.referee);
@@ -104,7 +105,7 @@ struct UartModule : ckyf::Module<App, ckyf::SelfTrigger>
       const std::int64_t ahead = clock_->now.load() + 2;
       while (next_auto_t_ <= ahead) {
         gimbal.put(
-          ckyf::Timestamp{next_auto_t_}, GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0});
+          tact::Timestamp{next_auto_t_}, GimbalPose{0.001 * next_auto_t_, 0.0, 0.0, 25.0});
         ++next_auto_t_;
       }
     }

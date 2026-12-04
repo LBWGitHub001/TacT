@@ -4,8 +4,8 @@
 #include <atomic>
 #include <chrono>
 
-#include "framework/module/module.hpp"
-#include "framework/trigger/timer.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/trigger/timer.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -17,17 +17,17 @@ struct Application;
 /// 不等输入。相机暂停后仍会按周期重复规划最后一个目标，所以输出条数可以多于帧数。
 ///
 /// 这是“轮询最新值”型消费者：InPort 只当槽读，不当门铃听。
-struct PlannerModule : ckyf::Module<
+struct PlannerModule : tact::Module<
                          Application,
-                         ckyf::Timer<10, std::chrono::milliseconds>,
-                         ckyf::InPort<TargetFrame, TrackToPlan>,
-                         ckyf::OutPort<Command, PlanToUart>>
+                         tact::Timer<10, std::chrono::milliseconds>,
+                         tact::InPort<TargetFrame, TrackToPlan>,
+                         tact::OutPort<Command, PlanToUart>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::Timer<10, std::chrono::milliseconds>,
-    ckyf::InPort<TargetFrame, TrackToPlan>,
-    ckyf::OutPort<Command, PlanToUart>>;
+    tact::Timer<10, std::chrono::milliseconds>,
+    tact::InPort<TargetFrame, TrackToPlan>,
+    tact::OutPort<Command, PlanToUart>>;
 
   /// @param parent 装配根
   explicit PlannerModule(Application & parent);

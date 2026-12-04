@@ -1,0 +1,34 @@
+#ifndef TACT_CORE_DATA_TIMESTAMP_HPP
+#define TACT_CORE_DATA_TIMESTAMP_HPP
+
+#include <cstdint>
+
+namespace tact
+{
+
+/// 单调时间戳。单位由调用方约定（常用纳秒），框架只比较大小。
+class Timestamp
+{
+ public:
+  Timestamp() = default;
+
+  /// @param ns 调用方时钟上的整型时刻
+  explicit Timestamp(std::int64_t ns) : ns_(ns) {}
+
+  /// @return 构造时传入的整型时刻
+  std::int64_t ns() const { return ns_; }
+
+ private:
+  std::int64_t ns_ = 0;
+
+  friend bool operator==(Timestamp a, Timestamp b) { return a.ns_ == b.ns_; }
+  friend bool operator!=(Timestamp a, Timestamp b) { return a.ns_ != b.ns_; }
+  friend bool operator<(Timestamp a, Timestamp b) { return a.ns_ < b.ns_; }
+  friend bool operator<=(Timestamp a, Timestamp b) { return a.ns_ <= b.ns_; }
+  friend bool operator>(Timestamp a, Timestamp b) { return a.ns_ > b.ns_; }
+  friend bool operator>=(Timestamp a, Timestamp b) { return a.ns_ >= b.ns_; }
+};
+
+}  // namespace tact
+
+#endif  // TACT_CORE_DATA_TIMESTAMP_HPP

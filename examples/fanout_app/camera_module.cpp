@@ -1,7 +1,8 @@
 #include "camera_module.hpp"
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/memory/memory.hpp"
 
 namespace fanout_app
 {
@@ -18,7 +19,7 @@ void CameraModule::run()
   ImageFrame frame{};
   frame.id = next_id.fetch_add(1);
   frame.scene_armors = scene_armors.load();
-  images_.put(ckyf::Timestamp{frame.id}, frame);
+  images_.put(tact::Timestamp{frame.id}, frame);
   this->Port::send<CamToDet>(frame);
 }
 

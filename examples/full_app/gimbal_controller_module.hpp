@@ -6,7 +6,8 @@
 #include <mutex>
 
 #include "bus_util.hpp"
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -22,22 +23,22 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct GimbalControllerModule : ckyf::Module<
+struct GimbalControllerModule : tact::Module<
                                   App,
-                                  ckyf::ContinuationTrigger,
-                                  ckyf::InPort<AimTarget, AimToGimbal>,
-                                  ckyf::InPort<BuffTarget, BuffToGimbal>>
+                                  tact::ContinuationTrigger,
+                                  tact::InPort<AimTarget, AimToGimbal>,
+                                  tact::InPort<BuffTarget, BuffToGimbal>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     App,
-    ckyf::ContinuationTrigger,
-    ckyf::InPort<AimTarget, AimToGimbal>,
-    ckyf::InPort<BuffTarget, BuffToGimbal>>;
+    tact::ContinuationTrigger,
+    tact::InPort<AimTarget, AimToGimbal>,
+    tact::InPort<BuffTarget, BuffToGimbal>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
-  ckyf::GlobalBus<Command, LatestCommand> & command;
+  tact::GlobalBus<RefereeState, RefereeLatest> & referee;
+  tact::GlobalBus<Command, LatestCommand> & command;
   PlanStage<GimbalControllerModule<App>> plan;
 
   std::atomic<int> runs{0};

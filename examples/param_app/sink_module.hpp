@@ -1,10 +1,8 @@
 #ifndef REFACTOR_EXAMPLES_PARAM_APP_SINK_MODULE_HPP
 #define REFACTOR_EXAMPLES_PARAM_APP_SINK_MODULE_HPP
 
-#include <string>
-#include <vector>
-
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "params.hpp"
 #include "topics.hpp"
 
 namespace param_app
@@ -12,22 +10,21 @@ namespace param_app
 
 struct Application;
 
-/// 链尾：打印滤波结果，并把 `ekf.outpost` 段的半径、编号打在第一帧上。
-struct SinkModule : ckyf::Module<Application, ckyf::InputTrigger, ckyf::InPort<Sample, FiltToSink>>
+/// 链尾：打印滤波结果，并在第一帧带上参数 Bus 里的名字、半径和编号。
+struct SinkModule : tact::Module<Application, tact::InputTrigger, tact::InPort<Sample, FiltToSink>>
 {
   using Base =
-    ckyf::Module<Application, ckyf::InputTrigger, ckyf::InPort<Sample, FiltToSink>>;
+    tact::Module<Application, tact::InputTrigger, tact::InPort<Sample, FiltToSink>>;
+  using EkfBus = tact::GlobalBus<EkfParams, EkfCfg>;
+  using AppBus = tact::GlobalBus<AppParams, AppCfg>;
 
   /// @param parent 装配根
   explicit SinkModule(Application & parent);
 
   void run() override;
 
-  const double & radius;
-  const std::vector<int> & ids;
-  const int & retry;
-  const bool & enabled;
-  const std::string & name;
+  EkfBus::ReadOnly ekf_;
+  AppBus::ReadOnly app_;
   int count = 0;
   double last = 0;
 };

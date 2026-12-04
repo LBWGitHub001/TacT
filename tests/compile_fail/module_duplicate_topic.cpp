@@ -1,15 +1,15 @@
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 
 struct Topic {};
 
-struct Dummy : ckyf::Application<>
+struct Dummy : tact::Application<>
 {};
 
-struct Bad : ckyf::Module<
+struct Bad : tact::Module<
                Dummy,
-               ckyf::SelfTrigger,
-               ckyf::OutPort<int, Topic>,
-               ckyf::InPort<int, Topic>>
+               tact::SelfTrigger,
+               tact::OutPort<int, Topic>,
+               tact::InPort<int, Topic>>
 {};
 
 int main()

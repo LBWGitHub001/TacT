@@ -1,9 +1,9 @@
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 
-struct Dummy : ckyf::Application<>
+struct Dummy : tact::Application<>
 {};
 
-struct Bad : ckyf::Module<Dummy, ckyf::InputTrigger>
+struct Bad : tact::Module<Dummy, tact::InputTrigger>
 {};
 
 int main()

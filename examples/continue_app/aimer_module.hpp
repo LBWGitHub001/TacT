@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstddef>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace continue_app
@@ -15,17 +15,17 @@ struct Application;
 /// 瞄准，接续触发：紧跟在 Solver 之后，同一条线程。加一点弹道下坠补偿，发出本帧指令。
 ///
 /// 本帧的 `Command` 在检测线程回到 `wait()` 之前就已经送到串口那一端。
-struct AimerModule : ckyf::Module<
+struct AimerModule : tact::Module<
                        Application,
-                       ckyf::ContinuationTrigger,
-                       ckyf::InPort<Solved, SolveToAim>,
-                       ckyf::OutPort<Command, AimToUart>>
+                       tact::ContinuationTrigger,
+                       tact::InPort<Solved, SolveToAim>,
+                       tact::OutPort<Command, AimToUart>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::ContinuationTrigger,
-    ckyf::InPort<Solved, SolveToAim>,
-    ckyf::OutPort<Command, AimToUart>>;
+    tact::ContinuationTrigger,
+    tact::InPort<Solved, SolveToAim>,
+    tact::OutPort<Command, AimToUart>>;
 
   /// @param parent 装配根
   explicit AimerModule(Application & parent);

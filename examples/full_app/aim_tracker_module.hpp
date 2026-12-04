@@ -4,8 +4,9 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -20,25 +21,25 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct AimTrackerModule : ckyf::Module<
+struct AimTrackerModule : tact::Module<
                             App,
-                            ckyf::InputTrigger,
-                            ckyf::InPort<ArmorList, AimDetToTrack>,
-                            ckyf::OutPort<AimTarget, AimToGimbal>>
+                            tact::InputTrigger,
+                            tact::InPort<ArmorList, AimDetToTrack>,
+                            tact::OutPort<AimTarget, AimToGimbal>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     App,
-    ckyf::InputTrigger,
-    ckyf::InPort<ArmorList, AimDetToTrack>,
-    ckyf::OutPort<AimTarget, AimToGimbal>>;
+    tact::InputTrigger,
+    tact::InPort<ArmorList, AimDetToTrack>,
+    tact::OutPort<AimTarget, AimToGimbal>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
 
-  ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
-  ckyf::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
-  ckyf::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
-  ckyf::LocalBus<AimFsmState, AimFsm> & fsm;
+  tact::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
+  tact::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
+  tact::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
+  tact::LocalBus<AimFsmState, AimFsm> & fsm;
   AimTrackStage<AimTrackerModule<App>> track;
 
   std::atomic<int> runs{0};
@@ -62,7 +63,7 @@ struct AimTrackerModule : ckyf::Module<
     }
     runs.fetch_add(1);
 
-    const auto pose_handle = gimbal.at(ckyf::Timestamp{armors->t});
+    const auto pose_handle = gimbal.at(tact::Timestamp{armors->t});
     GimbalPose pose{};
     if (pose_handle.has_value()) {
       pose = *pose_handle->get();

@@ -4,8 +4,8 @@
 #include <thread>
 #include <type_traits>
 
-#include "framework/module/module.hpp"
-#include "framework/trigger/timer.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/trigger/timer.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -17,27 +17,27 @@ struct Payload
   int v = 0;
 };
 
-struct FakeApp : ckyf::Application<>
+struct FakeApp : tact::Application<>
 {};
 
-struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<Payload, TopicIn>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<Payload, TopicIn>>
 {
   using Module::Module;
 };
 
-struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<Payload, TopicIn>>
-{
-  using Module::Module;
-  void run() {}
-};
-
-struct Sig : ckyf::Module<FakeApp, ckyf::SignalTrigger>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<Payload, TopicIn>>
 {
   using Module::Module;
   void run() {}
 };
 
-struct Self : ckyf::Module<FakeApp, ckyf::SelfTrigger>
+struct Sig : tact::Module<FakeApp, tact::SignalTrigger>
+{
+  using Module::Module;
+  void run() {}
+};
+
+struct Self : tact::Module<FakeApp, tact::SelfTrigger>
 {
   using Module::Module;
   void run() {}
@@ -120,30 +120,30 @@ TEST(Trigger, SelfWaitReturnsImmediately)
 
 TEST(Trigger, TimerIsAcceptedAsModuleTrig)
 {
-  struct Tick : ckyf::Module<FakeApp, ckyf::Timer<5>>
+  struct Tick : tact::Module<FakeApp, tact::Timer<5>>
   {
     using Module::Module;
     void run() {}
   };
-  struct TickMs : ckyf::Module<FakeApp, ckyf::Timer<20, std::chrono::milliseconds>>
+  struct TickMs : tact::Module<FakeApp, tact::Timer<20, std::chrono::milliseconds>>
   {
     using Module::Module;
     void run() {}
   };
 
-  static_assert(std::is_base_of_v<ckyf::Timer<5>, Tick>, "");
+  static_assert(std::is_base_of_v<tact::Timer<5>, Tick>, "");
   FakeApp app;
   Tick tick(app);
   TickMs tick_ms(app);
   EXPECT_EQ(tick.Trigger::period(), std::chrono::milliseconds{5});
   EXPECT_EQ(tick_ms.Trigger::period(), std::chrono::milliseconds{20});
   EXPECT_EQ(
-    (ckyf::Timer<1, std::chrono::seconds>::period()), std::chrono::seconds{1});
+    (tact::Timer<1, std::chrono::seconds>::period()), std::chrono::seconds{1});
 }
 
 TEST(Trigger, TimerWaitWakesOnRequestStop)
 {
-  struct Tick : ckyf::Module<FakeApp, ckyf::Timer<5, std::ratio<1>>>
+  struct Tick : tact::Module<FakeApp, tact::Timer<5, std::ratio<1>>>
   {
     using Module::Module;
     void run() {}
@@ -163,16 +163,16 @@ TEST(Trigger, TimerWaitWakesOnRequestStop)
 TEST(Trigger, TimerSpinDeliversToInput)
 {
   struct TopicTick {};
-  struct Src : ckyf::Module<
+  struct Src : tact::Module<
                  FakeApp,
-                 ckyf::Timer<5>,
-                 ckyf::OutPort<int, TopicTick>>
+                 tact::Timer<5>,
+                 tact::OutPort<int, TopicTick>>
   {
     using Module::Module;
     int n = 0;
     void run() override { this->Port::template send<TopicTick>(++n); }
   };
-  struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicTick>>
+  struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicTick>>
   {
     using Module::Module;
     std::atomic<int> runs{0};
@@ -194,13 +194,13 @@ TEST(Trigger, TimerSpinDeliversToInput)
 
 TEST(Trigger, ContinuationRunsOnSameThread)
 {
-  struct Up : ckyf::Module<FakeApp, ckyf::SelfTrigger>
+  struct Up : tact::Module<FakeApp, tact::SelfTrigger>
   {
     using Module::Module;
     std::thread::id id{};
     void run() { id = std::this_thread::get_id(); }
   };
-  struct Down : ckyf::Module<FakeApp, ckyf::ContinuationTrigger>
+  struct Down : tact::Module<FakeApp, tact::ContinuationTrigger>
   {
     using Module::Module;
     std::thread::id id{};

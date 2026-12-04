@@ -5,8 +5,8 @@
 #include <thread>
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/trigger/task_loop.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/trigger/task_loop.hpp"
 #include "gtest/gtest.h"
 #include "pump.hpp"
 #include "self_loop.hpp"
@@ -319,13 +319,13 @@ TEST(FullApp, UartBusesReachGlobalMemory)
   auto & chassis = r.app.uart.chassis;
   auto & referee = r.app.uart.referee;
 
-  const auto pose = gimbal.at(ckyf::Timestamp{5});
+  const auto pose = gimbal.at(tact::Timestamp{5});
   ASSERT_TRUE(pose.has_value());
   EXPECT_DOUBLE_EQ(pose->get()->yaw, 0.5);
   EXPECT_DOUBLE_EQ(pose->get()->bullet_speed, 24.0);
-  EXPECT_FALSE(gimbal.at(ckyf::Timestamp{6}).has_value());
+  EXPECT_FALSE(gimbal.at(tact::Timestamp{6}).has_value());
 
-  const auto acc = chassis.at(ckyf::Timestamp{5});
+  const auto acc = chassis.at(tact::Timestamp{5});
   ASSERT_TRUE(acc.has_value());
   EXPECT_DOUBLE_EQ(acc->get()->acc_z, 3.0);
 
@@ -437,12 +437,12 @@ TEST(FullApp, ThreadedStopAndModeSwitch)
   full_app::SelfLoop<decltype(app.omni_decider)> decider(app.omni_decider, 500us);
 
   // 输入触发：TaskLoop
-  ckyf::TaskLoop<decltype(app.camera_switch)> sw(app.camera_switch);
-  ckyf::TaskLoop<decltype(app.aim_detector)> aim_det(app.aim_detector);
-  ckyf::TaskLoop<decltype(app.buff_detector)> buff_det(app.buff_detector);
-  ckyf::TaskLoop<decltype(app.client)> client(app.client);
-  ckyf::TaskLoop<decltype(app.omni_det0)> omni0(app.omni_det0);
-  ckyf::TaskLoop<decltype(app.omni_det1)> omni1(app.omni_det1);
+  tact::TaskLoop<decltype(app.camera_switch)> sw(app.camera_switch);
+  tact::TaskLoop<decltype(app.aim_detector)> aim_det(app.aim_detector);
+  tact::TaskLoop<decltype(app.buff_detector)> buff_det(app.buff_detector);
+  tact::TaskLoop<decltype(app.client)> client(app.client);
+  tact::TaskLoop<decltype(app.omni_det0)> omni0(app.omni_det0);
+  tact::TaskLoop<decltype(app.omni_det1)> omni1(app.omni_det1);
 
   // 输入触发 Tracker + 接续的云台控制器：同线程 trk.run(); gimbal.run();
   full_app::ChainLoop<decltype(app.aim_tracker), decltype(app.gimbal)> aim_chain(

@@ -1,22 +1,22 @@
 # 构建时把各示例的 struct_for_view 画成结构图，默认打开。
 #
 # 产物在 ${CMAKE_BINARY_DIR}/struct/<name>.json，以及 .png 与 .pdf（无 Graphviz 则 .dot）。
-# 调用：auto_aim_add_struct_view(<name> <link_target> <namespace>)
+# 调用：tact_add_struct_view(<name> <link_target> <namespace>)
 
 find_package(Python3 COMPONENTS Interpreter)
-find_program(AUTO_AIM_GRAPHVIZ_DOT NAMES dot)
+find_program(TACT_GRAPHVIZ_DOT NAMES dot)
 
-if(AUTO_AIM_VIEW_STRUCT AND AUTO_AIM_BUILD_EXAMPLES)
+if(TACT_VIEW_STRUCT AND TACT_BUILD_EXAMPLES)
   if(NOT Python3_Interpreter_FOUND)
-    message(WARNING "AUTO_AIM_VIEW_STRUCT 需要 Python3，已跳过结构图")
+    message(WARNING "TACT_VIEW_STRUCT 需要 Python3，已跳过结构图")
   else()
     if(NOT TARGET struct_view)
       add_custom_target(
         struct_view ALL
         COMMENT "示例结构图在 ${CMAKE_BINARY_DIR}/struct")
     endif()
-    if(AUTO_AIM_GRAPHVIZ_DOT)
-      message(STATUS "结构图格式: png、pdf（找到 ${AUTO_AIM_GRAPHVIZ_DOT}）")
+    if(TACT_GRAPHVIZ_DOT)
+      message(STATUS "结构图格式: png、pdf（找到 ${TACT_GRAPHVIZ_DOT}）")
     else()
       message(STATUS "未找到 Graphviz dot，结构图只写 DOT")
     endif()
@@ -28,8 +28,8 @@ endif()
 # @param name 产物前缀，如 min_app
 # @param link_target 链接目标（静态库或 INTERFACE）
 # @param ns 示例命名空间，如 min_app
-function(auto_aim_add_struct_view name link_target ns)
-  if(NOT AUTO_AIM_VIEW_STRUCT OR NOT AUTO_AIM_BUILD_EXAMPLES)
+function(tact_add_struct_view name link_target ns)
+  if(NOT TACT_VIEW_STRUCT OR NOT TACT_BUILD_EXAMPLES)
     return()
   endif()
   if(NOT Python3_Interpreter_FOUND)
@@ -39,7 +39,7 @@ function(auto_aim_add_struct_view name link_target ns)
     return()
   endif()
 
-  set(AUTO_AIM_DUMP_NS ${ns})
+  set(TACT_DUMP_NS ${ns})
   set(_gen_cpp "${CMAKE_CURRENT_BINARY_DIR}/dump_struct.cpp")
   configure_file(
     "${PROJECT_SOURCE_DIR}/tools/dump_struct.cpp.in"
@@ -52,7 +52,7 @@ function(auto_aim_add_struct_view name link_target ns)
 
   set(_struct_dir "${CMAKE_BINARY_DIR}/struct")
   set(_json "${_struct_dir}/${name}.json")
-  if(AUTO_AIM_GRAPHVIZ_DOT)
+  if(TACT_GRAPHVIZ_DOT)
     set(_png "${_struct_dir}/${name}.png")
     set(_pdf "${_struct_dir}/${name}.pdf")
     set(_graphs "${_png}" "${_pdf}")
@@ -61,7 +61,7 @@ function(auto_aim_add_struct_view name link_target ns)
     set(_graphs "${_dot}")
   endif()
 
-  if(AUTO_AIM_GRAPHVIZ_DOT)
+  if(TACT_GRAPHVIZ_DOT)
     add_custom_command(
       OUTPUT ${_graphs}
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${_struct_dir}"

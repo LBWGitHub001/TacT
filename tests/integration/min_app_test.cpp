@@ -5,15 +5,16 @@
 #include <typeinfo>
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/trigger/task_loop.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/trigger/task_loop.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "gtest/gtest.h"
 
 TEST(MinApp, OneFrameCameraToDetectAndRecord)
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    ckyf::Timestamp{0}, min_app::Transform{5});
+    tact::Timestamp{0}, min_app::Transform{5});
   app.spin_once();
   EXPECT_EQ(app.recorder.last_id, 0);
   EXPECT_EQ(app.aim.last.count, 5);
@@ -52,11 +53,11 @@ TEST(MinApp, ThreadedCameraAndTaskLoops)
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    ckyf::Timestamp{0}, min_app::Transform{5});
+    tact::Timestamp{0}, min_app::Transform{5});
 
-  ckyf::TaskLoop<min_app::DetectorModule> det(app.detector);
-  ckyf::TaskLoop<min_app::RecorderModule> rec(app.recorder);
-  ckyf::TaskLoop<min_app::AimModule> aim(app.aim);
+  tact::TaskLoop<min_app::DetectorModule> det(app.detector);
+  tact::TaskLoop<min_app::RecorderModule> rec(app.recorder);
+  tact::TaskLoop<min_app::AimModule> aim(app.aim);
   det.start();
   rec.start();
   aim.start();

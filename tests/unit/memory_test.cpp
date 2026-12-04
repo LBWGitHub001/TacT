@@ -2,14 +2,14 @@
 #include <stdexcept>
 #include <thread>
 
-#include "framework/data/data_handle.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/memory/global_memory.hpp"
-#include "framework/memory/local_memory.hpp"
-#include "framework/memory/memory_bank.hpp"
-#include "framework/memory/pick_memory.hpp"
-#include "framework/module/module.hpp"
-#include "framework/plugin/plugin.hpp"
+#include "framework/core/data/data_handle.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/memory/global_memory.hpp"
+#include "framework/preset/memory/local_memory.hpp"
+#include "framework/core/memory/memory_bank.hpp"
+#include "framework/core/memory/pick_memory.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/core/plugin/plugin.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -21,36 +21,36 @@ struct DetectFsm {};
 
 TEST(Memory, GlobalAtHitAndMiss)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{4};
-  gimbal.put(ckyf::Timestamp{10}, 3);
-  auto hit = gimbal.at(ckyf::Timestamp{10});
+  tact::GlobalMemory<int, GimbalFrame> gimbal{4};
+  gimbal.put(tact::Timestamp{10}, 3);
+  auto hit = gimbal.at(tact::Timestamp{10});
   ASSERT_TRUE(hit.has_value());
   EXPECT_EQ(*hit->get(), 3);
-  EXPECT_FALSE(gimbal.at(ckyf::Timestamp{11}).has_value());
+  EXPECT_FALSE(gimbal.at(tact::Timestamp{11}).has_value());
 }
 
 TEST(Memory, GlobalRejectsDecreasingTimestamp)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{4};
-  gimbal.put(ckyf::Timestamp{10}, ckyf::DataHandle<int>(1));
-  gimbal.put(ckyf::Timestamp{9}, ckyf::DataHandle<int>(2));
-  auto hit = gimbal.at(ckyf::Timestamp{10});
+  tact::GlobalMemory<int, GimbalFrame> gimbal{4};
+  gimbal.put(tact::Timestamp{10}, tact::DataHandle<int>(1));
+  gimbal.put(tact::Timestamp{9}, tact::DataHandle<int>(2));
+  auto hit = gimbal.at(tact::Timestamp{10});
   ASSERT_TRUE(hit.has_value());
   EXPECT_EQ(*hit->get(), 1);
-  EXPECT_FALSE(gimbal.at(ckyf::Timestamp{9}).has_value());
+  EXPECT_FALSE(gimbal.at(tact::Timestamp{9}).has_value());
 }
 
 TEST(Memory, GlobalSameTimestampOverwrites)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{4};
-  gimbal.put(ckyf::Timestamp{10}, ckyf::DataHandle<int>(1));
-  gimbal.put(ckyf::Timestamp{10}, ckyf::DataHandle<int>(2));
-  EXPECT_EQ(*gimbal.at(ckyf::Timestamp{10})->get(), 2);
+  tact::GlobalMemory<int, GimbalFrame> gimbal{4};
+  gimbal.put(tact::Timestamp{10}, tact::DataHandle<int>(1));
+  gimbal.put(tact::Timestamp{10}, tact::DataHandle<int>(2));
+  EXPECT_EQ(*gimbal.at(tact::Timestamp{10})->get(), 2);
 }
 
 TEST(Memory, LocalPutGet)
 {
-  ckyf::LocalMemory<int, DetectFsm> fsm;
+  tact::LocalMemory<int, DetectFsm> fsm;
   EXPECT_EQ(fsm.get(), nullptr);
   EXPECT_THROW(fsm.value(), std::logic_error);
   EXPECT_EQ(fsm.get_or(-1), -1);
@@ -63,33 +63,33 @@ TEST(Memory, LocalPutGet)
 
 TEST(Memory, PickMemoryByTopic)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{2};
-  ckyf::GlobalMemory<double, ChassisState> chassis{2};
-  gimbal.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(42));
-  auto & picked = ckyf::pick_memory<GimbalFrame>(gimbal, chassis);
-  EXPECT_EQ(*picked.at(ckyf::Timestamp{1})->get(), 42);
-  auto & picked_ch = ckyf::pick_memory<ChassisState>(gimbal, chassis);
-  picked_ch.put(ckyf::Timestamp{1}, ckyf::DataHandle<double>(1.5));
-  EXPECT_DOUBLE_EQ(*picked_ch.at(ckyf::Timestamp{1})->get(), 1.5);
+  tact::GlobalMemory<int, GimbalFrame> gimbal{2};
+  tact::GlobalMemory<double, ChassisState> chassis{2};
+  gimbal.put(tact::Timestamp{1}, tact::DataHandle<int>(42));
+  auto & picked = tact::pick_memory<GimbalFrame>(gimbal, chassis);
+  EXPECT_EQ(*picked.at(tact::Timestamp{1})->get(), 42);
+  auto & picked_ch = tact::pick_memory<ChassisState>(gimbal, chassis);
+  picked_ch.put(tact::Timestamp{1}, tact::DataHandle<double>(1.5));
+  EXPECT_DOUBLE_EQ(*picked_ch.at(tact::Timestamp{1})->get(), 1.5);
 }
 
 TEST(Memory, ModuleSeesGlobalBusReference)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{2};
-  ckyf::GlobalBus<int, GimbalFrame> & bus = gimbal;
-  bus.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(8));
-  EXPECT_EQ(*bus.at(ckyf::Timestamp{1})->get(), 8);
+  tact::GlobalMemory<int, GimbalFrame> gimbal{2};
+  tact::GlobalBus<int, GimbalFrame> & bus = gimbal;
+  bus.put(tact::Timestamp{1}, tact::DataHandle<int>(8));
+  EXPECT_EQ(*bus.at(tact::Timestamp{1})->get(), 8);
 }
 
-struct FakeApp : ckyf::Application<>
+struct FakeApp : tact::Application<>
 {};
 
-struct FakeMod : ckyf::Module<FakeApp, ckyf::SelfTrigger>
+struct FakeMod : tact::Module<FakeApp, tact::SelfTrigger>
 {
   using Module::Module;
 };
 
-struct FakeStage : ckyf::Stage<FakeMod>
+struct FakeStage : tact::Stage<FakeMod>
 {
   using Stage::Stage;
 };
@@ -98,14 +98,14 @@ TEST(Memory, CreateGlobalBusLazyAndSameObject)
 {
   FakeApp app;
   auto & a = app.CreateGlobalBus<int, GimbalFrame>();
-  a.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(7));
+  a.put(tact::Timestamp{1}, tact::DataHandle<int>(7));
   FakeMod mod(app);
   auto & b = mod.CreateGlobalBus<int, GimbalFrame>();
   FakeStage stage(mod);
   auto & c = stage.CreateGlobalBus<int, GimbalFrame>();
   EXPECT_EQ(&a, &b);
   EXPECT_EQ(&b, &c);
-  EXPECT_EQ(*c.at(ckyf::Timestamp{1})->get(), 7);
+  EXPECT_EQ(*c.at(tact::Timestamp{1})->get(), 7);
 }
 
 TEST(Memory, TwoApplicationsDoNotShareGlobal)
@@ -113,11 +113,11 @@ TEST(Memory, TwoApplicationsDoNotShareGlobal)
   FakeApp app1;
   FakeApp app2;
   app1.CreateGlobalBus<int, GimbalFrame>().put(
-    ckyf::Timestamp{1}, ckyf::DataHandle<int>(1));
+    tact::Timestamp{1}, tact::DataHandle<int>(1));
   app2.CreateGlobalBus<int, GimbalFrame>().put(
-    ckyf::Timestamp{1}, ckyf::DataHandle<int>(2));
-  EXPECT_EQ((*app1.CreateGlobalBus<int, GimbalFrame>().at(ckyf::Timestamp{1})->get()), 1);
-  EXPECT_EQ((*app2.CreateGlobalBus<int, GimbalFrame>().at(ckyf::Timestamp{1})->get()), 2);
+    tact::Timestamp{1}, tact::DataHandle<int>(2));
+  EXPECT_EQ((*app1.CreateGlobalBus<int, GimbalFrame>().at(tact::Timestamp{1})->get()), 1);
+  EXPECT_EQ((*app2.CreateGlobalBus<int, GimbalFrame>().at(tact::Timestamp{1})->get()), 2);
 }
 
 TEST(Memory, CreateLocalBusLazyAndSameObject)
@@ -125,7 +125,7 @@ TEST(Memory, CreateLocalBusLazyAndSameObject)
   FakeApp app;
   FakeMod mod(app);
   auto & a = mod.CreateLocalBus<int, DetectFsm>();
-  a.put(ckyf::DataHandle<int>(3));
+  a.put(tact::DataHandle<int>(3));
   FakeStage stage(mod);
   auto & b = stage.CreateLocalBus<int, DetectFsm>();
   EXPECT_EQ(&a, &b);
@@ -137,8 +137,8 @@ TEST(Memory, TwoModulesDoNotShareLocal)
   FakeApp app;
   FakeMod m1(app);
   FakeMod m2(app);
-  m1.CreateLocalBus<int, DetectFsm>().put(ckyf::DataHandle<int>(1));
-  m2.CreateLocalBus<int, DetectFsm>().put(ckyf::DataHandle<int>(2));
+  m1.CreateLocalBus<int, DetectFsm>().put(tact::DataHandle<int>(1));
+  m2.CreateLocalBus<int, DetectFsm>().put(tact::DataHandle<int>(2));
   EXPECT_EQ((*m1.CreateLocalBus<int, DetectFsm>().get()), 1);
   EXPECT_EQ((*m2.CreateLocalBus<int, DetectFsm>().get()), 2);
 }
@@ -155,43 +155,43 @@ TEST(Memory, SameTopicDifferentTypeThrows)
 
 TEST(Memory, GlobalCapacityDropsOldest)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{2};
-  gimbal.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(10));
-  gimbal.put(ckyf::Timestamp{2}, ckyf::DataHandle<int>(20));
-  gimbal.put(ckyf::Timestamp{3}, ckyf::DataHandle<int>(30));
-  EXPECT_FALSE(gimbal.at(ckyf::Timestamp{1}).has_value());
-  ASSERT_TRUE(gimbal.at(ckyf::Timestamp{2}).has_value());
-  EXPECT_EQ(*gimbal.at(ckyf::Timestamp{2})->get(), 20);
-  ASSERT_TRUE(gimbal.at(ckyf::Timestamp{3}).has_value());
-  EXPECT_EQ(*gimbal.at(ckyf::Timestamp{3})->get(), 30);
+  tact::GlobalMemory<int, GimbalFrame> gimbal{2};
+  gimbal.put(tact::Timestamp{1}, tact::DataHandle<int>(10));
+  gimbal.put(tact::Timestamp{2}, tact::DataHandle<int>(20));
+  gimbal.put(tact::Timestamp{3}, tact::DataHandle<int>(30));
+  EXPECT_FALSE(gimbal.at(tact::Timestamp{1}).has_value());
+  ASSERT_TRUE(gimbal.at(tact::Timestamp{2}).has_value());
+  EXPECT_EQ(*gimbal.at(tact::Timestamp{2})->get(), 20);
+  ASSERT_TRUE(gimbal.at(tact::Timestamp{3}).has_value());
+  EXPECT_EQ(*gimbal.at(tact::Timestamp{3})->get(), 30);
 }
 
 TEST(Memory, GlobalEmptyHandlePutIgnored)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{2};
-  gimbal.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>{});
-  EXPECT_FALSE(gimbal.at(ckyf::Timestamp{1}).has_value());
+  tact::GlobalMemory<int, GimbalFrame> gimbal{2};
+  gimbal.put(tact::Timestamp{1}, tact::DataHandle<int>{});
+  EXPECT_FALSE(gimbal.at(tact::Timestamp{1}).has_value());
 }
 
 TEST(Memory, LocalEmptyHandlePutClears)
 {
-  ckyf::LocalMemory<int, DetectFsm> fsm;
-  fsm.put(ckyf::DataHandle<int>(5));
+  tact::LocalMemory<int, DetectFsm> fsm;
+  fsm.put(tact::DataHandle<int>(5));
   ASSERT_NE(fsm.get(), nullptr);
-  fsm.put(ckyf::DataHandle<int>{});
+  fsm.put(tact::DataHandle<int>{});
   EXPECT_EQ(fsm.get(), nullptr);
 }
 
 TEST(Memory, GlobalConcurrentPutAt)
 {
   constexpr int kPuts = 20000;
-  ckyf::GlobalMemory<int, GimbalFrame> gimbal{16};
+  tact::GlobalMemory<int, GimbalFrame> gimbal{16};
   std::atomic<bool> writer_done{false};
   std::atomic<int> bad_reads{0};
 
   std::thread writer([&] {
     for (int i = 1; i <= kPuts; ++i) {
-      gimbal.put(ckyf::Timestamp{i}, ckyf::DataHandle<int>(i * 2));
+      gimbal.put(tact::Timestamp{i}, tact::DataHandle<int>(i * 2));
     }
     writer_done.store(true);
   });
@@ -199,7 +199,7 @@ TEST(Memory, GlobalConcurrentPutAt)
   auto reader = [&] {
     while (!writer_done.load()) {
       for (int t = 1; t <= 64; ++t) {
-        auto hit = gimbal.at(ckyf::Timestamp{t});
+        auto hit = gimbal.at(tact::Timestamp{t});
         if (hit.has_value() && *hit->get() != t * 2) {
           bad_reads.fetch_add(1);
         }
@@ -214,20 +214,20 @@ TEST(Memory, GlobalConcurrentPutAt)
   r2.join();
 
   EXPECT_EQ(bad_reads.load(), 0);
-  ASSERT_TRUE(gimbal.at(ckyf::Timestamp{kPuts}).has_value());
-  EXPECT_EQ(*gimbal.at(ckyf::Timestamp{kPuts})->get(), kPuts * 2);
+  ASSERT_TRUE(gimbal.at(tact::Timestamp{kPuts}).has_value());
+  EXPECT_EQ(*gimbal.at(tact::Timestamp{kPuts})->get(), kPuts * 2);
 }
 
 TEST(Memory, GlobalLatestKeyOverwritesConcurrently)
 {
-  ckyf::GlobalMemory<int, GimbalFrame> latest{16};
-  const ckyf::Timestamp key{0};
+  tact::GlobalMemory<int, GimbalFrame> latest{16};
+  const tact::Timestamp key{0};
   std::atomic<bool> stop{false};
   std::atomic<int> bad_reads{0};
 
   std::thread writer([&] {
     for (int i = 1; i <= 20000; ++i) {
-      latest.put(key, ckyf::DataHandle<int>(i));
+      latest.put(key, tact::DataHandle<int>(i));
     }
     stop.store(true);
   });

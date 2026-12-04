@@ -4,15 +4,15 @@
 #include "aim_module.hpp"
 #include "camera_module.hpp"
 #include "detector_module.hpp"
-#include "framework/check/check_application.hpp"
-#include "framework/plugin/plugin.hpp"
+#include "framework/core/check/check_application.hpp"
+#include "framework/preset/module/application.hpp"
 #include "recorder_module.hpp"
 
 namespace min_app
 {
 
 /// App 层组件：enable_memory<Global> + enable_bus Global，再组合下一层 Module。
-struct Application : ckyf::Application<>
+struct Application : tact::Application<>
 {
   CameraModule camera;
   DetectorModule detector;
@@ -23,7 +23,7 @@ struct Application : ckyf::Application<>
 };
 
 static_assert(
-  ckyf::check_application<CameraModule, DetectorModule, RecorderModule, AimModule>(),
+  tact::check_application<CameraModule, DetectorModule, RecorderModule, AimModule>(),
   "min_app 端口必须 1-1");
 
 }  // namespace min_app

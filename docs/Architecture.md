@@ -1,5 +1,7 @@
 # 总体架构
 
+TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
+
 本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)。
 
 装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。`spin` / `spin_once` / `struct_info` / `struct_symbol` / `struct_for_view` 是 IPlugin 的装配与生命周期，不进 send/get。
@@ -24,6 +26,26 @@
 | Stage | 两种 `enable_bus`（无 Memory 能力，沿 `parent()` 追溯） |
 
 `CreateGlobalBus` 是 `enable_bus<Derived, Global>` 的成员，落到带 `enable_memory<Global>` 的组件上创建槽。`CreateLocalBus` 是 Local 成员。只有 Global 能力的 App 没有 `CreateLocalBus`。
+
+## core / preset
+
+`framework/` 分成两层，具体业务放在框架之外（`examples/` 和用户自己的模块）。依赖只能自上而下：业务 → preset → core，业务也可以直接依赖 core。
+
+| 层 | 放什么 | 判定 |
+|----|--------|------|
+| core | 机制和契约：Plugin / Layer / enable_*、Bus 接口与权限句柄、`imemory`、`memory_bank`、Port 模板、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
+| preset | 可直接拿来用的现成实现：`Application` / `Module` / `Stage`、`GlobalMemory` / `LocalMemory`、`Timer`、`TaskLoop`、`ParaServer` | 有具体功能、不是纯虚，但不属于任何一个具体业务 |
+| 业务 | `examples/`、装甲板识别、EKF 等 | 不进 `framework/` |
+
+core 任何文件都不能 `#include "framework/preset/..."`。preset 不能依赖 `examples/` 或 `tests/`。
+
+默认 Memory 通过 core 里声明、preset 里定义的 trait 注入：
+
+- `global_memory_impl<Type, Topic>` / `local_memory_impl<Type, Topic>` 在 [`framework/core/memory/memory_bank.hpp`](../framework/core/memory/memory_bank.hpp) 只声明。
+- [`framework/preset/memory/global_memory.hpp`](../framework/preset/memory/global_memory.hpp) 补定义，默认时间表容量 16；`LocalMemory` 同理。
+- `CreateGlobalBus` 的翻译单元必须 `#include "framework/preset/memory/memory.hpp"`（或 [`preset.hpp`](../framework/preset/preset.hpp)）。漏 include 时 `memory_bank` 会 static_assert 提示该路径。
+
+四个 Trigger 契约类留在 core，供 `check_trigger` 判定。`Timer` 与 `TaskLoop` 在 preset。预设 `Application` / `Module` / `Stage` 是带默认 mixin 的 Plugin 包装，也在 preset；用户仍可用 `Plugin<...>` 自己拼一套。
 
 ## 术语
 

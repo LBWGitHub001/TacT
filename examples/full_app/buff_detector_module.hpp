@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -14,17 +14,17 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct BuffDetectorModule : ckyf::Module<
+struct BuffDetectorModule : tact::Module<
                               App,
-                              ckyf::InputTrigger,
-                              ckyf::InPort<ImageFrame, SwitchToBuff>,
-                              ckyf::OutPort<RuneObs, BuffDetToTrack>>
+                              tact::InputTrigger,
+                              tact::InPort<ImageFrame, SwitchToBuff>,
+                              tact::OutPort<RuneObs, BuffDetToTrack>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     App,
-    ckyf::InputTrigger,
-    ckyf::InPort<ImageFrame, SwitchToBuff>,
-    ckyf::OutPort<RuneObs, BuffDetToTrack>>;
+    tact::InputTrigger,
+    tact::InPort<ImageFrame, SwitchToBuff>,
+    tact::OutPort<RuneObs, BuffDetToTrack>>;
   using typename Base::Port;
 
   BuffYoloStage<BuffDetectorModule<App>> detect;

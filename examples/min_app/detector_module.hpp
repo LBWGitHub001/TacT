@@ -1,9 +1,9 @@
 #ifndef REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 #define REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 
-#include "framework/memory/bus.hpp"
-#include "framework/memory/local_bus.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/memory/bus.hpp"
+#include "framework/core/memory/local_bus.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace min_app
@@ -34,7 +34,7 @@ struct YoloDetect : IAlgorithm
 /// Stage 里固定部分：取 LocalBus、调算法。
 struct DetectProcess
 {
-  ckyf::LocalBus<FsmState, DetectFsm> & fsm;
+  tact::LocalBus<FsmState, DetectFsm> & fsm;
   IAlgorithm & algo;
 
   /// @param image 当前帧
@@ -44,7 +44,7 @@ struct DetectProcess
 };
 
 /// 检测一步。无 Port，经 parent() 追溯 Bus。
-struct DetectStage : ckyf::Stage<DetectorModule>
+struct DetectStage : tact::Stage<DetectorModule>
 {
   YoloDetect algo;
   DetectProcess process;
@@ -54,20 +54,20 @@ struct DetectStage : ckyf::Stage<DetectorModule>
 };
 
 /// Module 层检测组件。构造期 Create*Bus，run 把值交给 Process。
-struct DetectorModule : ckyf::Module<
+struct DetectorModule : tact::Module<
                           Application,
-                          ckyf::InputTrigger,
-                          ckyf::InPort<ImageFrame, CamToDet>,
-                          ckyf::OutPort<DetectionList, DetToAim>>
+                          tact::InputTrigger,
+                          tact::InPort<ImageFrame, CamToDet>,
+                          tact::OutPort<DetectionList, DetToAim>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<ImageFrame, CamToDet>,
-    ckyf::OutPort<DetectionList, DetToAim>>;
+    tact::InputTrigger,
+    tact::InPort<ImageFrame, CamToDet>,
+    tact::OutPort<DetectionList, DetToAim>>;
 
-  ckyf::GlobalBus<Transform, GimbalFrame> & gimbal;
-  ckyf::LocalBus<FsmState, DetectFsm> & fsm;
+  tact::GlobalBus<Transform, GimbalFrame> & gimbal;
+  tact::LocalBus<FsmState, DetectFsm> & fsm;
   DetectStage detect;
 
   /// @param app 装配根

@@ -1,17 +1,17 @@
-#include "framework/check/check_application.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/check/check_application.hpp"
+#include "framework/preset/module/module.hpp"
 
 struct Topic {};
 
-struct Dummy : ckyf::Application<>
+struct Dummy : tact::Application<>
 {};
 
-struct A : ckyf::Module<Dummy, ckyf::InputTrigger, ckyf::InPort<int, Topic>>
+struct A : tact::Module<Dummy, tact::InputTrigger, tact::InPort<int, Topic>>
 {};
 
-struct B : ckyf::Module<Dummy, ckyf::InputTrigger, ckyf::InPort<int, Topic>>
+struct B : tact::Module<Dummy, tact::InputTrigger, tact::InPort<int, Topic>>
 {};
 
-static_assert(ckyf::check_application<A, B>());
+static_assert(tact::check_application<A, B>());
 
 int main() {}

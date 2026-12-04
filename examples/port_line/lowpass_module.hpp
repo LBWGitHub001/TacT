@@ -1,7 +1,7 @@
 #ifndef REFACTOR_EXAMPLES_PORT_LINE_LOWPASS_MODULE_HPP
 #define REFACTOR_EXAMPLES_PORT_LINE_LOWPASS_MODULE_HPP
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace port_line
@@ -10,17 +10,17 @@ namespace port_line
 struct Application;
 
 /// 一阶 IIR 低通。上一拍输出存在成员里，不走 LocalBus。
-struct LowPassModule : ckyf::Module<
+struct LowPassModule : tact::Module<
                          Application,
-                         ckyf::InputTrigger,
-                         ckyf::InPort<Sample, GenToLpf>,
-                         ckyf::OutPort<Sample, LpfToConv>>
+                         tact::InputTrigger,
+                         tact::InPort<Sample, GenToLpf>,
+                         tact::OutPort<Sample, LpfToConv>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<Sample, GenToLpf>,
-    ckyf::OutPort<Sample, LpfToConv>>;
+    tact::InputTrigger,
+    tact::InPort<Sample, GenToLpf>,
+    tact::OutPort<Sample, LpfToConv>>;
 
   /// @param parent 装配根
   explicit LowPassModule(Application & parent);

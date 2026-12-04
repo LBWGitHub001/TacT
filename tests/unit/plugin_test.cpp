@@ -2,11 +2,12 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include "framework/data/data_handle.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/module/module.hpp"
-#include "framework/plugin/enable_port.hpp"
-#include "framework/plugin/plugin.hpp"
+#include "framework/core/data/data_handle.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/core/plugin/enable_port.hpp"
+#include "framework/core/plugin/plugin.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -15,67 +16,67 @@ namespace
 struct Gimbal {};
 struct Fsm {};
 
-using OnlyMemory = ckyf::Plugin<
-  ckyf::Highest,
-  ckyf::layer::Application,
-  ckyf::enable_memory<ckyf::Global>>;
+using OnlyMemory = tact::Plugin<
+  tact::Highest,
+  tact::layer::Application,
+  tact::enable_memory<tact::Global>>;
 
 TEST(Plugin, OnlyMemoryHasMemoryCapability)
 {
-  static_assert(std::is_base_of_v<ckyf::IPlugin, OnlyMemory>, "");
-  static_assert(std::is_base_of_v<ckyf::enable_memory<ckyf::Global>, OnlyMemory>, "");
-  static_assert(!std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, OnlyMemory>, "");
-  static_assert(!std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, OnlyMemory>, "");
+  static_assert(std::is_base_of_v<tact::IPlugin, OnlyMemory>, "");
+  static_assert(std::is_base_of_v<tact::enable_memory<tact::Global>, OnlyMemory>, "");
+  static_assert(!std::is_base_of_v<tact::bus_capability<tact::Global>, OnlyMemory>, "");
+  static_assert(!std::is_base_of_v<tact::bus_capability<tact::Local>, OnlyMemory>, "");
   OnlyMemory host;
   auto & bus = host.memory<int, Gimbal>();
-  bus.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(4));
-  EXPECT_EQ(*bus.at(ckyf::Timestamp{1})->get(), 4);
+  bus.put(tact::Timestamp{1}, tact::DataHandle<int>(4));
+  EXPECT_EQ(*bus.at(tact::Timestamp{1})->get(), 4);
 }
 
-struct AppHost : ckyf::Application<>
+struct AppHost : tact::Application<>
 {};
 
-using Mod = ckyf::Module<AppHost, ckyf::SelfTrigger>;
+using Mod = tact::Module<AppHost, tact::SelfTrigger>;
 
 TEST(Plugin, ModuleLayerHasFourCapabilities)
 {
-  static_assert(std::is_base_of_v<ckyf::IPlugin, Mod>, "");
-  static_assert(std::is_base_of_v<ckyf::enable_trigger<Mod, ckyf::SelfTrigger>, Mod>, "");
-  static_assert(std::is_base_of_v<ckyf::enable_port<>, Mod>, "");
-  static_assert(std::is_base_of_v<ckyf::enable_memory<ckyf::Local>, Mod>, "");
-  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, Mod>, "");
-  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, Mod>, "");
-  static_assert(std::is_same_v<typename Mod::LayerType, ckyf::layer::Module>, "");
+  static_assert(std::is_base_of_v<tact::IPlugin, Mod>, "");
+  static_assert(std::is_base_of_v<tact::enable_trigger<Mod, tact::SelfTrigger>, Mod>, "");
+  static_assert(std::is_base_of_v<tact::enable_port<>, Mod>, "");
+  static_assert(std::is_base_of_v<tact::enable_memory<tact::Local>, Mod>, "");
+  static_assert(std::is_base_of_v<tact::bus_capability<tact::Global>, Mod>, "");
+  static_assert(std::is_base_of_v<tact::bus_capability<tact::Local>, Mod>, "");
+  static_assert(std::is_same_v<typename Mod::LayerType, tact::layer::Module>, "");
   static_assert(std::is_same_v<typename Mod::ParentType, AppHost>, "");
 }
 
 TEST(Plugin, ApplicationHasGlobalBusNotLocal)
 {
-  static_assert(std::is_base_of_v<ckyf::enable_memory<ckyf::Global>, AppHost>, "");
-  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, AppHost>, "");
-  static_assert(std::is_base_of_v<ckyf::enable_wire, AppHost>, "");
-  static_assert(!std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, AppHost>, "");
-  static_assert(!std::is_base_of_v<ckyf::enable_memory<ckyf::Local>, AppHost>, "");
-  static_assert(std::is_same_v<typename AppHost::LayerType, ckyf::layer::Application>, "");
-  static_assert(std::is_same_v<typename AppHost::ParentType, ckyf::Highest>, "");
+  static_assert(std::is_base_of_v<tact::enable_memory<tact::Global>, AppHost>, "");
+  static_assert(std::is_base_of_v<tact::bus_capability<tact::Global>, AppHost>, "");
+  static_assert(std::is_base_of_v<tact::enable_wire, AppHost>, "");
+  static_assert(!std::is_base_of_v<tact::bus_capability<tact::Local>, AppHost>, "");
+  static_assert(!std::is_base_of_v<tact::enable_memory<tact::Local>, AppHost>, "");
+  static_assert(std::is_same_v<typename AppHost::LayerType, tact::layer::Application>, "");
+  static_assert(std::is_same_v<typename AppHost::ParentType, tact::Highest>, "");
 }
 
-struct ModHost : ckyf::Module<AppHost, ckyf::SelfTrigger>
+struct ModHost : tact::Module<AppHost, tact::SelfTrigger>
 {
   using Module::Module;
 };
 
-using Stg = ckyf::Stage<ModHost>;
+using Stg = tact::Stage<ModHost>;
 
 TEST(Plugin, StageLayerOnlyBus)
 {
-  static_assert(std::is_base_of_v<ckyf::IPlugin, Stg>, "");
-  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Global>, Stg>, "");
-  static_assert(std::is_base_of_v<ckyf::bus_capability<ckyf::Local>, Stg>, "");
-  static_assert(!std::is_base_of_v<ckyf::enable_memory<ckyf::Local>, Stg>, "");
-  static_assert(!std::is_base_of_v<ckyf::enable_memory<ckyf::Global>, Stg>, "");
-  static_assert(!std::is_base_of_v<ckyf::SelfTrigger, Stg>, "");
-  static_assert(std::is_same_v<typename Stg::LayerType, ckyf::layer::Stage>, "");
+  static_assert(std::is_base_of_v<tact::IPlugin, Stg>, "");
+  static_assert(std::is_base_of_v<tact::bus_capability<tact::Global>, Stg>, "");
+  static_assert(std::is_base_of_v<tact::bus_capability<tact::Local>, Stg>, "");
+  static_assert(!std::is_base_of_v<tact::enable_memory<tact::Local>, Stg>, "");
+  static_assert(!std::is_base_of_v<tact::enable_memory<tact::Global>, Stg>, "");
+  static_assert(!std::is_base_of_v<tact::SelfTrigger, Stg>, "");
+  static_assert(std::is_same_v<typename Stg::LayerType, tact::layer::Stage>, "");
   static_assert(std::is_same_v<typename Stg::ParentType, ModHost>, "");
 }
 
@@ -113,11 +114,11 @@ TEST(Plugin, RegistersChildrenOnParent)
 
 TEST(Plugin, TwoApplicationsDoNotShareChildren)
 {
-  struct ModA : ckyf::Module<AppHost, ckyf::SelfTrigger>
+  struct ModA : tact::Module<AppHost, tact::SelfTrigger>
   {
     using Module::Module;
   };
-  struct ModB : ckyf::Module<AppHost, ckyf::SelfTrigger>
+  struct ModB : tact::Module<AppHost, tact::SelfTrigger>
   {
     using Module::Module;
   };
@@ -145,7 +146,7 @@ TEST(Plugin, StageSharesParentSlots)
   auto & l1 = mod.CreateLocalBus<int, Fsm>();
   auto & l2 = stage.CreateLocalBus<int, Fsm>();
   EXPECT_EQ(&l1, &l2);
-  l1.put(ckyf::DataHandle<int>(9));
+  l1.put(tact::DataHandle<int>(9));
   EXPECT_EQ(*l2.get(), 9);
 }
 

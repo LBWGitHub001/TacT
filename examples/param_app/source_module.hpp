@@ -3,8 +3,9 @@
 
 #include <chrono>
 
-#include "framework/module/module.hpp"
-#include "framework/trigger/timer.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/trigger/timer.hpp"
+#include "params.hpp"
 #include "topics.hpp"
 
 namespace param_app
@@ -12,25 +13,24 @@ namespace param_app
 
 struct Application;
 
-/// 计时源：构造期读幅值、频率、偏置，热路径只读这些引用。
-struct SourceModule : ckyf::Module<
+/// 计时源。`parameter_` 是 `GlobalBus<SourceParams, SourceCfg>::ReadOnly`。
+struct SourceModule : tact::Module<
                         Application,
-                        ckyf::Timer<20, std::chrono::milliseconds>,
-                        ckyf::OutPort<Sample, SrcToFilt>>
+                        tact::Timer<20, std::chrono::milliseconds>,
+                        tact::OutPort<Sample, SrcToFilt>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::Timer<20, std::chrono::milliseconds>,
-    ckyf::OutPort<Sample, SrcToFilt>>;
+    tact::Timer<20, std::chrono::milliseconds>,
+    tact::OutPort<Sample, SrcToFilt>>;
+  using ParamBus = tact::GlobalBus<SourceParams, SourceCfg>;
 
-  /// @param parent 装配根，参数表已载入
+  /// @param parent 装配根；ParaServer 已经把参数 put 进 Bus
   explicit SourceModule(Application & parent);
 
   void run() override;
 
-  const double & amplitude;
-  const double & hertz;
-  const double & offset;
+  ParamBus::ReadOnly parameter_;
   int n = 0;
 };
 

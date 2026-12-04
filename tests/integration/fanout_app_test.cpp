@@ -53,15 +53,15 @@ static_assert(std::tuple_size_v<TrackerPorts> == 4, "一个 In 加三个 Out");
 static_assert(
   std::is_same_v<
     std::tuple_element_t<1, TrackerPorts>,
-    ckyf::OutPort<fanout_app::TargetFrame, fanout_app::TrackToPlan>>);
+    tact::OutPort<fanout_app::TargetFrame, fanout_app::TrackToPlan>>);
 static_assert(
   std::is_same_v<
     std::tuple_element_t<2, TrackerPorts>,
-    ckyf::OutPort<fanout_app::TargetFrame, fanout_app::TrackToInfo>>);
+    tact::OutPort<fanout_app::TargetFrame, fanout_app::TrackToInfo>>);
 static_assert(
   std::is_same_v<
     std::tuple_element_t<3, TrackerPorts>,
-    ckyf::OutPort<fanout_app::TargetFrame, fanout_app::TrackToDebug>>);
+    tact::OutPort<fanout_app::TargetFrame, fanout_app::TrackToDebug>>);
 
 TEST(FanoutApp, SameFrameReachesAllThreeBranches)
 {

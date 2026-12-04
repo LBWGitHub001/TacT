@@ -1,9 +1,9 @@
-#include "framework/memory/bus.hpp"
+#include "framework/core/memory/bus.hpp"
 
 struct T {};
 
 int main()
 {
-  ckyf::GlobalBus<int, T> bus;
+  tact::GlobalBus<int, T> bus;
   (void)bus;
 }

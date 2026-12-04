@@ -16,17 +16,17 @@ constexpr double kPi = 3.141592653589793;
 
 SourceModule::SourceModule(Application & parent)
     : Base(parent),
-      amplitude(this->GlobalAccess::Param<double>("source.amplitude")),
-      hertz(this->GlobalAccess::Param<double>("source.hertz")),
-      offset(this->GlobalAccess::ParamOr<double>("source.offset", 0.0))
+      parameter_(this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>())
 {}
 
 void SourceModule::run()
 {
+  const SourceParams & params = parameter_.value();
   const double dt = std::chrono::duration<double>(this->Trigger::period()).count();
   Sample sample;
   sample.n = n;
-  sample.x = offset + amplitude * std::sin(2.0 * kPi * hertz * static_cast<double>(n) * dt);
+  sample.x = params.offset +
+             params.amplitude * std::sin(2.0 * kPi * params.hertz * static_cast<double>(n) * dt);
   ++n;
   this->Port::send<SrcToFilt>(sample);
 }

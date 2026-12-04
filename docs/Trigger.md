@@ -169,7 +169,7 @@ struct ResetModule : Module<Application, SignalTrigger> {
   void run() override;
 };
 
-struct Application : ckyf::Application<> {
+struct Application : tact::Application<> {
   ResetModule reset;
   Application();
   void on_key() { reset.notify(); }

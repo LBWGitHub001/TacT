@@ -4,7 +4,8 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -16,14 +17,14 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct OmniDeciderModule : ckyf::Module<App, ckyf::SelfTrigger>
+struct OmniDeciderModule : tact::Module<App, tact::SelfTrigger>
 {
-  using Base = ckyf::Module<App, ckyf::SelfTrigger>;
+  using Base = tact::Module<App, tact::SelfTrigger>;
   using typename Base::GlobalAccess;
 
-  ckyf::GlobalBus<OmniDetection, Omni0Latest> & omni0;
-  ckyf::GlobalBus<OmniDetection, Omni1Latest> & omni1;
-  ckyf::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
+  tact::GlobalBus<OmniDetection, Omni0Latest> & omni0;
+  tact::GlobalBus<OmniDetection, Omni1Latest> & omni1;
+  tact::GlobalBus<OmniDecision, DecidedOmniLatest> & decided;
   DecideStage<OmniDeciderModule<App>> decide;
 
   std::atomic<int> decisions{0};

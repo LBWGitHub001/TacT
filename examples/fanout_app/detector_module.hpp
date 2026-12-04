@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -12,17 +12,17 @@ namespace fanout_app
 struct Application;
 
 /// 假检测：按场景描述直接给出装甲板，不跑模型。按帧号去重，重复 run 不重发。
-struct DetectorModule : ckyf::Module<
+struct DetectorModule : tact::Module<
                           Application,
-                          ckyf::InputTrigger,
-                          ckyf::InPort<ImageFrame, CamToDet>,
-                          ckyf::OutPort<Detection, DetToTrack>>
+                          tact::InputTrigger,
+                          tact::InPort<ImageFrame, CamToDet>,
+                          tact::OutPort<Detection, DetToTrack>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<ImageFrame, CamToDet>,
-    ckyf::OutPort<Detection, DetToTrack>>;
+    tact::InputTrigger,
+    tact::InPort<ImageFrame, CamToDet>,
+    tact::OutPort<Detection, DetToTrack>>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);

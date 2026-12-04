@@ -1,16 +1,16 @@
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 
 struct T1 {};
 struct T2 {};
 
-struct Dummy : ckyf::Application<>
+struct Dummy : tact::Application<>
 {};
 
-struct Bad : ckyf::Module<
+struct Bad : tact::Module<
                Dummy,
-               ckyf::InputTrigger,
-               ckyf::InPort<int, T1>,
-               ckyf::InPort<int, T2>>
+               tact::InputTrigger,
+               tact::InPort<int, T1>,
+               tact::InPort<int, T2>>
 {};
 
 int main()

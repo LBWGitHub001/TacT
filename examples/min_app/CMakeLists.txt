@@ -12,10 +12,10 @@ add_library(
   aim_module.hpp
   topics.hpp)
 target_include_directories(min_app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(min_app_lib PUBLIC auto_aim::frame)
+target_link_libraries(min_app_lib PUBLIC tact::tact)
 
-if(AUTO_AIM_BUILD_EXAMPLES)
+if(TACT_BUILD_EXAMPLES)
   add_executable(min_app main.cpp)
   target_link_libraries(min_app PRIVATE min_app_lib)
-  auto_aim_add_struct_view(min_app min_app_lib min_app)
+  tact_add_struct_view(min_app min_app_lib min_app)
 endif()

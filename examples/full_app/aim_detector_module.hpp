@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -14,17 +14,17 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct AimDetectorModule : ckyf::Module<
+struct AimDetectorModule : tact::Module<
                              App,
-                             ckyf::InputTrigger,
-                             ckyf::InPort<ImageFrame, SwitchToAim>,
-                             ckyf::OutPort<ArmorList, AimDetToTrack>>
+                             tact::InputTrigger,
+                             tact::InPort<ImageFrame, SwitchToAim>,
+                             tact::OutPort<ArmorList, AimDetToTrack>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     App,
-    ckyf::InputTrigger,
-    ckyf::InPort<ImageFrame, SwitchToAim>,
-    ckyf::OutPort<ArmorList, AimDetToTrack>>;
+    tact::InputTrigger,
+    tact::InPort<ImageFrame, SwitchToAim>,
+    tact::OutPort<ArmorList, AimDetToTrack>>;
   using typename Base::Port;
 
   YoloStage<AimDetectorModule<App>> detect;

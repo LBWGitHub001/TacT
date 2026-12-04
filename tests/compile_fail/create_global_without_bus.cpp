@@ -1,12 +1,12 @@
-#include "framework/plugin/enable_memory.hpp"
-#include "framework/plugin/plugin.hpp"
+#include "framework/core/plugin/enable_memory.hpp"
+#include "framework/core/plugin/plugin.hpp"
 
 struct T {};
 
-using OnlyMemory = ckyf::Plugin<
-  ckyf::Highest,
-  ckyf::layer::Application,
-  ckyf::enable_memory<ckyf::Global>>;
+using OnlyMemory = tact::Plugin<
+  tact::Highest,
+  tact::layer::Application,
+  tact::enable_memory<tact::Global>>;
 
 int main()
 {

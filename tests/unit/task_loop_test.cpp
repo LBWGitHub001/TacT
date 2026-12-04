@@ -2,8 +2,8 @@
 #include <chrono>
 #include <thread>
 
-#include "framework/module/module.hpp"
-#include "framework/trigger/task_loop.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/trigger/task_loop.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -11,15 +11,15 @@ namespace
 
 struct TopicLoop {};
 
-struct FakeApp : ckyf::Application<>
+struct FakeApp : tact::Application<>
 {};
 
-struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicLoop>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicLoop>>
 {
   using Module::Module;
 };
 
-struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicLoop>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicLoop>>
 {
   using Module::Module;
 
@@ -42,7 +42,7 @@ TEST(TaskLoop, InputModuleSeesLatestAndStops)
   FakeApp app;
   Src src(app);
   Dst dst(app);
-  ckyf::TaskLoop<Dst> loop(dst);
+  tact::TaskLoop<Dst> loop(dst);
   loop.start();
 
   constexpr int kSends = 5;

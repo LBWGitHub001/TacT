@@ -4,9 +4,9 @@
 #include <atomic>
 #include <chrono>
 
-#include "framework/memory/bus.hpp"
-#include "framework/module/module.hpp"
-#include "framework/trigger/timer.hpp"
+#include "framework/core/memory/bus.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/trigger/timer.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -16,15 +16,15 @@ struct Application;
 
 /// 周期相机（2ms）。图像走 Port 给检测，同时按帧号放进 GlobalBus 给 Debug 取回原图。
 /// `run()` 里不 sleep，节拍由 Timer 给。
-struct CameraModule : ckyf::Module<
+struct CameraModule : tact::Module<
                         Application,
-                        ckyf::Timer<2, std::chrono::milliseconds>,
-                        ckyf::OutPort<ImageFrame, CamToDet>>
+                        tact::Timer<2, std::chrono::milliseconds>,
+                        tact::OutPort<ImageFrame, CamToDet>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::Timer<2, std::chrono::milliseconds>,
-    ckyf::OutPort<ImageFrame, CamToDet>>;
+    tact::Timer<2, std::chrono::milliseconds>,
+    tact::OutPort<ImageFrame, CamToDet>>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);
@@ -39,7 +39,7 @@ struct CameraModule : ckyf::Module<
   void run() override;
 
  private:
-  ckyf::GlobalBus<ImageFrame, ImageByTime> & images_;
+  tact::GlobalBus<ImageFrame, ImageByTime> & images_;
 };
 
 }  // namespace fanout_app

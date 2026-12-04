@@ -3,8 +3,8 @@
 
 #include <atomic>
 
-#include "framework/memory/bus.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/memory/bus.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -17,13 +17,13 @@ struct Application;
 ///
 /// 慢不会拖累主链：Tracker 的 TrackToDebug 槽只留最新一份，来不及处理的帧被覆盖，
 /// 所以本模块看到的 frame_id 会跳号，`skipped` 记下漏掉的帧数。
-struct DebugPlotModule : ckyf::Module<
+struct DebugPlotModule : tact::Module<
                            Application,
-                           ckyf::InputTrigger,
-                           ckyf::InPort<TargetFrame, TrackToDebug>>
+                           tact::InputTrigger,
+                           tact::InPort<TargetFrame, TrackToDebug>>
 {
   using Base =
-    ckyf::Module<Application, ckyf::InputTrigger, ckyf::InPort<TargetFrame, TrackToDebug>>;
+    tact::Module<Application, tact::InputTrigger, tact::InPort<TargetFrame, TrackToDebug>>;
 
   /// @param parent 装配根
   explicit DebugPlotModule(Application & parent);
@@ -43,7 +43,7 @@ struct DebugPlotModule : ckyf::Module<
   void run() override;
 
  private:
-  ckyf::GlobalBus<ImageFrame, ImageByTime> & images_;
+  tact::GlobalBus<ImageFrame, ImageByTime> & images_;
   int last_id_ = -1;
 };
 

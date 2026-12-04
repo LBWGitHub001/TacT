@@ -22,13 +22,13 @@ set(FULL_APP_HEADERS
 
 add_library(full_app_headers INTERFACE)
 target_include_directories(full_app_headers INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(full_app_headers INTERFACE auto_aim::frame)
+target_link_libraries(full_app_headers INTERFACE tact::tact)
 foreach(_h ${FULL_APP_HEADERS})
   target_sources(full_app_headers INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/${_h})
 endforeach()
 
-if(AUTO_AIM_BUILD_EXAMPLES)
+if(TACT_BUILD_EXAMPLES)
   add_executable(full_app main.cpp)
   target_link_libraries(full_app PRIVATE full_app_headers)
-  auto_aim_add_struct_view(full_app full_app_headers full_app)
+  tact_add_struct_view(full_app full_app_headers full_app)
 endif()

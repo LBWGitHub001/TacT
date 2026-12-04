@@ -1,13 +1,14 @@
 #include <cstdio>
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/memory/memory.hpp"
 
 int main()
 {
   min_app::Application app;
   app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
-    ckyf::Timestamp{0}, min_app::Transform{2});
+    tact::Timestamp{0}, min_app::Transform{2});
   app.spin_once();
   std::printf(
     "frame=%d recorded=%d detections=%d\n",

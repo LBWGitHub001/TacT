@@ -1,6 +1,7 @@
 #include "tracker_module.hpp"
 
 #include "application.hpp"
+#include "framework/preset/memory/memory.hpp"
 
 namespace fanout_app
 {

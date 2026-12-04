@@ -6,7 +6,7 @@
 #include <mutex>
 #include <vector>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace continue_app
@@ -16,13 +16,13 @@ struct Application;
 
 /// 假串口出口，输入触发：有自己的线程，模拟串口发送。指令已经在检测线程上算完，
 /// 这里只负责记下来。按 seq 去重。
-struct UartSinkModule : ckyf::Module<
+struct UartSinkModule : tact::Module<
                           Application,
-                          ckyf::InputTrigger,
-                          ckyf::InPort<Command, AimToUart>>
+                          tact::InputTrigger,
+                          tact::InPort<Command, AimToUart>>
 {
   using Base =
-    ckyf::Module<Application, ckyf::InputTrigger, ckyf::InPort<Command, AimToUart>>;
+    tact::Module<Application, tact::InputTrigger, tact::InPort<Command, AimToUart>>;
 
   /// @param parent 装配根
   explicit UartSinkModule(Application & parent);

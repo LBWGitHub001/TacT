@@ -4,8 +4,8 @@
 #include "camera_module.hpp"
 #include "debug_module.hpp"
 #include "detector_module.hpp"
-#include "framework/check/check_application.hpp"
-#include "framework/plugin/plugin.hpp"
+#include "framework/core/check/check_application.hpp"
+#include "framework/preset/module/application.hpp"
 #include "info_module.hpp"
 #include "planner_module.hpp"
 #include "tracker_module.hpp"
@@ -21,7 +21,7 @@ namespace fanout_app
 ///                                └→ DebugPlot             （debug 绘图，慢）
 ///
 /// 成员按拓扑序声明，`spin_once()` 按这个顺序跑一拍。
-struct Application : ckyf::Application<>
+struct Application : tact::Application<>
 {
   CameraModule camera;
   DetectorModule detector;
@@ -35,7 +35,7 @@ struct Application : ckyf::Application<>
 };
 
 static_assert(
-  ckyf::check_application<
+  tact::check_application<
     CameraModule,
     DetectorModule,
     TrackerModule,

@@ -1,5 +1,7 @@
 #include "application.hpp"
 
+#include "params.hpp"
+
 namespace param_app
 {
 namespace
@@ -20,14 +22,31 @@ enabled: true
 name: param_app
 )";
 
+void publish_all(Server & server)
+{
+  server.publish<SourceParams, SourceCfg>("source");
+  server.publish<EkfParams, EkfCfg>("ekf");
+  server.publish<AppParams, AppCfg>("");
+}
+
 }  // namespace
 
-Application::Application()
-    : pipe((this->load_config_text(kBuiltinYaml, "<builtin>"), *this))
-{}
+Server::Server(Application & app) : tact::ParaServer<Application>(app)
+{
+  load_text(kBuiltinYaml, "<builtin>");
+  publish_all(*this);
+}
+
+Server::Server(Application & app, const std::string & path) : tact::ParaServer<Application>(app)
+{
+  load_file(path);
+  publish_all(*this);
+}
+
+Application::Application() : server(*this), source(*this), filter(*this), sink(*this) {}
 
 Application::Application(const std::string & config_path)
-    : ckyf::Application<ckyf::enable_params>(config_path), pipe(*this)
+    : server(*this, config_path), source(*this), filter(*this), sink(*this)
 {}
 
 }  // namespace param_app

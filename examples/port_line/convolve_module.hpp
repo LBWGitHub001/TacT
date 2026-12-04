@@ -4,7 +4,7 @@
 #include <array>
 #include <cstddef>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace port_line
@@ -13,15 +13,15 @@ namespace port_line
 struct Application;
 
 /// 与固定核做 FIR，结果打印到屏幕。链尾无 OutPort。
-struct ConvolveModule : ckyf::Module<
+struct ConvolveModule : tact::Module<
                           Application,
-                          ckyf::InputTrigger,
-                          ckyf::InPort<Sample, LpfToConv>>
+                          tact::InputTrigger,
+                          tact::InPort<Sample, LpfToConv>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<Sample, LpfToConv>>;
+    tact::InputTrigger,
+    tact::InPort<Sample, LpfToConv>>;
 
   static constexpr std::size_t kTap = 5;
 

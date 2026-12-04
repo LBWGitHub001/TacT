@@ -1,9 +1,9 @@
-#include "framework/plugin/plugin.hpp"
+#include "framework/preset/module/application.hpp"
 
 struct T {};
 
 int main()
 {
-  ckyf::Application<> app;
+  tact::Application<> app;
   (void)app.CreateLocalBus<int, T>();
 }

@@ -1,22 +1,23 @@
 #include "application.hpp"
 #include "detector_module.hpp"
-#include "framework/data/data_handle.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/data/data_handle.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "gtest/gtest.h"
 
 namespace
 {
 
-struct Host : ckyf::Application<>
+struct Host : tact::Application<>
 {};
 
-struct Mod : ckyf::Module<Host, ckyf::SelfTrigger>
+struct Mod : tact::Module<Host, tact::SelfTrigger>
 {
   using Module::Module;
 };
 
-struct Stg : ckyf::Stage<Mod>
+struct Stg : tact::Stage<Mod>
 {
   using Stage::Stage;
 };
@@ -49,13 +50,13 @@ TEST(StageAlgo, StageBusSameObjectAsModule)
   auto & g1 = mod.CreateGlobalBus<int, min_app::GimbalFrame>();
   auto & g2 = stage.CreateGlobalBus<int, min_app::GimbalFrame>();
   EXPECT_EQ(&g1, &g2);
-  g1.put(ckyf::Timestamp{1}, ckyf::DataHandle<int>(4));
-  EXPECT_EQ(*g2.at(ckyf::Timestamp{1})->get(), 4);
+  g1.put(tact::Timestamp{1}, tact::DataHandle<int>(4));
+  EXPECT_EQ(*g2.at(tact::Timestamp{1})->get(), 4);
 
   auto & l1 = mod.CreateLocalBus<int, min_app::DetectFsm>();
   auto & l2 = stage.CreateLocalBus<int, min_app::DetectFsm>();
   EXPECT_EQ(&l1, &l2);
-  l1.put(ckyf::DataHandle<int>(8));
+  l1.put(tact::DataHandle<int>(8));
   EXPECT_EQ(*l2.get(), 8);
 }
 

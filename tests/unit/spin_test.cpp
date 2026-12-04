@@ -5,7 +5,7 @@
 #include <thread>
 #include <typeinfo>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -13,23 +13,23 @@ namespace
 
 struct TopicSpin {};
 
-struct FakeApp : ckyf::Application<>
+struct FakeApp : tact::Application<>
 {};
 
-struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicSpin>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicSpin>>
 {
   using Module::Module;
   void run() override { this->Port::template send<TopicSpin>(1); }
 };
 
-struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicSpin>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicSpin>>
 {
   using Module::Module;
   std::atomic<int> runs{0};
   void run() override { runs.fetch_add(1); }
 };
 
-struct Cont : ckyf::Module<FakeApp, ckyf::ContinuationTrigger>
+struct Cont : tact::Module<FakeApp, tact::ContinuationTrigger>
 {
   using Module::Module;
   std::atomic<int> runs{0};

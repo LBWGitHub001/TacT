@@ -4,7 +4,8 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -19,16 +20,16 @@ namespace full_app
 /// @tparam ResultTopic 本路检测结果的 GlobalBus Topic
 /// @tparam Source 相机编号（0 / 1）
 template <typename App, typename InTopic, typename ResultTopic, int Source>
-struct OmniDetModule : ckyf::Module<
+struct OmniDetModule : tact::Module<
                          App,
-                         ckyf::InputTrigger,
-                         ckyf::InPort<ImageFrame, InTopic>>
+                         tact::InputTrigger,
+                         tact::InPort<ImageFrame, InTopic>>
 {
-  using Base = ckyf::Module<App, ckyf::InputTrigger, ckyf::InPort<ImageFrame, InTopic>>;
+  using Base = tact::Module<App, tact::InputTrigger, tact::InPort<ImageFrame, InTopic>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  ckyf::GlobalBus<OmniDetection, ResultTopic> & result;
+  tact::GlobalBus<OmniDetection, ResultTopic> & result;
   YoloStage<OmniDetModule<App, InTopic, ResultTopic, Source>> detect;
 
   std::atomic<int> runs{0};

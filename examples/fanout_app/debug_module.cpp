@@ -4,7 +4,8 @@
 #include <thread>
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/memory/memory.hpp"
 
 namespace fanout_app
 {
@@ -24,7 +25,7 @@ void DebugPlotModule::run()
   }
   last_id_ = target->frame_id;
 
-  if (images_.at(ckyf::Timestamp{target->frame_id}).has_value()) {
+  if (images_.at(tact::Timestamp{target->frame_id}).has_value()) {
     image_hits.fetch_add(1);
   } else {
     image_misses.fetch_add(1);

@@ -1,0 +1,20 @@
+# core 不得 include preset；preset 不得 include 具体业务（examples / tests）。
+if(NOT DEFINED CORE_DIR OR NOT DEFINED PRESET_DIR)
+  message(FATAL_ERROR "CheckLayerBoundary: CORE_DIR and PRESET_DIR required")
+endif()
+
+function(check_no_include dir forbidden label)
+  file(GLOB_RECURSE _files "${dir}/*.hpp" "${dir}/*.h" "${dir}/*.cpp")
+  foreach(_f ${_files})
+    file(STRINGS "${_f}" _lines)
+    foreach(_line ${_lines})
+      if(_line MATCHES "^[ \t]*#[ \t]*include[ \t]+[\"]${forbidden}")
+        message(FATAL_ERROR "${label}:\n  ${_f}\n  ${_line}")
+      endif()
+    endforeach()
+  endforeach()
+endfunction()
+
+check_no_include("${CORE_DIR}" "framework/preset" "core 不得 include preset")
+check_no_include("${PRESET_DIR}" "examples/" "preset 不得依赖 examples")
+check_no_include("${PRESET_DIR}" "tests/" "preset 不得依赖 tests")

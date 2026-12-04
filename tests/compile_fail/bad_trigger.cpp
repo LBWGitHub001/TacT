@@ -1,11 +1,11 @@
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 
 struct T {};
 
-struct Dummy : ckyf::Application<>
+struct Dummy : tact::Application<>
 {};
 
-struct Bad : ckyf::Module<Dummy, int, ckyf::OutPort<int, T>>
+struct Bad : tact::Module<Dummy, int, tact::OutPort<int, T>>
 {};
 
 int main()

@@ -4,7 +4,8 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -30,25 +31,25 @@ inline Route route_for(Mode mode)
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct CameraSwitchModule : ckyf::Module<
+struct CameraSwitchModule : tact::Module<
                               App,
-                              ckyf::InputTrigger,
-                              ckyf::InPort<ImageFrame, HikToSwitch>,
-                              ckyf::OutPort<ImageFrame, SwitchToAim>,
-                              ckyf::OutPort<ImageFrame, SwitchToBuff>,
-                              ckyf::OutPort<ImageFrame, SwitchToClient>>
+                              tact::InputTrigger,
+                              tact::InPort<ImageFrame, HikToSwitch>,
+                              tact::OutPort<ImageFrame, SwitchToAim>,
+                              tact::OutPort<ImageFrame, SwitchToBuff>,
+                              tact::OutPort<ImageFrame, SwitchToClient>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     App,
-    ckyf::InputTrigger,
-    ckyf::InPort<ImageFrame, HikToSwitch>,
-    ckyf::OutPort<ImageFrame, SwitchToAim>,
-    ckyf::OutPort<ImageFrame, SwitchToBuff>,
-    ckyf::OutPort<ImageFrame, SwitchToClient>>;
+    tact::InputTrigger,
+    tact::InPort<ImageFrame, HikToSwitch>,
+    tact::OutPort<ImageFrame, SwitchToAim>,
+    tact::OutPort<ImageFrame, SwitchToBuff>,
+    tact::OutPort<ImageFrame, SwitchToClient>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
+  tact::GlobalBus<RefereeState, RefereeLatest> & referee;
 
   std::atomic<int> to_aim{0};
   std::atomic<int> to_buff{0};

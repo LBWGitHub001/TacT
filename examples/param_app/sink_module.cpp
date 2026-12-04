@@ -9,11 +9,8 @@ namespace param_app
 
 SinkModule::SinkModule(Application & parent)
     : Base(parent),
-      radius(this->GlobalAccess::Param<double>("ekf.outpost.radius")),
-      ids(this->GlobalAccess::Param<std::vector<int>>("ekf.outpost.ids")),
-      retry(this->GlobalAccess::ParamOr<int>("retry", 3)),
-      enabled(this->GlobalAccess::Param<bool>("enabled")),
-      name(this->GlobalAccess::Param<std::string>("name"))
+      ekf_(this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>()),
+      app_(this->GlobalAccess::CreateGlobalBus<AppParams, AppCfg>())
 {}
 
 void SinkModule::run()
@@ -25,11 +22,13 @@ void SinkModule::run()
   last = in->x;
   ++count;
   if (count == 1) {
+    const EkfParams & ekf = ekf_.value();
+    const AppParams & app = app_.value();
     std::printf(
-      "cfg name=%s enabled=%d retry=%d radius=%.4f ids=", name.c_str(), enabled ? 1 : 0, retry,
-      radius);
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-      std::printf("%s%d", i ? "," : "", ids[i]);
+      "cfg name=%s enabled=%d retry=%d radius=%.4f ids=", app.name.c_str(), app.enabled ? 1 : 0,
+      app.retry, ekf.radius);
+    for (std::size_t i = 0; i < ekf.ids.size(); ++i) {
+      std::printf("%s%d", i ? "," : "", ekf.ids[i]);
     }
     std::printf("\n");
   }

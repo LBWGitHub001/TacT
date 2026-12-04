@@ -1,7 +1,8 @@
 #ifndef REFACTOR_EXAMPLES_PARAM_APP_FILTER_MODULE_HPP
 #define REFACTOR_EXAMPLES_PARAM_APP_FILTER_MODULE_HPP
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "params.hpp"
 #include "topics.hpp"
 
 namespace param_app
@@ -9,25 +10,26 @@ namespace param_app
 
 struct Application;
 
-/// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 来自 `ekf` 段，热路径只读引用。
-struct FilterModule : ckyf::Module<
+/// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 来自只读参数 Bus。
+struct FilterModule : tact::Module<
                         Application,
-                        ckyf::InputTrigger,
-                        ckyf::InPort<Sample, SrcToFilt>,
-                        ckyf::OutPort<Sample, FiltToSink>>
+                        tact::InputTrigger,
+                        tact::InPort<Sample, SrcToFilt>,
+                        tact::OutPort<Sample, FiltToSink>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<Sample, SrcToFilt>,
-    ckyf::OutPort<Sample, FiltToSink>>;
+    tact::InputTrigger,
+    tact::InPort<Sample, SrcToFilt>,
+    tact::OutPort<Sample, FiltToSink>>;
+  using ParamBus = tact::GlobalBus<EkfParams, EkfCfg>;
 
   /// @param parent 装配根
   explicit FilterModule(Application & parent);
 
   void run() override;
 
-  const double & r_yaw;
+  ParamBus::ReadOnly parameter_;
   double last = 0;
   int runs = 0;
 };

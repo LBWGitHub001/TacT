@@ -1,12 +1,12 @@
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 
 struct T {};
 struct U {};
 
-struct Dummy : ckyf::Application<>
+struct Dummy : tact::Application<>
 {};
 
-struct M : ckyf::Module<Dummy, ckyf::SelfTrigger, ckyf::OutPort<int, T>>
+struct M : tact::Module<Dummy, tact::SelfTrigger, tact::OutPort<int, T>>
 {
   using Module::Module;
   void foo() { send<U>(1); }

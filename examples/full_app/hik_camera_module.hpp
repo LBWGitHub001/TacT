@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -15,13 +15,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct HikCameraModule : ckyf::Module<
+struct HikCameraModule : tact::Module<
                            App,
-                           ckyf::SelfTrigger,
-                           ckyf::OutPort<ImageFrame, HikToSwitch>>
+                           tact::SelfTrigger,
+                           tact::OutPort<ImageFrame, HikToSwitch>>
 {
   using Base =
-    ckyf::Module<App, ckyf::SelfTrigger, ckyf::OutPort<ImageFrame, HikToSwitch>>;
+    tact::Module<App, tact::SelfTrigger, tact::OutPort<ImageFrame, HikToSwitch>>;
   using Base::Base;
   using typename Base::Port;
 

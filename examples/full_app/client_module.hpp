@@ -4,7 +4,8 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -15,17 +16,17 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct ClientModule : ckyf::Module<
+struct ClientModule : tact::Module<
                         App,
-                        ckyf::InputTrigger,
-                        ckyf::InPort<ImageFrame, SwitchToClient>>
+                        tact::InputTrigger,
+                        tact::InPort<ImageFrame, SwitchToClient>>
 {
   using Base =
-    ckyf::Module<App, ckyf::InputTrigger, ckyf::InPort<ImageFrame, SwitchToClient>>;
+    tact::Module<App, tact::InputTrigger, tact::InPort<ImageFrame, SwitchToClient>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  ckyf::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
+  tact::GlobalBus<TargetInfo, TargetInfoLatest> & target_info;
 
   std::atomic<int> frames{0};
   std::atomic<int> last_frame_id{-1};

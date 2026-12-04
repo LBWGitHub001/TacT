@@ -1,7 +1,8 @@
 #include "detector_module.hpp"
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/memory/memory.hpp"
 
 namespace min_app
 {
@@ -24,7 +25,7 @@ DetectionList DetectProcess::apply(const ImageFrame & image, const Transform & t
 }
 
 DetectStage::DetectStage(DetectorModule & m)
-    : ckyf::Stage<DetectorModule>(m),
+    : tact::Stage<DetectorModule>(m),
       process{m.LocalAccess::CreateLocalBus<FsmState, DetectFsm>(), algo}
 {}
 
@@ -41,7 +42,7 @@ void DetectorModule::run()
   if (image == nullptr) {
     return;
   }
-  auto tf_h = gimbal.at(ckyf::Timestamp{image->id});
+  auto tf_h = gimbal.at(tact::Timestamp{image->id});
   Transform tf{};
   if (tf_h) {
     tf = *tf_h->get();

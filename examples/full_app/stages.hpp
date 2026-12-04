@@ -2,7 +2,8 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_STAGES_HPP
 
 #include "algorithms.hpp"
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -20,12 +21,12 @@ struct DetectProcess
 
 /// 自瞄前端与全向检测共用。
 template <typename Parent>
-struct YoloStage : ckyf::Stage<Parent>
+struct YoloStage : tact::Stage<Parent>
 {
   FakeYolo algo;
   DetectProcess process;
 
-  explicit YoloStage(Parent & m) : ckyf::Stage<Parent>(m), process{algo} {}
+  explicit YoloStage(Parent & m) : tact::Stage<Parent>(m), process{algo} {}
 };
 
 // --- 检测：能量机关 --------------------------------------------------------
@@ -37,12 +38,12 @@ struct BuffDetectProcess
 };
 
 template <typename Parent>
-struct BuffYoloStage : ckyf::Stage<Parent>
+struct BuffYoloStage : tact::Stage<Parent>
 {
   FakeBuffYolo algo;
   BuffDetectProcess process;
 
-  explicit BuffYoloStage(Parent & m) : ckyf::Stage<Parent>(m), process{algo} {}
+  explicit BuffYoloStage(Parent & m) : tact::Stage<Parent>(m), process{algo} {}
 };
 
 // --- 自瞄 Tracker：状态机 + EKF --------------------------------------------
@@ -50,7 +51,7 @@ struct BuffYoloStage : ckyf::Stage<Parent>
 /// 状态机在 LocalBus，Process 每拍取出、推进、写回；算法只做数值估计。
 struct AimTrackProcess
 {
-  ckyf::LocalBus<AimFsmState, AimFsm> & fsm;
+  tact::LocalBus<AimFsmState, AimFsm> & fsm;
   IAimEstimator & estimator;
 
   static AimFsmState step(AimFsmState s, bool has_armor, bool omni_valid)
@@ -128,9 +129,9 @@ struct AimTrackProcess
 };
 
 template <typename Parent>
-struct AimTrackStage : ckyf::Stage<Parent>
+struct AimTrackStage : tact::Stage<Parent>
 {
-  using Base = ckyf::Stage<Parent>;
+  using Base = tact::Stage<Parent>;
   using typename Base::LocalAccess;
 
   FakeEkf algo;
@@ -146,7 +147,7 @@ struct AimTrackStage : ckyf::Stage<Parent>
 
 struct BuffTrackProcess
 {
-  ckyf::LocalBus<BuffFsmState, BuffFsm> & fsm;
+  tact::LocalBus<BuffFsmState, BuffFsm> & fsm;
   IBuffEstimator & estimator;
 
   static BuffFsmState step(BuffFsmState s, bool visible)
@@ -201,9 +202,9 @@ struct BuffTrackProcess
 };
 
 template <typename Parent>
-struct BuffTrackStage : ckyf::Stage<Parent>
+struct BuffTrackStage : tact::Stage<Parent>
 {
-  using Base = ckyf::Stage<Parent>;
+  using Base = tact::Stage<Parent>;
   using typename Base::LocalAccess;
 
   FakeBuffEkf algo;
@@ -238,13 +239,13 @@ struct PlanProcess
 };
 
 template <typename Parent>
-struct PlanStage : ckyf::Stage<Parent>
+struct PlanStage : tact::Stage<Parent>
 {
   FakePlan planner;
   FakeShootGate gate;
   PlanProcess process;
 
-  explicit PlanStage(Parent & m) : ckyf::Stage<Parent>(m), process{planner, gate} {}
+  explicit PlanStage(Parent & m) : tact::Stage<Parent>(m), process{planner, gate} {}
 };
 
 // --- 全向决策 --------------------------------------------------------------
@@ -259,12 +260,12 @@ struct DecideProcess
 };
 
 template <typename Parent>
-struct DecideStage : ckyf::Stage<Parent>
+struct DecideStage : tact::Stage<Parent>
 {
   FakeDecider algo;
   DecideProcess process;
 
-  explicit DecideStage(Parent & m) : ckyf::Stage<Parent>(m), process{algo} {}
+  explicit DecideStage(Parent & m) : tact::Stage<Parent>(m), process{algo} {}
 };
 
 }  // namespace full_app

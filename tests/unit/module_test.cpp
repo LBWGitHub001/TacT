@@ -1,4 +1,4 @@
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -10,16 +10,16 @@ struct Payload
   int v = 0;
 };
 
-struct FakeApp : ckyf::Application<>
+struct FakeApp : tact::Application<>
 {};
 
-struct Src : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<Payload, AtoB>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() { send<AtoB>(Payload{4}); }
 };
 
-struct Dst : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<Payload, AtoB>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() {}
@@ -37,7 +37,7 @@ TEST(Module, SendReachesGet)
 
 TEST(Module, SignalNotify)
 {
-  struct Reset : ckyf::Module<FakeApp, ckyf::SignalTrigger>
+  struct Reset : tact::Module<FakeApp, tact::SignalTrigger>
   {
     using Module::Module;
     void run() {}

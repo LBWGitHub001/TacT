@@ -1,7 +1,7 @@
-#include "framework/plugin/plugin.hpp"
+#include "framework/preset/module/application.hpp"
 
 int main()
 {
-  ckyf::Application<> app;
+  tact::Application<> app;
   (void)app.parent();
 }

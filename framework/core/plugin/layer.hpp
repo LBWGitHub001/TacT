@@ -1,0 +1,30 @@
+#ifndef TACT_CORE_PLUGIN_LAYER_HPP
+#define TACT_CORE_PLUGIN_LAYER_HPP
+
+namespace tact
+{
+
+/// 组件链顶的上层哨兵。不是组件，没有实例。Application 的 ParentType。
+struct Highest
+{};
+
+namespace layer
+{
+
+/// App 层级标签。
+struct Application
+{};
+
+/// Module 层级标签。
+struct Module
+{};
+
+/// Stage 层级标签。
+struct Stage
+{};
+
+}  // namespace layer
+
+}  // namespace tact
+
+#endif  // TACT_CORE_PLUGIN_LAYER_HPP

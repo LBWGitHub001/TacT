@@ -1,6 +1,8 @@
-# auto_aim_frame
+# TACT
 
-RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热路径按编译期类型访问，不按 Topic 名字查找。
+**Topics Are Compile-time Types.**
+
+RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。
 
 装配单位都是组件：`Application` → `Module` → `Stage`。数据走三条路：
 
@@ -20,11 +22,11 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 - C++17 编译器
 - 线程库
 - 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用）
-- 可选：yaml-cpp（`AUTO_AIM_WITH_YAML`，系统没有则 FetchContent 0.8.0）
+- 可选：yaml-cpp（`TACT_WITH_YAML`，系统没有则 FetchContent 0.8.0）
 
 ## 构建与测试
 
-本仓库是独立 CMake 工程 `auto_aim_frame`，不是给别的工程 `add_subdirectory` 的子模块。
+本仓库是独立 CMake 工程 `tact`，不是给别的工程 `add_subdirectory` 的子模块。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
@@ -34,7 +36,7 @@ ctest --test-dir build --output-on-failure
 xdg-open build/struct/min_app.png
 ```
 
-示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。默认构建会把各示例的结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。关掉：`-DAUTO_AIM_VIEW_STRUCT=OFF`。
+示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。默认构建会把各示例的结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。关掉：`-DTACT_VIEW_STRUCT=OFF`。
 
 手动画图或跑脚本测试：
 
@@ -47,28 +49,31 @@ python3 tools/test_view_struct.py
 
 | 选项 | 默认 | 作用 |
 |------|------|------|
-| `AUTO_AIM_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
-| `AUTO_AIM_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
-| `AUTO_AIM_VIEW_STRUCT` | ON | 构建时写出 `build/struct/*.png` 与 `*.pdf` |
-| `AUTO_AIM_WITH_YAML` | ON | 参数表 `enable_params`，需要 yaml-cpp（`auto_aim::frame_yaml`） |
+| `TACT_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
+| `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
+| `TACT_VIEW_STRUCT` | ON | 构建时写出 `build/struct/*.png` 与 `*.pdf` |
+| `TACT_WITH_YAML` | ON | 预设 `ParaServer`，需要 yaml-cpp（`tact::yaml`） |
 
 契约用例在 `ctest` 里跑，不在配置阶段 `try_compile`。CLion 打开本目录即可。
 
 ## 目录
 
 ```
-framework/    组件、端口、存储、触发
+framework/core/     核心机制：编译期接线、Bus 定义、Plugin、类型检查
+framework/preset/   可直接使用的 Application / Module / Stage、Memory、Timer、TaskLoop、ParaServer
 examples/min_app/   相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
 examples/continue_app/ 检测线程同线程接续解算和瞄准（ContinuationTrigger）
-examples/param_app/    YAML 参数表：构造期取 const T&，热路径只读引用
+examples/param_app/    ParaServer 把 YAML 装进 GlobalBus，调用端只拿 ReadOnly
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
 docs/               设计约束
 tools/              struct_for_view → Graphviz
 ```
+
+依赖只能自上而下：业务 → preset → core。业务也可以直接依赖 core。`CreateGlobalBus` 需要 `#include "framework/preset/memory/memory.hpp"`（或 `preset.hpp`）。
 
 ## 最小应用
 
@@ -109,30 +114,31 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-`enable_params` 给 Application 一份**只读键值参数表**，由 yaml-cpp 从 `config_path` 载入。用 CMake 目标 `auto_aim::frame_yaml`（`AUTO_AIM_WITH_YAML=ON`，默认开；系统有 yaml-cpp 就用，没有则 FetchContent 0.8.0）。框架本体不依赖 yaml-cpp，`-DAUTO_AIM_WITH_YAML=OFF` 时没有这个目标和 `param_test`。
+预设 Module `tact::ParaServer<App>` 读 YAML，按 Topic 把结构体 `P` 写进 `GlobalBus<P, Topic>`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`。
 
 ```cpp
-struct App : ckyf::Application<ckyf::enable_params> {
-  using Application::Application;        // App app("configs/standard.yaml");
+struct Server : tact::ParaServer<App> {
+  explicit Server(App & app) : ParaServer(app) {
+    load_file("configs/standard.yaml");
+    publish<SourceParams, SourceCfg>("source");  // 子树 as<P>() 后 put
+  }
 };
 
-struct EkfModule : ckyf::Module<App, ckyf::SelfTrigger> {
-  explicit EkfModule(App & app)
+struct SourceModule : tact::Module<App, tact::SelfTrigger> {
+  using Bus = tact::GlobalBus<SourceParams, SourceCfg>;
+  explicit SourceModule(App & app)
       : Module(app),
-        r_yaw(this->GlobalAccess::Param<double>("ekf.r_yaw")),            // 必填
-        retry(this->GlobalAccess::ParamOr<int>("retry", 3)),              // 可选
-        outpost(this->GlobalAccess::ParamSection("ekf.outpost")) {}
-  const double & r_yaw;          // 热路径直接读引用，没有字符串查找
-  const int & retry;
-  ckyf::ParamSection outpost;
+        parameter_(this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>()) {}
+  Bus::ReadOnly parameter_;   // 热路径 parameter_.value().amplitude
 };
 ```
 
-- `Param<T>(key)` 缺失抛 `std::runtime_error`，`ParamOr<T>(key, default)` 缺失返回默认值；key 存在但类型不对两者都抛，信息含完整 key、配置来源、期望类型。key 用点号路径。
-- 返回的是 `const T &`，没有写入口。同 key 同类型的引用地址稳定，所有 Module 拿到的是同一份；同 key 不同类型各自缓存。
-- 查找只在构造期。`Application(config_path)` 在成员 Module 构造之前载入，所以 Module 构造期就能取到。
-- 改 YAML 不重编，但要重启进程；改 `Param<double>` 这类类型要重编用到它的 Module。
+- `ParaServer` 必须声明在消费者之前，构造期 `publish` 完成后再构造那些 Module。
+- 调用端是 `GlobalBus<P, Topic>::ReadOnly`。`latest()` 没有 put 过返回空，`value()` 返回 `const P &`，尚未 put 抛 `logic_error`。没有 `put`。
+- key 缺失或类型不对，`publish` 抛 `std::runtime_error`。`P` 的字段形状由示例侧的 `YAML::convert<P>` 决定。
+- 改 YAML 不重编，但要重启进程；改 `P` 的字段要重编用到它的 Module。
+- 这是编译期类型约束：拿着完整 `GlobalBus &` 的人仍可写。`ParaServer` 不占线程。
 
-`examples/param_app` 是一条短链：`Source → Filter → Sink`。`Source` 用 `Param` / `ParamOr` 读幅值、频率、偏置；`Filter` 用 `ParamSection("ekf")` 读 `r_yaw`；`Sink` 读嵌套半径、编号列表和可选 `retry`。热路径只读这些引用。默认构造走内嵌 YAML（结构图 dump 不需要文件）；`./param_app examples/param_app/configs/standard.yaml` 从文件载入，改 YAML 不重编。需要 `AUTO_AIM_WITH_YAML=ON`。
+`examples/param_app` 是 `Server → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
 
 `examples/continue_app` 演示 `ContinuationTrigger`：`Camera → Detector → Solver → Aimer → Uart` 中，`SolverModule` 与 `AimerModule` 是接续触发，没有自己的线程，也不会被 `Application::spin()` 拉起。示例里的 `ChainLoop` 在检测线程上 `detector.wait()` 之后依次调用 `detector.run()`、`solver.run()`、`aimer.run()`，所以本帧指令在线程回到 `wait` 前就已写入串口槽，不会错位到下一帧。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。

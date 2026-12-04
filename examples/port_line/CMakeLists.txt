@@ -10,10 +10,10 @@ add_library(
   convolve_module.hpp
   topics.hpp)
 target_include_directories(port_line_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(port_line_lib PUBLIC auto_aim::frame)
+target_link_libraries(port_line_lib PUBLIC tact::tact)
 
-if(AUTO_AIM_BUILD_EXAMPLES)
+if(TACT_BUILD_EXAMPLES)
   add_executable(port_line main.cpp)
   target_link_libraries(port_line PRIVATE port_line_lib)
-  auto_aim_add_struct_view(port_line port_line_lib port_line)
+  tact_add_struct_view(port_line port_line_lib port_line)
 endif()

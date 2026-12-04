@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstddef>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace continue_app
@@ -14,17 +14,17 @@ struct Application;
 
 /// 假检测，输入触发：占一条会等门铃的线程。这条线程同时是后面两个接续的宿主。
 /// 按帧号去重，重复 run 不重发。
-struct DetectorModule : ckyf::Module<
+struct DetectorModule : tact::Module<
                           Application,
-                          ckyf::InputTrigger,
-                          ckyf::InPort<Frame, CamToDet>,
-                          ckyf::OutPort<ArmorObs, DetToSolve>>
+                          tact::InputTrigger,
+                          tact::InPort<Frame, CamToDet>,
+                          tact::OutPort<ArmorObs, DetToSolve>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<Frame, CamToDet>,
-    ckyf::OutPort<ArmorObs, DetToSolve>>;
+    tact::InputTrigger,
+    tact::InPort<Frame, CamToDet>,
+    tact::OutPort<ArmorObs, DetToSolve>>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);

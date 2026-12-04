@@ -6,7 +6,7 @@ namespace param_app
 {
 
 FilterModule::FilterModule(Application & parent)
-    : Base(parent), r_yaw(this->GlobalAccess::ParamSection("ekf").get<double>("r_yaw"))
+    : Base(parent), parameter_(this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>())
 {}
 
 void FilterModule::run()
@@ -15,6 +15,7 @@ void FilterModule::run()
   if (in == nullptr) {
     return;
   }
+  const double r_yaw = parameter_.value().r_yaw;
   last += r_yaw * (in->x - last);
   Sample out;
   out.n = in->n;

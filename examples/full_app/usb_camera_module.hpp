@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace full_app
@@ -15,12 +15,12 @@ namespace full_app
 /// @tparam OutTopic 本路输出 Topic
 /// @tparam Source 相机编号（0 / 1）
 template <typename App, typename OutTopic, int Source>
-struct UsbCameraModule : ckyf::Module<
+struct UsbCameraModule : tact::Module<
                            App,
-                           ckyf::SelfTrigger,
-                           ckyf::OutPort<ImageFrame, OutTopic>>
+                           tact::SelfTrigger,
+                           tact::OutPort<ImageFrame, OutTopic>>
 {
-  using Base = ckyf::Module<App, ckyf::SelfTrigger, ckyf::OutPort<ImageFrame, OutTopic>>;
+  using Base = tact::Module<App, tact::SelfTrigger, tact::OutPort<ImageFrame, OutTopic>>;
   using Base::Base;
   using typename Base::Port;
 

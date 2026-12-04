@@ -7,8 +7,8 @@
 #include "buff_tracker_module.hpp"
 #include "camera_switch_module.hpp"
 #include "client_module.hpp"
-#include "framework/check/check_application.hpp"
-#include "framework/plugin/plugin.hpp"
+#include "framework/core/check/check_application.hpp"
+#include "framework/preset/module/application.hpp"
 #include "gimbal_controller_module.hpp"
 #include "hik_camera_module.hpp"
 #include "omni_decider_module.hpp"
@@ -25,7 +25,7 @@ namespace full_app
 ///       AimDetector → AimTracker ─┐
 ///       BuffDetector → BuffTracker ┴→ GimbalController（接续）→ GlobalMemory → UART
 /// 全向：UsbCamera0/1 → OmniDet0/1 → GlobalMemory → OmniDecider → AimTracker
-struct Application : ckyf::Application<>
+struct Application : tact::Application<>
 {
   FakeClock clock;
 
@@ -71,7 +71,7 @@ struct Application : ckyf::Application<>
 };
 
 static_assert(
-  ckyf::check_application<
+  tact::check_application<
     HikCameraModule<Application>,
     CameraSwitchModule<Application>,
     AimDetectorModule<Application>,

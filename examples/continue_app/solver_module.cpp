@@ -1,7 +1,8 @@
 #include "solver_module.hpp"
 
 #include "application.hpp"
-#include "framework/data/timestamp.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/memory/memory.hpp"
 
 namespace continue_app
 {
@@ -22,7 +23,7 @@ void SolverModule::run()
 
   Pose pose{};
   bool hit = false;
-  if (const auto handle = pose_.at(ckyf::Timestamp{obs->frame_id})) {
+  if (const auto handle = pose_.at(tact::Timestamp{obs->frame_id})) {
     pose = *handle->get();
     hit = true;
   }

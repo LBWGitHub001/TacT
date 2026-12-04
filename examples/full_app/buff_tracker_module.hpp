@@ -4,8 +4,9 @@
 #include <atomic>
 
 #include "bus_util.hpp"
-#include "framework/data/timestamp.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/data/timestamp.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/preset/memory/memory.hpp"
 #include "stages.hpp"
 #include "topics.hpp"
 
@@ -17,24 +18,24 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct BuffTrackerModule : ckyf::Module<
+struct BuffTrackerModule : tact::Module<
                              App,
-                             ckyf::InputTrigger,
-                             ckyf::InPort<RuneObs, BuffDetToTrack>,
-                             ckyf::OutPort<BuffTarget, BuffToGimbal>>
+                             tact::InputTrigger,
+                             tact::InPort<RuneObs, BuffDetToTrack>,
+                             tact::OutPort<BuffTarget, BuffToGimbal>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     App,
-    ckyf::InputTrigger,
-    ckyf::InPort<RuneObs, BuffDetToTrack>,
-    ckyf::OutPort<BuffTarget, BuffToGimbal>>;
+    tact::InputTrigger,
+    tact::InPort<RuneObs, BuffDetToTrack>,
+    tact::OutPort<BuffTarget, BuffToGimbal>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
 
-  ckyf::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
-  ckyf::GlobalBus<RefereeState, RefereeLatest> & referee;
-  ckyf::LocalBus<BuffFsmState, BuffFsm> & fsm;
+  tact::GlobalBus<GimbalPose, GimbalFrame> & gimbal;
+  tact::GlobalBus<RefereeState, RefereeLatest> & referee;
+  tact::LocalBus<BuffFsmState, BuffFsm> & fsm;
   BuffTrackStage<BuffTrackerModule<App>> track;
 
   std::atomic<int> runs{0};
@@ -57,7 +58,7 @@ struct BuffTrackerModule : ckyf::Module<
     }
     runs.fetch_add(1);
 
-    const auto pose_handle = gimbal.at(ckyf::Timestamp{obs->t});
+    const auto pose_handle = gimbal.at(tact::Timestamp{obs->t});
     GimbalPose pose{};
     if (pose_handle.has_value()) {
       pose = *pose_handle->get();

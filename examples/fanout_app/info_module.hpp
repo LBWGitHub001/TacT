@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-#include "framework/module/module.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -12,13 +12,13 @@ namespace fanout_app
 struct Application;
 
 /// 目标信息发布（对应 `ros2.publish(target_info)`）：每帧一次，记录最后一份。按帧号去重。
-struct InfoPublisherModule : ckyf::Module<
+struct InfoPublisherModule : tact::Module<
                                Application,
-                               ckyf::InputTrigger,
-                               ckyf::InPort<TargetFrame, TrackToInfo>>
+                               tact::InputTrigger,
+                               tact::InPort<TargetFrame, TrackToInfo>>
 {
   using Base =
-    ckyf::Module<Application, ckyf::InputTrigger, ckyf::InPort<TargetFrame, TrackToInfo>>;
+    tact::Module<Application, tact::InputTrigger, tact::InPort<TargetFrame, TrackToInfo>>;
 
   /// @param parent 装配根
   explicit InfoPublisherModule(Application & parent);

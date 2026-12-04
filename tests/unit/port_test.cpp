@@ -3,8 +3,8 @@
 #include <stdexcept>
 #include <thread>
 
-#include "framework/module/module.hpp"
-#include "framework/port/ports.hpp"
+#include "framework/preset/module/module.hpp"
+#include "framework/core/port/ports.hpp"
 #include "gtest/gtest.h"
 
 namespace
@@ -13,26 +13,26 @@ namespace
 struct TopicA {};
 struct TopicB {};
 
-struct FakeApp : ckyf::Application<>
+struct FakeApp : tact::Application<>
 {};
 
-struct OutA : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicA>>
+struct OutA : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicA>>
 {
   using Module::Module;
 };
 
-struct InA : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicA>>
+struct InA : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicA>>
 {
   using Module::Module;
   void run() {}
 };
 
-struct OutB : ckyf::Module<FakeApp, ckyf::SelfTrigger, ckyf::OutPort<int, TopicB>>
+struct OutB : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicB>>
 {
   using Module::Module;
 };
 
-struct InB : ckyf::Module<FakeApp, ckyf::InputTrigger, ckyf::InPort<int, TopicB>>
+struct InB : tact::Module<FakeApp, tact::InputTrigger, tact::InPort<int, TopicB>>
 {
   using Module::Module;
   void run() {}
@@ -141,8 +141,8 @@ TEST(Port, TwoApplicationsDoNotShareWires)
 
 TEST(Port, NakedPortsDoNotBind)
 {
-  ckyf::OutPort<int, TopicA> out;
-  ckyf::InPort<int, TopicA> in;
+  tact::OutPort<int, TopicA> out;
+  tact::InPort<int, TopicA> in;
   out.send(7);
   EXPECT_EQ(in.get(), nullptr);
 }
@@ -171,10 +171,10 @@ TEST(Port, UnpairedWaitUntilWakesOnStop)
 
 TEST(Port, SameTopicDifferentTypeThrows)
 {
-  struct OutDouble : ckyf::Module<
+  struct OutDouble : tact::Module<
                        FakeApp,
-                       ckyf::SelfTrigger,
-                       ckyf::OutPort<double, TopicA>>
+                       tact::SelfTrigger,
+                       tact::OutPort<double, TopicA>>
   {
     using Module::Module;
   };

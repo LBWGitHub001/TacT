@@ -81,7 +81,7 @@ class Application : public Plugin<Highest, layer::Application,
 - 诊断：`app.struct_info()` 可读树；`app.struct_symbol()` 为 mangled 名；`app.struct_for_view()` 为带 `id` 的 JSON（能力、Port、Bus、Memory，链顶 `links`）。默认构建经 `tools/view_struct.py` 写到 `build/struct/`。`info()` 已弃用。子组件表、接线登记、`owns_thread` 不是用户 API
 
 ```cpp
-struct Application : ckyf::Application<> {
+struct Application : tact::Application<> {
   CameraModule camera;
   DetectorModule detector;
   RecorderModule recorder;
@@ -89,7 +89,7 @@ struct Application : ckyf::Application<> {
 };
 
 static_assert(
-  ckyf::check_application<CameraModule, DetectorModule, RecorderModule>(),
+  tact::check_application<CameraModule, DetectorModule, RecorderModule>(),
   "端口必须 1-1");
 ```
 

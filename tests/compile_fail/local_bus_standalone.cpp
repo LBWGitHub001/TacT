@@ -1,9 +1,9 @@
-#include "framework/memory/local_bus.hpp"
+#include "framework/core/memory/local_bus.hpp"
 
 struct T {};
 
 int main()
 {
-  ckyf::LocalBus<int, T> bus;
+  tact::LocalBus<int, T> bus;
   (void)bus;
 }

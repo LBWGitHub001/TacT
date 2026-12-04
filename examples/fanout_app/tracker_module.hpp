@@ -4,8 +4,8 @@
 #include <atomic>
 #include <vector>
 
-#include "framework/memory/local_bus.hpp"
-#include "framework/module/module.hpp"
+#include "framework/core/memory/local_bus.hpp"
+#include "framework/preset/module/module.hpp"
 #include "topics.hpp"
 
 namespace fanout_app
@@ -17,21 +17,21 @@ struct Application;
 /// 规划（TrackToPlan）、目标信息（TrackToInfo）、debug（TrackToDebug）。
 ///
 /// 框架不做隐式扇出：一对多就是三个 OutPort、三个 Topic、三次显式 send。按帧号去重。
-struct TrackerModule : ckyf::Module<
+struct TrackerModule : tact::Module<
                          Application,
-                         ckyf::InputTrigger,
-                         ckyf::InPort<Detection, DetToTrack>,
-                         ckyf::OutPort<TargetFrame, TrackToPlan>,
-                         ckyf::OutPort<TargetFrame, TrackToInfo>,
-                         ckyf::OutPort<TargetFrame, TrackToDebug>>
+                         tact::InputTrigger,
+                         tact::InPort<Detection, DetToTrack>,
+                         tact::OutPort<TargetFrame, TrackToPlan>,
+                         tact::OutPort<TargetFrame, TrackToInfo>,
+                         tact::OutPort<TargetFrame, TrackToDebug>>
 {
-  using Base = ckyf::Module<
+  using Base = tact::Module<
     Application,
-    ckyf::InputTrigger,
-    ckyf::InPort<Detection, DetToTrack>,
-    ckyf::OutPort<TargetFrame, TrackToPlan>,
-    ckyf::OutPort<TargetFrame, TrackToInfo>,
-    ckyf::OutPort<TargetFrame, TrackToDebug>>;
+    tact::InputTrigger,
+    tact::InPort<Detection, DetToTrack>,
+    tact::OutPort<TargetFrame, TrackToPlan>,
+    tact::OutPort<TargetFrame, TrackToInfo>,
+    tact::OutPort<TargetFrame, TrackToDebug>>;
 
   /// @param parent 装配根
   explicit TrackerModule(Application & parent);
@@ -52,7 +52,7 @@ struct TrackerModule : ckyf::Module<
   void run() override;
 
  private:
-  ckyf::LocalBus<TrackFsmState, TrackFsm> & fsm_;
+  tact::LocalBus<TrackFsmState, TrackFsm> & fsm_;
   int last_id_ = -1;
   TargetFrame last_target_{};
 };
