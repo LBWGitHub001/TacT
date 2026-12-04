@@ -47,10 +47,10 @@ struct BuffTrackerModule : tact::Module<
 
   void init() override
   {
-    gimbal = &this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>();
-    referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
-    command = &this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>();
-    fsm = &this->LocalAccess::template CreateLocalBus<BuffFsmState, BuffFsm>();
+    CREATE_GLOBAL_BUS(gimbal);
+    CREATE_GLOBAL_BUS(referee);
+    CREATE_GLOBAL_BUS(command);
+    CREATE_LOCAL_BUS(fsm);
   }
 
   void run() override

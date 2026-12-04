@@ -9,7 +9,7 @@ FilterModule::FilterModule(Application & parent) : Base(parent) {}
 
 void FilterModule::init()
 {
-  parameter_ = this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>();
+  CREATE_GLOBAL_BUS(parameter_);
 }
 
 void FilterModule::run()

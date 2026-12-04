@@ -36,7 +36,7 @@ struct OmniDetModule : tact::Module<
 
   void init() override
   {
-    result = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, ResultTopic>();
+    CREATE_GLOBAL_BUS(result);
   }
 
   void run() override

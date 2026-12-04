@@ -97,7 +97,7 @@ Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。
 - 只挂 Application。
 - 只在 `init()` 跑一次。`run` / `spin` / `spin_once` 保持默认空；`app.spin()` 跳过。
 - 可 GlobalBus。**`init_memory` 只能写在本类型上**：建槽并写入初值。Module 只能 `CreateGlobalBus`，不能指定初值。
-- `ParaServer` 是它的一种：YAML → `publish` → `init_memory`。
+- 现成实现：`Parameter`（`publish` 写入初值）。`ParaServer` 是带 YAML 的 Parameter。
 
 选它：参数、默认模式、不好收进某一个 Module 的共享初值。建议声明在消费者前面，init 先填后绑。
 
@@ -116,7 +116,7 @@ Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。
 
 **不能**混 `enable_thread`，因此也没有 Trigger——框架不给它持有线程、不 `spin`、不 join。
 
-除开这一点，Device 与 Module 一致：可有 Port，有 Local Memory，有 GlobalBus / LocalBus。`init()` 里同样 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`。没有 `init_memory`（那是 Initial 的）。Port 可为空（只写 Bus 的串口）。
+除开这一点，Device 与 Module 一致：可有 Port，有 Local Memory，有 GlobalBus / LocalBus。`init()` 里同样 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`。没有 `init_memory`（那是 Initial 的）。Port 可为空（只写 Bus 的串口）。
 
 - 同样是 `IPlugin`，同样登记到 Application，同样 `app.init()` 走到它。
 - 有 Port 时按 Topic 1-1 接线，进 `check_application`。

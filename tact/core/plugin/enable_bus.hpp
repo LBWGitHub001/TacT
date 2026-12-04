@@ -117,6 +117,27 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
       self, plugin_detail::kBusGlobal, typeid(Type), typeid(Topic));
     return bus;
   }
+
+  /// 按指针类型推导 Type+Topic，绑到 `CreateGlobalBus` 的槽。
+  ///
+  /// @param slot 组件上的 `GlobalBus<Type, Topic> *`
+  template <typename Type, typename Topic>
+  void bind(GlobalBus<Type, Topic> *& slot)
+  {
+    slot = &CreateGlobalBus<Type, Topic>();
+  }
+
+  /// 绑到只读句柄。Type+Topic 从句柄的 `payload_type` / `topic_type` 推导。
+  ///
+  /// @param slot `GlobalBus<Type, Topic>::ReadOnly`
+  template <
+    typename Handle,
+    typename Type = typename Handle::payload_type,
+    typename Topic = typename Handle::topic_type>
+  void bind(Handle & slot)
+  {
+    slot = CreateGlobalBus<Type, Topic>();
+  }
 };
 
 /// LocalBus 访问口。第一次申请时在 Module 的 enable_memory<Local> 里创建。
@@ -160,8 +181,35 @@ class enable_bus<Derived, Local> : public bus_capability<Local>
       self, plugin_detail::kBusLocal, typeid(Type), typeid(Topic));
     return bus;
   }
+
+  /// 按指针类型推导 Type+Topic，绑到 `CreateLocalBus` 的槽。
+  ///
+  /// @param slot 组件上的 `LocalBus<Type, Topic> *`
+  template <typename Type, typename Topic>
+  void bind(LocalBus<Type, Topic> *& slot)
+  {
+    slot = &CreateLocalBus<Type, Topic>();
+  }
+
+  /// 绑到只读句柄。Type+Topic 从句柄的 `payload_type` / `topic_type` 推导。
+  ///
+  /// @param slot `LocalBus<Type, Topic>::ReadOnly`
+  template <
+    typename Handle,
+    typename Type = typename Handle::payload_type,
+    typename Topic = typename Handle::topic_type>
+  void bind(Handle & slot)
+  {
+    slot = CreateLocalBus<Type, Topic>();
+  }
 };
 
 }  // namespace tact
+
+/// `init()` 里把成员指针 / ReadOnly 绑到 GlobalBus。展开为 `this->GlobalAccess::bind(slot)`。
+#define CREATE_GLOBAL_BUS(slot) (this->GlobalAccess::bind(slot))
+
+/// `init()` 里把成员指针 / ReadOnly 绑到 LocalBus。展开为 `this->LocalAccess::bind(slot)`。
+#define CREATE_LOCAL_BUS(slot) (this->LocalAccess::bind(slot))
 
 #endif  // TACT_CORE_PLUGIN_ENABLE_BUS_HPP

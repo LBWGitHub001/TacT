@@ -9,7 +9,7 @@ set(FULL_APP_HEADERS
   buff_tracker_module.hpp
   camera_switch_module.hpp
   client_module.hpp
-  config.hpp
+  parameter.hpp
   hik_camera.hpp
   omni_det_module.hpp
   pump.hpp

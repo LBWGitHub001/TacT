@@ -4,7 +4,7 @@
 
 **装配单位都是组件。** App 是 `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`，再**组合**下一层 Module 组件。每个 Module 构造收 `Parent &`。Process 只挂 Module，用 `parent()` 追溯。Algorithm 是 Process 的变体：模板列出端口，不接线。`IAlgorithm` 仍可写：算法不绑 Bus。
 
-构造：全部 Module `camera(*this)`，只登记与 `install_ports`。`init()` 里 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()` / `this->LocalAccess::CreateLocalBus`，绑到指针或默认可空的句柄。必须 `app.init()` 之后才 `run` / `spin`。Application 不罗列各份 GlobalMemory。用户不写 Memory 成员。
+构造：全部 Module `camera(*this)`，只登记与 `install_ports`。`init()` 里 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`，绑到指针或默认可空的句柄。必须 `app.init()` 之后才 `run` / `spin`。Application 不罗列各份 GlobalMemory。用户不写 Memory 成员。
 
 ```mermaid
 classDiagram
@@ -73,7 +73,7 @@ class Application : public Plugin<Highest, layer::Application,
 
 - 打开 `enable_memory<Global>`：第一次 `CreateGlobalBus` 时 Bank 懒创建槽（坐标系、底盘状态等，一份量一个实例）
 - 打开 `enable_wire`（`tact/port/`）：本实例一份 PortBank，带 Port 的子组件构造时把端口登记进来
-- `Server` 是现成 Module：`RequestPort` + `ResponsePort`，用户只写 `serve`。`ParaServer` 是 Initial 组件（不是 Module），管 YAML 参数，不是请求-应答
+- `Server` 是现成 Module：`RequestPort` + `ResponsePort`，用户只写 `serve`。`Parameter` 是 Initial 组件（不是 Module），管参数初值；`ParaServer` 是带 YAML 的 Parameter，不是请求-应答
 - `DataFanout` / `DataSelector` 是 Router 组件：端口分发 / 合并，不占线程
 - `Device` 有 Port、Bus、Memory，无 Trigger；框架不 `spin`、不 join
 - 各 Module / Initial / Router / Device 构造都收 `*this`
@@ -130,7 +130,7 @@ class Module : public Plugin<Parent, layer::Module,
                  enable_bus<Module<...>, Local>> {};
 ```
 
-`Trig` 必须是三种触发器之一。跨 Module 的共享量是 `GlobalBus<Type, Topic> *` 成员；模块内是 `LocalBus<Type, Topic> *`。都不继承进业务类型，`init()` 里 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus` 绑死。
+`Trig` 必须是三种触发器之一。跨 Module 的共享量是 `GlobalBus<Type, Topic> *` 成员；模块内是 `LocalBus<Type, Topic> *`。都不继承进业务类型，`init()` 里 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)` 绑死。
 
 Process 也是成员。构造函数里 `detect(*this)`，Process 拿到 LocalBus 引用。Process 不声明 Port、不接线。
 
@@ -202,7 +202,7 @@ struct ResetModule : Module<Application, SignalTrigger> {
 };
 ```
 
-`host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 写在 `init()`，按类型取引用绑到指针，不是字符串哈希。沿 `parent()` 落到带对应 `enable_memory` 的组件。`ReadOnly` 可默认构造，init 里赋值。`run` 无 Port 参数。必须先 `app.init()`。
+`CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)` 写在 `init()`，按成员类型推导绑到指针，不是字符串哈希。沿 `parent()` 落到带对应 `enable_memory` 的组件。`ReadOnly` 可默认构造，init 里赋值。`run` 无 Port 参数。必须先 `app.init()`。
 
 Camera / Recorder / Reset 无 Bus 成员，仍收父 App。信号触发时 `notify()` 就在 Module 上。
 
@@ -251,16 +251,22 @@ class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>
   template <typename Type, typename Topic>
   GlobalBus<Type, Topic> & init_memory(Type value);
 };
+
+template <typename Parent>
+class Parameter : public Initial<Parent> {
+  template <typename Type, typename Topic>
+  GlobalBus<Type, Topic> & publish(Type value);
+};
 ```
 
-无 Port、无 Trigger、无线程。只挂 Application，只在 `init()` 跑一次。`init_memory` 建槽并 `put(Timestamp{0}, value)`。ParaServer 是它的一种：派生类在 `init()` 里 `load_*` 再 `publish`。
+无 Port、无 Trigger、无线程。只挂 Application，只在 `init()` 跑一次。`init_memory` 建槽并 `put(Timestamp{0}, value)`。`Parameter` 是它的一种：`publish` 写入初值。`ParaServer` 再从 Parameter 派生：`load_*` 再按 key `publish`。
 
 ### 契约
 
-0. **限定来源**：mixin 函数 **必须**写 `this->来源::函数`。`this->period()` / `this->send` 能找到，但必须标清来自哪条基类：`this->Trigger::period()`、`this->Port::get<Topic>()` / `this->Port::send<Topic>()`、`this->GlobalAccess::CreateGlobalBus<Type, Topic>()`、`this->LocalAccess::CreateLocalBus<Type, Topic>()`。类模板里基类嵌套名不可见，先 `using typename Base::Port`（以及 Trigger / GlobalAccess / LocalAccess）。
+0. **限定来源**：mixin 函数 **必须**写 `this->来源::函数`。`this->period()` / `this->send` 能找到，但必须标清来自哪条基类：`this->Trigger::period()`、`this->Port::get<Topic>()` / `this->Port::send<Topic>()`。Bus 绑定用 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`（展开为 `this->GlobalAccess::bind` / `this->LocalAccess::bind`），或仍写 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()`。类模板里基类嵌套名不可见，先 `using typename Base::Port`（以及 Trigger / GlobalAccess / LocalAccess）。
 1. **端口**：基类列表 = 跨组件的 In/Out。同一 Topic 恰好一对：`check_application` 编译期校验，Module / Router / Device 构造时登记到本 App 的 PortBank。Process 无 Port。见 Dataflow。
 2. **`run`**：一拍入口（IPlugin 虚函数）。无 Port 参数。用户代码 **必须**写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()`。`InputTrigger<Topic>` 听该 InPort，可另有只读 InPort。内部 Process 由父 `run` 顺序调用。`spin_once` 在 Application 上按子表递归，在 Module / Router 上等于 `run()`，Device / Process 默认空。
 3. **Trigger**：`enable_trigger<Module<...>, Trig>` 是组件能力。写在 `Module<Parent, Trig, Ports...>` 里并公开继承。没有 Trigger 成员。`wait` / `notify` / `period` **必须**写 `this->Trigger::`。见 Trigger.md。
 4. **潜在线程**：自触发 / 输入 / 信号有 `idle / busy / shutdown`。框架线程看 `enable_thread`，见 [Thread.md](Thread.md)。`Application::spin()` 只给混了该能力的 Module 开线程；也可用 `TaskLoop`。Initial / Router / Device / Process 不开框架线程。
-5. **Bus**：`CreateGlobalBus` / `CreateLocalBus` 是 `enable_bus` 成员，必须写 `this->GlobalAccess::` / `this->LocalAccess::`，调用点在 `init()`。Process 拿 LocalBus 指针。热路径 `gimbal->at(t)` 在 Module；`fsm->get()` 在 Process。带初值只能 Initial::`init_memory`。
+5. **Bus**：`init()` 里 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`（`bind` 按成员类型推导）。仍可写 `this->GlobalAccess::CreateGlobalBus`。Process 拿 LocalBus 指针。热路径 `gimbal->at(t)` 在 Module；`fsm->get()` 在 Process。带初值只能 Initial::`init_memory`。
 6. **Process / Algorithm**：Process 是 Module 内一段过程。Algorithm 用模板描述端口，不接线。可替换算法仍可由 `IAlgorithm` 派生。算法不绑 Bus。

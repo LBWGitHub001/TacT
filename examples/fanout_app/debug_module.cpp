@@ -13,7 +13,7 @@ DebugPlotModule::DebugPlotModule(Application & parent) : Base(parent) {}
 
 void DebugPlotModule::init()
 {
-  images_ = &this->GlobalAccess::CreateGlobalBus<ImageFrame, ImageByTime>();
+  CREATE_GLOBAL_BUS(images_);
 }
 
 void DebugPlotModule::run()

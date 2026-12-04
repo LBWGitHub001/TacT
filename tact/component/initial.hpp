@@ -24,7 +24,7 @@ class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>
   using Base = Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>, Global>>;
 
  public:
-  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Initial<Parent>, Global>;
 
   /// @param parent 装配根

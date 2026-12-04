@@ -77,7 +77,7 @@ struct CameraSwitchModule : tact::Module<
 
   void init() override
   {
-    referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
+    CREATE_GLOBAL_BUS(referee);
   }
 
   void run() override;

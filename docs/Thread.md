@@ -13,7 +13,7 @@
 | Module（SelfTrigger / InputTrigger / SignalTrigger / Timer） | 有 | 是 | 否 |
 | Application | 无 | 否（它给子 Module 开线程） | 否 |
 | Process / Algorithm | 无 | 否 | 否 |
-| `layer::Initial`（ParaServer） | 无 | 否 | 否 |
+| `layer::Initial`（Parameter / ParaServer） | 无 | 否 | 否 |
 | `layer::Router`（DataFanout / DataSelector） | 无 | 否 | 否 |
 | `layer::Device` | 无 | 否 | 可以；框架不创建、不 join |
 

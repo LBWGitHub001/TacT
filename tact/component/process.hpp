@@ -30,9 +30,9 @@ class Process : public Plugin<
     enable_bus<Process<Parent>, Local>>;
 
  public:
-  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Process<Parent>, Global>;
-  /// LocalBus 能力。`CreateLocalBus` 必须写 `this->LocalAccess::`。
+  /// LocalBus 能力。`init()` 里 `CREATE_LOCAL_BUS(slot)`，或 `this->LocalAccess::CreateLocalBus`。
   using LocalAccess = enable_bus<Process<Parent>, Local>;
 
   /// @param parent 父 Module

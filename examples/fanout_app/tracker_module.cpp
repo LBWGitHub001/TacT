@@ -10,7 +10,7 @@ TrackerModule::TrackerModule(Application & parent) : Base(parent) {}
 
 void TrackerModule::init()
 {
-  fsm_ = &this->LocalAccess::CreateLocalBus<TrackFsmState, TrackFsm>();
+  CREATE_LOCAL_BUS(fsm_);
 }
 
 TrackFsmState TrackerModule::step(TrackFsmState s, bool has_armor)

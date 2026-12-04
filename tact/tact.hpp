@@ -17,6 +17,7 @@
 #include "tact/component/module.hpp"
 #include "tact/component/process.hpp"
 #include "tact/component/initial.hpp"
+#include "tact/component/parameter.hpp"
 #include "tact/component/server.hpp"
 #include "tact/component/device.hpp"
 #include "tact/component/data_fanout.hpp"

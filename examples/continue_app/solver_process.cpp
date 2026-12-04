@@ -11,7 +11,7 @@ SolverProcess::SolverProcess(DetectorModule & parent) : Base(parent) {}
 
 void SolverProcess::init()
 {
-  pose_ = &this->GlobalAccess::CreateGlobalBus<Pose, PoseByTime>();
+  CREATE_GLOBAL_BUS(pose_);
 }
 
 Solved SolverProcess::apply(const ArmorObs & obs)

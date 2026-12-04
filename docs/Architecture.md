@@ -25,7 +25,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 | App | `enable_memory<Global>` + `enable_bus<Application, Global>` + `enable_wire` |
 | Module | `enable_port` + `enable_trigger` + `enable_thread` + `enable_memory<Local>` + 两种 `enable_bus` |
 | Process / Algorithm | 两种 `enable_bus`（无 Port、无 Trigger、无 Memory 能力，沿 `parent()` 追溯） |
-| Initial | `enable_bus<Global>`（ParaServer 是一种；无 Port、无 Trigger、无线程；仅它有 `init_memory`） |
+| Initial | `enable_bus<Global>`（Parameter / ParaServer 是种；无 Port、无 Trigger、无线程；仅它有 `init_memory`） |
 | Router | `enable_port`（DataFanout / DataSelector；无 Trigger、无线程） |
 | Device | `enable_port`（Ports 可空）+ `enable_memory<Local>` + 两种 `enable_bus`（无 Trigger、无 `enable_thread`） |
 
@@ -38,7 +38,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 | 层 | 放什么 | 判定 |
 |----|--------|------|
 | core | 概念：Plugin / Layer / enable_*、Bus 接口、`imemory`、`memory_bank`、`IPort`、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
-| component | `Application` / `Module` / `Process` / `Algorithm`、`Initial`、`ParaServer`、`Server`、`Router` / `DataFanout` / `DataSelector`、`Device`；`impl/param_store.hpp` | 现成组件 |
+| component | `Application` / `Module` / `Process` / `Algorithm`、`Initial`、`Parameter` / `ParaServer`、`Server`、`Router` / `DataFanout` / `DataSelector`、`Device`；`impl/param_store.hpp` | 现成组件 |
 | port | `InPort` / `OutPort`、`RequestPort` / `ResponsePort`、`PortBank`、`enable_wire` | 现成端口 |
 | memory | `GlobalMemory` / `LocalMemory`、`memory.hpp` | 现成存储 |
 | trigger | `Timer`、`InputTrigger<Topic>`；`impl/task_loop.hpp` | 现成触发器 |
@@ -132,11 +132,11 @@ flowchart TB
 | 层 | 职责 |
 |----|------|
 | Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Device / Router / Initial，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`init()` 串行走整树。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<带 PortsTuple 的组件...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
-| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。一律混 `enable_thread`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()` / `this->GlobalAccess::CreateGlobalBus`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。一律混 `enable_thread`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()`；Bus 绑定用 `CREATE_GLOBAL_BUS(slot)`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | Module 框架线程的停车位。`enable_trigger<Derived, Trig>` 只存在于 Module。契约：自触发、输入、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)、[Axioms.md](Axioms.md)。 |
 | enable_thread | 声明框架线程。只有 Module 可混入。`Application::spin()` 只给带此能力的直接子组件开线程并 join。见 [Thread.md](Thread.md)。 |
 | Device | `Device<Parent, Ports...>`。Port（可空）+ Local Memory + 两种 Bus。无 Trigger，无 `enable_thread`。设备循环在用户代码里起，由用户在 `request_stop` 里停并 join。见 [Axioms.md](Axioms.md)、[Layers.md](Layers.md)。 |
-| Initial | `Initial<Parent>`。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。`init_memory` 创建带初值的 GlobalMemory。 |
+| Initial | `Initial<Parent>`。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。`init_memory` 创建带初值的 GlobalMemory。现成 `Parameter`；YAML 用 `ParaServer`。 |
 | Task | 即 `run` 及其内部 Process。状态机 idle / busy / shutdown 在 Trigger。框架线程只看 `enable_thread`。输入 / 信号用 `TaskLoop`。不是独立抽象类。 |
 | Process | `Process<Parent>`。Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。`parent()` 追溯。由父 `run()` 同步调用。 |
 | Algorithm | `Algorithm<Parent, Ports...>`。Process 的变体。模板列出端口类型，不 `enable_port`、不进 PortBank。 |
@@ -215,7 +215,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 **初始化**：
 
 1. 各 Module / Router / Device 经 `enable_port` 公开继承 `InPort` / `OutPort`。同一 Port Topic 恰好一对。用户不写 `connect()`、不写 Wire；派生 App 里 `static_assert(check_application<带 PortsTuple 的组件...>())`。构造后把端口登记到本 App 的 PortBank。
-2. App 层组件带 `enable_memory<Global>` 与 `enable_wire`。每个 Module 构造收父 App（`camera(*this)`）。`init()` 写 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()` / `this->LocalAccess::CreateLocalBus`，绑到指针或默认可空的句柄。缺能力则编译失败。`app.init()` 串行走整树后才允许 run。
+2. App 层组件带 `enable_memory<Global>` 与 `enable_wire`。每个 Module 构造收父 App（`camera(*this)`）。`init()` 写 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`，绑到指针或默认可空的句柄。缺能力则编译失败。`app.init()` 串行走整树后才允许 run。
 3. Process 只带两种 `enable_bus`，构造 `process(parent)`，用 `parent()` 追溯。不写 Memory 成员。不接线。Create*Bus 同样写在 `init()`。
 4. Initial 只挂 Application。带初值的槽用 `init_memory<Type, Topic>(value)`。Device 自持线程在 `init()` 里起。
 
@@ -245,7 +245,8 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | IPort | 直连概念。只有 Type / Topic。无锁、无槽。现成实现在 `tact/port/`。 |
 | Port | 流水线 `InPort` / `OutPort`（`send` / `get`，覆盖最新）；可靠 `RequestPort` / `ResponsePort`（`take` / `deliver`，槽深 1）。同一 Topic 两端必须同种。 |
 | Server | 现成 Module。`RequestPort` 收请求，`serve` 后 `ResponsePort` deliver 回复。与 ParaServer 不同（参数发布 vs 请求-应答）。 |
-| ParaServer | 现成 Initial 组件，不是 Module。`init()` 里把 YAML 经 `init_memory` 写进 GlobalBus。无 Port、无线程。 |
+| Parameter | 现成 Initial 组件，不是 Module。`publish` 把初值写入 GlobalBus。无 Port、无线程。 |
+| ParaServer | `Parameter` 的一种。`init()` 里把 YAML 经 `publish` 写进 GlobalBus。无 Port、无线程。 |
 | Router | 现成组件基类，`layer::Router`。有 Port，无 Trigger、无线程。`DataFanout` 分发，`DataSelector` 合并。 |
 | Device | 现成组件基类，`layer::Device`。Port（可空）+ Local Memory + 两种 Bus。无 Trigger、无 `enable_thread`。框架不开线程。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |

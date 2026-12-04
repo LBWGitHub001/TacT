@@ -45,7 +45,7 @@
 | Module | 有 Port、有 Trigger、有框架线程。可有 Local Memory 与两种 Bus。计算单元。入口 `run()`。 |
 | Process | Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。可用 Bus（沿 `parent()` 追溯）。由父 `run()` 同步调用。 |
 | Algorithm | Process 的变体。模板参数列出端口类型，不接线、不进 PortBank。数据由父 Module `get`/`send` 或函数参数喂入。 |
-| Initial | 一次性准备。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。可 GlobalBus。`init_memory` 只能写在本类型上。ParaServer 是它的一种。 |
+| Initial | 一次性准备。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。可 GlobalBus。`init_memory` 只能写在本类型上。Parameter 是它的一种；ParaServer 是带 YAML 的 Parameter。 |
 | Router | 端口合并 / 分发（DataFanout / DataSelector）。有 Port，无 Trigger，无线程。`spin_once()` = `run()`。持续跑须由 Module 同步调用。 |
 | Device | 可有 Port（可空）、Local Memory 与两种 Bus。无 Trigger，无 `enable_thread`。框架不 `spin`、不 join。设备循环可 `send` / 写 Bus；`request_stop` 里用户停 SDK 并 join。`spin_once` 保持默认空。 |
 

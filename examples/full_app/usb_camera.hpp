@@ -12,22 +12,21 @@
 namespace full_app
 {
 
-struct Application;
-
 /// 侧视 USB 相机。Device：一路一个 Topic。同步测试 `run()` 出一帧，实跑 `start()`。
 ///
+/// @tparam App 上层 App 层组件
 /// @tparam OutTopic 本路输出 Topic
 /// @tparam Source 相机编号（0 / 1）
-template <typename OutTopic, int Source>
-struct UsbCamera : tact::Device<Application, tact::OutPort<ImageFrame, OutTopic>>
+template <typename App, typename OutTopic, int Source>
+struct UsbCamera : tact::Device<App, tact::OutPort<ImageFrame, OutTopic>>
 {
-  using Base = tact::Device<Application, tact::OutPort<ImageFrame, OutTopic>>;
+  using Base = tact::Device<App, tact::OutPort<ImageFrame, OutTopic>>;
   using typename Base::Port;
 
   std::atomic<int> next_id{0};
   std::atomic<int> scene_armors{0};
 
-  explicit UsbCamera(Application & parent) : Base(parent) {}
+  explicit UsbCamera(App & parent) : Base(parent) {}
 
   UsbCamera(const UsbCamera &) = delete;
   UsbCamera & operator=(const UsbCamera &) = delete;

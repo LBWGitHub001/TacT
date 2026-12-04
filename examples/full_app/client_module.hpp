@@ -36,8 +36,7 @@ struct ClientModule : tact::Module<
 
   void init() override
   {
-    target_info =
-      &this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>();
+    CREATE_GLOBAL_BUS(target_info);
   }
 
   void run() override

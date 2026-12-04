@@ -11,8 +11,8 @@ SinkModule::SinkModule(Application & parent) : Base(parent) {}
 
 void SinkModule::init()
 {
-  ekf_ = this->GlobalAccess::CreateGlobalBus<EkfParams, EkfCfg>();
-  app_ = this->GlobalAccess::CreateGlobalBus<AppParams, AppCfg>();
+  CREATE_GLOBAL_BUS(ekf_);
+  CREATE_GLOBAL_BUS(app_);
 }
 
 void SinkModule::run()

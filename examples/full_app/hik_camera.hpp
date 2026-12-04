@@ -12,15 +12,16 @@
 namespace full_app
 {
 
-struct Application;
-
 /// 主相机。Device：自持线程里 send，框架不开线程。
 ///
 /// 同步测试调 `run()` 出一帧（spin_once 仍空）。实跑在 `init()` 之后 `start()`。
 /// 没挂时钟时，帧时间戳 = 帧号。
-struct HikCamera : tact::Device<Application, tact::OutPort<ImageFrame, HikToSwitch>>
+///
+/// @tparam App 上层 App 层组件
+template <typename App>
+struct HikCamera : tact::Device<App, tact::OutPort<ImageFrame, HikToSwitch>>
 {
-  using Base = tact::Device<Application, tact::OutPort<ImageFrame, HikToSwitch>>;
+  using Base = tact::Device<App, tact::OutPort<ImageFrame, HikToSwitch>>;
   using typename Base::Port;
 
   std::atomic<int> next_id{0};
@@ -29,7 +30,7 @@ struct HikCamera : tact::Device<Application, tact::OutPort<ImageFrame, HikToSwit
   std::atomic<double> scene_yaw{0.2};
   std::atomic<double> scene_pitch{0.1};
 
-  explicit HikCamera(Application & parent) : Base(parent) {}
+  explicit HikCamera(App & parent) : Base(parent) {}
 
   HikCamera(const HikCamera &) = delete;
   HikCamera & operator=(const HikCamera &) = delete;
@@ -81,7 +82,7 @@ struct HikCamera : tact::Device<Application, tact::OutPort<ImageFrame, HikToSwit
 
   void loop()
   {
-    while (!stopping()) {
+    while (!this->stopping()) {
       emit();
       std::this_thread::sleep_for(std::chrono::microseconds(500));
     }

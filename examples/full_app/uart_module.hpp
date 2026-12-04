@@ -15,17 +15,18 @@
 namespace full_app
 {
 
-struct Application;
-
 /// 串口。Device：无 Port，用 GlobalBus 上下行。框架不开线程。
 ///
 /// - 上行：云台 / 底盘带时间戳；裁判只留最新值。
 /// - 下行：读 Tracker 写出的最新指令，每个新 seq 发出一次。
 ///
 /// 同步测试直接 `run()`；实跑 `start()`。inject_* 假装下位机来帧。
-struct Uart : tact::Device<Application>
+///
+/// @tparam App 上层 App 层组件
+template <typename App>
+struct Uart : tact::Device<App>
 {
-  using Base = tact::Device<Application>;
+  using Base = tact::Device<App>;
   using typename Base::GlobalAccess;
 
   tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
@@ -36,7 +37,7 @@ struct Uart : tact::Device<Application>
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
 
-  explicit Uart(Application & app) : Base(app) {}
+  explicit Uart(App & app) : Base(app) {}
 
   Uart(const Uart &) = delete;
   Uart & operator=(const Uart &) = delete;
@@ -45,10 +46,10 @@ struct Uart : tact::Device<Application>
 
   void init() override
   {
-    gimbal = &this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>();
-    chassis = &this->GlobalAccess::template CreateGlobalBus<ChassisState, ChassisFrame>();
-    referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
-    command = &this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>();
+    CREATE_GLOBAL_BUS(gimbal);
+    CREATE_GLOBAL_BUS(chassis);
+    CREATE_GLOBAL_BUS(referee);
+    CREATE_GLOBAL_BUS(command);
   }
 
   /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在 `start()` 前调用。
@@ -183,7 +184,7 @@ struct Uart : tact::Device<Application>
 
   void loop()
   {
-    while (!stopping()) {
+    while (!this->stopping()) {
       poll();
       std::this_thread::sleep_for(std::chrono::microseconds(200));
     }

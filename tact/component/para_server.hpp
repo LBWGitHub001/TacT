@@ -3,30 +3,30 @@
 
 #include <string>
 
-#include "tact/component/initial.hpp"
+#include "tact/component/parameter.hpp"
 #include "tact/component/impl/param_store.hpp"
 
 namespace tact
 {
 
-/// 预设参数组件。`Initial` 的一种：在 `init()` 里把 YAML 装进 GlobalBus。
+/// 带 YAML 的参数组件。`Parameter` 的一种：在 `init()` 里把 YAML 装进 GlobalBus。
 ///
 /// 不是 Module：无 Port、无 Trigger、不占线程。`run()` / `spin()` 为空。
 /// 建议声明在消费者之前，init 先填后绑；即使顺序反了，只要 `value()` 发生在
 /// `app.init()` 之后也安全。
 ///
 /// 调用端在自己的 `init()` 里：
-/// `parameter_ = this->GlobalAccess::CreateGlobalBus<P, Topic>()`，
+/// `CREATE_GLOBAL_BUS(parameter_)`，
 /// 热路径 `parameter_.value().field`。
 ///
 /// @tparam Parent 通常是 Application
 template <typename Parent>
-class ParaServer : public Initial<Parent>
+class ParaServer : public Parameter<Parent>
 {
-  using Base = Initial<Parent>;
+  using Base = Parameter<Parent>;
 
  public:
-  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = typename Base::GlobalAccess;
 
   /// @param parent 装配根
@@ -47,7 +47,9 @@ class ParaServer : public Initial<Parent>
     store_.load_text(text, label);
   }
 
-  /// 把 key 对应的子树转成 `P`，经 `init_memory` 写入 `GlobalBus<P, Topic>`。
+  using Base::publish;
+
+  /// 把 key 对应的子树转成 `P`，经 `Parameter::publish` 写入 `GlobalBus<P, Topic>`。
   ///
   /// 空 key 表示整份根节点。`P` 需要 `YAML::convert<P>`。派生类在 `init()` 里调。
   ///
@@ -58,7 +60,7 @@ class ParaServer : public Initial<Parent>
   template <typename P, typename Topic>
   void publish(const std::string & key)
   {
-    this->template init_memory<P, Topic>(store_.take<P>(key));
+    this->Base::template publish<P, Topic>(store_.take<P>(key));
   }
 
  private:

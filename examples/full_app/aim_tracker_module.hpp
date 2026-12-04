@@ -53,13 +53,13 @@ struct AimTrackerModule : tact::Module<
 
   void init() override
   {
-    gimbal = &this->GlobalAccess::template CreateGlobalBus<GimbalPose, GimbalFrame>();
-    omni0 = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni0Latest>();
-    omni1 = &this->GlobalAccess::template CreateGlobalBus<OmniDetection, Omni1Latest>();
-    target_info = &this->GlobalAccess::template CreateGlobalBus<TargetInfo, TargetInfoLatest>();
-    referee = &this->GlobalAccess::template CreateGlobalBus<RefereeState, RefereeLatest>();
-    command = &this->GlobalAccess::template CreateGlobalBus<Command, LatestCommand>();
-    fsm = &this->LocalAccess::template CreateLocalBus<AimFsmState, AimFsm>();
+    CREATE_GLOBAL_BUS(gimbal);
+    CREATE_GLOBAL_BUS(omni0);
+    CREATE_GLOBAL_BUS(omni1);
+    CREATE_GLOBAL_BUS(target_info);
+    CREATE_GLOBAL_BUS(referee);
+    CREATE_GLOBAL_BUS(command);
+    CREATE_LOCAL_BUS(fsm);
   }
 
   void run() override

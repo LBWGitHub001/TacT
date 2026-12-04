@@ -18,7 +18,7 @@ SourceModule::SourceModule(Application & parent) : Base(parent) {}
 
 void SourceModule::init()
 {
-  parameter_ = this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>();
+  CREATE_GLOBAL_BUS(parameter_);
 }
 
 void SourceModule::run()

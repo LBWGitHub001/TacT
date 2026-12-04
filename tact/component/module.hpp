@@ -17,7 +17,7 @@ namespace tact
 /// Module 层组件：Port + Trigger + 模块 Memory + GlobalBus + LocalBus。
 ///
 /// 仍是 Plugin。构造收上层。run 无 Port 参数。调用 mixin 函数必须写
-/// `this->Trigger::` / `this->Port::` / `this->GlobalAccess::` / `this->LocalAccess::`。
+/// `this->Trigger::` / `this->Port::`；Bus 用 `CREATE_GLOBAL_BUS` / `CREATE_LOCAL_BUS`。
 /// 一律混入 `enable_thread`。Module 内过程是 Process，由 `run()` 同步调用。
 ///
 /// @tparam Parent 上层组件（通常是 Application）
@@ -54,9 +54,9 @@ class Module : public Plugin<
   using Port = enable_port<Ports...>;
   using PortsTuple = typename Port::PortsTuple;
   using TriggerBase = enable_trigger<Module<Parent, Trig, Ports...>, Trig>;
-  /// GlobalBus 能力。`CreateGlobalBus` 必须写 `this->GlobalAccess::`。
+  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Module<Parent, Trig, Ports...>, Global>;
-  /// LocalBus 能力。`CreateLocalBus` 必须写 `this->LocalAccess::`。
+  /// LocalBus 能力。`init()` 里 `CREATE_LOCAL_BUS(slot)`，或 `this->LocalAccess::CreateLocalBus`。
   using LocalAccess = enable_bus<Module<Parent, Trig, Ports...>, Local>;
 
   /// @param parent 直接上层

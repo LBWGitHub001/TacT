@@ -49,8 +49,8 @@ flowchart TB
 
 - 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 配成 Wire（1-1）。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
 - 相机既给检测又给录制：两个 Topic（`CamToDet`、`CamToRec`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
-- 有 GlobalBus 能力的组件在 `init()` 里 `this->GlobalAccess::CreateGlobalBus<Type, Topic>()`，指针绑到那份 GlobalMemory；带时间戳，读时查表。
-- LocalBus：`init()` 里 `this->LocalAccess::CreateLocalBus<Type, Topic>()`；当前槽，不查时间。
+- 有 GlobalBus 能力的组件在 `init()` 里 `CREATE_GLOBAL_BUS(slot)`，指针绑到那份 GlobalMemory；带时间戳，读时查表。
+- LocalBus：`init()` 里 `CREATE_LOCAL_BUS(slot)`；当前槽，不查时间。
 
 ## 通信方式 1：直连
 
@@ -216,7 +216,7 @@ sequenceDiagram
 
 一对多 / 多对一不能在 Wire 层做（破坏 1-1）。现成 Router：`DataFanout` 对所有（或 mask 选中的）Out `send` 同一份拷贝；`DataSelector` 按控制口 `index` `get` 一路再 `send` 到 Out。控制线也是普通 1-1 Port。Router 不占线程，见 [Thread.md](Thread.md)。
 
-Bus 是另一条路：有对应 `enable_bus` 的组件在 `init()` 里 `this->GlobalAccess::CreateGlobalBus` / `this->LocalAccess::CreateLocalBus`，见下。Application 不替 Module 罗列各份 GlobalMemory。
+Bus 是另一条路：有对应 `enable_bus` 的组件在 `init()` 里 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)`，见下。Application 不替 Module 罗列各份 GlobalMemory。
 
 ## 通信方式 2：跨 Module 存储
 
@@ -257,7 +257,7 @@ Topic 是空标签类型。`name` 若要给日志，可写在 Topic 上，不参
 
 ### 所有权与构造
 
-`init()` 里 `host.CreateGlobalBus<Type, Topic>()` / `CreateLocalBus` 按 Type+Topic 取引用，绑到指针或默认可空的句柄。不是 `connect()`，热路径不查找。本层须有对应 `enable_bus` 成员，否则编译失败。
+`init()` 里 `CREATE_GLOBAL_BUS(slot)` / `CREATE_LOCAL_BUS(slot)` 按成员类型推导 Type+Topic，绑到指针或默认可空的句柄。不是 `connect()`，热路径不查找。本层须有对应 `enable_bus` 成员，否则编译失败。
 
 - **GlobalMemory**：落在带 `enable_memory<Global>` 的 App 层 Bank。继承 GlobalBus，故 `CreateGlobalBus` 返回 `GlobalBus<Type, Topic> &`，即那份对象。
 - **LocalMemory**：落在带 `enable_memory<Local>` 的 Module 层 Bank。继承 LocalBus。探测顺序：本层 `memory` / `local`，否则 `parent()`。

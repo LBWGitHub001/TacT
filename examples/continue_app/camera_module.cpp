@@ -10,7 +10,7 @@ CameraModule::CameraModule(Application & parent) : Base(parent) {}
 
 void CameraModule::init()
 {
-  pose_ = &this->GlobalAccess::CreateGlobalBus<Pose, PoseByTime>();
+  CREATE_GLOBAL_BUS(pose_);
 }
 
 void CameraModule::run()

@@ -99,8 +99,8 @@ struct CamDevWithBus : tact::Device<Host, tact::OutPort<Frame, Cam>>
 
   void init() override
   {
-    gimbal = &this->GlobalAccess::template CreateGlobalBus<Pose, Gimbal>();
-    fsm = &this->LocalAccess::template CreateLocalBus<int, Fsm>();
+    CREATE_GLOBAL_BUS(gimbal);
+    CREATE_LOCAL_BUS(fsm);
   }
 };
 
@@ -133,7 +133,7 @@ struct BusOnlyDev : tact::Device<Host>
 
   void init() override
   {
-    gimbal = &this->GlobalAccess::template CreateGlobalBus<Pose, Gimbal>();
+    CREATE_GLOBAL_BUS(gimbal);
   }
 };
 

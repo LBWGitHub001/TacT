@@ -129,8 +129,8 @@ SDK / 回调自带线程的源头写成 Device：无 Trigger，内部线程 `sen
 |------|------|
 | Trigger（含 Timer） | `this->Trigger::period()` / `this->Trigger::wait()` / `this->Trigger::notify()` |
 | Port | `this->Port::get<Topic>()` / `this->Port::send<Topic>()` |
-| GlobalBus | `this->GlobalAccess::CreateGlobalBus<Type, Topic>()` |
-| LocalBus | `this->LocalAccess::CreateLocalBus<Type, Topic>()` |
+| GlobalBus | `CREATE_GLOBAL_BUS(slot)` / `this->GlobalAccess::CreateGlobalBus<Type, Topic>()` |
+| LocalBus | `CREATE_LOCAL_BUS(slot)` / `this->LocalAccess::CreateLocalBus<Type, Topic>()` |
 
 ```cpp
 void GenerateModule::run() {

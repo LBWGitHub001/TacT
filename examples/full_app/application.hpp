@@ -7,7 +7,7 @@
 #include "buff_tracker_module.hpp"
 #include "camera_switch_module.hpp"
 #include "client_module.hpp"
-#include "config.hpp"
+#include "parameter.hpp"
 #include "hik_camera.hpp"
 #include "omni_det_module.hpp"
 #include "tact/tact.hpp"
@@ -19,7 +19,7 @@ namespace full_app
 
 /// 装配根。按层级分工：
 ///
-/// - Initial `Config`：裁判模式初值 Idle
+/// - Parameter：裁判模式初值 Idle
 /// - Device 相机：SDK 风格自持线程，框架不 spin
 /// - Device `Uart`：无 Port，用 GlobalBus 上下行
 /// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout 控制线
@@ -43,11 +43,11 @@ struct Application : tact::Application<>
 
   FakeClock clock;
 
-  Config config;
-  HikCamera hik;
-  UsbCamera<Usb0ToDet, 0> usb0;
-  UsbCamera<Usb1ToDet, 1> usb1;
-  Uart uart;
+  Parameter<Application> parameter;
+  HikCamera<Application> hik;
+  UsbCamera<Application, Usb0ToDet, 0> usb0;
+  UsbCamera<Application, Usb1ToDet, 1> usb1;
+  Uart<Application> uart;
   CameraSwitchModule<Application> camera_switch;
   ImageRoute image_route;
   AimDetectorModule<Application> aim_detector;
@@ -59,7 +59,7 @@ struct Application : tact::Application<>
   OmniDetModule<Application, Usb1ToDet, Omni1Latest, 1> omni_det1;
 
   Application()
-      : config(*this),
+      : parameter(*this),
         hik(*this),
         usb0(*this),
         usb1(*this),
@@ -85,9 +85,9 @@ struct Application : tact::Application<>
 
 static_assert(
   tact::check_application<
-    HikCamera,
-    UsbCamera<Usb0ToDet, 0>,
-    UsbCamera<Usb1ToDet, 1>,
+    HikCamera<Application>,
+    UsbCamera<Application, Usb0ToDet, 0>,
+    UsbCamera<Application, Usb1ToDet, 1>,
     CameraSwitchModule<Application>,
     Application::ImageRoute,
     AimDetectorModule<Application>,

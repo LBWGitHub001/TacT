@@ -58,7 +58,7 @@ struct SourceReader : tact::Module<Host, tact::SelfTrigger>
 
   void init() override
   {
-    parameter_ = this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>();
+    CREATE_GLOBAL_BUS(parameter_);
   }
 
   Bus::ReadOnly parameter_;
@@ -144,6 +144,7 @@ TEST(ParaServer, IsInitialLayerWithoutThread)
 {
   static_assert(std::is_same_v<typename tact::ParaServer<Host>::LayerType, tact::layer::Initial>, "");
   static_assert(std::is_base_of_v<tact::Initial<Host>, tact::ParaServer<Host>>, "");
+  static_assert(std::is_base_of_v<tact::Parameter<Host>, tact::ParaServer<Host>>, "");
   static_assert(!std::is_base_of_v<tact::enable_thread, tact::ParaServer<Host>>, "");
   static_assert(!std::is_base_of_v<tact::thread_capability, tact::ParaServer<Host>>, "");
   Host host;

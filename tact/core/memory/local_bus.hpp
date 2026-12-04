@@ -61,6 +61,9 @@ class LocalBus : public IMemory<Type, Topic>
   class ReadOnly
   {
    public:
+    using payload_type = Type;
+    using topic_type = Topic;
+
     ReadOnly() = default;
     /// @param bus 被读取的 Bus；句柄不延长其生命周期
     ReadOnly(const LocalBus & bus) : bus_(&bus) {}

@@ -61,7 +61,7 @@ python3 tact/tools/test_view_struct.py
 ```
 tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口
 tact/core/        概念：IPort、Bus、Plugin、类型检查
-tact/component/   Application / Module / Process / Algorithm、Initial、ParaServer、Server、DataFanout / DataSelector、Device
+tact/component/   Application / Module / Process / Algorithm、Initial、Parameter / ParaServer、Server、DataFanout / DataSelector、Device
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
@@ -124,7 +124,7 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-预设 Initial 组件 `tact::ParaServer<App>`（不是 Module）读 YAML，按 Topic 把结构体 `P` 经 `init_memory` 写进 `GlobalBus<P, Topic>`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`。
+`tact::Parameter<App>` 是 Initial 的一种：`publish<P, Topic>(value)` 把初值写入 `GlobalBus<P, Topic>`。`tact::ParaServer<App>` 再从 Parameter 派生，读 YAML 后按 key `publish`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`；`Parameter` 仍在。
 
 ```cpp
 struct Server : tact::ParaServer<App> {
@@ -139,13 +139,13 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
   using Bus = tact::GlobalBus<SourceParams, SourceCfg>;
   explicit SourceModule(App & app) : Module(app) {}
   void init() override {
-    parameter_ = this->GlobalAccess::CreateGlobalBus<SourceParams, SourceCfg>();
+    CREATE_GLOBAL_BUS(parameter_);
   }
   Bus::ReadOnly parameter_;   // 热路径 parameter_.value().amplitude
 };
 ```
 
-- `ParaServer` 是 Initial，建议声明在消费者之前，init 先填后绑。不是 Module，不占线程。`init_memory` 只能在 Initial 上。
+- `Parameter` / `ParaServer` 是 Initial，建议声明在消费者之前，init 先填后绑。不是 Module，不占线程。`init_memory` 只能在 Initial 上。
 - 调用端是 `GlobalBus<P, Topic>::ReadOnly`。`latest()` 没有 put 过返回空，`value()` 返回 `const P &`，尚未 put 抛 `logic_error`。没有 `put`。
 - key 缺失或类型不对，`publish` 抛 `std::runtime_error`。`P` 的字段形状由示例侧的 `YAML::convert<P>` 决定。
 - 改 YAML 不重编，但要重启进程；改 `P` 的字段要重编用到它的 Module。

@@ -29,15 +29,15 @@ Detect::Detect(DetectorModule & m)
 
 void Detect::init()
 {
-  process.fsm = &this->LocalAccess::CreateLocalBus<FsmState, DetectFsm>();
+  CREATE_LOCAL_BUS(process.fsm);
 }
 
 DetectorModule::DetectorModule(Application & app) : Base(app), detect(*this) {}
 
 void DetectorModule::init()
 {
-  gimbal = &this->GlobalAccess::CreateGlobalBus<Transform, GimbalFrame>();
-  fsm = &this->LocalAccess::CreateLocalBus<FsmState, DetectFsm>();
+  CREATE_GLOBAL_BUS(gimbal);
+  CREATE_LOCAL_BUS(fsm);
 }
 
 void DetectorModule::run()
