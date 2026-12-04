@@ -3,6 +3,9 @@ project(auto_aim_frame VERSION 0.1.0 LANGUAGES CXX)
 
 option(AUTO_AIM_BUILD_EXAMPLES "Build example applications" ON)
 option(AUTO_AIM_BUILD_TESTS "Build unit, integration, and compile-fail tests" ON)
+option(AUTO_AIM_VIEW_STRUCT "Default-build example structure graphs into build/struct" ON)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/DumpStructView.cmake")
 
 add_library(auto_aim_frame INTERFACE)
 add_library(auto_aim::frame ALIAS auto_aim_frame)
