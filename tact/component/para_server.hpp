@@ -56,11 +56,12 @@ class ParaServer : public Parameter<Parent>
   /// @tparam P 参数结构体
   /// @tparam Topic 这份参数的 Topic
   /// @param key 点号路径
+  /// @return 已填入初始参数的总线。
   /// @throws std::runtime_error key 缺失、类型不匹配、或尚未载入
   template <typename P, typename Topic>
-  void publish(const std::string & key)
+  GlobalBus<P, Topic> & publish(const std::string & key)
   {
-    this->Base::template publish<P, Topic>(store_.take<P>(key));
+    return this->Base::template publish<P, Topic>(store_.take<P>(key));
   }
 
  private:

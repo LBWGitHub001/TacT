@@ -165,3 +165,46 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
 `examples/param_app` 是 `Server → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
 
 `examples/continue_app` 演示 Process 只挂 Module：`Camera → Detector → Uart`。`SolverProcess` 与 `AimerProcess` 是 `DetectorModule` 的成员，没有 Port、没有 Trigger、没有框架线程。`detector.run()` 里 `detect → solver → aimer` 再 `send`，中间数据是函数参数，本帧指令在检测线程回到 `wait` 前就已写入串口槽。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。`app.spin()` 只给三个 Module 开线程。
+
+## OmniScope 在线调参
+
+`ParaServer` 从 YAML 发布初值，`LiveParameters` 注册允许修改的结构体成员，`OmniScopeParameters` 在应用运行时消费 SDK 的 JSON 命令。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取 YAML。
+
+```bash
+git clone --depth 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope
+cmake -S . -B build -DTACT_WITH_OMNISCOPE=ON -DTACT_VIEW_STRUCT=OFF
+cmake --build build --target omniscope_params live_parameters_test -j4
+ctest --test-dir build -R 'LiveParametersTest|live_parameters_test|omniscope_params_e2e' --output-on-failure
+```
+
+`third_party/OmniScope/` 是本地独立仓库，TacT 会忽略这个目录。构建需要 OmniScope C++ SDK 的依赖及 Python 3（启用测试时）。业务程序链接 `tact::omniscope`，可参考示例的装配顺序。
+
+### 用 Watch 验证热调参
+
+在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。
+
+```bash
+printf 'gain: 1\n' > build/omniscope-demo.yaml
+./build/omniscope_params build/omniscope-demo.yaml 15000
+```
+
+在第二个终端启动包含热调参面板的 OmniScope 本地副本。若改过前端源码，先运行 `./host/ui/build.sh`。
+
+```bash
+cd third_party/OmniScope
+./host/start.sh
+```
+
+在门户里打开 `tact-param-demo` 的 Watch，点击 **热调参**，填写组 `gain`、字段 `value`、类型 **数值**，再提交 0 到 10 的整数。在线设备需要由此 Host 注册为队首。Watch 显示总线写入值和版本，第一个终端打印 `applied=...` 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。
+
+远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope 副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。
+
+### JSON 命令
+
+使用已在目标上注册的 OmniScope `RobotClient.send_json` 发出以下负载。每条请求使用唯一的字符串 ID。
+
+```json
+{"cmd":"tact.param.set","request_id":"demo-1","group":"gain","field":"value","value":4}
+```
+
+SDK 日志中的 `tact.param.result` 回显请求 ID 和结果。成功时带实际写入值和组内版本号，代表总线已更新。示例的 `applied=` 输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道，应用只注册允许在线修改的字段。运行期保持每条参数总线只有该适配器写入。
