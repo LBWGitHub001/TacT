@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -17,7 +18,7 @@ namespace tact
 ///
 /// 时间表只属于本类型：容量在构造时固定，运行时不扩容。满则丢掉最旧的一条。
 /// put / at 各持一把短锁，拷完句柄即释放，可被多个 Module 线程并发访问。
-/// 用户不写这个类型，由 CreateGlobalBus 第一次申请时创建。
+/// `at` 走虚 `lookup`：默认精确匹配时间戳；子类可改成插值。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 哪一份量
@@ -29,7 +30,15 @@ class GlobalMemory : public GlobalBus<Type, Topic>
   /// @param capacity 条目数；0 视为 1（至少留最新一份）
   explicit GlobalMemory(std::size_t capacity);
 
- private:
+  virtual ~GlobalMemory() = default;
+
+  /// 按 t 查找。默认精确匹配；没有该时刻则空。
+  ///
+  /// @param t 查询时刻
+  /// @return 命中的句柄；子类插值时可能是新算出来的一份
+  virtual std::optional<DataHandle<Type>> lookup(Timestamp t) const;
+
+ protected:
   friend class GlobalBus<Type, Topic>;
 
   struct Sample
@@ -50,6 +59,18 @@ GlobalMemory<Type, Topic>::GlobalMemory(std::size_t capacity)
     : capacity_(capacity == 0 ? 1 : capacity)
 {
   samples_.reserve(capacity_);
+}
+
+template <typename Type, typename Topic>
+std::optional<DataHandle<Type>> GlobalMemory<Type, Topic>::lookup(Timestamp t) const
+{
+  std::lock_guard<std::mutex> lock(mu_);
+  for (const auto & sample : samples_) {
+    if (sample.t == t) {
+      return sample.handle;
+    }
+  }
+  return std::nullopt;
 }
 
 template <typename Type, typename Topic>
@@ -78,14 +99,7 @@ void GlobalBus<Type, Topic>::put(Timestamp t, DataHandle<Type> handle)
 template <typename Type, typename Topic>
 std::optional<DataHandle<Type>> GlobalBus<Type, Topic>::at(Timestamp t) const
 {
-  const auto & mem = static_cast<const GlobalMemory<Type, Topic> &>(*this);
-  std::lock_guard<std::mutex> lock(mem.mu_);
-  for (const auto & sample : mem.samples_) {
-    if (sample.t == t) {
-      return sample.handle;
-    }
-  }
-  return std::nullopt;
+  return static_cast<const GlobalMemory<Type, Topic> &>(*this).lookup(t);
 }
 
 template <typename Type, typename Topic>

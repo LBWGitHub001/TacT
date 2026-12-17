@@ -91,12 +91,13 @@ class Module : public Plugin<
     }
   }
 
-  /// 先叫醒 Trigger 上的 wait，再递归停子 Process。
+  /// 先叫醒触发和端口上的等待，再递归停子 Process。
   ///
   /// 同时覆盖 IPlugin 与 ITrigger 两侧的 `request_stop`，避免调用处二义。
   void request_stop() override
   {
     TriggerBase::request_stop();
+    Port::request_port_stop();
     IPlugin::request_stop();
   }
 

@@ -13,6 +13,7 @@ template <typename Topic>
 struct SourceModule : tact::Module<Application, tact::SelfTrigger, tact::OutPort<Frame, Topic>>
 {
   using Base = tact::Module<Application, tact::SelfTrigger, tact::OutPort<Frame, Topic>>;
+  using typename Base::Port;
 
   int next_id = 0;
 

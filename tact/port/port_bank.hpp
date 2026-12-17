@@ -2,6 +2,7 @@
 #define TACT_PORT_PORT_BANK_HPP
 
 #include <stdexcept>
+#include <string>
 #include <typeindex>
 #include <typeinfo>
 #include <unordered_map>
@@ -43,6 +44,17 @@ class PortBank
 
  protected:
   PortBank() = default;
+
+  /// 在组件构造完成后检查接线，避免缺少对端的模块进入阻塞等待。
+  /// @throws std::logic_error 任一已注册 Topic 缺少输入端或输出端
+  void validate_wires() const
+  {
+    for (const auto & [topic, slot] : slots_) {
+      if (slot.in == nullptr || slot.out == nullptr) {
+        throw std::logic_error(std::string("Topic 缺少对端: ") + topic.name());
+      }
+    }
+  }
 
  private:
   enum class Kind : unsigned char

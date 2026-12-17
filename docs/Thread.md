@@ -31,7 +31,7 @@
 - Router 要持续工作：由某个带 `enable_thread` 的 Module 在 `run()` 里同步调用 `router.run()`。
 - Process 要跑：由父 `Module::run()` 同步调用。
 - Device 要持续工作：靠自持线程 `send`；下游用 Module + `InputTrigger` 换手。
-- `request_stop()` 置停、叫醒 `wait`（带 DriveTopic 时还会 `stop_wait` 端口门铃）、递归子组件，然后 `spin()` join 框架线程。Device 必须在自己的 `request_stop` 里停 SDK 并 join 自持线程。
+- `request_stop()` 置停、叫醒触发器和所有 Module 端口上的等待、递归子组件，然后 `spin()` join 框架线程。Device 必须在自己的 `request_stop` 里停 SDK 并 join 自持线程。
 
 ## 与 Port 的关系
 

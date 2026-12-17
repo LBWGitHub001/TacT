@@ -133,13 +133,13 @@ tact_compile_fail(
 tact_compile_fail(
   app_has_no_parent compile_fail/app_has_no_parent.cpp "no member named")
 tact_compile_fail(
-  bus_readonly_put compile_fail/bus_readonly_put.cpp "no member named 'put'")
+  bus_readonly_put compile_fail/bus_readonly_put.cpp "no member named ('put'|‘put’)")
 tact_compile_fail(
-  bus_writeonly_at compile_fail/bus_writeonly_at.cpp "no member named 'at'")
+  bus_writeonly_at compile_fail/bus_writeonly_at.cpp "no member named ('at'|‘at’)")
 tact_compile_fail(
   bus_writeonly_copy compile_fail/bus_writeonly_copy.cpp "deleted")
 tact_compile_fail(
-  bus_readonly_upgrade compile_fail/bus_readonly_upgrade.cpp "no matching constructor|no viable")
+  bus_readonly_upgrade compile_fail/bus_readonly_upgrade.cpp "no matching constructor|no viable|no matching function for call to .*ReadWrite")
 tact_compile_fail(
   bus_writeonly_from_const compile_fail/bus_writeonly_from_const.cpp "deleted")
 tact_compile_fail(

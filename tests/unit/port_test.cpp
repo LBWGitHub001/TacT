@@ -248,6 +248,30 @@ TEST(Port, DeliverStopUnblocks)
   EXPECT_TRUE(returned.load());
 }
 
+TEST(Port, ApplicationInitRejectsMissingPeer)
+{
+  FakeApp app;
+  OutA out(app);
+  EXPECT_THROW(app.init(), std::logic_error);
+
+  InA in(app);
+  EXPECT_NO_THROW(app.init());
+}
+
+TEST(Port, SelfTriggerSenderStopUnblocksDeliver)
+{
+  FakeApp app;
+  RespA out(app);
+  ReqA in(app);
+  app.init();
+
+  std::thread sender([&] { out.deliver<TopicA>(1); });
+  // 等待交付进入槽位，确保随后测试的是正在阻塞的发送端。
+  in.wait_until(0);
+  out.request_stop();
+  sender.join();
+}
+
 TEST(Port, MixStreamOutWithRequestThrows)
 {
   FakeApp app;

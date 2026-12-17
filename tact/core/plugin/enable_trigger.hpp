@@ -45,13 +45,6 @@ class enable_trigger<Derived, Trig, std::void_t<typename Trig::DriveTopic>>
     static_cast<Derived &>(*this).template wait_for_input<DriveTopic>();
   }
 
-  /// 停机并叫醒端口上的 wait。
-  void request_stop()
-  {
-    Trig::request_stop();
-    static_cast<Derived &>(*this).request_port_stop();
-  }
-
   /// @return DriveTopic 对应 InPort 的 generation
   std::uint64_t input_generation() const
   {

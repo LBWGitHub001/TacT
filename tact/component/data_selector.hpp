@@ -47,6 +47,7 @@ class DataSelector : public Router<
     OutPort<Type, OutTopic>>;
 
  public:
+  using typename Base::Port;
   using Base::Base;
 
   void run() final

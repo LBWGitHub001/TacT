@@ -108,6 +108,7 @@ TEST(Device, CreateGlobalAndLocalBus)
 {
   Host app;
   CamDevWithBus cam(app);
+  Sink sink(app);
   app.init();
   ASSERT_NE(cam.gimbal, nullptr);
   ASSERT_NE(cam.fsm, nullptr);
@@ -154,6 +155,7 @@ TEST(Device, SpinDoesNotCallRun)
 {
   Host app;
   CamDev cam(app);
+  Sink sink(app);
   app.init();
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(30));

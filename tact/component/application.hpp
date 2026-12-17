@@ -32,7 +32,12 @@ class Application : public Plugin<
   ///
   /// 覆盖 `IPlugin::init`：本函数走 `init_tree()`，链顶不再虚调自己。
   /// 各子节点的虚 `init()` 才是用户一次性准备。Initial / Process / Device 都会被走到。
-  void init() override { this->init_tree(); }
+  /// @throws std::logic_error 已注册的 Topic 缺少对端
+  void init() override
+  {
+    this->validate_wires();
+    this->init_tree();
+  }
 
   /// 给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到
   /// `request_stop` 再 join。Initial、Router、Device、Process 不开框架线程。

@@ -68,6 +68,7 @@ class Server : public Module<
     ResponsePort<Response, RespTopic>>;
 
  public:
+  using typename Base::Port;
   using Base::Base;
 
   void run() final

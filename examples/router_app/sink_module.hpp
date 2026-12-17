@@ -17,6 +17,7 @@ struct SinkModule : tact::Module<
 {
   using Base =
     tact::Module<Application, tact::InputTrigger<Topic>, tact::InPort<Frame, Topic>>;
+  using typename Base::Port;
 
   int last_id = -1;
   int count = 0;

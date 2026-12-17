@@ -134,6 +134,8 @@ TEST(Router, FanoutDefaultAllAndMask)
 {
   Host app;
   Ctrl ctrl(app);
+  tact::InPort<tact::SelectorControl, SelCtrl> unused_selector;
+  unused_selector.bind(app);
   CamSrc cam(app);
   Fan fan(app);
   SinkA a(app);
@@ -160,6 +162,8 @@ TEST(Router, SelectorDefaultZeroAndIndex)
 {
   Host app;
   Ctrl ctrl(app);
+  tact::InPort<tact::FanoutControl, FanCtrl> unused_fanout;
+  unused_fanout.bind(app);
   SrcA sa(app);
   SrcB sb(app);
   Sel sel(app);
@@ -181,6 +185,8 @@ TEST(Router, SelectorOutOfRangeSendsNothing)
 {
   Host app;
   Ctrl ctrl(app);
+  tact::InPort<tact::FanoutControl, FanCtrl> unused_fanout;
+  unused_fanout.bind(app);
   SrcA sa(app);
   SrcB sb(app);
   Sel sel(app);
@@ -195,6 +201,11 @@ TEST(Router, SelectorOutOfRangeSendsNothing)
 TEST(Router, EmptyControlSlotDefaults)
 {
   Host app;
+  // 控制线已接好，但未发布控制值，验证两个路由器的默认行为。
+  tact::OutPort<tact::FanoutControl, FanCtrl> fan_control;
+  tact::OutPort<tact::SelectorControl, SelCtrl> selector_control;
+  fan_control.bind(app);
+  selector_control.bind(app);
   CamSrc cam(app);
   SrcA sa(app);
   SrcB sb(app);

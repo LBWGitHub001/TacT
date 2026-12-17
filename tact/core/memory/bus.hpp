@@ -35,8 +35,8 @@ class GlobalBus : public IMemory<Type, Topic>
   /// @param value 本拍载荷
   void put(Timestamp t, Type value) { put(t, DataHandle<Type>(std::move(value))); }
 
-  /// 精确匹配 t。
-  /// @return 句柄或空（查时间损失）
+  /// 按 t 查找。默认精确匹配；子类 Memory 可改成插值。
+  /// @return 句柄或空（查时间损失，或表空）
   std::optional<DataHandle<Type>> at(Timestamp t) const;
 
   /// 最新一条的载荷。尚未 put 则为空。
