@@ -41,8 +41,9 @@ class GlobalBus : public IMemory<Type, Topic>
 
   /// 最新一条的载荷。尚未 put 则为空。
   ///
-  /// 指针指向时间表里那一份，被更新的 put 顶掉之前不要长期保存。参数这种只 put 一次的量可以一直用。
-  /// @return 最新载荷；没有则为 nullptr
+  /// 本线程下一次调用同一总线的 latest / value、线程退出或总线销毁前有效。
+  /// 其他线程写入不会使指针失效。跨线程传递请持有 at 返回的句柄。
+  /// @return 最新载荷，引用与 latest 返回的指针具有相同的有效期；没有则为 nullptr
   const Type * latest() const;
 
   /// 最新一条的引用。尚未 put 则抛 `logic_error`。

@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "tact/core/data/reader_pins.hpp"
 #include "tact/core/memory/bus.hpp"
 #include "tact/core/memory/memory_bank.hpp"
 
@@ -50,6 +51,7 @@ class GlobalMemory : public GlobalBus<Type, Topic>
   mutable std::mutex mu_;
   std::size_t capacity_;
   std::vector<Sample> samples_;
+  mutable detail::ReaderPins<Type> readers_;
   Timestamp last_t_{};
   bool has_last_ = false;
 };
@@ -110,7 +112,7 @@ const Type * GlobalBus<Type, Topic>::latest() const
   if (mem.samples_.empty()) {
     return nullptr;
   }
-  return mem.samples_.back().handle.get();
+  return mem.readers_.Pin(mem.samples_.back().handle);
 }
 
 /// 给 core 的 `global_memory_impl` 声明补定义。默认时间表容量 16。

@@ -262,11 +262,18 @@ class IPlugin
   /// 置停本节点并递归子组件，叫醒 `spin()` 的等待。
   virtual void request_stop()
   {
-    stop_.store(true);
-    cv_.notify_all();
+    // 只有首个请求者负责递归停机，防止设备线程被多个调用者同时 join。
+    if (stop_.exchange(true)) {
+      return;
+    }
     for (IPlugin * child : children_) {
       child->request_stop();
     }
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      stop_complete_ = true;
+    }
+    cv_.notify_all();
   }
 
   /// 组级树 +（仅链顶）数据流，类型名 demangle，方便人读。
@@ -360,11 +367,11 @@ class IPlugin
   void wait_until_stop()
   {
     std::unique_lock<std::mutex> lock(mu_);
-    cv_.wait(lock, [this] { return stop_.load(); });
+    cv_.wait(lock, [this] { return stop_complete_; });
   }
 
   /// 给 `owns_thread()` 的直接子组件各开一条线程跑 `spin()`，阻塞到本节点
-  /// `request_stop` 再递归停子树并 join。
+  /// 完成子树停机后 join 框架线程。
   void spin_threaded_children()
   {
     ensure_inited();
@@ -374,10 +381,8 @@ class IPlugin
         threads.emplace_back([child] { child->spin(); });
       }
     }
+    // 停机回调全部返回后才允许 spin 结束，调用者随后可以销毁组件。
     wait_until_stop();
-    for (IPlugin * child : children_) {
-      child->request_stop();
-    }
     for (std::thread & th : threads) {
       th.join();
     }
@@ -907,6 +912,7 @@ class IPlugin
   std::vector<plugin_detail::BusUse> bus_uses_;
   std::atomic<bool> inited_{false};
   std::atomic<bool> stop_{false};
+  bool stop_complete_ = false;
   std::mutex mu_;
   std::condition_variable cv_;
 };

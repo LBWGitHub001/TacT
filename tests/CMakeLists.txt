@@ -19,10 +19,18 @@ FetchContent_MakeAvailable(googletest)
 function(tact_gtest name)
   add_executable(${name} ${ARGN})
   target_link_libraries(${name} PRIVATE tact::tact GTest::gtest_main)
-  gtest_discover_tests(${name} PROPERTIES TIMEOUT 60)
+  if(TACT_SANITIZER)
+    # 消毒器在进程启动时初始化，按可执行文件运行，避免构建阶段执行测试。
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES TIMEOUT 120)
+  else()
+    gtest_discover_tests(${name} PROPERTIES TIMEOUT 60)
+  endif()
 endfunction()
 
 tact_gtest(port_test unit/port_test.cpp)
+tact_gtest(binding_test unit/binding_test.cpp)
+tact_gtest(concurrency_test unit/concurrency_test.cpp)
 tact_gtest(port_zerocopy_test unit/port_zerocopy_test.cpp)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU|AppleClang")
   target_compile_options(port_zerocopy_test PRIVATE -Wdeprecated)
@@ -64,20 +72,18 @@ tact_gtest(device_app_test integration/device_app_test.cpp)
 target_link_libraries(device_app_test PRIVATE device_app_lib)
 
 if(TARGET tact::yaml)
-  add_executable(param_test unit/param_test.cpp)
-  target_link_libraries(param_test PRIVATE tact::yaml GTest::gtest_main)
+  tact_gtest(param_test unit/param_test.cpp)
+  target_link_libraries(param_test PRIVATE tact::yaml)
   target_compile_definitions(
     param_test PRIVATE
     PARAM_TEST_YAML="${CMAKE_CURRENT_SOURCE_DIR}/data/params_test.yaml")
-  gtest_discover_tests(param_test PROPERTIES TIMEOUT 60)
 
   if(TARGET param_app_lib)
-    add_executable(param_app_test integration/param_app_test.cpp)
-    target_link_libraries(param_app_test PRIVATE param_app_lib GTest::gtest_main)
+    tact_gtest(param_app_test integration/param_app_test.cpp)
+    target_link_libraries(param_app_test PRIVATE param_app_lib)
     target_compile_definitions(
       param_app_test PRIVATE
       PARAM_APP_YAML="${PROJECT_SOURCE_DIR}/examples/param_app/configs/standard.yaml")
-    gtest_discover_tests(param_app_test PROPERTIES TIMEOUT 60)
   endif()
 endif()
 

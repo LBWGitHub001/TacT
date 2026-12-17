@@ -4,9 +4,12 @@
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
+#include <stdexcept>
+#include <utility>
 
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/reader_pins.hpp"
 #include "tact/port/out_port.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -42,7 +45,13 @@ class InPort : public IPort<Type, Topic>
   }
 
   /// @return 当前载荷；尚未到达或未配对为空
-  const Type * get() const { return handle().get(); }
+  /// @note 有效至本线程下一次读取此端口的 get、线程退出或端口销毁。跨线程请传 handle。
+  const Type * get() const
+  {
+    auto sample = handle();
+    std::lock_guard<std::mutex> lock(mu_);
+    return readers_.Pin(std::move(sample));
+  }
 
   /// 当前槽的句柄。空则尚未到达或未配对。转发请 `send(handle)`，不要 `send(*get())`。
   /// @return 共享所有权的句柄
@@ -56,8 +65,7 @@ class InPort : public IPort<Type, Topic>
     if (out == nullptr) {
       return {};
     }
-    last_handle_ = out->handle();
-    return last_handle_;
+    return out->handle();
   }
 
   /// @return 对端 generation；未配对为 0
@@ -78,8 +86,12 @@ class InPort : public IPort<Type, Topic>
   void bind(Host & host)
   {
     auto & bank = static_cast<PortBank &>(host);
-    bank_ = &bank;
+    if (bank_ != nullptr && bank_ != &bank) {
+      throw std::logic_error("端口已绑定到其他 Application");
+    }
+    // 登记可能因 Topic 冲突抛出异常，成功后才能更新析构时使用的指针。
     bank.register_in(*this);
+    bank_ = &bank;
   }
 
   void attach(OutPort<Type, Topic> * out)
@@ -124,7 +136,7 @@ class InPort : public IPort<Type, Topic>
  private:
   PortBank * bank_ = nullptr;
   OutPort<Type, Topic> * out_ = nullptr;
-  mutable DataHandle<Type> last_handle_;
+  mutable detail::ReaderPins<Type> readers_;
   mutable std::mutex mu_;
   std::condition_variable cv_;
   bool stop_ = false;

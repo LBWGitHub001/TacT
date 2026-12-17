@@ -32,7 +32,7 @@ struct Caller : tact::Module<
                   tact::RequestPort<int, Resp>>
 {
   using Module::Module;
-  int last = -1;
+  std::atomic<int> last{-1};
   int sent = 0;
 
   void run() override
@@ -58,10 +58,10 @@ TEST(Server, RoundTripOnTwoThreads)
   while (caller.last != 12 && std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
-  EXPECT_EQ(caller.last, 12);
-  EXPECT_EQ(caller.sent, 3);
   app.request_stop();
   th.join();
+  EXPECT_EQ(caller.last.load(), 12);
+  EXPECT_EQ(caller.sent, 3);
 }
 
 TEST(Server, StopUnblocksDeliver)

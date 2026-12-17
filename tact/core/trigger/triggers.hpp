@@ -63,7 +63,11 @@ class SignalTrigger : public ITrigger
   /// 叫醒正在 wait 的线程。
   void request_stop()
   {
-    ITrigger::request_stop();
+    {
+      // 与 wait 共用互斥量，避免在检查谓词和进入等待之间丢失通知。
+      std::lock_guard<std::mutex> lock(mu_);
+      ITrigger::request_stop();
+    }
     cv_.notify_all();
   }
 

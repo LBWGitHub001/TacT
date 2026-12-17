@@ -253,4 +253,42 @@ TEST(Memory, GlobalLatestKeyOverwritesConcurrently)
   EXPECT_EQ(*latest.at(key)->get(), 20000);
 }
 
+TEST(Memory, ZeroCapacityRetainsLatestAndPinnedHandles)
+{
+  tact::GlobalMemory<int, GimbalFrame> memory{0};
+  const tact::Timestamp first{-1};
+  memory.put(first, 1);
+  const auto original = memory.at(first);
+  ASSERT_TRUE(original);
+  memory.put(first, 2);
+  const auto replacement = memory.at(first);
+  ASSERT_TRUE(replacement);
+
+  // 覆盖和淘汰只移除表内的所有权，读者持有的两代数据都应继续有效。
+  memory.put(tact::Timestamp{0}, 3);
+  EXPECT_FALSE(memory.at(first));
+  EXPECT_EQ(memory.value(), 3);
+  EXPECT_EQ(**original, 1);
+  EXPECT_EQ(**replacement, 2);
+}
+
+TEST(Memory, RejectedWritesDoNotAdvanceTimestampOrEvictSamples)
+{
+  tact::GlobalMemory<int, GimbalFrame> memory{2};
+  memory.put(tact::Timestamp{1}, 1);
+  memory.put(tact::Timestamp{2}, 2);
+  memory.put(tact::Timestamp{4}, tact::DataHandle<int>{});
+  memory.put(tact::Timestamp{1}, 99);
+  const auto oldest = memory.at(tact::Timestamp{1});
+  ASSERT_TRUE(oldest);
+  EXPECT_EQ(**oldest, 1);
+  EXPECT_EQ(memory.value(), 2);
+
+  // 空句柄的时间戳 4 不能阻止随后写入时间戳 3。
+  memory.put(tact::Timestamp{3}, 3);
+  EXPECT_FALSE(memory.at(tact::Timestamp{1}));
+  EXPECT_TRUE(memory.at(tact::Timestamp{2}));
+  EXPECT_EQ(memory.value(), 3);
+}
+
 }  // namespace

@@ -53,6 +53,17 @@ python3 tact/tools/test_view_struct.py
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
 | `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
 | `TACT_WITH_YAML` | ON | 预设 `ParaServer`，需要 yaml-cpp（`tact::yaml`） |
+| `TACT_SANITIZER` | 空 | GCC / Clang 可选 `address`（ASan）或 `thread`（TSan） |
+
+用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。
+
+```bash
+for san in address thread; do
+  cmake -S . -B "build-$san" -DTACT_SANITIZER="$san" -DTACT_VIEW_STRUCT=OFF
+  cmake --build "build-$san" --target concurrency_test -j4
+  ctest --test-dir "build-$san" -R '^concurrency_test$' --output-on-failure
+done
+```
 
 契约用例在 `ctest` 里跑，不在配置阶段 `try_compile`。CLion 打开本目录即可。
 

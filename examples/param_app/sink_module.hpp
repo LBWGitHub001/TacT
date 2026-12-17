@@ -1,6 +1,8 @@
 #ifndef REFACTOR_EXAMPLES_PARAM_APP_SINK_MODULE_HPP
 #define REFACTOR_EXAMPLES_PARAM_APP_SINK_MODULE_HPP
 
+#include <atomic>
+
 #include "tact/tact.hpp"
 #include "params.hpp"
 #include "topics.hpp"
@@ -26,7 +28,8 @@ struct SinkModule : tact::Module<Application, tact::InputTrigger<FiltToSink>, ta
 
   EkfBus::ReadOnly ekf_;
   AppBus::ReadOnly app_;
-  int count = 0;
+  // 主线程会在工作线程运行期间查询进度。
+  std::atomic<int> count{0};
   double last = 0;
 };
 

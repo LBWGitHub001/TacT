@@ -2,6 +2,7 @@
 #define REFACTOR_EXAMPLES_PORT_LINE_CONVOLVE_MODULE_HPP
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 
 #include "tact/tact.hpp"
@@ -30,7 +31,8 @@ struct ConvolveModule : tact::Module<
 
   void run() override;
 
-  int count = 0;
+  // 主线程会在工作线程运行期间查询进度。
+  std::atomic<int> count{0};
   float last = 0;
 
  private:

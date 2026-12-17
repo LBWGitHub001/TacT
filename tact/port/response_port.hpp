@@ -4,6 +4,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
+#include <stdexcept>
 #include <utility>
 
 #include "tact/core/check/port_traits.hpp"
@@ -76,8 +77,12 @@ class ResponsePort : public IPort<Type, Topic>
   void bind(Host & host)
   {
     auto & bank = static_cast<PortBank &>(host);
-    bank_ = &bank;
+    if (bank_ != nullptr && bank_ != &bank) {
+      throw std::logic_error("端口已绑定到其他 Application");
+    }
+    // 登记可能因 Topic 冲突抛出异常，成功后才能更新析构时使用的指针。
     bank.register_out(*this);
+    bank_ = &bank;
   }
 
   void wait_until(std::uint64_t last)
