@@ -2,7 +2,7 @@
 
 TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
-公理与定义见 [Axioms.md](Axioms.md)。六种层级的特点见 [Layers.md](Layers.md)。本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)，线程持有见 [Thread.md](Thread.md)。
+公理与定义见 [Axioms.md](Axioms.md)。六种层级的特点见 [Layers.md](Layers.md)。本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)，线程持有见 [Thread.md](Thread.md)。业务工程的 Methods / Modules / Application 目录约定见 [ProjectLayers.md](ProjectLayers.md)。
 
 装配细节只在 Encapsulation。通信细节只在 Dataflow。何时一拍 `run` 只在 Trigger。谁持有内核线程只在 Thread。`init` / `init_tree` / `spin` / `spin_once` / `struct_info` / `struct_symbol` / `struct_for_view` 是 IPlugin 的装配与生命周期，不进 send/get。构造 → `app.init()` → 才允许 `run` / `spin`。
 

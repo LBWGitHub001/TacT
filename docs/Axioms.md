@@ -8,6 +8,7 @@
 - Module 上 `wait` → `run`：[Trigger.md](Trigger.md)
 - 谁创建、谁 join 内核线程：[Thread.md](Thread.md)
 - 怎么装进 Application：[Encapsulation.md](Encapsulation.md)
+- 业务工程目录：[ProjectLayers.md](ProjectLayers.md)
 
 ## 公理
 
