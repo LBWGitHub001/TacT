@@ -150,11 +150,14 @@ struct Application : tact::Application<> {
 struct SourceModule : tact::Module<App, tact::SelfTrigger> {
   using Bus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
   explicit SourceModule(App & app) : Module(app) {}
-  void init() override { CREATE_GLOBAL_BUS(parameter_); }
+  void init() override {
+    CREATE_GLOBAL_BUS(parameter_);
+    amplitude_ = &parameter_.value().get("source.amplitude");
+  }
   Bus::ReadOnly parameter_;
+  const tact::ParameterValue * amplitude_ = nullptr;
   void run() override {
-    const auto & amplitude = parameter_.value().get("source.amplitude");
-    const double value = std::get<double>(amplitude);
+    const double value = std::get<double>(*amplitude_);
   }
 };
 ```
@@ -163,7 +166,7 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
 
 ```cpp
 const ParamTable & params = parameter_.value();
-const auto & amplitude = params.get("source.amplitude");  // const ParamValue &
+const tact::ParameterValue & amplitude = params.get("source.amplitude");
 double a = std::get<double>(amplitude);
 
 ParamTable local = params;          // 需要改时先拿到非 const 表
@@ -173,9 +176,10 @@ local.set("source.amplitude", 2.0); // 改已有键，类型必须与建表时�
 
 - `Parameter` 是 Module，`Timer<50>`，建议声明在消费者之前，init 先填后绑。
 - 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get("a.b")`。
-- 键缺失时 `get` 抛 `std::runtime_error`。`ParamValue` 是 `variant<bool, int, double, string, vector<double>>`，读出具体类型用 `std::get<T>`。
-- 只读句柄上的 `get` 返回 `const ParamValue &`。非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。
-- 运行期改值由 `Parameter` 写回总线。业务 Module 每拍重新 `value().get(...)`。
+- 键缺失时 `get` 抛 `std::runtime_error`。`ParameterValue` 是 `variant<bool, int, double, string, vector<double>>`，读出具体类型用 `std::get<T>`。
+- 只读句柄上的 `get` 返回 `const ParameterValue &`。非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。
+- 业务 Module 在 `init()` 里 `CREATE_GLOBAL_BUS`，再 `get` 出本模块用到的 `ParameterValue` 引用并保存。`run()` 只使用这些已初始化的引用。
+- 运行期改值由 `Parameter` 写回总线。
 - 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 `get`。
 - 嵌套 map 展成点号键，如 `ekf.outpost.radius`。序列保持为一个键上的 `vector<double>`。角度按 YAML 原单位存放。
 

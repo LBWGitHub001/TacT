@@ -19,7 +19,7 @@ namespace tact
 {
 
 /// 展平后的参数值。运行期不能改成另一种类型。
-using ParamValue = std::variant<bool, int, double, std::string, std::vector<double>>;
+using ParameterValue = std::variant<bool, int, double, std::string, std::vector<double>>;
 
 /// 参数表总线的 Topic。整份 YAML 只占这一条 GlobalBus。
 struct ParamTopic
@@ -54,7 +54,7 @@ public:
   /// @param key 点号路径
   /// @return 该键当前值的引用
   /// @throws std::runtime_error 键不存在
-  ParamValue & get(const std::string & key)
+  ParameterValue & get(const std::string & key)
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
@@ -66,7 +66,7 @@ public:
   /// @param key 点号路径
   /// @return 该键当前值的只读引用
   /// @throws std::runtime_error 键不存在
-  const ParamValue & get(const std::string & key) const
+  const ParameterValue & get(const std::string & key) const
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
@@ -80,7 +80,7 @@ public:
   /// @param key 点号路径
   /// @param value 新值
   /// @throws std::runtime_error 键不存在或类型改变
-  void set(const std::string & key, ParamValue value)
+  void set(const std::string & key, ParameterValue value)
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
@@ -96,7 +96,7 @@ public:
   /// @param key 点号路径
   /// @return 该键当前存储的变体
   /// @throws std::runtime_error 键不存在
-  const ParamValue & at(const std::string & key) const { return get(key); }
+  const ParameterValue & at(const std::string & key) const { return get(key); }
 
   /// @return 成功 `set` 的次数。组装侧用它判断要不要写回算法对象。
   std::uint64_t generation() const { return generation_; }
@@ -115,7 +115,7 @@ public:
   }
 
 private:
-  std::map<std::string, ParamValue> values_;
+  std::map<std::string, ParameterValue> values_;
   std::uint64_t generation_ = 0;
 
   static bool is_bool_scalar(const std::string & text)
@@ -125,7 +125,7 @@ private:
            text == "No" || text == "NO";
   }
 
-  static ParamValue parse_scalar(const YAML::Node & node)
+  static ParameterValue parse_scalar(const YAML::Node & node)
   {
     const std::string text = node.Scalar();
     if (is_bool_scalar(text)) {
@@ -151,7 +151,7 @@ private:
   }
 
   static void flatten(
-    const YAML::Node & node, const std::string & prefix, std::map<std::string, ParamValue> & out)
+    const YAML::Node & node, const std::string & prefix, std::map<std::string, ParameterValue> & out)
   {
     if (node.IsMap()) {
       for (auto it = node.begin(); it != node.end(); ++it) {

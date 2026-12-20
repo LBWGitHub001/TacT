@@ -13,13 +13,11 @@ int run(param_app::Application & app)
   app.init();
   std::cout << "struct_info:\n" << app.struct_info();
 
-  const tact::ParamTable & params = app.source.parameter_.value();
   std::printf(
     "params amplitude=%.1f hertz=%.1f offset=%.1f r_yaw=%.1f radius=%.4f retry=%d\n",
-    std::get<double>(params.get("source.amplitude")),
-    std::get<double>(params.get("source.hertz")), std::get<double>(params.get("source.offset")),
-    std::get<double>(params.get("ekf.r_yaw")), std::get<double>(params.get("ekf.outpost.radius")),
-    std::get<int>(params.get("retry")));
+    std::get<double>(*app.source.amplitude_), std::get<double>(*app.source.hertz_),
+    std::get<double>(*app.source.offset_), std::get<double>(*app.filter.r_yaw_),
+    std::get<double>(*app.sink.radius_), std::get<int>(*app.sink.retry_));
 
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(200));

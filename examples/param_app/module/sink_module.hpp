@@ -11,7 +11,7 @@ namespace param_app
 
 struct Application;
 
-/// 链尾：打印滤波结果，并在第一帧带上参数表里的名字、半径和编号。
+/// 链尾：打印滤波结果，并在第一帧带上 `init()` 里取出的参数。
 struct SinkModule : tact::Module<Application, tact::InputTrigger<FiltToSink>, tact::InPort<Sample, FiltToSink>>
 {
   using Base =
@@ -25,6 +25,11 @@ struct SinkModule : tact::Module<Application, tact::InputTrigger<FiltToSink>, ta
   void run() override;
 
   ParamBus::ReadOnly parameter_;
+  const tact::ParameterValue * name_ = nullptr;
+  const tact::ParameterValue * enabled_ = nullptr;
+  const tact::ParameterValue * retry_ = nullptr;
+  const tact::ParameterValue * radius_ = nullptr;
+  const tact::ParameterValue * ids_ = nullptr;
   // 主线程会在工作线程运行期间查询进度。
   std::atomic<int> count{0};
   double last = 0;

@@ -32,10 +32,10 @@ namespace tact
 /// @param stored 当前键的变体，决定目标类型
 /// @param value 改值报文里的新值
 /// @return 与 `stored` 同类型的新值
-inline ParamValue json_to_param(const ParamValue & stored, const nlohmann::json & value)
+inline ParameterValue json_to_param(const ParameterValue & stored, const nlohmann::json & value)
 {
   return std::visit(
-    [&](const auto & current) -> ParamValue {
+    [&](const auto & current) -> ParameterValue {
       using Stored = std::decay_t<decltype(current)>;
       if constexpr (std::is_same_v<Stored, bool>) {
         return value.get<bool>();

@@ -21,27 +21,25 @@ TEST(ParamApp, BuiltinConfigBindsReadOnly)
 {
   Application app;
   app.init();
-  const tact::ParamTable & params = app.source.parameter_.value();
-  EXPECT_DOUBLE_EQ(std::get<double>(params.get("source.amplitude")), 1.0);
-  EXPECT_DOUBLE_EQ(std::get<double>(params.get("source.hertz")), 5.0);
-  EXPECT_DOUBLE_EQ(std::get<double>(params.get("source.offset")), 0.0);
-  EXPECT_DOUBLE_EQ(std::get<double>(app.filter.parameter_.value().get("ekf.r_yaw")), 0.5);
-  EXPECT_DOUBLE_EQ(std::get<double>(app.sink.parameter_.value().get("ekf.outpost.radius")), 0.2765);
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.source.amplitude_), 1.0);
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.source.hertz_), 5.0);
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.source.offset_), 0.0);
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.filter.r_yaw_), 0.5);
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.sink.radius_), 0.2765);
   EXPECT_EQ(
-    std::get<std::vector<double>>(app.sink.parameter_.value().get("ekf.outpost.ids")),
-    (std::vector<double>{1, 2, 3}));
-  EXPECT_EQ(std::get<int>(app.sink.parameter_.value().get("retry")), 3);
-  EXPECT_TRUE(std::get<bool>(app.sink.parameter_.value().get("enabled")));
-  EXPECT_EQ(std::get<std::string>(app.sink.parameter_.value().get("name")), "param_app");
+    std::get<std::vector<double>>(*app.sink.ids_), (std::vector<double>{1, 2, 3}));
+  EXPECT_EQ(std::get<int>(*app.sink.retry_), 3);
+  EXPECT_TRUE(std::get<bool>(*app.sink.enabled_));
+  EXPECT_EQ(std::get<std::string>(*app.sink.name_), "param_app");
 }
 
 TEST(ParamApp, FileConfigBindsSameKeys)
 {
   Application app(PARAM_APP_YAML);
   app.init();
-  EXPECT_DOUBLE_EQ(std::get<double>(app.source.parameter_.value().get("source.amplitude")), 1.0);
-  EXPECT_DOUBLE_EQ(std::get<double>(app.filter.parameter_.value().get("ekf.r_yaw")), 0.5);
-  EXPECT_EQ(std::get<std::string>(app.sink.parameter_.value().get("name")), "param_app");
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.source.amplitude_), 1.0);
+  EXPECT_DOUBLE_EQ(std::get<double>(*app.filter.r_yaw_), 0.5);
+  EXPECT_EQ(std::get<std::string>(*app.sink.name_), "param_app");
 }
 
 TEST(ParamApp, ReadersShareOneObject)
@@ -63,7 +61,7 @@ TEST(ParamApp, SpinOnceUsesCachedParams)
   EXPECT_EQ(app.source.n, 5);
   EXPECT_EQ(app.filter.runs, 5);
   EXPECT_EQ(app.sink.count, 5);
-  EXPECT_NE(app.sink.last, std::get<double>(app.source.parameter_.value().get("source.offset")));
+  EXPECT_NE(app.sink.last, std::get<double>(*app.source.offset_));
 }
 
 TEST(ParamApp, ThreadedSpinProducesFrames)

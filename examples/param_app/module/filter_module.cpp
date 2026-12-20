@@ -12,6 +12,7 @@ FilterModule::FilterModule(Application & parent) : Base(parent) {}
 void FilterModule::init()
 {
   CREATE_GLOBAL_BUS(parameter_);
+  r_yaw_ = &parameter_.value().get("ekf.r_yaw");
 }
 
 void FilterModule::run()
@@ -20,7 +21,7 @@ void FilterModule::run()
   if (in == nullptr) {
     return;
   }
-  const double r_yaw = std::get<double>(parameter_.value().get("ekf.r_yaw"));
+  const double r_yaw = std::get<double>(*r_yaw_);
   last += r_yaw * (in->x - last);
   Sample out;
   out.n = in->n;

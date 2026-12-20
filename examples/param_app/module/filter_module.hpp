@@ -9,7 +9,7 @@ namespace param_app
 
 struct Application;
 
-/// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 来自只读参数表。
+/// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 在 `init()` 里从参数表取出。
 struct FilterModule : tact::Module<
                         Application,
                         tact::InputTrigger<SrcToFilt>,
@@ -30,6 +30,7 @@ struct FilterModule : tact::Module<
   void run() override;
 
   ParamBus::ReadOnly parameter_;
+  const tact::ParameterValue * r_yaw_ = nullptr;
   double last = 0;
   int runs = 0;
 };

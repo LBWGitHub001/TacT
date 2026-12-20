@@ -19,11 +19,16 @@ struct Consumer : tact::Module<App, tact::Timer<10>>
 {
   using Module::Module;
 
-  void init() override { CREATE_GLOBAL_BUS(bus_); }
+  void init() override
+  {
+    CREATE_GLOBAL_BUS(bus_);
+    gain_ = &bus_.value().get("gain");
+  }
 
   void run() override
   {
-    const int current = std::get<int>(bus_.value().get("gain"));
+    gain_ = &bus_.value().get("gain");
+    const int current = std::get<int>(*gain_);
     if (current != previous_) {
       std::cout << "applied=" << current << std::endl;
       previous_ = current;
@@ -32,6 +37,7 @@ struct Consumer : tact::Module<App, tact::Timer<10>>
 
 private:
   tact::GlobalBus<tact::ParamTable, tact::ParamTopic>::ReadOnly bus_;
+  const tact::ParameterValue * gain_ = nullptr;
   int previous_ = -1;
 };
 }  // namespace

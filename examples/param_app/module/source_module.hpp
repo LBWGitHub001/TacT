@@ -11,7 +11,7 @@ namespace param_app
 
 struct Application;
 
-/// 计时源。`parameter_` 是整张参数表的只读总线。
+/// 计时源。参数在 `init()` 里从参数表取出并记下引用。
 struct SourceModule : tact::Module<
                         Application,
                         tact::Timer<20, std::chrono::milliseconds>,
@@ -30,6 +30,9 @@ struct SourceModule : tact::Module<
   void run() override;
 
   ParamBus::ReadOnly parameter_;
+  const tact::ParameterValue * amplitude_ = nullptr;
+  const tact::ParameterValue * hertz_ = nullptr;
+  const tact::ParameterValue * offset_ = nullptr;
   int n = 0;
 };
 
