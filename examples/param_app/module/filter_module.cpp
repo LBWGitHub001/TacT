@@ -1,5 +1,7 @@
 #include "filter_module.hpp"
 
+#include <variant>
+
 #include "application.hpp"
 
 namespace param_app
@@ -18,7 +20,7 @@ void FilterModule::run()
   if (in == nullptr) {
     return;
   }
-  const double r_yaw = parameter_.value().get<double>("ekf.r_yaw");
+  const double r_yaw = std::get<double>(parameter_.value().get("ekf.r_yaw"));
   last += r_yaw * (in->x - last);
   Sample out;
   out.n = in->n;

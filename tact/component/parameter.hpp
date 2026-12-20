@@ -116,7 +116,7 @@ private:
       }
       const std::string key = data.at("param").template get<std::string>();
       ParamTable next = table->value();
-      next.set(key, json_to_param(next.at(key), data.at("value")));
+      next.set(key, json_to_param(next.get(key), data.at("value")));
       table->put(Timestamp{++seq_}, std::move(next));
       if (data.contains("request_id")) {
         nlohmann::json reply = {

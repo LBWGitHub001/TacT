@@ -3,6 +3,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 
 #include <omniscope/omniscope.hpp>
 
@@ -22,7 +23,7 @@ struct Consumer : tact::Module<App, tact::Timer<10>>
 
   void run() override
   {
-    const int current = bus_.value().get<int>("gain");
+    const int current = std::get<int>(bus_.value().get("gain"));
     if (current != previous_) {
       std::cout << "applied=" << current << std::endl;
       previous_ = current;

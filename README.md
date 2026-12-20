@@ -153,14 +153,16 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
   void init() override { CREATE_GLOBAL_BUS(parameter_); }
   Bus::ReadOnly parameter_;
   void run() override {
-    const double amplitude = parameter_.value().get<double>("source.amplitude");
+    const auto & amplitude = parameter_.value().get("source.amplitude");
+    const double value = std::get<double>(amplitude);
   }
 };
 ```
 
 - `Parameter` 是 Module，`Timer<50>`，建议声明在消费者之前，init 先填后绑。
-- 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get<T>("a.b")`。
-- 键缺失或类型不对，`get` 抛 `std::runtime_error`。
+- 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get("a.b")` 拿到该键上的引用。
+- 键缺失时 `get` 抛 `std::runtime_error`。读出具体类型用 `std::get<T>`。
+- 非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。
 - 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 `get`。
 - 嵌套 map 展成点号键。序列保持为一个键上的 `vector<double>`。
 

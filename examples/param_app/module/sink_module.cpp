@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "application.hpp"
@@ -26,11 +27,12 @@ void SinkModule::run()
   ++count;
   if (count == 1) {
     const tact::ParamTable & params = parameter_.value();
-    const std::vector<double> ids = params.get<std::vector<double>>("ekf.outpost.ids");
+    const auto & ids = std::get<std::vector<double>>(params.get("ekf.outpost.ids"));
     std::printf(
       "cfg name=%s enabled=%d retry=%d radius=%.4f ids=",
-      params.get<std::string>("name").c_str(), params.get<bool>("enabled") ? 1 : 0,
-      params.get<int>("retry"), params.get<double>("ekf.outpost.radius"));
+      std::get<std::string>(params.get("name")).c_str(),
+      std::get<bool>(params.get("enabled")) ? 1 : 0, std::get<int>(params.get("retry")),
+      std::get<double>(params.get("ekf.outpost.radius")));
     for (std::size_t i = 0; i < ids.size(); ++i) {
       std::printf("%s%.0f", i ? "," : "", ids[i]);
     }

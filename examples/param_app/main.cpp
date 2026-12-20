@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <iostream>
 #include <thread>
+#include <variant>
 
 #include "application.hpp"
 
@@ -15,9 +16,10 @@ int run(param_app::Application & app)
   const tact::ParamTable & params = app.source.parameter_.value();
   std::printf(
     "params amplitude=%.1f hertz=%.1f offset=%.1f r_yaw=%.1f radius=%.4f retry=%d\n",
-    params.get<double>("source.amplitude"), params.get<double>("source.hertz"),
-    params.get<double>("source.offset"), params.get<double>("ekf.r_yaw"),
-    params.get<double>("ekf.outpost.radius"), params.get<int>("retry"));
+    std::get<double>(params.get("source.amplitude")),
+    std::get<double>(params.get("source.hertz")), std::get<double>(params.get("source.offset")),
+    std::get<double>(params.get("ekf.r_yaw")), std::get<double>(params.get("ekf.outpost.radius")),
+    std::get<int>(params.get("retry")));
 
   std::thread spinner([&] { app.spin(); });
   std::this_thread::sleep_for(std::chrono::milliseconds(200));

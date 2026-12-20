@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <variant>
 
 #include "application.hpp"
 
@@ -24,13 +25,15 @@ void SourceModule::init()
 void SourceModule::run()
 {
   const tact::ParamTable & params = parameter_.value();
-  const double amplitude = params.get<double>("source.amplitude");
-  const double hertz = params.get<double>("source.hertz");
-  const double offset = params.get<double>("source.offset");
+  const auto & amplitude = params.get("source.amplitude");
+  const auto & hertz = params.get("source.hertz");
+  const auto & offset = params.get("source.offset");
   const double dt = std::chrono::duration<double>(this->Trigger::period()).count();
   Sample sample;
   sample.n = n;
-  sample.x = offset + amplitude * std::sin(2.0 * kPi * hertz * static_cast<double>(n) * dt);
+  sample.x = std::get<double>(offset) +
+             std::get<double>(amplitude) *
+               std::sin(2.0 * kPi * std::get<double>(hertz) * static_cast<double>(n) * dt);
   ++n;
   this->Port::send<SrcToFilt>(std::move(sample));
 }

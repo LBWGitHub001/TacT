@@ -4,6 +4,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -55,20 +56,23 @@ TEST(ParamTable, FlattenYamlAndFreezeKeys)
 {
   const YAML::Node node = YAML::Load(kYaml);
   auto table = tact::ParamTable::from_yaml(node);
-  EXPECT_EQ(table.get<int>("roi.x"), 420);
-  EXPECT_EQ(table.get<double>("ekf.m_ax"), 12.5);
-  EXPECT_TRUE(table.get<bool>("ekf.enable_ego_acc"));
-  EXPECT_EQ(table.get<std::vector<double>>("ekf.normal.p0").size(), 2u);
-  EXPECT_EQ(table.get<double>("fire_thresh"), 0.03125);
-  EXPECT_EQ(table.get<std::string>("enemy_color"), "blue");
-  EXPECT_EQ(table.get<std::string>("classify_model"), "assets/tiny_resnet.onnx");
-  EXPECT_EQ(table.get<std::vector<double>>("Q_yaw")[0], 9e6);
+  EXPECT_EQ(std::get<int>(table.get("roi.x")), 420);
+  EXPECT_EQ(std::get<double>(table.get("ekf.m_ax")), 12.5);
+  EXPECT_TRUE(std::get<bool>(table.get("ekf.enable_ego_acc")));
+  EXPECT_EQ(std::get<std::vector<double>>(table.get("ekf.normal.p0")).size(), 2u);
+  EXPECT_EQ(std::get<double>(table.get("fire_thresh")), 0.03125);
+  EXPECT_EQ(std::get<std::string>(table.get("enemy_color")), "blue");
+  EXPECT_EQ(std::get<std::string>(table.get("classify_model")), "assets/tiny_resnet.onnx");
+  EXPECT_EQ(std::get<std::vector<double>>(table.get("Q_yaw"))[0], 9e6);
   EXPECT_EQ(table.generation(), 0u);
-  EXPECT_NEAR(table.get<double>("yaw_offset"), 2.0, 1e-12);
+  EXPECT_EQ(std::get<int>(table.get("yaw_offset")), 2);
 
   table.set("fire_thresh", 0.01);
-  EXPECT_EQ(table.get<double>("fire_thresh"), 0.01);
+  EXPECT_EQ(std::get<double>(table.get("fire_thresh")), 0.01);
   EXPECT_EQ(table.generation(), 1u);
+
+  table.get("fire_thresh") = 0.02;
+  EXPECT_EQ(std::get<double>(table.get("fire_thresh")), 0.02);
 
   EXPECT_THROW(table.set("missing_key", 1.0), std::runtime_error);
   EXPECT_EQ(table.generation(), 1u);
@@ -88,9 +92,10 @@ TEST(Parameter, PublishesTableForReaders)
   Reader a(host);
   Reader b(host);
   host.init();
-  EXPECT_EQ(a.parameter_.value().get<int>("roi.x"), 420);
+  EXPECT_EQ(std::get<int>(a.parameter_.value().get("roi.x")), 420);
   EXPECT_EQ(&a.parameter_.value(), &b.parameter_.value());
-  EXPECT_EQ(a.parameter_.value().get<std::string>("enemy_color"), "blue");
+  EXPECT_EQ(&a.parameter_.value().get("enemy_color"), &b.parameter_.value().get("enemy_color"));
+  EXPECT_EQ(std::get<std::string>(a.parameter_.value().get("enemy_color")), "blue");
 }
 
 TEST(Parameter, FileLoadPublishesSameShape)
@@ -98,10 +103,10 @@ TEST(Parameter, FileLoadPublishesSameShape)
   Host host(PARAM_TEST_YAML);
   Reader reader(host);
   host.init();
-  EXPECT_DOUBLE_EQ(reader.parameter_.value().get<double>("ekf.r_yaw"), 2.0);
-  EXPECT_DOUBLE_EQ(reader.parameter_.value().get<double>("ekf.outpost.radius"), 0.2765);
+  EXPECT_DOUBLE_EQ(std::get<double>(reader.parameter_.value().get("ekf.r_yaw")), 2.0);
+  EXPECT_DOUBLE_EQ(std::get<double>(reader.parameter_.value().get("ekf.outpost.radius")), 0.2765);
   EXPECT_EQ(
-    reader.parameter_.value().get<std::vector<double>>("ekf.outpost.ids"),
+    std::get<std::vector<double>>(reader.parameter_.value().get("ekf.outpost.ids")),
     (std::vector<double>{1, 2, 3}));
 }
 
@@ -110,7 +115,7 @@ TEST(Parameter, YamlKeyAppearsWithoutNewDeclarations)
   Host host(std::string(kYaml) + "source:\n  foo: 1.25\n");
   Reader reader(host);
   host.init();
-  EXPECT_DOUBLE_EQ(reader.parameter_.value().get<double>("source.foo"), 1.25);
+  EXPECT_DOUBLE_EQ(std::get<double>(reader.parameter_.value().get("source.foo")), 1.25);
 }
 
 TEST(Parameter, MissingKeyThrows)
@@ -118,7 +123,7 @@ TEST(Parameter, MissingKeyThrows)
   Host host(kYaml);
   Reader reader(host);
   host.init();
-  EXPECT_THROW(reader.parameter_.value().get<double>("missing"), std::runtime_error);
+  EXPECT_THROW(reader.parameter_.value().get("missing"), std::runtime_error);
 }
 
 TEST(Parameter, BadPathThrowsBeforePublish)
