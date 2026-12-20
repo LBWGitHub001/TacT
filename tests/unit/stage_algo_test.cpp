@@ -1,5 +1,5 @@
 #include "application.hpp"
-#include "detector_module.hpp"
+#include "module/detector_module.hpp"
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/timestamp.hpp"
 #include "tact/component/module.hpp"

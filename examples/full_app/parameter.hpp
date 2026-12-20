@@ -2,7 +2,7 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_PARAMETER_HPP
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "module/topics.hpp"
 
 namespace full_app
 {

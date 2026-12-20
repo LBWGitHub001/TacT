@@ -2,9 +2,9 @@ add_library(
   device_app_lib STATIC
   application.cpp
   application.hpp
-  camera_device.hpp
-  sink_module.hpp
-  topics.hpp)
+  module/camera_device.hpp
+  module/sink_module.hpp
+  module/topics.hpp)
 target_include_directories(device_app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(device_app_lib PUBLIC tact::tact)
 

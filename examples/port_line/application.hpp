@@ -1,10 +1,10 @@
 #ifndef REFACTOR_EXAMPLES_PORT_LINE_APPLICATION_HPP
 #define REFACTOR_EXAMPLES_PORT_LINE_APPLICATION_HPP
 
-#include "convolve_module.hpp"
+#include "module/convolve_module.hpp"
+#include "module/generate_module.hpp"
+#include "module/lowpass_module.hpp"
 #include "tact/tact.hpp"
-#include "generate_module.hpp"
-#include "lowpass_module.hpp"
 
 namespace port_line
 {

@@ -76,13 +76,16 @@ tact/component/   Application / Module / Process / Algorithm、Initial、Paramet
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
-examples/min_app/      相机 → 检测 / 录制 → 瞄准
-examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
-examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
-examples/continue_app/ Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
-examples/param_app/    Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
-examples/router_app/   DataFanout / DataSelector，控制线运行期切 mask / index
-examples/device_app/   Device 自持线程相机 → InputTrigger Sink
+examples/<app>/main.cpp          入口
+examples/<app>/application.hpp   装配根，只组合 module/
+examples/<app>/module/           Module / Process / Device 与 Topic
+examples/min_app/                相机 → 检测 / 录制 → 瞄准
+examples/port_line/              计时源 → 低通 → 卷积打印（纯 Port）
+examples/fanout_app/             Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
+examples/continue_app/           Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
+examples/param_app/              Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
+examples/router_app/             DataFanout / DataSelector，控制线运行期切 mask / index
+examples/device_app/             Device 自持线程相机 → InputTrigger Sink
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败

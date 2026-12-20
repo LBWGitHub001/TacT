@@ -1,18 +1,18 @@
 set(CONTINUE_APP_SOURCES
   application.cpp
-  camera_module.cpp
-  detector_module.cpp
-  solver_process.cpp
-  aimer_process.cpp
-  uart_sink_module.cpp)
+  module/camera_module.cpp
+  module/detector_module.cpp
+  module/solver_process.cpp
+  module/aimer_process.cpp
+  module/uart_sink_module.cpp)
 set(CONTINUE_APP_HEADERS
   application.hpp
-  camera_module.hpp
-  detector_module.hpp
-  solver_process.hpp
-  aimer_process.hpp
-  uart_sink_module.hpp
-  topics.hpp)
+  module/camera_module.hpp
+  module/detector_module.hpp
+  module/solver_process.hpp
+  module/aimer_process.hpp
+  module/uart_sink_module.hpp
+  module/topics.hpp)
 
 # 测试链这份静态库。
 add_library(continue_app_lib STATIC ${CONTINUE_APP_SOURCES} ${CONTINUE_APP_HEADERS})

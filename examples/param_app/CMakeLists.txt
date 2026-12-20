@@ -1,14 +1,14 @@
 set(PARAM_APP_SOURCES
   application.cpp
-  source_module.cpp
-  filter_module.cpp
-  sink_module.cpp)
+  module/source_module.cpp
+  module/filter_module.cpp
+  module/sink_module.cpp)
 set(PARAM_APP_HEADERS
   application.hpp
-  source_module.hpp
-  filter_module.hpp
-  sink_module.hpp
-  topics.hpp)
+  module/source_module.hpp
+  module/filter_module.hpp
+  module/sink_module.hpp
+  module/topics.hpp)
 
 # 测试链这份静态库。
 add_library(param_app_lib STATIC ${PARAM_APP_SOURCES} ${PARAM_APP_HEADERS})

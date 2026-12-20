@@ -1,18 +1,18 @@
 #ifndef AUTO_AIM_EXAMPLES_FULL_APP_APPLICATION_HPP
 #define AUTO_AIM_EXAMPLES_FULL_APP_APPLICATION_HPP
 
-#include "aim_detector_module.hpp"
-#include "aim_tracker_module.hpp"
-#include "buff_detector_module.hpp"
-#include "buff_tracker_module.hpp"
-#include "camera_switch_module.hpp"
-#include "client_module.hpp"
+#include "module/aim_detector_module.hpp"
+#include "module/aim_tracker_module.hpp"
+#include "module/buff_detector_module.hpp"
+#include "module/buff_tracker_module.hpp"
+#include "module/camera_switch_module.hpp"
+#include "module/client_module.hpp"
+#include "module/hik_camera.hpp"
+#include "module/omni_det_module.hpp"
+#include "module/uart_module.hpp"
+#include "module/usb_camera.hpp"
 #include "parameter.hpp"
-#include "hik_camera.hpp"
-#include "omni_det_module.hpp"
 #include "tact/tact.hpp"
-#include "uart_module.hpp"
-#include "usb_camera.hpp"
 
 namespace full_app
 {

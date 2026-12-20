@@ -2,21 +2,21 @@
 set(FULL_APP_HEADERS
   algorithms.hpp
   application.hpp
-  aim_detector_module.hpp
-  aim_tracker_module.hpp
+  module/aim_detector_module.hpp
+  module/aim_tracker_module.hpp
   bus_util.hpp
-  buff_detector_module.hpp
-  buff_tracker_module.hpp
-  camera_switch_module.hpp
-  client_module.hpp
+  module/buff_detector_module.hpp
+  module/buff_tracker_module.hpp
+  module/camera_switch_module.hpp
+  module/client_module.hpp
   parameter.hpp
-  hik_camera.hpp
-  omni_det_module.hpp
+  module/hik_camera.hpp
+  module/omni_det_module.hpp
   pump.hpp
-  stages.hpp
-  topics.hpp
-  uart_module.hpp
-  usb_camera.hpp)
+  module/stages.hpp
+  module/topics.hpp
+  module/uart_module.hpp
+  module/usb_camera.hpp)
 
 add_library(full_app_headers INTERFACE)
 target_include_directories(full_app_headers INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})

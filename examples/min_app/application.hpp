@@ -1,11 +1,11 @@
 #ifndef REFACTOR_EXAMPLES_MIN_APP_APPLICATION_HPP
 #define REFACTOR_EXAMPLES_MIN_APP_APPLICATION_HPP
 
-#include "aim_module.hpp"
-#include "camera_module.hpp"
-#include "detector_module.hpp"
+#include "module/aim_module.hpp"
+#include "module/camera_module.hpp"
+#include "module/detector_module.hpp"
+#include "module/recorder_module.hpp"
 #include "tact/tact.hpp"
-#include "recorder_module.hpp"
 
 namespace min_app
 {

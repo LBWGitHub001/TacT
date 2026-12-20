@@ -1,11 +1,11 @@
 #ifndef TACT_EXAMPLES_ROUTER_APP_APPLICATION_HPP
 #define TACT_EXAMPLES_ROUTER_APP_APPLICATION_HPP
 
-#include "controller_module.hpp"
-#include "sink_module.hpp"
-#include "source_module.hpp"
+#include "module/controller_module.hpp"
+#include "module/sink_module.hpp"
+#include "module/source_module.hpp"
+#include "module/topics.hpp"
 #include "tact/tact.hpp"
-#include "topics.hpp"
 
 namespace router_app
 {

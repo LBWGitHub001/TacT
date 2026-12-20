@@ -1,22 +1,22 @@
 set(FANOUT_APP_SOURCES
   application.cpp
-  camera_module.cpp
-  detector_module.cpp
-  tracker_module.cpp
-  planner_module.cpp
-  uart_sink_module.cpp
-  info_module.cpp
-  debug_module.cpp)
+  module/camera_module.cpp
+  module/detector_module.cpp
+  module/tracker_module.cpp
+  module/planner_module.cpp
+  module/uart_sink_module.cpp
+  module/info_module.cpp
+  module/debug_module.cpp)
 set(FANOUT_APP_HEADERS
   application.hpp
-  camera_module.hpp
-  detector_module.hpp
-  tracker_module.hpp
-  planner_module.hpp
-  uart_sink_module.hpp
-  info_module.hpp
-  debug_module.hpp
-  topics.hpp)
+  module/camera_module.hpp
+  module/detector_module.hpp
+  module/tracker_module.hpp
+  module/planner_module.hpp
+  module/uart_sink_module.hpp
+  module/info_module.hpp
+  module/debug_module.hpp
+  module/topics.hpp)
 
 # 测试链这份静态库。
 add_library(fanout_app_lib STATIC ${FANOUT_APP_SOURCES} ${FANOUT_APP_HEADERS})

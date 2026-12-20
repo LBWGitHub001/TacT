@@ -53,4 +53,4 @@ flowchart TB
 
 Methods **不是** TacT 组件。它不是 Plugin，不进 `init_tree`。
 
-Modules 目录里的类型才是 `tact::Module` / `Process` / `Device`。Application 目录里的类型才是 `tact::Application`。
+`module/` 里的类型才是 `tact::Module` / `Process` / `Device`。示例根目录只放 `main` 与 `application.hpp` / `application.cpp`。

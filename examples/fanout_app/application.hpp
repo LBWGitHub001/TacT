@@ -1,14 +1,14 @@
 #ifndef REFACTOR_EXAMPLES_FANOUT_APP_APPLICATION_HPP
 #define REFACTOR_EXAMPLES_FANOUT_APP_APPLICATION_HPP
 
-#include "camera_module.hpp"
-#include "debug_module.hpp"
-#include "detector_module.hpp"
+#include "module/camera_module.hpp"
+#include "module/debug_module.hpp"
+#include "module/detector_module.hpp"
+#include "module/info_module.hpp"
+#include "module/planner_module.hpp"
+#include "module/tracker_module.hpp"
+#include "module/uart_sink_module.hpp"
 #include "tact/tact.hpp"
-#include "info_module.hpp"
-#include "planner_module.hpp"
-#include "tracker_module.hpp"
-#include "uart_sink_module.hpp"
 
 namespace fanout_app
 {

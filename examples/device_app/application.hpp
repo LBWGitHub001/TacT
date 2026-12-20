@@ -1,10 +1,10 @@
 #ifndef TACT_EXAMPLES_DEVICE_APP_APPLICATION_HPP
 #define TACT_EXAMPLES_DEVICE_APP_APPLICATION_HPP
 
-#include "camera_device.hpp"
-#include "sink_module.hpp"
+#include "module/camera_device.hpp"
+#include "module/sink_module.hpp"
+#include "module/topics.hpp"
 #include "tact/tact.hpp"
-#include "topics.hpp"
 
 namespace device_app
 {

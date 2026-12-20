@@ -2,13 +2,13 @@ add_library(
   port_line_lib STATIC
   application.cpp
   application.hpp
-  generate_module.cpp
-  generate_module.hpp
-  lowpass_module.cpp
-  lowpass_module.hpp
-  convolve_module.cpp
-  convolve_module.hpp
-  topics.hpp)
+  module/generate_module.cpp
+  module/generate_module.hpp
+  module/lowpass_module.cpp
+  module/lowpass_module.hpp
+  module/convolve_module.cpp
+  module/convolve_module.hpp
+  module/topics.hpp)
 target_include_directories(port_line_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(port_line_lib PUBLIC tact::tact)
 

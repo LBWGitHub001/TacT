@@ -3,10 +3,10 @@
 
 #include <string>
 
-#include "filter_module.hpp"
+#include "module/filter_module.hpp"
+#include "module/sink_module.hpp"
+#include "module/source_module.hpp"
 #include "tact/tact.hpp"
-#include "sink_module.hpp"
-#include "source_module.hpp"
 
 namespace param_app
 {
