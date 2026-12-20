@@ -72,6 +72,9 @@ target_link_libraries(router_app_test PRIVATE router_app_lib)
 tact_gtest(device_app_test integration/device_app_test.cpp)
 target_link_libraries(device_app_test PRIVATE device_app_lib)
 
+tact_gtest(server_app_test integration/server_app_test.cpp)
+target_link_libraries(server_app_test PRIVATE server_app_lib)
+
 tact_gtest(config_path_test unit/config_path_test.cpp)
 
 if(UNIX)
