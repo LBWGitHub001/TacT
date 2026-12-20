@@ -23,12 +23,14 @@ void SourceModule::init()
 
 void SourceModule::run()
 {
-  const SourceParams & params = parameter_.value();
+  const tact::ParamTable & params = parameter_.value();
+  const double amplitude = params.get<double>("source.amplitude");
+  const double hertz = params.get<double>("source.hertz");
+  const double offset = params.get<double>("source.offset");
   const double dt = std::chrono::duration<double>(this->Trigger::period()).count();
   Sample sample;
   sample.n = n;
-  sample.x = params.offset +
-             params.amplitude * std::sin(2.0 * kPi * params.hertz * static_cast<double>(n) * dt);
+  sample.x = offset + amplitude * std::sin(2.0 * kPi * hertz * static_cast<double>(n) * dt);
   ++n;
   this->Port::send<SrcToFilt>(std::move(sample));
 }

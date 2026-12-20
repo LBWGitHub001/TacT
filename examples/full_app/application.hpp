@@ -19,7 +19,7 @@ namespace full_app
 
 /// 装配根。按层级分工：
 ///
-/// - Parameter：裁判模式初值 Idle
+/// - RefereeSeed：裁判模式初值 Idle
 /// - Device 相机：SDK 风格自持线程，框架不 spin
 /// - Module `Uart`：`InputTrigger<CmdToUart>` 听指令；同一拍收上行、发下行
 /// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout / Selector 控制线
@@ -51,7 +51,7 @@ struct Application : tact::Application<>
 
   FakeClock clock;
 
-  Parameter<Application> parameter;
+  RefereeSeed<Application> referee_seed;
   HikCamera<Application> hik;
   UsbCamera<Application, Usb0ToDet, 0> usb0;
   UsbCamera<Application, Usb1ToDet, 1> usb1;
@@ -68,7 +68,7 @@ struct Application : tact::Application<>
   OmniDetModule<Application, Usb1ToDet, Omni1Latest, 1> omni_det1;
 
   Application()
-      : parameter(*this),
+      : referee_seed(*this),
         hik(*this),
         usb0(*this),
         usb1(*this),

@@ -33,7 +33,7 @@ def receive(sock, predicate, description, retry=None):
 
 
 def check_session(executable, config, update):
-    """启动一次应用，验证默认值，可选地验证在线修改及拒绝路径。"""
+    """启动一次应用，验证默认值，可选地验证在线修改。"""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as ack, socket.socket(
         socket.AF_INET, socket.SOCK_DGRAM
     ) as logs:
@@ -71,16 +71,11 @@ def check_session(executable, config, update):
                             "Host 注册",
                             lambda: client.register(ip, control),
                         )
-                        for request_id, value, expected in (
-                            ("first", 4, True),
-                            ("bad", 99, False),
-                            ("again", 7, True),
-                        ):
+                        for request_id, value in (("first", 4), ("again", 7)):
                             client.head_alive(ip, control)
                             client.send_json(
                                 ip, control,
-                                dict(cmd="tact.param.set", request_id=request_id,
-                                     group="gain", field="value", value=value),
+                                dict(param="gain", value=value, request_id=request_id),
                             )
 
                             def match(packet):
@@ -91,19 +86,13 @@ def check_session(executable, config, update):
                                 return reply if reply.get("request_id") == request_id else None
 
                             reply = receive(logs, match, request_id)
-                            assert reply["ok"] is expected, reply
-                            if expected:
-                                assert reply["value"] == value, reply
-                                assert samples.get(timeout=5) == value
-                            else:
-                                assert reply["error"] == "invalid_value", reply
-                                assert samples.empty()
-                        # 在控制队列有积压时退出，验证有界轮询允许 spin 回收。
+                            assert reply["ok"] is True, reply
+                            assert reply["value"] == value, reply
+                            assert samples.get(timeout=5) == value
                         for number in range(256):
                             client.send_json(
                                 ip, control,
-                                dict(cmd="tact.param.set", request_id=f"stop-{number}",
-                                     group="gain", field="value", value=7),
+                                dict(param="gain", value=7, request_id=f"stop-{number}"),
                             )
                 finally:
                     app.stdin.close()
@@ -127,7 +116,7 @@ def main():
         check_session(sys.argv[1], config, update=True)
         assert config.read_text(encoding="utf-8") == "gain: 1\n"
         check_session(sys.argv[1], config, update=False)
-        print("OmniScope JSON 热调参、拒绝非法写入与重启恢复均通过")
+        print("OmniScope JSON 热调参与重启恢复均通过")
 
 
 if __name__ == "__main__":

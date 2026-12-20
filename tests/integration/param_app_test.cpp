@@ -14,40 +14,42 @@ namespace
 {
 
 using param_app::Application;
+using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
 
 TEST(ParamApp, BuiltinConfigBindsReadOnly)
 {
   Application app;
   app.init();
-  const auto & src = app.source.parameter_.value();
-  EXPECT_DOUBLE_EQ(src.amplitude, 1.0);
-  EXPECT_DOUBLE_EQ(src.hertz, 5.0);
-  EXPECT_DOUBLE_EQ(src.offset, 0.0);
-  EXPECT_DOUBLE_EQ(app.filter.parameter_.value().r_yaw, 0.5);
-  EXPECT_DOUBLE_EQ(app.sink.ekf_.value().radius, 0.2765);
-  EXPECT_EQ(app.sink.ekf_.value().ids, (std::vector<int>{1, 2, 3}));
-  EXPECT_EQ(app.sink.app_.value().retry, 3);
-  EXPECT_TRUE(app.sink.app_.value().enabled);
-  EXPECT_EQ(app.sink.app_.value().name, "param_app");
+  const tact::ParamTable & params = app.source.parameter_.value();
+  EXPECT_DOUBLE_EQ(params.get<double>("source.amplitude"), 1.0);
+  EXPECT_DOUBLE_EQ(params.get<double>("source.hertz"), 5.0);
+  EXPECT_DOUBLE_EQ(params.get<double>("source.offset"), 0.0);
+  EXPECT_DOUBLE_EQ(app.filter.parameter_.value().get<double>("ekf.r_yaw"), 0.5);
+  EXPECT_DOUBLE_EQ(app.sink.parameter_.value().get<double>("ekf.outpost.radius"), 0.2765);
+  EXPECT_EQ(
+    app.sink.parameter_.value().get<std::vector<double>>("ekf.outpost.ids"),
+    (std::vector<double>{1, 2, 3}));
+  EXPECT_EQ(app.sink.parameter_.value().get<int>("retry"), 3);
+  EXPECT_TRUE(app.sink.parameter_.value().get<bool>("enabled"));
+  EXPECT_EQ(app.sink.parameter_.value().get<std::string>("name"), "param_app");
 }
 
 TEST(ParamApp, FileConfigBindsSameKeys)
 {
   Application app(PARAM_APP_YAML);
   app.init();
-  EXPECT_DOUBLE_EQ(app.source.parameter_.value().amplitude, 1.0);
-  EXPECT_DOUBLE_EQ(app.filter.parameter_.value().r_yaw, 0.5);
-  EXPECT_EQ(app.sink.app_.value().name, "param_app");
+  EXPECT_DOUBLE_EQ(app.source.parameter_.value().get<double>("source.amplitude"), 1.0);
+  EXPECT_DOUBLE_EQ(app.filter.parameter_.value().get<double>("ekf.r_yaw"), 0.5);
+  EXPECT_EQ(app.sink.parameter_.value().get<std::string>("name"), "param_app");
 }
 
 TEST(ParamApp, ReadersShareOneObject)
 {
   Application app;
   app.init();
-  using Bus = tact::GlobalBus<param_app::SourceParams, param_app::SourceCfg>;
-  Bus::ReadOnly other(app.CreateGlobalBus<param_app::SourceParams, param_app::SourceCfg>());
+  ParamBus::ReadOnly other(app.CreateGlobalBus<tact::ParamTable, tact::ParamTopic>());
   EXPECT_EQ(&app.source.parameter_.value(), &other.value());
-  EXPECT_EQ(&app.filter.parameter_.value(), &app.sink.ekf_.value());
+  EXPECT_EQ(&app.filter.parameter_.value(), &app.sink.parameter_.value());
 }
 
 TEST(ParamApp, SpinOnceUsesCachedParams)
@@ -60,7 +62,7 @@ TEST(ParamApp, SpinOnceUsesCachedParams)
   EXPECT_EQ(app.source.n, 5);
   EXPECT_EQ(app.filter.runs, 5);
   EXPECT_EQ(app.sink.count, 5);
-  EXPECT_NE(app.sink.last, app.source.parameter_.value().offset);
+  EXPECT_NE(app.sink.last, app.source.parameter_.value().get<double>("source.offset"));
 }
 
 TEST(ParamApp, ThreadedSpinProducesFrames)
@@ -86,10 +88,10 @@ TEST(ParamApp, StructViewHasPortChain)
   EXPECT_NE(view.find("\"name\": \"param_app::FilterModule\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"param_app::SinkModule\""), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
-  EXPECT_NE(view.find("\"layer\": \"Initial\""), std::string::npos);
-  EXPECT_NE(view.find("\"name\": \"param_app::Server\""), std::string::npos);
+  EXPECT_NE(view.find("\"layer\": \"Module\""), std::string::npos);
+  EXPECT_NE(view.find("Parameter"), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
-  EXPECT_NE(view.find("\"topic\": \"param_app::SourceCfg\""), std::string::npos);
+  EXPECT_NE(view.find("\"topic\": \"tact::ParamTopic\""), std::string::npos);
 }
 
 }  // namespace

@@ -5,7 +5,6 @@ set(PARAM_APP_SOURCES
   sink_module.cpp)
 set(PARAM_APP_HEADERS
   application.hpp
-  params.hpp
   source_module.hpp
   filter_module.hpp
   sink_module.hpp

@@ -4,7 +4,6 @@
 #include <chrono>
 
 #include "tact/tact.hpp"
-#include "params.hpp"
 #include "topics.hpp"
 
 namespace param_app
@@ -12,7 +11,7 @@ namespace param_app
 
 struct Application;
 
-/// 计时源。`parameter_` 是 `GlobalBus<SourceParams, SourceCfg>::ReadOnly`。
+/// 计时源。`parameter_` 是整张参数表的只读总线。
 struct SourceModule : tact::Module<
                         Application,
                         tact::Timer<20, std::chrono::milliseconds>,
@@ -22,9 +21,9 @@ struct SourceModule : tact::Module<
     Application,
     tact::Timer<20, std::chrono::milliseconds>,
     tact::OutPort<Sample, SrcToFilt>>;
-  using ParamBus = tact::GlobalBus<SourceParams, SourceCfg>;
+  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
 
-  /// @param parent 装配根；ParaServer 在 init 里把参数 put 进 Bus
+  /// @param parent 装配根；Parameter 在 init 里把表 put 进 Bus
   explicit SourceModule(Application & parent);
 
   void init() override;

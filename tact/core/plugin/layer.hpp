@@ -24,7 +24,7 @@ struct Process
 {};
 
 /// 一次性准备层级。无 Port、无 Trigger、不占线程。只在 `init()` 跑一次。
-/// 统筹公用、不好收进某一个 Module 的东西（参数初值、共享槽）。
+/// 统筹公用、不好收进某一个 Module 的东西（共享初值、共享槽）。
 struct Initial
 {};
 

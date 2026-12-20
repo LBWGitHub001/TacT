@@ -18,7 +18,7 @@ void FilterModule::run()
   if (in == nullptr) {
     return;
   }
-  const double r_yaw = parameter_.value().r_yaw;
+  const double r_yaw = parameter_.value().get<double>("ekf.r_yaw");
   last += r_yaw * (in->x - last);
   Sample out;
   out.n = in->n;

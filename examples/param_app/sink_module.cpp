@@ -1,6 +1,8 @@
 #include "sink_module.hpp"
 
 #include <cstdio>
+#include <string>
+#include <vector>
 
 #include "application.hpp"
 
@@ -11,8 +13,7 @@ SinkModule::SinkModule(Application & parent) : Base(parent) {}
 
 void SinkModule::init()
 {
-  CREATE_GLOBAL_BUS(ekf_);
-  CREATE_GLOBAL_BUS(app_);
+  CREATE_GLOBAL_BUS(parameter_);
 }
 
 void SinkModule::run()
@@ -24,13 +25,14 @@ void SinkModule::run()
   last = in->x;
   ++count;
   if (count == 1) {
-    const EkfParams & ekf = ekf_.value();
-    const AppParams & app = app_.value();
+    const tact::ParamTable & params = parameter_.value();
+    const std::vector<double> ids = params.get<std::vector<double>>("ekf.outpost.ids");
     std::printf(
-      "cfg name=%s enabled=%d retry=%d radius=%.4f ids=", app.name.c_str(), app.enabled ? 1 : 0,
-      app.retry, ekf.radius);
-    for (std::size_t i = 0; i < ekf.ids.size(); ++i) {
-      std::printf("%s%d", i ? "," : "", ekf.ids[i]);
+      "cfg name=%s enabled=%d retry=%d radius=%.4f ids=",
+      params.get<std::string>("name").c_str(), params.get<bool>("enabled") ? 1 : 0,
+      params.get<int>("retry"), params.get<double>("ekf.outpost.radius"));
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+      std::printf("%s%.0f", i ? "," : "", ids[i]);
     }
     std::printf("\n");
   }

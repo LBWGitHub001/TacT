@@ -11,7 +11,7 @@ namespace tact
 /// 一次性准备组件。无 Port、无 Trigger、无 `enable_thread`。
 ///
 /// 只挂 Application，与 Module 不平级。只在 `init()` 执行一次：统筹公用、
-/// 不好收进某一个 Module 的东西（参数、共享 GlobalBus 建槽/填值）。
+/// 不好收进某一个 Module 的东西（共享 GlobalBus 建槽/填值）。
 /// `run` / `spin` / `spin_once` 保持默认空；`Application::spin()` 跳过它。
 ///
 /// 带初值的 Memory 创建（`init_memory`）只能写在本类型上。Module 用

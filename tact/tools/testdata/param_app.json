@@ -3,64 +3,24 @@
   "layer": "Application",
   "name": "param_app::Application",
   "symbol": "N9param_app11ApplicationE",
-  "capabilities": [
-    "memory.global",
-    "bus.global",
-    "wire"
-  ],
+  "capabilities": ["memory.global", "bus.global", "wire"],
   "trigger": "",
   "ports": [],
   "buses": [],
   "memories": [
-    {
-      "scope": "global",
-      "type": "param_app::AppParams",
-      "topic": "param_app::AppCfg",
-      "symbol": "N9param_app6AppCfgE"
-    },
-    {
-      "scope": "global",
-      "type": "param_app::EkfParams",
-      "topic": "param_app::EkfCfg",
-      "symbol": "N9param_app6EkfCfgE"
-    },
-    {
-      "scope": "global",
-      "type": "param_app::SourceParams",
-      "topic": "param_app::SourceCfg",
-      "symbol": "N9param_app9SourceCfgE"
-    }
+    {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
   ],
   "children": [
     {
       "id": "0.0",
-      "layer": "Initial",
-      "name": "param_app::Server",
-      "symbol": "N9param_app6ServerE",
-      "capabilities": [
-        "bus.global"
-      ],
-      "trigger": "",
+      "layer": "Module",
+      "name": "tact::Parameter<param_app::Application>",
+      "symbol": "N4tact9ParameterIN9param_app11ApplicationEEE",
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
+      "trigger": "SelfTrigger",
       "ports": [],
       "buses": [
-        {
-          "scope": "global",
-          "type": "param_app::SourceParams",
-          "topic": "param_app::SourceCfg",
-          "symbol": "N9param_app9SourceCfgE"
-        },
-        {
-          "scope": "global",
-          "type": "param_app::EkfParams",
-          "topic": "param_app::EkfCfg",
-          "symbol": "N9param_app6EkfCfgE"
-        },
-        {
-          "scope": "global",
-          "type": "param_app::AppParams",
-          "topic": "param_app::AppCfg",
-          "symbol": "N9param_app6AppCfgE"
-        }
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
       ],
       "memories": [],
       "children": []
@@ -70,29 +30,13 @@
       "layer": "Module",
       "name": "param_app::SourceModule",
       "symbol": "N9param_app12SourceModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {
-          "dir": "out",
-          "topic": "param_app::SrcToFilt",
-          "symbol": "N9param_app9SrcToFiltE"
-        }
+        {"dir": "out", "topic": "param_app::SrcToFilt", "symbol": "N9param_app9SrcToFiltE"}
       ],
       "buses": [
-        {
-          "scope": "global",
-          "type": "param_app::SourceParams",
-          "topic": "param_app::SourceCfg",
-          "symbol": "N9param_app9SourceCfgE"
-        }
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
       ],
       "memories": [],
       "children": []
@@ -102,34 +46,14 @@
       "layer": "Module",
       "name": "param_app::FilterModule",
       "symbol": "N9param_app12FilterModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "param_app::SrcToFilt",
-          "symbol": "N9param_app9SrcToFiltE"
-        },
-        {
-          "dir": "out",
-          "topic": "param_app::FiltToSink",
-          "symbol": "N9param_app10FiltToSinkE"
-        }
+        {"dir": "in", "topic": "param_app::SrcToFilt", "symbol": "N9param_app9SrcToFiltE"},
+        {"dir": "out", "topic": "param_app::FiltToSink", "symbol": "N9param_app10FiltToSinkE"}
       ],
       "buses": [
-        {
-          "scope": "global",
-          "type": "param_app::EkfParams",
-          "topic": "param_app::EkfCfg",
-          "symbol": "N9param_app6EkfCfgE"
-        }
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
       ],
       "memories": [],
       "children": []
@@ -139,86 +63,21 @@
       "layer": "Module",
       "name": "param_app::SinkModule",
       "symbol": "N9param_app10SinkModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "param_app::FiltToSink",
-          "symbol": "N9param_app10FiltToSinkE"
-        }
+        {"dir": "in", "topic": "param_app::FiltToSink", "symbol": "N9param_app10FiltToSinkE"}
       ],
       "buses": [
-        {
-          "scope": "global",
-          "type": "param_app::EkfParams",
-          "topic": "param_app::EkfCfg",
-          "symbol": "N9param_app6EkfCfgE"
-        },
-        {
-          "scope": "global",
-          "type": "param_app::AppParams",
-          "topic": "param_app::AppCfg",
-          "symbol": "N9param_app6AppCfgE"
-        }
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
       ],
       "memories": [],
       "children": []
     }
   ],
   "links": [
-    {
-      "kind": "port",
-      "topic": "param_app::FiltToSink",
-      "from": "0.2",
-      "to": "0.3"
-    },
-    {
-      "kind": "port",
-      "topic": "param_app::SrcToFilt",
-      "from": "0.1",
-      "to": "0.2"
-    },
-    {
-      "kind": "bus",
-      "scope": "global",
-      "type": "param_app::EkfParams",
-      "topic": "param_app::EkfCfg",
-      "host": "0",
-      "clients": [
-        "0.0",
-        "0.2",
-        "0.3"
-      ]
-    },
-    {
-      "kind": "bus",
-      "scope": "global",
-      "type": "param_app::SourceParams",
-      "topic": "param_app::SourceCfg",
-      "host": "0",
-      "clients": [
-        "0.0",
-        "0.1"
-      ]
-    },
-    {
-      "kind": "bus",
-      "scope": "global",
-      "type": "param_app::AppParams",
-      "topic": "param_app::AppCfg",
-      "host": "0",
-      "clients": [
-        "0.0",
-        "0.3"
-      ]
-    }
+    {"kind": "port", "topic": "param_app::FiltToSink", "from": "0.2", "to": "0.3"},
+    {"kind": "port", "topic": "param_app::SrcToFilt", "from": "0.1", "to": "0.2"},
+    {"kind": "bus", "scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "host": "0", "clients": ["0.0", "0.1", "0.2", "0.3"]}
   ]
 }

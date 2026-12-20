@@ -2,7 +2,6 @@
 #define REFACTOR_EXAMPLES_PARAM_APP_FILTER_MODULE_HPP
 
 #include "tact/tact.hpp"
-#include "params.hpp"
 #include "topics.hpp"
 
 namespace param_app
@@ -10,7 +9,7 @@ namespace param_app
 
 struct Application;
 
-/// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 来自只读参数 Bus。
+/// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 来自只读参数表。
 struct FilterModule : tact::Module<
                         Application,
                         tact::InputTrigger<SrcToFilt>,
@@ -22,7 +21,7 @@ struct FilterModule : tact::Module<
     tact::InputTrigger<SrcToFilt>,
     tact::InPort<Sample, SrcToFilt>,
     tact::OutPort<Sample, FiltToSink>>;
-  using ParamBus = tact::GlobalBus<EkfParams, EkfCfg>;
+  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
 
   /// @param parent 装配根
   explicit FilterModule(Application & parent);

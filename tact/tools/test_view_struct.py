@@ -104,20 +104,18 @@ class FanoutDotTest(unittest.TestCase):
 
 
 class ParamAppDotTest(unittest.TestCase):
-    """param_app：Initial Server 填色，SourceCfg 虚线从 Server 指到 App。"""
+    """param_app：Parameter Module 与各读者共用 ParamTopic。"""
 
     def setUp(self) -> None:
         self.dot = to_dot(_load("param_app.json"))
 
-    def test_initial_fillcolor(self) -> None:
-        self.assertIn("Initial Server", self.dot)
-        self.assertIn("fillcolor=palegreen", self.dot)
+    def test_parameter_is_module(self) -> None:
+        self.assertIn("<B>Parameter</B>", self.dot)
+        self.assertIn("tact::Parameter<param_app::Application>", self.dot)
 
-    def test_source_cfg_bus_from_server(self) -> None:
-        self.assertIn(
-            '"0.0" -> "0" [style=dashed, label="GlobalBus SourceCfg"];',
-            self.dot,
-        )
+    def test_param_topic_bus(self) -> None:
+        self.assertIn("GlobalBus ParamTopic", self.dot)
+        self.assertIn("<B>ParamTopic</B>", self.dot)
 
 
 class DeviceAppDotTest(unittest.TestCase):

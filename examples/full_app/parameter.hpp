@@ -9,20 +9,20 @@ namespace full_app
 
 /// 一次性准备：给裁判模式一个 Idle 初值，尚未收到串口时 Router 走自定义客户端。
 ///
-/// `tact::Parameter`，不是 Module。无 Port、无 Trigger、无线程。
+/// `tact::Initial`，不是参数 Module。无 Port、无 Trigger、无线程。
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct Parameter : tact::Parameter<App>
+struct RefereeSeed : tact::Initial<App>
 {
-  using Base = tact::Parameter<App>;
+  using Base = tact::Initial<App>;
   using typename Base::GlobalAccess;
 
-  explicit Parameter(App & app) : Base(app) {}
+  explicit RefereeSeed(App & app) : Base(app) {}
 
   void init() override
   {
-    this->template publish<RefereeState, RefereeLatest>(RefereeState{Mode::Idle, 0});
+    this->template init_memory<RefereeState, RefereeLatest>(RefereeState{Mode::Idle, 0});
   }
 };
 

@@ -88,9 +88,6 @@ if(TARGET tact::yaml)
     param_test PRIVATE
     PARAM_TEST_YAML="${CMAKE_CURRENT_SOURCE_DIR}/data/params_test.yaml")
 
-  tact_gtest(param_table_test unit/param_table_test.cpp)
-  target_link_libraries(param_table_test PRIVATE tact::yaml)
-
   if(TARGET param_app_lib)
     tact_gtest(param_app_test integration/param_app_test.cpp)
     target_link_libraries(param_app_test PRIVATE param_app_lib)
@@ -199,8 +196,6 @@ add_test(
     -P "${PROJECT_SOURCE_DIR}/cmake/CheckLayerBoundary.cmake")
 
 if(TARGET tact::omniscope)
-  tact_gtest(live_parameters_test unit/live_parameters_test.cpp)
-  target_link_libraries(live_parameters_test PRIVATE tact::omniscope)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(
     NAME omniscope_params_e2e

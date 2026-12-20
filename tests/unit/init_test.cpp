@@ -1,10 +1,8 @@
 #include <stdexcept>
 #include <string>
-#include <type_traits>
 
 #include "tact/component/initial.hpp"
 #include "tact/component/module.hpp"
-#include "tact/component/parameter.hpp"
 #include "tact/core/data/timestamp.hpp"
 #include "tact/memory/memory.hpp"
 #include "gtest/gtest.h"
@@ -95,29 +93,6 @@ TEST(Init, InitMemorySeedsTimestampZero)
   auto handle = app.CreateGlobalBus<int, Seed>().at(tact::Timestamp{0});
   ASSERT_TRUE(handle.has_value());
   EXPECT_EQ(*handle->get(), 7);
-}
-
-struct Params : tact::Parameter<App>
-{
-  using Parameter::Parameter;
-
-  void init() override { this->template publish<int, Seed>(11); }
-};
-
-TEST(Parameter, IsInitialWithoutThread)
-{
-  static_assert(std::is_same_v<typename Params::LayerType, tact::layer::Initial>, "");
-  static_assert(std::is_base_of_v<tact::Initial<App>, Params>, "");
-  static_assert(std::is_base_of_v<tact::Parameter<App>, Params>, "");
-}
-
-TEST(Parameter, PublishSeedsGlobalBus)
-{
-  App app;
-  Params params(app);
-  Consumer cons(app);
-  app.init();
-  EXPECT_EQ(cons.bus_->value(), 11);
 }
 
 }  // namespace

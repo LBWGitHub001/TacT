@@ -23,7 +23,7 @@ namespace tact
 using ParamValue = std::variant<bool, int, double, std::string, std::vector<double>>;
 
 /// 参数表总线的 Topic。整份 YAML 只占这一条 GlobalBus。
-struct ParamTableTopic
+struct ParamTopic
 {
 };
 

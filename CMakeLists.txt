@@ -4,7 +4,7 @@ project(tact VERSION 0.1.0 LANGUAGES CXX)
 option(TACT_BUILD_EXAMPLES "Build example applications" ON)
 option(TACT_BUILD_TESTS "Build unit, integration, and compile-fail tests" ON)
 option(TACT_VIEW_STRUCT "Default-build example structure graphs into build/struct" ON)
-option(TACT_WITH_YAML "Enable ParaServer (YAML parameters into GlobalBus, needs yaml-cpp)" ON)
+option(TACT_WITH_YAML "Enable Parameter (YAML table into GlobalBus, needs yaml-cpp)" ON)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/DumpStructView.cmake")
 
@@ -26,7 +26,7 @@ endif()
 find_package(Threads REQUIRED)
 target_link_libraries(tact INTERFACE Threads::Threads)
 
-# 可选：预设 ParaServer。框架本体不依赖 yaml-cpp，要用参数的目标链接 tact::yaml。
+# 可选：预设 Parameter。框架本体不依赖 yaml-cpp，要用参数的目标链接 tact::yaml。
 if(TACT_WITH_YAML)
   find_package(yaml-cpp QUIET)
   if(NOT TARGET yaml-cpp::yaml-cpp AND NOT TARGET yaml-cpp)
@@ -71,6 +71,7 @@ if(TACT_WITH_OMNISCOPE)
   add_library(tact_omniscope INTERFACE)
   add_library(tact::omniscope ALIAS tact_omniscope)
   target_link_libraries(tact_omniscope INTERFACE tact::yaml OmniScope::Cpp)
+  target_compile_definitions(tact_omniscope INTERFACE TACT_WITH_OMNISCOPE=1)
   if(TACT_BUILD_EXAMPLES OR TACT_BUILD_TESTS)
     add_executable(omniscope_params examples/omniscope_params/main.cpp)
     target_link_libraries(omniscope_params PRIVATE tact::omniscope)

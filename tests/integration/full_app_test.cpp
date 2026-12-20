@@ -427,7 +427,7 @@ TEST(FullApp, StructViewHasNewLayers)
   EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
   EXPECT_NE(view.find("full_app::HikCamera<"), std::string::npos);
   EXPECT_NE(view.find("full_app::Uart<"), std::string::npos);
-  EXPECT_NE(view.find("full_app::Parameter<"), std::string::npos);
+  EXPECT_NE(view.find("full_app::RefereeSeed<"), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Router\""), std::string::npos);
 }
 
