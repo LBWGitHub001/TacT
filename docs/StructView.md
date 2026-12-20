@@ -17,21 +17,14 @@
 
 ![同时含 Initial 和 Parameter 的组合示意](components/Layout.svg)
 
-上图是说明四行布局的组合示意，取材于 `param_app` 和 `full_app`。下表展示 `full_app` 的主链与分支。
+上图用组合示意展示四行布局。实际接线可对照 [第 26 课](api/Tutorial26.html) 的双支路和 [第 28 课](api/Tutorial28.html) 的全局、局部状态。
 
-表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的 Router 端口。
+| 支路 | 采集 | 分发 | 计算 | 选择 | 接收 |
+|---|---|---|---|---|---|
+| 自瞄 | Camera | Split | Aim | Select | Receiver |
+| 能量机关 | 同上 | 同上 | Buff | 同上 | 同上 |
 
-| 泳道 | 1 采集 | 2 切换 | 3 分发 | 4 检测或消费 | 5 跟踪 | 6 选择 | 7 输出 |
-|---|---|---|---|---|---|---|---|
-| 自瞄 | hik | camera_switch | image_route | aim_detector | aim_tracker | cmd_route | uart |
-| 能量机关 | | | 同上 | buff_detector | buff_tracker | 同上 | |
-| 客户端 | | | 同上 | client | | | |
-| 全向 0 | usb0 | omni_det0 | | | | | |
-| 全向 1 | usb1 | omni_det1 | | | | | |
-
-- “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。`PreviewImage` 在 client 终止，不能续接选择器。
-- `ImageRouteMask` 从 camera_switch 到 image_route，与 `RoutableImage` 平行分轨。`CommandSelection` 从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
-- referee_seed 在初始化区引用 RefereeState。uart 即使访问同一存储也留在最右列。全向检测与跟踪通过对应的 G 编号关联。
+Policy 通过 `FrameRouteMask` 控制分发，Switch 通过 `CommandSelection` 控制选择。两条控制线各自终止于对应的 Router。
 
 ## 2. Plugin 层级与专用角色
 
@@ -41,7 +34,7 @@ Parameter 直接显示角色名。Server 同时显示角色和业务类名，例
 
 [可编辑的多页 draw.io 文件](components/Components.drawio)
 
-每个组件均提供同名 SVG 和 DOT 文件。九张组件图均取自示例应用，04 为 DataSelector。独立图省略父子组件和跨组件接线。
+每个组件均提供同名 SVG 和 DOT 文件。这些图说明组件角色，实际接线见分级教程。独立图省略父子组件和跨组件接线。
 
 | 类型 | 强调色 | 浅底 | 识别方式 |
 |---|---|---|---|
@@ -88,9 +81,9 @@ Parameter 直接显示角色名。Server 同时显示角色和业务类名，例
 
 | 样例 | 检查方法 |
 |---|---|
-| full_app | 对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到 uart；两条控制线可独立追踪；两个 USB 实例不合并。 |
-| fanout_app | 逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState 的线型、作用域不同。 |
-| min_app | DetectionState 保留在检测模块内，GimbalPose 位于全局区；Process 没有虚构 Port。 |
+| 第 26 课 | 检查自瞄和能量机关两路均能追到 Receiver，两条控制线可独立追踪。 |
+| 第 15 课 | 检查两条独立输出和一路掩码控制。 |
+| 第 28 课 | ProcessedFrame 保留在检测模块内，GimbalYaw 位于全局区，Process 没有虚构 Port。 |
 | 同名存储与共享客户端 | 同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。 |
 | 导出与灰度 | 对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100% 下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。 |
 

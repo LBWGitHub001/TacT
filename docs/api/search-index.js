@@ -3,72 +3,72 @@ const sections = [
   [
     "README.html",
     "快速开始",
-    "Topics Are Compile-time Types. RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 tact 。Topic 规范写法是 tact::Topic<\"Name\"> ：字符串字面量做成编译期类型，同一条线两端写同一个名字。 公理与定义见 docs/Axioms.md 。装配单位都是组件： Application → Module | Device | Router | Initial ； Process 只挂 Module，与 Module 不平级。 数据走三条路： 路 用户写的类型 用途 直连 InPort / OutPort Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 跨 Module 存储 GlobalBus<Type, Topic> * 坐标系、底盘等。带时间戳， at(t) 精确匹配 模块内存储 LocalBus<Type, Topic> * 状态机等。只保留当前值 从 最小应用 开始，先跑通一帧，再按需选择 数据通信 、 触发机制 和 线程管理 。本地直接打开 docs/api/index.html 可离线浏览和搜索全部文档。 设计约束见 docs/Axioms.md 、 docs/Layers.md 、 docs/Architecture.md 、 docs/Dataflow.md 、 docs/Trigger.md 、 docs/Encapsulation.md 、 docs/Thread.md 。使用 TacT 的业务工程按 docs/ProjectLayers.md 分成 Methods / Modules / Application。 "
+    "Topics Are Compile-time Types. RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 tact。Topic 规范写法是 tact::Topic<\"Name\">：字符串字面量做成编译期类型，同一条线两端写同一个名字。 公理与定义见 docs/Axioms.md。装配单位都是组件：Application → Module | Device | Router | Initial；Process 只挂 Module，与 Module 不平级。 数据走三条路： 路 用户写的类型 用途 直连 InPort / OutPort Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 跨 Module 存储 GlobalBus<Type, Topic> * 坐标系、底盘等。带时间戳，at(t) 精确匹配 模块内存储 LocalBus<Type, Topic> * 状态机等。只保留当前值 从 第 01 课 开始，先跑通一帧，再按需选择 数据通信、触发机制 和 线程管理。本地直接打开 docs/api/index.html 可离线浏览和搜索全部文档。 设计约束见 docs/Axioms.md、docs/Layers.md、docs/Architecture.md、docs/Dataflow.md、docs/Trigger.md、docs/Encapsulation.md、docs/Thread.md。使用 TacT 的业务工程按 docs/ProjectLayers.md 分成 Methods / Modules / Application。 "
   ],
   [
     "README.html#s0",
     "快速开始 / 依赖",
-    "依赖 CMake 3.16 或更高 C++20 编译器 线程库 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用） 可选：yaml-cpp（ TACT_WITH_YAML ，系统没有则 FetchContent 0.8.0） "
+    "依赖 CMake 3.16 或更高 C++20 编译器 线程库 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用） 可选：yaml-cpp（TACT_WITH_YAML，系统没有则 FetchContent 0.8.0） "
   ],
   [
     "README.html#s1",
     "快速开始 / 构建与测试",
-    "构建与测试 本仓库是独立 CMake 工程 tact ，不是给别的工程 add_subdirectory 的子模块。 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug cmake --build build ctest --test-dir build --output-on-failure ./build/examples/min_app/min_app xdg-open build/struct/min_app.png 示例打印 frame=0 recorded=0 detections=2 ，并以 0 退出。编译示例时把结构图写到 build/struct/ （Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉： -DTACT_VIEW_STRUCT=OFF 。 可选开关： 选项 默认 作用 TACT_BUILD_EXAMPLES ON 最小应用 min_app TACT_BUILD_TESTS ON GoogleTest 与契约编译失败用例 TACT_VIEW_STRUCT ON 编译时写出 build/struct/*.png 与 *.pdf TACT_WITH_YAML ON 预设 Parameter ，需要 yaml-cpp（ tact::yaml ） TACT_SANITIZER 空 GCC / Clang 可选 address （ASan）或 thread （TSan） 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。 for san in address thread; do cmake -S . -B \"build-$san\" -DTACT_SANITIZER=\"$san\" -DTACT_VIEW_STRUCT=OFF cmake --build \"build-$san\" --target concurrency_test -j4 ctest --test-dir \"build-$san\" -R '^concurrency_test$' --output-on-failure done 契约用例在 ctest 里跑，不在配置阶段 try_compile 。CLion 打开本目录即可。 "
+    "构建与测试 本仓库是独立 CMake 工程 tact，不是给别的工程 add_subdirectory 的子模块。 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug cmake --build build ctest --test-dir build --output-on-failure ./build/examples/lesson_01_hello xdg-open build/struct/lesson_01_hello.png 示例打印 ticks=1，并以 0 退出。编译示例时把结构图写到 build/struct/（Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：-DTACT_VIEW_STRUCT=OFF。 可选开关： 选项 默认 作用 TACT_BUILD_EXAMPLES ON 分级教程程序 TACT_BUILD_TESTS ON GoogleTest 与契约编译失败用例 TACT_VIEW_STRUCT ON 编译时写出 build/struct/*.png 与 *.pdf TACT_WITH_YAML ON 预设 Parameter，需要 yaml-cpp（tact::yaml） TACT_SANITIZER 空 GCC / Clang 可选 address（ASan）或 thread（TSan） 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。 for san in address thread; do cmake -S . -B \"build-$san\" -DTACT_SANITIZER=\"$san\" -DTACT_VIEW_STRUCT=OFF cmake --build \"build-$san\" --target concurrency_test -j4 ctest --test-dir \"build-$san\" -R '^concurrency_test$' --output-on-failure done 契约用例在 ctest 里跑，不在配置阶段 try_compile。CLion 打开本目录即可。 "
   ],
   [
     "README.html#s2",
     "快速开始 / 目录",
-    "目录 tact/tact.hpp 用户总头：一次收齐组件、存储、触发器、端口 tact/core/ 概念：IPort、Bus、Plugin、类型检查 tact/component/ Application / Module / Process、Initial、Parameter、Server、DataFanout / DataSelector、Device tact/port/ InPort / OutPort、RequestPort / ResponsePort tact/memory/ GlobalMemory / LocalMemory tact/trigger/ Timer、InputTrigger、TaskLoop examples/<app>/main.cpp 入口 examples/<app>/application.hpp 装配根，只组合 module/ examples/<app>/module/ Module / Process / Device 与载荷类型 examples/min_app/ 相机 → 检测 / 录制 → 瞄准 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port） examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路 examples/continue_app/ Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim examples/param_app/ Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly examples/router_app/ DataFanout / DataSelector，控制线运行期切 mask / index examples/device_app/ Device 自持线程相机 → InputTrigger Sink tests/unit/ 端口、存储、插件、触发、spin tests/integration/ 最小应用，含线程版 TaskLoop tests/compile_fail/ 违反契约时必须编译失败 docs/ 设计约束；工程分层见 docs/ProjectLayers.md tact/tools/ struct_for_view → Graphviz "
+    "目录 tact/tact.hpp 用户总头：一次收齐组件、存储、触发器、端口 tact/core/ 概念：IPort、Bus、Plugin、类型检查 tact/component/ Application / Module / Process、Initial、Parameter、Server、DataFanout / DataSelector、Device tact/port/ InPort / OutPort、RequestPort / ResponsePort tact/memory/ GlobalMemory / LocalMemory tact/trigger/ Timer、InputTrigger、TaskLoop examples/beginner/ 01–06 第一拍、端口和触发 examples/intermediate/ 07–13 过程、状态与参数 examples/advanced/ 14–22 路由、服务、设备与扩展 examples/systems/ 23–28 相机、跟踪、模式切换和自瞄回放 examples/debugging/ 29–35 编译诊断、数据丢失、停机与隔离 tests/ 单元、集成、编译失败测试及私有夹具 "
   ],
   [
     "README.html#s3",
-    "快速开始 / 最小应用",
-    "最小应用 examples/min_app 把一条管线装进 Application 。用户 Module 钉死 Parent 为该 App，声明在 .hpp 、 run / 构造在 .cpp ： CameraModule ：自触发，同一帧分别 send 到 Topic<\"RawImage\"> 和 Topic<\"RecordImage\"> DetectorModule ：输入触发。 GlobalBus 取云台角， LocalBus 推进状态机，算法不绑存储 RecorderModule ：输入触发，收录制路 AimModule ：输入触发，收检测结果 同一 Port Topic 必须恰好一个 OutPort 和一个 InPort 。派生 App 里写 static_assert(check_application<模块...>()) ，否则编译失败。运行时端口登记到 该 Application 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 send 。 main 里先 app.init() ，再 app.spin_once() 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 run() 。 examples/port_line 是无 Memory 的纯 Port 链： Timer 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 this->Trigger::period() / this->Port::send 。 main 里 app.spin() ，超时后 request_stop() 。 examples/fanout_app 以 auto_aim_/src/sentry_debug.cpp 为原型，演示一对多： TrackerModule 声明三个 OutPort （ TrackedTarget / TelemetryTarget / DebugTarget ， Type 同为 TargetFrame ）， run() 里显式 send 三次。三路消费者触发方式不同： PlannerModule 是 Timer 周期轮询最新目标， InfoPublisherModule 与 DebugPlotModule 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。 examples/router_app 用现成 DataFanout / DataSelector （ layer::Router ，不占线程）：控制 Module 每拍 send mask / index， spin_once 里切出口和入口。合并 / 分发是 Router 内部 get 再 send ，不是一条 Wire 接到多个 In。 examples/device_app 用 Device ：相机自持 std::thread 里 send ，框架不给它开线程。下游 Sink 是 InputTrigger Module， app.spin() 只拉起 Sink。 request_stop 时 Device 自己 join 内部线程。 "
+    "快速开始 / 分级教程",
+    "分级教程 教程目录 提供 35 节中文教程。建议先运行 第一拍，再学习 端口配对。有经验的用户可直接查看 模式切换 或 自瞄回放。模拟采集无需相机、串口或 GPU。 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。 cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF cmake --build build-intro --target lesson_02_ports ./build-intro/examples/lesson_02_ports 预期输出为 sample=7。普通课程的 application.hpp 声明组件与接线，main.cpp 负责运行和验收。开启测试并完整构建后，可以执行 ctest --test-dir build -L tutorial --output-on-failure。第 29、30 课的错误程序只在独立的诊断测试中编译。 "
   ],
   [
     "README.html#s4",
     "快速开始 / 参数配置",
-    "参数配置 开启 YAML 支持后，把参数组件放在消费者之前。参数表按点号分隔的键组织。需要运行时调参的模块应在每拍开始时读取快照。详见 参数与在线更新 。 examples/param_app 是 Parameter → Source → Filter → Sink 。 Source 读幅值、频率、偏置， Filter 读 ekf.r_yaw ， Sink 读半径、编号和 retry 。默认构造走内嵌 YAML； ./param_app examples/param_app/configs/standard.yaml 从文件载入。 examples/continue_app 演示 Process 只挂 Module： Camera → Detector → Uart 。 SolverProcess 与 AimerProcess 是 DetectorModule 的成员，没有 Port、没有 Trigger、没有框架线程。 detector.run() 里 detect → solver → aimer 再 send ，中间数据是函数参数，本帧指令在检测线程回到 wait 前就已写入串口槽。 Solver 还用帧时间戳从 GlobalBus 里取同一时刻的云台姿态。 app.spin() 只给三个 Module 开线程。 "
+    "参数配置 第 12 课 演示内嵌 YAML，第 13 课 演示多个模块读取同一参数表。两课需要 TACT_WITH_YAML=ON。第 22 课额外依赖 OmniScope，其他课程可独立运行。 "
   ],
   [
     "README.html#s5",
     "快速开始 / OmniScope 在线调参",
-    "OmniScope 在线调参 Parameter 从 YAML 发布参数表，运行期消费 OmniScope 的 JSON 改值并写回同一条总线。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取 YAML。 git clone --depth 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope cmake -S . -B build -DTACT_WITH_OMNISCOPE=ON -DTACT_VIEW_STRUCT=OFF cmake --build build --target omniscope_params -j4 ctest --test-dir build -R 'omniscope_params_e2e' --output-on-failure third_party/OmniScope/ 是本地独立仓库，TacT 会忽略这个目录。构建需要 OmniScope C++ SDK 的依赖及 Python 3（启用测试时）。业务程序链接 tact::omniscope ，可参考示例的装配顺序。 "
+    "OmniScope 在线调参 Parameter 从 YAML 发布参数表，运行期消费 OmniScope 的 JSON 改值并写回同一条总线。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取 YAML。 git clone --depth 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope cmake -S . -B build -DTACT_WITH_OMNISCOPE=ON -DTACT_VIEW_STRUCT=OFF cmake --build build --target omniscope_params -j4 ctest --test-dir build -R 'omniscope_params_e2e' --output-on-failure third_party/OmniScope/ 是本地独立仓库，TacT 会忽略这个目录。构建需要 OmniScope C++ SDK 的依赖及 Python 3（启用测试时）。业务程序链接 tact::omniscope，可参考示例的装配顺序。 "
   ],
   [
     "README.html#s6",
     "快速开始 / 用 Watch 验证热调参",
-    "用 Watch 验证热调参 在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。 printf 'gain: 1\\n' > build/omniscope-demo.yaml ./build/omniscope_params build/omniscope-demo.yaml 15000 在第二个终端启动包含热调参面板的 OmniScope 本地副本。若改过前端源码，先运行 ./host/ui/build.sh 。 cd third_party/OmniScope ./host/start.sh 在门户里打开 tact-param-demo 的 Watch，按键名 gain 提交新值。在线设备需要由此 Host 注册为队首。第一个终端打印 applied=... 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。 远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope 副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。 "
+    "用 Watch 验证热调参 在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。 printf 'gain: 1\\n' > build/omniscope-demo.yaml ./build/omniscope_params build/omniscope-demo.yaml 15000 在第二个终端启动包含热调参面板的 OmniScope 本地副本。若改过前端源码，先运行 ./host/ui/build.sh。 cd third_party/OmniScope ./host/start.sh 在门户里打开 tact-param-demo 的 Watch，按键名 gain 提交新值。在线设备需要由此 Host 注册为队首。第一个终端打印 applied=... 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。 远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope 副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。 "
   ],
   [
     "Guideline.html",
     "系统设计手册",
-    "Guideline 拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 continue_app 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。 已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。 "
+    "拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 第 28 课自瞄回放 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。 已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。 "
   ],
   [
     "Guideline.html#s0",
     "系统设计手册 / 1. 从输出定义一拍",
-    "1. 从输出定义一拍 先写一句能用日志验证的话。以相机到串口为例，每处理一张新图像，就生成一条带原始帧号的结果；即使没有检测到目标，也要让接收方知道本帧无效。 “处理过的帧”和“相机产生的帧”要分开统计。  设计问题 案例中的选择 对实现的影响 哪个事件开始一拍？ 检测端获得新的图像帧号 同一帧不重复解算 哪些数据必须对应同一时刻？ 图像与拍摄时刻的姿态 传递采集时间，按同一时间基准查询 消费者落后时保留什么？ 保留最新图像 允许帧号跳跃，记录跳帧数 哪个事件算完成？ 串口接收模块记录了结果 可验证软件链路，不能据此断言硬件已执行 多久以后结果失效？ 由业务给出最大允许帧龄 在输出端复核帧龄，另外规定断流时的超时行为  给延迟留出可测量的预算。 假设某项目要求从采集到记录的 P95 帧龄不超过 20 ms，可以先分配采集与交接 3 ms、检测 10 ms、解算与规划 3 ms、输出 2 ms，剩余 2 ms 吸收抖动。这些数字仅作演算。验收时按帧号配对采集与输出时间，计算每帧差值，再取整体 P95。各阶段的 P95 相加不能代替端到端测量。另报跳帧率，避免遗漏被丢弃的慢帧。 "
+    "1. 从输出定义一拍 先写一句能用日志验证的话。以相机到串口为例，每处理一张新图像，就生成一条带原始帧号的结果；即使没有检测到目标，也要让接收方知道本帧无效。 “处理过的帧”和“相机产生的帧”要分开统计。 设计问题 案例中的选择 对实现的影响 哪个事件开始一拍？ 检测端获得新的图像帧号 同一帧不重复解算 哪些数据必须对应同一时刻？ 图像与拍摄时刻的姿态 传递采集时间，按同一时间基准查询 消费者落后时保留什么？ 保留最新图像 允许帧号跳跃，记录跳帧数 哪个事件算完成？ 串口接收模块记录了结果 可验证软件链路，不能据此断言硬件已执行 多久以后结果失效？ 由业务给出最大允许帧龄 在输出端复核帧龄，另外规定断流时的超时行为 给延迟留出可测量的预算。 假设某项目要求从采集到记录的 P95 帧龄不超过 20 ms，可以先分配采集与交接 3 ms、检测 10 ms、解算与规划 3 ms、输出 2 ms，剩余 2 ms 吸收抖动。这些数字仅作演算。验收时按帧号配对采集与输出时间，计算每帧差值，再取整体 P95。各阶段的 P95 相加不能代替端到端测量。另报跳帧率，避免遗漏被丢弃的慢帧。 "
   ],
   [
     "Guideline.html#s1",
     "系统设计手册 / 2. 先画一条能运行的链",
-    "2. 先画一条能运行的链 下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由 Detector 同步调用。  G1 · GimbalPose（按帧号查询） 写入 │ │ 读取 │ │ Camera ── RawImage ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink 定时采集 图像到达后执行 结果到达后执行  跟随第 42 帧走一遍，检查每一步由谁推进。  Camera 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。 Detector 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。 Solver 用 42 查询姿态。Aimer 生成结果并保留帧号。两步之间通过函数参数传值。 UartSink 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。  示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。 "
+    "2. 先画一条能运行的链 下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由 Detector 同步调用。 G1 · GimbalYaw（按帧号查询） 写入 │ │ 读取 │ │ Camera ── RawFrame ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink 设备回放 逐拍同步处理 接收指令 跟随第 42 帧走一遍，检查每一步由谁推进。 Camera 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。 Detector 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。 Solver 用 42 查询姿态。Aimer 生成结果并保留帧号。两步之间通过函数参数传值。 UartSink 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。 示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。 "
   ],
   [
     "Guideline.html#s2",
     "系统设计手册 / 3. 按等待条件划分组件",
-    "3. 按等待条件划分组件 把“谁需要独立等待”写在每个方框旁。示例中有三个等待点，所以连续运行时有三条框架线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。  遇到的需求 从哪种设计开始 何时重新考虑 固定节拍取样 Module 配 Timer SDK 已经持有回调线程时改用 Device 新帧到达后处理 Module 配 InputTrigger 多个输入时指定唯一驱动源，其他输入明确时间对齐规则 同一帧内继续计算 普通函数，或由 Module 同步调用的 Process 需要独立频率、阻塞等待或隔离慢消费者时再拆 Module 等待外部重置 Module 配 SignalTrigger 通知不带数据，需要传值时单独设计数据通道 只在启动时提供共享初值 Initial 运行时还要改值时，指定持续负责写入的组件 按已有控制量分发或选择 Router 决策依赖共享状态时，交给 Module 计算控制量  Application 负责组合、初始化和停止组件。数值算法留在 Methods 层，用业务类型定义输入输出。Module 负责连接框架与算法。具体目录建议见 业务工程分层，各组件能力见 组件选型。 "
+    "3. 按等待条件划分组件 把“谁需要独立等待”写在每个方框旁。第 28 课由 Device 回放图像，Detector 与 UartSink 各自成拍；连续运行时框架只给这两个 Module 开线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。 遇到的需求 从哪种设计开始 何时重新考虑 固定节拍取样 Module 配 Timer SDK 已经持有回调线程时改用 Device 新帧到达后处理 Module 配 InputTrigger 多个输入时指定唯一驱动源，其他输入明确时间对齐规则 同一帧内继续计算 普通函数，或由 Module 同步调用的 Process 需要独立频率、阻塞等待或隔离慢消费者时再拆 Module 等待外部重置 Module 配 SignalTrigger 通知不带数据，需要传值时单独设计数据通道 只在启动时提供共享初值 Initial 运行时还要改值时，指定持续负责写入的组件 按已有控制量分发或选择 Router 决策依赖共享状态时，交给 Module 计算控制量 Application 负责组合、初始化和停止组件。数值算法留在 Methods 层，用业务类型定义输入输出。Module 负责连接框架与算法。具体目录建议见 业务工程分层，各组件能力见 组件选型。 "
   ],
   [
     "Guideline.html#s3",
     "系统设计手册 / 4. 给每条连接写清约定",
-    "4. 给每条连接写清约定 先填表，再声明端口。表里写不清的地方，通常就是联调时会遇到的歧义。  名称与载荷 写入方 → 读取方 触发与保留方式 缺失或积压时 RawImage · Frame Camera → Detector 图像驱动，普通 Port 保留最新帧 空输入跳过，重复帧不重算 GimbalPose · Pose Camera → Solver GlobalBus，按帧号查历史，不唤醒计算 记录未命中，按项目规定决定是否输出有效结果 AimCommand · Command Detector → UartSink 结果驱动，普通 Port 保留最新值 可跳过旧结果，接收端检查来源帧号  选择通信方式时，先问数据要保留多久。 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。 估算历史容量。 若姿态每 2 ms 写一份，最晚在采集后 12 ms 查询，期间最多又写入 6 份。包含原样本至少需要 7 个槽。再按实际突发量和调度抖动增加余量。扩容只能缓解淘汰，无法修复时钟不同步或样本尚未到达。 明确有效期。 跨线程保存图像或跨多次读取复用样本时保留共享句柄。不要长期缓存一次读取返回的裸指针。每份可变状态应写明谁负责更新，多个写入方还须约定更新顺序。详见 端口 和 存储。 "
+    "4. 给每条连接写清约定 先填表，再声明端口。表里写不清的地方，通常就是联调时会遇到的歧义。 名称与载荷 写入方 → 读取方 触发与保留方式 缺失或积压时 RawFrame · Frame Camera → Detector 回放后逐拍执行，普通 Port 保留最新帧 空输入跳过，重复帧不重算 GimbalYaw · int Camera → Solver GlobalBus，按帧号查历史，不唤醒计算 记录未命中，按项目规定决定是否输出有效结果 AimCommand · Command Detector → UartSink 逐拍读结果，普通 Port 保留最新值 可跳过旧结果，接收端检查来源帧号 选择通信方式时，先问数据要保留多久。 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。 估算历史容量。 若姿态每 2 ms 写一份，最晚在采集后 12 ms 查询，期间最多又写入 6 份。包含原样本至少需要 7 个槽。再按实际突发量和调度抖动增加余量。扩容只能缓解淘汰，无法修复时钟不同步或样本尚未到达。 明确有效期。 跨线程保存图像或跨多次读取复用样本时保留共享句柄。不要长期缓存一次读取返回的裸指针。每份可变状态应写明谁负责更新，多个写入方还须约定更新顺序。详见 端口 和 存储。 "
   ],
   [
     "Guideline.html#topic-naming",
     "系统设计手册 / Topic 命名规范",
-    "Topic 命名规范 用名字说明传递的内容，把连接关系留给拓扑图。 评审时遮住两端组件名，只看 Topic，读者应能判断这份数据是什么。若只是替换算法、调整线程或重命名组件，数据约定不变就保留原名。  采用 PascalCase，用英文单词和必要的数字。按“业务域 + 数据含义 + 可选限定词”组织，省略没有区分作用的部分。使用 GimbalPose、AimCommand，避免下划线、空格和生僻缩写。 禁止用 AToB 拼接上下游名称。避免把厂商、接口、类名写入 Topic。不要用 Data、Info 或 Msg 代替具体含义，也不要给业务名称追加 Topic、Port、Bus。 同一份载荷有多个出口时，按用途区分。相机图像可分成 AimImage、BuffImage、RecordImage 和 PreviewImage。每路仍有独立的 Topic。若用途相同，优先使用稳定的空间标识，如 FrontImage、RearImage。只有设备编号稳定且确有意义时才使用 Omni0Image、Omni1Image。 Bus 按共享量或状态命名。时间键、更新频率和过期策略写进通信约定。框架已有的固定标识直接复用，例如参数表使用 tact::ParamTopic，避免单独修改消费端。   数据类别 示例 名称要回答的问题 图像与观测 RawImage、ArmorObservations、BuffObservations 是原始输入，还是某类观测结果？ 跟踪结果分支 TrackedTarget、TelemetryTarget、DebugTarget 同一目标用于规划、遥测还是调试？ 控制量 ImageRouteMask、CommandSelection 是分发掩码，还是选路索引？ 请求与响应 DoubleRequest、DoubleResponse 请求执行什么操作，哪条是回复？ 共享与局部状态 GimbalPose、ChassisState、AimTrackerState 读取的是哪一份状态？  命名风格由评审把关。编译期 Topic 区分大小写，改名会改变类型。迁移时同步更新发送端、接收端、输入触发器、路由模板和测试。对同一应用中的每个 Port Topic，使用接线检查确认恰好一入一出、载荷类型一致、交付方式匹配。Bus 可以有多个访问者。 "
+    "Topic 命名规范 用名字说明传递的内容，把连接关系留给拓扑图。 评审时遮住两端组件名，只看 Topic，读者应能判断这份数据是什么。若只是替换算法、调整线程或重命名组件，数据约定不变就保留原名。 采用 PascalCase，用英文单词和必要的数字。按“业务域 + 数据含义 + 可选限定词”组织，省略没有区分作用的部分。使用 GimbalPose、AimCommand，避免下划线、空格和生僻缩写。 禁止用 AToB 拼接上下游名称。避免把厂商、接口、类名写入 Topic。不要用 Data、Info 或 Msg 代替具体含义，也不要给业务名称追加 Topic、Port、Bus。 同一份载荷有多个出口时，按用途区分。相机图像可分成 AimImage、BuffImage、RecordImage 和 PreviewImage。每路仍有独立的 Topic。若用途相同，优先使用稳定的空间标识，如 FrontImage、RearImage。只有设备编号稳定且确有意义时才使用 Omni0Image、Omni1Image。 Bus 按共享量或状态命名。时间键、更新频率和过期策略写进通信约定。框架已有的固定标识直接复用，例如参数表使用 tact::ParamTopic，避免单独修改消费端。 数据类别 示例 名称要回答的问题 图像与观测 RawImage、ArmorObservations、BuffObservations 是原始输入，还是某类观测结果？ 跟踪结果分支 TrackedTarget、TelemetryTarget、DebugTarget 同一目标用于规划、遥测还是调试？ 控制量 ImageRouteMask、CommandSelection 是分发掩码，还是选路索引？ 请求与响应 DoubleRequest、DoubleResponse 请求执行什么操作，哪条是回复？ 共享与局部状态 GimbalPose、ChassisState、AimTrackerState 读取的是哪一份状态？ 命名风格由评审把关。编译期 Topic 区分大小写，改名会改变类型。迁移时同步更新发送端、接收端、输入触发器、路由模板和测试。对同一应用中的每个 Port Topic，使用接线检查确认恰好一入一出、载荷类型一致、交付方式匹配。Bus 可以有多个访问者。 "
   ],
   [
     "Guideline.html#s5",
@@ -78,27 +78,27 @@ const sections = [
   [
     "Guideline.html#s6",
     "系统设计手册 / 增加一个耗时的录像分支",
-    "增加一个耗时的录像分支 给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 fanout_app。 如果录像必须逐帧完整，普通覆盖端口不能满足要求。先测持续写盘吞吐量并决定过载时允许阻塞谁。直接在采集线程等待录像确认，会把写盘延迟传给检测分支。 "
+    "增加一个耗时的录像分支 给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 第 14 课。 如果录像必须逐帧完整，普通覆盖端口不能满足要求。先测持续写盘吞吐量并决定过载时允许阻塞谁。直接在采集线程等待录像确认，会把写盘延迟传给检测分支。 "
   ],
   [
     "Guideline.html#s7",
     "系统设计手册 / 增加模式切换与多路合并",
-    "增加模式切换与多路合并 参考 full_app，由 CameraSwitch 读取模式并发布控制量，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。 "
+    "增加模式切换与多路合并 参考 第 26 课，由 Policy 和 Switch 分别发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。 "
   ],
   [
     "Guideline.html#s8",
     "系统设计手册 / 替换为带回调的设备",
-    "替换为带回调的设备 将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 device_app。 "
+    "替换为带回调的设备 将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 第 18 课。 "
   ],
   [
     "Guideline.html#s9",
     "系统设计手册 / 6. 先验证正确性，再测并发",
-    "6. 先验证正确性，再测并发 在仓库根目录运行以下命令。依赖和可选构建项见 快速开始。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target continue_app ./build/examples/continue_app/continue_app  查看末尾的统计。先确认 sent > 0 和 detector/solver/aimer same thread: yes。再比较 detector、solver、aimer 的计数。示例运行时间有限，采集数和接收数不要求固定相等。仅有线程一致和非零输出，还不能证明时间对齐或超时策略正确。  验收场景 怎么制造 应观察什么 正常与无目标帧交替 回放已知帧号和有效标志 输出能追溯到输入，无效帧不沿用上一帧有效标志 姿态缺失 跳过一条指定时间键的写入 未命中计数增加，业务执行约定的降级动作 下游过慢 人为延长一个消费者的处理时间 覆盖链出现可解释的跳帧，关键链延迟仍在预算内 输入中断 停止图像发布，保持应用运行 独立的超时检测能发现断流，旧结果按约定失效 等待中停机 在没有新输入时请求停止 等待者退出，设备和框架线程均已回收，无销毁后访问  示例与部署的差距。 当前 Solver 在姿态缺失时记录未命中并保留默认姿态，Aimer 根据观测有效性设置控制标志。若项目要求姿态缺失时禁用输出，就必须额外检查姿态命中状态。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。 "
+    "6. 先验证正确性，再测并发 在仓库根目录运行以下命令。依赖和可选构建项见 快速开始。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_28_auto_aim ./build/examples/lesson_28_auto_aim 预期输出为 correction=10 valid=1 invalid=2。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复执行最后一拍不会增加计数。这里验证的是串行回放，独立线程和等待唤醒另见 第 18 课 与 第 34 课。 验收场景 怎么制造 应观察什么 正常与无目标帧交替 回放已知帧号和有效标志 输出能追溯到输入，无效帧不沿用上一帧有效标志 姿态缺失 跳过一条指定时间键的写入 未命中计数增加，业务执行约定的降级动作 下游过慢 人为延长一个消费者的处理时间 覆盖链出现可解释的跳帧，关键链延迟仍在预算内 输入中断 停止图像发布，保持应用运行 独立的超时检测能发现断流，旧结果按约定失效 等待中停机 在没有新输入时请求停止 等待者退出，设备和框架线程均已回收，无销毁后访问 示例与部署的差距。 当前 Solver 在姿态或观测缺失时返回空，Aimer 仍发出带原帧号的无效指令。启动时写入的初值不会补上这次按帧号的查询。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。 "
   ],
   [
     "Guideline.html#s10",
     "系统设计手册 / 7. 可复制的设计评审模板",
-    "7. 可复制的设计评审模板 每个新功能填一份。若仍有未确定的阈值，写清测量方法、负责人和决定时间。  项目 待填写内容 一拍的定义 起点事件、完成事件、输入与输出的关联标识 时延与吞吐 目标频率、最大帧龄、P95 预算、允许跳帧率、测量窗口 组件与线程 每个组件的职责、等待条件、调用者、线程归属 通信约定 Topic 的业务含义、载荷、生产者、消费者、覆盖或确认策略 状态与时间 写入责任、时钟基准、单位、历史容量、样本未命中策略 生命周期 初始化依赖、首帧就绪条件、停机唤醒、回收顺序 故障与验收 故障注入方法、预期结果、日志字段、通过阈值  评审时让一位没有参与实现的同学沿图追踪一帧，再让他解释“下一帧永远不来时，谁会发现并处理”。两个问题都能从设计中得到明确答案，再进入实现。画图约定见 StructView 绘图规范。 "
+    "7. 可复制的设计评审模板 每个新功能填一份。若仍有未确定的阈值，写清测量方法、负责人和决定时间。 项目 待填写内容 一拍的定义 起点事件、完成事件、输入与输出的关联标识 时延与吞吐 目标频率、最大帧龄、P95 预算、允许跳帧率、测量窗口 组件与线程 每个组件的职责、等待条件、调用者、线程归属 通信约定 Topic 的业务含义、载荷、生产者、消费者、覆盖或确认策略 状态与时间 写入责任、时钟基准、单位、历史容量、样本未命中策略 生命周期 初始化依赖、首帧就绪条件、停机唤醒、回收顺序 故障与验收 故障注入方法、预期结果、日志字段、通过阈值 评审时让一位没有参与实现的同学沿图追踪一帧，再让他解释“下一帧永远不来时，谁会发现并处理”。两个问题都能从设计中得到明确答案，再进入实现。画图约定见 StructView 绘图规范。 "
   ],
   [
     "Architecture.html",
@@ -208,7 +208,7 @@ const sections = [
   [
     "Encapsulation.html",
     "装配一个应用",
-    "以相机、检测和录制为例，先确定每个计算步骤由谁调用，再决定哪些数据需要跨线程传递。下面的类图展示对象归属。完整声明见 组件与装配。  "
+    "以相机、检测和录制为例，先确定每个计算步骤由谁调用，再决定哪些数据需要跨线程传递。下面的类图展示对象归属。完整声明见 组件与装配 。  "
   ],
   [
     "Encapsulation.html#s0",
@@ -228,7 +228,7 @@ const sections = [
   [
     "Encapsulation.html#s3",
     "装配一个应用 / 继续阅读",
-    "继续阅读  最小应用源码 端口与可靠交付 数据流机制  "
+    "继续阅读 端口配对源码 端口与可靠交付 数据流机制 "
   ],
   [
     "Dataflow.html",
@@ -343,12 +343,12 @@ const sections = [
   [
     "StructView.html#s0",
     "StructView 绘图设计规范 / 1. 应用分层与横向总线",
-    "1. 应用分层与横向总线 默认横向视图从上到下分为四行。只显示应用中实际存在的组件，空的初始化行或总线行自动省略。 App 显示应用名，外框包围整个应用。 Initial 与 Parameter 并排显示，标明各自访问的共享量。已写入的槽位标注 WRITE，橙色实线箭头指向对应的 GlobalBus 格子。Parameter 在运行期仍可更新参数。 GlobalBus 按 | A | B | C | D | 分格横排。每格显示图内编号、Topic 和载荷类型。 Plugin 与数据流 沿 Port 从左到右排布。模块的接口使用白底，LocalBus 在所属模块内部横排。绿色编号对应上方的全局总线。Process 的全局访问合并到所属 Module，保留原始 JSON 中的访问者信息。  上图是说明四行布局的组合示意，取材于 param_app 和 full_app。下表展示 full_app 的主链与分支。 表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的 Router 端口。 泳道 1 采集 2 切换 3 分发 4 检测或消费 5 跟踪 6 选择 7 输出 自瞄 hik camera_switch image_route aim_detector aim_tracker cmd_route uart 能量机关 同上 buff_detector buff_tracker 同上 客户端 同上 client 全向 0 usb0 omni_det0 全向 1 usb1 omni_det1 “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。PreviewImage 在 client 终止，不能续接选择器。 ImageRouteMask 从 camera_switch 到 image_route，与 RoutableImage 平行分轨。CommandSelection 从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。 referee_seed 在初始化区引用 RefereeState。uart 即使访问同一存储也留在最右列。全向检测与跟踪通过对应的 G 编号关联。 "
+    "1. 应用分层与横向总线 默认横向视图从上到下分为四行。只显示应用中实际存在的组件，空的初始化行或总线行自动省略。 App 显示应用名，外框包围整个应用。 Initial 与 Parameter 并排显示，标明各自访问的共享量。已写入的槽位标注 WRITE，橙色实线箭头指向对应的 GlobalBus 格子。Parameter 在运行期仍可更新参数。 GlobalBus 按 | A | B | C | D | 分格横排。每格显示图内编号、Topic 和载荷类型。 Plugin 与数据流 沿 Port 从左到右排布。模块的接口使用白底，LocalBus 在所属模块内部横排。绿色编号对应上方的全局总线。Process 的全局访问合并到所属 Module，保留原始 JSON 中的访问者信息。  上图用组合示意展示四行布局。实际接线可对照 第 26 课 的双支路和 第 28 课 的全局、局部状态。 支路 采集 分发 计算 选择 接收 自瞄 Camera Split Aim Select Receiver 能量机关 同上 同上 Buff 同上 同上 Policy 通过 FrameRouteMask 控制分发，Switch 通过 CommandSelection 控制选择。两条控制线各自终止于对应的 Router。 "
   ],
   [
     "StructView.html#s1",
     "StructView 绘图设计规范 / 2. Plugin 层级与专用角色",
-    "2. Plugin 层级与专用角色 Parameter 直接显示角色名。Server 同时显示角色和业务类名，例如 Server · EchoServer。分发与选择分别显示 DataFanout 和 DataSelector。模块内部的同步过程统一显示为 Process，并保留具体类型名。图底部只列出当前图使用的组件样式，最外层 Application 单独标注。  可编辑的多页 draw.io 文件 每个组件均提供同名 SVG 和 DOT 文件。九张组件图均取自示例应用，04 为 DataSelector。独立图省略父子组件和跨组件接线。 类型 强调色 浅底 识别方式 Application #193956 #F1F5FA 最外层容器，包含各组件与共享存储 Module #265EAD #E4EEFF 普通计算模块，蓝色圆角容器 Parameter #8B460B #FFE7C7 参数模块，橙色容器与标签页形接口 Server #A52648 #FFE7EF 请求应答模块，玫红色容器与组件形接口 DataFanout #6444A1 #F2ECFF 分发路由器，标题标明 DataFanout DataSelector #4338A1 #E1E7FF 选择路由器，靛色切角框 Device #086959 #DCF5EE 设备，绿色卡片 Initial #875514 #FFF3D6 初始化组件，浅黄色卡片 Process #3667A4 #FFFFFF 模块内部的同步过程 每个 Plugin ID 只出现一次。无子节点的 Module 保留标题和端口，无连接的 Plugin 放在所属容器的独立区。能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成 Plugin。LocalBus 只显示实际创建的槽位，隐藏通用的局部存储和访问能力标签。 "
+    "2. Plugin 层级与专用角色 Parameter 直接显示角色名。Server 同时显示角色和业务类名，例如 Server · EchoServer。分发与选择分别显示 DataFanout 和 DataSelector。模块内部的同步过程统一显示为 Process，并保留具体类型名。图底部只列出当前图使用的组件样式，最外层 Application 单独标注。  可编辑的多页 draw.io 文件 每个组件均提供同名 SVG 和 DOT 文件。这些图说明组件角色，实际接线见分级教程。独立图省略父子组件和跨组件接线。 类型 强调色 浅底 识别方式 Application #193956 #F1F5FA 最外层容器，包含各组件与共享存储 Module #265EAD #E4EEFF 普通计算模块，蓝色圆角容器 Parameter #8B460B #FFE7C7 参数模块，橙色容器与标签页形接口 Server #A52648 #FFE7EF 请求应答模块，玫红色容器与组件形接口 DataFanout #6444A1 #F2ECFF 分发路由器，标题标明 DataFanout DataSelector #4338A1 #E1E7FF 选择路由器，靛色切角框 Device #086959 #DCF5EE 设备，绿色卡片 Initial #875514 #FFF3D6 初始化组件，浅黄色卡片 Process #3667A4 #FFFFFF 模块内部的同步过程 每个 Plugin ID 只出现一次。无子节点的 Module 保留标题和端口，无连接的 Plugin 放在所属容器的独立区。能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成 Plugin。LocalBus 只显示实际创建的槽位，隐藏通用的局部存储和访问能力标签。 "
   ],
   [
     "StructView.html#s2",
@@ -363,7 +363,7 @@ const sections = [
   [
     "StructView.html#s4",
     "StructView 绘图设计规范 / 5. 出图验收",
-    "5. 出图验收 样例 检查方法 full_app 对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到 uart；两条控制线可独立追踪；两个 USB 实例不合并。 fanout_app 逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState 的线型、作用域不同。 min_app DetectionState 保留在检测模块内，GimbalPose 位于全局区；Process 没有虚构 Port。 同名存储与共享客户端 同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。 导出与灰度 对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100% 下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。 组件归属见 层级说明，通信约束见 数据流机制。 "
+    "5. 出图验收 样例 检查方法 第 26 课 检查自瞄和能量机关两路均能追到 Receiver，两条控制线可独立追踪。 第 15 课 检查两条独立输出和一路掩码控制。 第 28 课 ProcessedFrame 保留在检测模块内，GimbalYaw 位于全局区，Process 没有虚构 Port。 同名存储与共享客户端 同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。 导出与灰度 对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100% 下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。 组件归属见 层级说明，通信约束见 数据流机制。 "
   ],
   [
     "components.html",
@@ -483,12 +483,12 @@ const sections = [
   [
     "router.html#s0",
     "路由与分支 / Router",
-    "Router 端口合并 / 分发。有 Port，无 Trigger、无 Bus、无框架线程。  现成实现：DataFanout、DataSelector。 A5：一对多 / 多对一在 Router 内部 get 再 send，不把一条 Wire 接到多个 In。 spin_once() = run()。app.spin() 仍跳过它（无 enable_thread）。 持续跑必须由某条已经存在的执行流同步调用（通常是某个 Module 的 run()）。  选它：运行期切 mask / index 的分发与合并。需要读 Bus 再决定出口的，用 Module，不要硬塞成 Router。 "
+    "Router 端口合并 / 分发。有 Port，无 Trigger、无 Bus、无框架线程。 现成实现： DataFanout 、 DataSelector 。 A5：一对多 / 多对一在 Router 内部 get 再 send ，不把一条 Wire 接到多个 In。 spin_once() = run() 。 app.spin() 仍跳过它（无 enable_thread ）。 持续跑必须由某条 已经存在 的执行流同步调用（通常是某个 Module 的 run() ）。 选它：运行期切 mask / index 的分发与合并。需要读 Bus 再决定出口的，用 Module，不要硬塞成 Router。 "
   ],
   [
     "router.html#s1",
     "路由与分支 / DataFanout",
-    "DataFanout DataFanout<Parent, Type, InTopic, CtrlTopic, OutTopics...> 从一个输入获取共享句柄。FanoutControl::mask 的第 i 位对应输出列表中从零开始的第 i 路。每路使用独立 Topic。没有控制值时选中全部输出；没有输入数据时直接返回。 "
+    "DataFanout DataFanout<Parent, Type, InTopic, CtrlTopic, OutTopics...> 从一个输入获取共享句柄。 FanoutControl::mask 的第 i 位对应输出列表中从零开始的第 i 路。每路使用独立 Topic。没有控制值时选中全部输出；没有输入数据时直接返回。 "
   ],
   [
     "router.html#s2",
@@ -497,13 +497,13 @@ const sections = [
   ],
   [
     "router.html#s3",
-    "路由与分支 / 示例 · full_app",
-    "示例 · full_app using ImageRoute = tact::DataFanout< Application, ImageFrame, tact::Topic<\"RoutableImage\">, tact::Topic<\"ImageRouteMask\">, tact::Topic<\"AimImage\">, tact::Topic<\"BuffImage\">, tact::Topic<\"PreviewImage\">>;  写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。 "
+    "路由与分支 / 示例 · 第 26 课",
+    "示例 · 第 26 课 模式切换教程 using Split = tact::DataFanout<Host, int, tact::Topic<\"RawFrame\">, tact::Topic<\"FrameRouteMask\">, tact::Topic<\"AimFrame\">, tact::Topic<\"BuffFrame\">>; 写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。 "
   ],
   [
     "router.html#s4",
     "路由与分支 / 源码位置",
-    "源码位置 tact/component/router.hpptact/component/data_fanout.hpptact/component/data_selector.hpp "
+    "源码位置 tact/component/router.hpp tact/component/data_fanout.hpp tact/component/data_selector.hpp "
   ],
   [
     "memory.html#s0",
@@ -578,27 +578,27 @@ const sections = [
   [
     "parameters.html#s0",
     "参数与在线更新 / Parameter",
-    "Parameter tact::Parameter<App> 是唯一的参数 Module：启动时读 YAML，展平成 ParamTable，写入唯一一条 GlobalBus<ParamTable, Topic<\"ParamTopic\">>。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake 目标 tact::yaml（TACT_WITH_YAML=ON，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 Parameter 和 param_app。 "
+    "Parameter tact::Parameter<App> 是唯一的参数 Module：启动时读 YAML，展平成 ParamTable ，写入唯一一条 GlobalBus<ParamTable, Topic<\"ParamTopic\">> 。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake 目标 tact::yaml （ TACT_WITH_YAML=ON ，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 Parameter 和 lesson_12_parameter、lesson_13_configuration 。 "
   ],
   [
     "parameters.html#s1",
     "参数与在线更新 / ParamTable 与 ParameterValue",
-    "ParamTable 与 ParameterValue 每拍读取一次当前参数表。使用 get 返回的引用时保留对应快照的有效期。在线更新后，需要重新读取总线才能获得新值。 const ParamTable & params = parameter_.value(); const tact::ParameterValue & amplitude = params.get(\"source.amplitude\"); double a = std::get<double>(amplitude); ParamTable local = params; // 需要改时先拿到非 const 表 local.get(\"source.amplitude\") = 2.0; local.set(\"source.amplitude\", 2.0); // 改已有键，类型必须与建表时相同，并增加 generation   Parameter 是 Module，Timer<50>，建议声明在消费者之前，init 先填后绑。 调用端是 GlobalBus<ParamTable, Topic<\"ParamTopic\">>::ReadOnly。value() 返回当前表，再 get(\"a.b\")。 键缺失时 get 抛 std::runtime_error。ParameterValue 是 variant<bool, int, double, string, vector<double>>，读出具体类型用 std::get<T>。 只读句柄上的 get 返回 const ParameterValue &。非 const 的 ParamTable 上，get 返回可写引用，外界可以改这个变量。 运行期改值由 Parameter 写回总线。 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 get。 嵌套 map 展成点号键，如 ekf.outpost.radius。序列保持为一个键上的 vector<double>。角度按 YAML 原单位存放。  "
+    "ParamTable 与 ParameterValue 每拍读取一次当前参数表。使用 get 返回的引用时保留对应快照的有效期。在线更新后，需要重新读取总线才能获得新值。 const ParamTable & params = parameter_.value(); const tact::ParameterValue & amplitude = params.get(\"source.amplitude\"); double a = std::get<double>(amplitude); ParamTable local = params; // 需要改时先拿到非 const 表 local.get(\"source.amplitude\") = 2.0; local.set(\"source.amplitude\", 2.0); // 改已有键，类型必须与建表时相同，并增加 generation Parameter 是 Module， Timer<50> ，建议声明在消费者之前，init 先填后绑。 调用端是 GlobalBus<ParamTable, Topic<\"ParamTopic\">>::ReadOnly 。 value() 返回当前表，再 get(\"a.b\") 。 键缺失时 get 抛 std::runtime_error 。 ParameterValue 是 variant<bool, int, double, string, vector<double>> ，读出具体类型用 std::get<T> 。 只读句柄上的 get 返回 const ParameterValue & 。非 const 的 ParamTable 上， get 返回可写引用，外界可以改这个变量。 运行期改值由 Parameter 写回总线。 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 get 。 嵌套 map 展成点号键，如 ekf.outpost.radius 。序列保持为一个键上的 vector<double> 。角度按 YAML 原单位存放。 "
   ],
   [
     "parameters.html#s2",
     "参数与在线更新 / ParamTable::set",
-    "ParamTable::set void set(const std::string& key, ParameterValue value) 只能更新已有键。键不存在或值类型发生变化时抛出 std::runtime_error。成功写入后 generation() 增加一次。直接修改可写引用不会增加计数。可用 contains(key) 预先检查键是否存在。 "
+    "ParamTable::set void set(const std::string& key, ParameterValue value) 只能更新已有键。键不存在或值类型发生变化时抛出 std::runtime_error 。成功写入后 generation() 增加一次。直接修改可写引用不会增加计数。可用 contains(key) 预先检查键是否存在。 "
   ],
   [
     "parameters.html#s3",
     "参数与在线更新 / OmniScope JSON 命令",
-    "OmniScope JSON 命令 使用已在目标上注册的 OmniScope RobotClient.send_json 发出以下负载。每条请求使用唯一的字符串 ID。 {\"param\":\"gain\",\"value\":4,\"request_id\":\"demo-1\"}  SDK 日志中的 tact.param.result 回显请求 ID 和结果。成功时带实际写入值，代表总线已更新。示例的 applied= 输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道。运行期只有 Parameter 写这条参数总线。 "
+    "OmniScope JSON 命令 使用已在目标上注册的 OmniScope RobotClient.send_json 发出以下负载。每条请求使用唯一的字符串 ID。 {\"param\":\"gain\",\"value\":4,\"request_id\":\"demo-1\"} SDK 日志中的 tact.param.result 回显请求 ID 和结果。成功时带实际写入值，代表总线已更新。示例的 applied= 输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道。运行期只有 Parameter 写这条参数总线。 "
   ],
   [
     "parameters.html#s4",
     "参数与在线更新 / 源码位置",
-    "源码位置 tact/component/parameter.hpptact/component/param_table.hpp "
+    "源码位置 tact/component/parameter.hpp tact/component/param_table.hpp "
   ],
   [
     "view-tools.html#s0",
@@ -634,5 +634,185 @@ const sections = [
     "symbols.html#s1",
     "类型与能力索引 / 源码位置",
     "源码位置 tact/tact.hpp "
+  ],
+  [
+    "Tutorial01.html",
+    "01  运行第一拍",
+    "预计 5 分钟 · 准备工作 CMake 3.16+、C++20 和线程库 运行入口组件源码相关参考 沿着数据读代码  找到 Heartbeat 的 ticks，确认构造后的初值为 0。执行 init 后调用一次 spin_once，框架遍历已注册的成员，Heartbeat::run 将计数加一。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 预期输出 ticks=1 动手实验 再执行一次 spin_once，观察计数。 排错提示 只调用 init 会得到 0。初始化负责准备资源，业务计算要等到调度时才开始。 "
+  ],
+  [
+    "Tutorial02.html",
+    "02  发布与接收",
+    "预计 5 分钟 · 准备工作 01 运行第一拍 运行入口组件源码相关参考 沿着数据读代码  在 Source 声明 OutPort，在 Receiver 声明 InPort。两端使用相同的 int 和 RawSample。Source 发送 7。Receiver 先检查 get 返回的指针，再把值复制到 result。尝试在 check_application 中去掉 Receiver。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_02_ports ./build/examples/lesson_02_ports 预期输出 sample=7 动手实验 把发送值改成 12，检查输出和验收条件。 排错提示 每个 Topic 必须恰好一进一出。需要多个消费者时看第 14、15 课。 "
+  ],
+  [
+    "Tutorial03.html",
+    "03  周期触发",
+    "预计 5 分钟 · 准备工作 01 运行第一拍 运行入口组件源码相关参考 沿着数据读代码  找到 Timer<10>，默认周期单位为毫秒。用 time 运行程序，观察运行时长。计数达到 3 时，请求父应用停机。spin 返回后再读计数，避免和模块线程并发访问。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_03_timer ./build/examples/lesson_03_timer 预期输出 ticks=3 动手实验 把周期从 10 毫秒改成 100 毫秒，比较耗时和拍数。 排错提示 spin_once 不会等待定时器。操作系统调度也可能延长周期，验收时只检查拍数。 "
+  ],
+  [
+    "Tutorial04.html",
+    "04  按输入唤醒",
+    "预计 5 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  让定时源发布 RawSample，并在接收端用同一 Topic 声明 InputTrigger 与 InPort。运行 spin。接收线程等到输入更新后读取值并请求停机，源线程也随之退出。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_04_input_trigger ./build/examples/lesson_04_input_trigger 预期输出 received=7 动手实验 调大源的周期，观察接收端何时退出。 排错提示 驱动 Topic 必须有对应输入。门铃表明有更新，多次更新可能只读到最新值。 "
+  ],
+  [
+    "Tutorial05.html",
+    "05  串联三级管线",
+    "预计 5 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  先沿 RawSample 找到校准模块，再沿 CalibratedSample 找到接收端。两条线分别做一对一检查。按成员顺序手算一拍，原始值 7 减去零偏 2，接收端得到 5。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_05_pipeline ./build/examples/lesson_05_pipeline 预期输出 calibrated=5 动手实验 交换校准与接收组件的声明顺序，检查第一拍的空输入。 排错提示 在逐拍模式下，提前运行的消费者可能读到上一拍的数据。检查 Application 的成员顺序。 "
+  ],
+  [
+    "Tutorial06.html",
+    "06  导出系统结构",
+    "预计 5 分钟 · 准备工作 05 串联三级管线 运行入口组件源码相关参考 沿着数据读代码  在 init 之后导出 struct_for_view，依次检查根节点、children 和 links。在 JSON 中查找 RawSample，对照 from、to 与组件 id。点击结构图查看这条 Wire 的两个端点。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_06_structure ./build/examples/lesson_06_structure 导出的 JSON 中应能找到以下 Topic。 RawSample 动手实验 打开生成的结构图，沿 RawSample 找到两个端点。 排错提示 id 只在当前导出中有效。跨版本比对时还要查组件名、作用域与 Topic。 "
+  ],
+  [
+    "Tutorial07.html",
+    "07  拆分同步过程",
+    "预计 10 分钟 · 准备工作 05 串联三级管线 运行入口组件源码相关参考 沿着数据读代码  找到 Detector 持有的 Correct。构造时传入父模块，过程本身无需声明端口。在 run 中直接调用 offset。用像素 327 减去中心 320，偏移量为 7。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_07_process ./build/examples/lesson_07_process 预期输出 offset=7 动手实验 把输入改成 310，观察偏移方向。 排错提示 Process 不会自动执行。若结果始终为零，检查父模块是否调用了它。 "
+  ],
+  [
+    "Tutorial08.html",
+    "08  共享模块内状态",
+    "预计 10 分钟 · 准备工作 07 拆分同步过程 运行入口组件源码相关参考 沿着数据读代码  核对 Tracker 和 Count 的 CREATE_LOCAL_BUS。两处使用相同载荷、主题和宿主。第一拍通过 get_or 取得初值 0，第二拍读取上次写入的 1。最后由模块读回 2。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_08_local_bus ./build/examples/lesson_08_local_bus 预期输出 count=2 动手实验 新增一个 Tracker，验证两个模块的计数互不影响。 排错提示 只有同一个模块内的同名局部槽才共享。图上只显示一个槽位，不向 Process 接线。 "
+  ],
+  [
+    "Tutorial09.html",
+    "09  跨模块共享姿态",
+    "预计 10 分钟 · 准备工作 05 串联三级管线 运行入口组件源码相关参考 沿着数据读代码  在 Imu 和 Aim 中绑定 GimbalYaw。将读者声明为 ReadOnly，限制其修改权限。按顺序写入时间键 1、偏航值 15，再通过 latest 查询。对照第 8 课查看全局槽位置。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_09_global_bus ./build/examples/lesson_09_global_bus 预期输出 yaw=15 动手实验 交换两个成员，观察第一拍没有姿态时的结果。 排错提示 创建总线不会自动产生样本。首次写入前 latest 可能返回空指针。 "
+  ],
+  [
+    "Tutorial10.html",
+    "10  写入初值",
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 运行入口组件源码相关参考 沿着数据读代码  检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_10_initial ./build/examples/lesson_10_initial 预期输出 initial=8 动手实验 删去 Home 成员，检查缺失分支和结构图。 排错提示 初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。 "
+  ],
+  [
+    "Tutorial11.html",
+    "11  按时间戳查历史",
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 运行入口组件源码相关参考 沿着数据读代码  为同一条总线依次插入时间键 10 和 20，对应值 12 和 24。用 at 查询 10，先判断可选结果再读句柄。把它和最新值 24 对比。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_11_timestamp ./build/examples/lesson_11_timestamp 预期输出 historical=12 动手实验 把查询时间改为 11，对照 latest 与 at 的区别。 排错提示 at 采用精确匹配。确认时间单位和时钟一致，不要自动把最新姿态当作拍摄时的姿态。 "
+  ],
+  [
+    "Tutorial12.html",
+    "12  读取 YAML 参数",
+    "预计 10 分钟 · 准备工作 10 写入初值 · yaml-cpp 运行入口组件源码相关参考 沿着数据读代码  找到带换行的 YAML 字符串和 Parameter 成员，确认它先于 Gain 注册。通过只读 ParamTopic 取得表，用 get 找到 gain，再用 std::get<int> 读取整数。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_12_parameter ./build/examples/lesson_12_parameter 预期输出 gain=3 动手实验 将 gain 改成小数，检查读取类型是否仍然匹配。 排错提示 没有换行的字符串会被当作文件路径。找不到目标时检查 TACT_WITH_YAML。 "
+  ],
+  [
+    "Tutorial13.html",
+    "13  共享分组配置",
+    "预计 10 分钟 · 准备工作 12 读取 YAML 参数 · yaml-cpp 运行入口组件源码相关参考 沿着数据读代码  展开 camera 和 tracker 两个分组，找到 camera.exposure 与 tracker.threshold。两个读者各自绑定 ParamTopic。确认图上只有一张参数表，并核对输出的 8 和 4。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_13_configuration ./build/examples/lesson_13_configuration 预期输出 exposure=8 threshold=4 动手实验 修改 camera.exposure，确认跟踪阈值保持不变。 排错提示 键名区分层次。用 exposure 直接访问嵌套键会查找失败。 "
+  ],
+  [
+    "Tutorial14.html",
+    "14  显式多路输出",
+    "预计 15 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  将相同帧号分别发布到 PreviewFrame 和 RecordFrame，两路载荷类型都为 int。顺着每个 Topic 找到唯一的消费者。检查两个结果是否都为 42。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_14_outputs ./build/examples/lesson_14_outputs 预期输出 preview=42 record=42 动手实验 停止发送 RecordFrame，确认预览仍更新。 排错提示 同一 Topic 连接两个接收端会破坏一对一契约，即使载荷完全相同。 "
+  ],
+  [
+    "Tutorial15.html",
+    "15  按掩码分发",
+    "预计 15 分钟 · 准备工作 14 显式多路输出 运行入口组件源码相关参考 沿着数据读代码  按模板参数顺序给预览和录像分配第 0 位和第 1 位。第一拍 mask 为 1。第二拍切换到 2。预览保留第 1 帧，录像收到第 2 帧。对比第 14 课的两次显式发送。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_15_fanout ./build/examples/lesson_15_fanout 预期输出 preview=1 record=2 动手实验 第二拍将 mask 改为 3，检查预览是否也收到第 2 帧。 排错提示 关闭分支不会清空下游旧槽。读到值时仍需确认帧号有没有更新。 "
+  ],
+  [
+    "Tutorial16.html",
+    "16  动态选择输入",
+    "预计 15 分钟 · 准备工作 15 按掩码分发 运行入口组件源码相关参考 沿着数据读代码  检查选择器的输入顺序，MainFrame 排在 BackupFrame 前面。用索引 0、1 连续运行两拍，SelectedFrame 从 10 切换到 20。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_16_selector ./build/examples/lesson_16_selector 预期输出 main=10 backup=20 动手实验 将索引改为 2，观察无有效输入时的旧值。 排错提示 index 是下标，mask 是位集合。越界时本拍没有新输出，旧值可能仍可读。 "
+  ],
+  [
+    "Tutorial17.html",
+    "17  请求与回复",
+    "预计 15 分钟 · 准备工作 04 按输入唤醒 运行入口组件源码相关参考 沿着数据读代码  沿 ExposureRequest 找到服务端。客户端发送 100，服务端在 serve 中将曝光上限设为 80。用 spin 启动两个独立线程。服务端取走请求并回复，客户端取走 ExposureReply 后请求停止。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_17_service ./build/examples/lesson_17_service 预期输出 applied=80 动手实验 把请求值改为 50，观察服务端是否仍会限幅。 排错提示 deliver 会等待对端 take。用单线程 spin_once 串行推进双方会卡在第一次交付。 "
+  ],
+  [
+    "Tutorial18.html",
+    "18  接入设备回调",
+    "预计 15 分钟 · 准备工作 04 按输入唤醒 运行入口组件源码相关参考 沿着数据读代码  将 SDK 回调适配成 Camera::on_frame，设备只向 RawFrame 发送帧号。创建外部 jthread 模拟设备线程。接收端由 InputTrigger 唤醒，结束时等待线程回收。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_18_device ./build/examples/lesson_18_device 预期输出 frame=42 动手实验 在回调前等待 50 毫秒，检查接收端是否仍能被唤醒。 排错提示 框架不会为 Device 自动创建采集线程。销毁设备前先终止并回收外部任务。 "
+  ],
+  [
+    "Tutorial19.html",
+    "19  无载荷唤醒",
+    "预计 15 分钟 · 准备工作 03 周期触发 运行入口组件源码相关参考 沿着数据读代码  在 spin 前对 Reset 调用 notify，观察预先到达的信号能否唤醒等待线程。Reset::run 执行一次后请求停止。整个过程无需为通知额外定义数据端口。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_19_signal ./build/examples/lesson_19_signal 预期输出 resets=1 动手实验 在 spin 前连续通知两次，观察 pending 标记的合并行为。 排错提示 SignalTrigger 保存待处理标志，不能用于逐条计数或传递载荷。 "
+  ],
+  [
+    "Tutorial20.html",
+    "20  自定义触发条件",
+    "预计 15 分钟 · 准备工作 19 无载荷唤醒 运行入口组件源码相关参考 沿着数据读代码  从 SignalTrigger 派生 PairTrigger。只允许一个事件源修改脉冲计数。第一次 pulse 只增加计数，第二次调用 notify。Capture 得到一次唤醒后停机。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_20_custom_trigger ./build/examples/lesson_20_custom_trigger 预期输出 captures=1 动手实验 将阈值和提交的脉冲数量一同改为 3。 排错提示 脉冲不足时线程会持续等待。试验时保留超时或外部停机路径。 "
+  ],
+  [
+    "Tutorial21.html",
+    "21  组合自定义插件",
+    "预计 15 分钟 · 准备工作 07 拆分同步过程 运行入口组件源码相关参考 沿着数据读代码  从 Plugin 的模板参数找出父组件、Initial 层和诊断能力 Diagnostic。在 init 中递增 boots。对照第 1 课，观察没有业务循环的组件如何参加生命周期。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_21_plugin ./build/examples/lesson_21_plugin 预期输出 boots=1 动手实验 查看结构图，确认 Probe 没有独立线程或端口。 排错提示 自定义 mixin 不会改变层级约束，Initial 无法持有框架线程。 "
+  ],
+  [
+    "Tutorial22.html",
+    "22  运行期调参",
+    "预计 15 分钟 · 准备工作 13 共享分组配置 · OmniScope SDK 安装说明 运行入口相关参考 沿着数据读代码 YAML → Parameter → ParamTopic → GainMonitor ↑ OmniScope 准备包含整数 gain 的配置文件，启动控制端口并保持标准输入打开。按快速开始中的 Watch 步骤连接控制端，修改 gain。监视模块只在值改变时打印快照，按回车结束。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON -DTACT_WITH_OMNISCOPE=ON cmake --build build --target omniscope_params printf 'gain: 1\\n' > build/tutorial-gain.yaml ./build/omniscope_params build/tutorial-gain.yaml 15000 核对首个参数快照。 applied=1 动手实验 先提交 4 再提交 7，重启后检查文件中的初值。 ctest --test-dir build -R omniscope_params_e2e --output-on-failure 排错提示 必须启用 YAML 和 OmniScope，并准备对应 SDK。在线更新不会覆盖原始 YAML 文件。 "
+  ],
+  [
+    "Tutorial23.html",
+    "23  采集、预览与录像",
+    "预计 20 分钟 · 准备工作 15 按掩码分发 运行入口组件源码相关参考 沿着数据读代码  在设备回调中发布第 41 帧，设置 mask 为 3，同时打开预览和录像。第 42 帧只开放预览。检查预览前进到 42，录像仍停在 41。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_23_camera ./build/examples/lesson_23_camera 预期输出 preview=42 record=41 动手实验 关闭录像后再输入一帧，比较两路帧号。 排错提示 录像分支当前保存的是帧号。实际录像还要选择缓存、丢帧和磁盘写入策略。 "
+  ],
+  [
+    "Tutorial24.html",
+    "24  同步图像与姿态",
+    "预计 20 分钟 · 准备工作 11 按时间戳查历史 运行入口组件源码相关参考 沿着数据读代码  单独运行 Imu 一次，为时间键 10 和 20 准备姿态。回放时间键 10 和 11。第一帧取到 12，第二帧没有精确匹配，计数增加一次。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_24_fusion ./build/examples/lesson_24_fusion 预期输出 yaw=12 misses=1 动手实验 将第二帧改为 20，验证两帧均能对齐。 排错提示 若未命中后仍沿用上一帧角度，会把陈旧数据误当成同步结果。 "
+  ],
+  [
+    "Tutorial25.html",
+    "25  检测与连续跟踪",
+    "预计 20 分钟 · 准备工作 08 共享模块内状态 运行入口组件源码相关参考 沿着数据读代码  按顺序输入亮度 60、70、0。Detector 将高于 50 的样本转换为可见标志。Tracker 通过 Count 累积连续命中。两次命中锁定，最后一次丢失清零。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_25_tracking ./build/examples/lesson_25_tracking 预期输出 locked=1 after_loss=0 动手实验 输入 60、0、70，确认非连续命中不会锁定。 排错提示 本课每个输入只推进一次。重复调度旧帧会重复计数，第 28 课演示如何去重。 "
+  ],
+  [
+    "Tutorial26.html",
+    "26  切换自瞄与能量机关",
+    "预计 20 分钟 · 准备工作 16 动态选择输入 运行入口组件源码相关参考 沿着数据读代码  沿 RawFrame 分发到 AimFrame 和 BuffFrame，先用 mask 1 和 index 0 运行自瞄支路。第二拍同时切到 mask 2 和 index 1。两种模拟计算分别得到 1 × 10 和 2 × 100。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_26_mode_switch ./build/examples/lesson_26_mode_switch 预期输出 aim=10 buff=200 动手实验 只改 index 不改 mask，检查另一支路是否有本帧结果。 排错提示 只切换一条控制线可能选到没更新的分支。真实控制应校验命令帧号和模式。 "
+  ],
+  [
+    "Tutorial27.html",
+    "27  并行双相机",
+    "预计 20 分钟 · 准备工作 18 接入设备回调 运行入口组件源码相关参考 沿着数据读代码  左右相机在各自的 jthread 中发布 LeftFrame 和 RightFrame，两个生产者互不共享端口。等待两次回调都结束后再配对。只有左右帧号一致才返回该帧号。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_27_stereo ./build/examples/lesson_27_stereo 预期输出 paired=42 动手实验 将右相机帧号改为 43，确认拒绝跨帧配对。 排错提示 join 只保证两个回调结束。真实相机还要校准时钟、选择容差并限制等待时间。 "
+  ],
+  [
+    "Tutorial28.html",
+    "28  装配完整自瞄回放",
+    "预计 20 分钟 · 准备工作 24 同步图像与姿态 运行入口组件源码相关参考 沿着数据读代码  从 Camera::replay 跟踪第 42 帧。先写姿态 3，再发送像素坐标 327。Solver 查同帧姿态，Aimer 得到 327 − 320 + 3 = 10。第 43 帧缺失姿态，第 44 帧不可见，两次都发无效指令。再次调度时检查 ProcessedFrame，避免重复计数。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_28_auto_aim ./build/examples/lesson_28_auto_aim 预期输出 correction=10 valid=1 invalid=2 动手实验 补齐第 43 帧姿态，并把第 44 帧改为可见，核对有效计数。 排错提示 初始姿态不能替代缺失的同帧姿态。检查输出的帧号、有效位和计数，不能只看修正量。 "
+  ],
+  [
+    "Tutorial29.html",
+    "29  排查载荷类型不一致",
+    "预计 10 分钟 · 准备工作 02 发布与接收 运行入口组件源码错误版本相关参考 沿着数据读代码  对照正常版本的 Source 与 Receiver，再打开错误版本 WrongReceiver。单独执行语法检查，找到同一 RawSample 的 int 和 double。修复后再次检查，命令应成功。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_29_payload ./build/examples/lesson_29_payload 预期输出 sample=7 动手实验 单独编译 broken.cpp，将 double 改成 int 后重试。 c++ -std=c++20 -I. -fsyntax-only examples/debugging/29_payload/broken.cpp 这条命令应失败。诊断中查找 同一 Topic 的 Type 必须相同。练习结束后恢复错误版本，保留诊断测试。 排错提示 先看 check_application 的静态断言，再看模板展开。只改变量名不会改变载荷类型。 "
+  ],
+  [
+    "Tutorial30.html",
+    "30  排查重复输出",
+    "预计 10 分钟 · 准备工作 14 显式多路输出 运行入口组件源码错误版本相关参考 沿着数据读代码  先数 MainFrame 和 BackupFrame 的发送与接收端。正确版本每个 Topic 各有一对端点。检查错误版本中重复的 MainFrame。把校验列表的 Duplicate 换成 Backup 后再次编译。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_30_duplicate ./build/examples/lesson_30_duplicate 预期输出 main=1 backup=2 动手实验 单独编译 broken.cpp，数出同一个 Topic 上的生产者。 c++ -std=c++20 -I. -fsyntax-only examples/debugging/30_duplicate/broken.cpp 这条命令应失败。诊断中查找 Topic 必须 1-1。练习结束后恢复错误版本，保留诊断测试。 排错提示 多生产者不能靠共用 Topic 合并。需要运行时选一路时使用 DataSelector。 "
+  ],
+  [
+    "Tutorial31.html",
+    "31  复现覆盖和跳帧",
+    "预计 10 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  只推进 Camera 五次，不执行接收端。这个确定性回放可以复现慢消费者。让接收端读取一次，确认最新帧号是 5。逐次读取与延迟读取的最终值可能相同。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_31_slow_consumer ./build/examples/lesson_31_slow_consumer 预期输出 latest=5 动手实验 把接收端移入循环，比较各拍结果和最终值。 排错提示 普通端口只保留最新值。若每条都必须确认，应重新评估可靠交付与阻塞成本。 "
+  ],
+  [
+    "Tutorial32.html",
+    "32  处理数据尚未到达",
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 运行入口组件源码相关参考 沿着数据读代码  先独立执行 Aim，此时已绑定 GimbalYaw，但没有任何样本。记录首次缺失，执行 Imu 后再执行 Aim。检查读取值恢复为 15。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_32_missing ./build/examples/lesson_32_missing 预期输出 missing=1 recovered=15 动手实验 删除写入步骤，确认接收端仍然走缺失分支。 排错提示 空槽访问 value 会抛出异常。允许延迟启动时使用 latest 并检查返回值。 "
+  ],
+  [
+    "Tutorial33.html",
+    "33  诊断未初始化调用",
+    "预计 10 分钟 · 准备工作 01 运行第一拍 运行入口组件源码相关参考 沿着数据读代码  在 try 块里先调用 spin_once，捕获未初始化产生的 logic_error。随后执行 init 和一次合法调度。确认拒绝标志为真，计数恰好为 1。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_33_init_order ./build/examples/lesson_33_init_order 预期输出 rejected=1 ticks=1 动手实验 把 init 移到 try 之前，检查保护逻辑是否仍会触发。 排错提示 这个示例故意违反调用顺序。业务入口应先完成初始化，再启动工作线程。 "
+  ],
+  [
+    "Tutorial34.html",
+    "34  唤醒等待线程并退出",
+    "预计 10 分钟 · 准备工作 19 无载荷唤醒 运行入口组件源码相关参考 沿着数据读代码  让 Idle 停在信号等待中，由 Watchdog 的定时器发起整棵树的停止请求。等待 spin 返回。确认没有收到业务通知的 Idle 没有执行 run。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_34_shutdown ./build/examples/lesson_34_shutdown 预期输出 idle_calls=0 动手实验 在 spin 前通知一次，确认等待线程执行后仍可退出。 排错提示 仅设置自己的退出标志不一定能解除等待。需要调用框架的 request_stop，并回收外部线程。 "
+  ],
+  [
+    "Tutorial35.html",
+    "35  验证应用实例隔离",
+    "预计 10 分钟 · 准备工作 31 复现覆盖和跳帧 运行入口组件源码相关参考 沿着数据读代码  构造两个同类型应用，分别执行 init。第一个应用跑两拍，第二个只跑一拍。观察相同 RawFrame 在两个实例中分别为 2 和 1。用 CTest 复跑这一断言。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_35_isolation ./build/examples/lesson_35_isolation 预期输出 first=2 second=1 动手实验 只让第二个实例再跑一拍，检查第一个实例是否变化。 排错提示 如果计数串扰，检查全局可变对象和静态局部变量。装配状态应由每个实例持有。 "
+  ],
+  [
+    "Tutorials.html",
+    "分级教程",
+    "从第一拍开始 →安装和构建系统设计手册 第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序会自动退出并检查结果。修改实验数据后，原验收条件可能返回非零，请同时核对预期。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 只安装了 C++20 和 CMake？按精简构建说明跳过第三方库。想按问题查找，可以从跳帧、交付阻塞或姿态缺失开始。 基础入门 从一次可观察的计算开始，区分逐拍执行和线程调度。 01 运行第一拍由 Application 驱动一个 Module。02 发布与接收用同一载荷和 Topic 配对两个端口。03 周期触发让 Timer 唤醒模块三次后主动退出。04 按输入唤醒让接收线程等待新样本。05 串联三级管线沿两条 Wire 逐级校准样本。06 导出系统结构在运行前检查连接和 Topic。 过程与状态 从局部状态走向按时间查询的共享信息。第 12、13 课使用 YAML。 07 拆分同步过程由 Module 同步调用 Process。08 共享模块内状态让过程更新模块持有的局部计数。09 跨模块共享姿态一个模块写入姿态，另一个模块只读访问。10 写入初值在 init 阶段准备共享姿态。11 按时间戳查历史使用采集时间查询对应姿态。12 读取 YAML 参数从内嵌配置取出整数增益。13 共享分组配置两个模块读取同一张表的不同子键。 通信与调度 分发、选择、可靠交付与设备回调。第 22 课是可跳过的 SDK 实验。 14 显式多路输出分别向显示和录像端发送同一帧号。15 按掩码分发改变掩码让两路分别接收不同帧。16 动态选择输入在主备输入之间切换。17 请求与回复通过可靠端口回传相机实际采用的曝光值。18 接入设备回调由外部线程向等待输入的模块交付一帧。19 无载荷唤醒让一次通知触发一次复位。20 自定义触发条件把两个外部脉冲合成一个唤醒事件。21 组合自定义插件通过 Plugin 将启动诊断加入组件树。22 运行期调参将 OmniScope 更新应用到只读参数快照。 系统设计 用模拟设备验证真实系统中的帧同步、控制切换和降级策略。 23 采集、预览与录像用设备回调驱动可独立关闭的录像分支。24 同步图像与姿态回放一帧命中和一帧缺失的姿态数据。25 检测与连续跟踪用局部状态记录连续命中，模拟丢失后的复位。26 切换自瞄与能量机关同步切换帧分发掩码与指令选择索引。27 并行双相机让两个设备并发发布帧号，配对后再处理。28 装配完整自瞄回放组合设备、初始化、同步过程、两级总线与下行指令。 排错与测试 先复现问题，再通过编译诊断或可重复的输出验证修复。 29 排查载荷类型不一致用编译期检查定位同一 Topic 两端的类型冲突。30 排查重复输出为两个输出分配独立的语义 Topic。31 复现覆盖和跳帧在消费者执行前连续发布五帧。32 处理数据尚未到达先读空槽，随后写入并恢复。33 诊断未初始化调用先触发生命周期异常，再按正确顺序启动。34 唤醒等待线程并退出一个定时模块主动停机，另一个模块一直等待外部通知。35 验证应用实例隔离用相同 Topic 的两个装配实例验证独立接线和状态。 "
   ]
 ];

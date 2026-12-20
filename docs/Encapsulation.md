@@ -63,6 +63,6 @@ classDiagram
 
 ## 继续阅读
 
-- [最小应用源码](../examples/min_app/application.hpp)
+- [端口配对源码](../examples/beginner/02_ports/application.hpp)
 - [端口与可靠交付](api/ports.html)
 - [数据流机制](Dataflow.md)

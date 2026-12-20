@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>StructView 绘图设计规范 · TACT</title>
     <link rel="stylesheet" href="style.css" />
-    <script defer src="search-index.js"></script>
-    <script defer src="docs.js"></script>
+    <script defer="" src="search-index.js"></script>
+    <script defer="" src="docs.js"></script>
   </head>
   <body>
     <header>
@@ -19,12 +19,13 @@
       <a href="index.html#api">API 参考</a>
       <button id="menu" aria-expanded="false">目录</button>
       <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
-      <div id="results" hidden></div>
+      <div id="results" hidden=""></div>
     </header>
     <div class="layout">
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
+        <a href="Tutorials.html">分级教程</a>
         <a href="README.html">快速开始</a>
         <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
@@ -97,105 +98,51 @@
             </a>
           </p>
           <p>
-            上图是说明四行布局的组合示意，取材于
-            <code>param_app</code>
-            和
-            <code>full_app</code>
-            。下表展示
-            <code>full_app</code>
-            的主链与分支。
-          </p>
-          <p>
-            表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的
-            Router 端口。
+            上图用组合示意展示四行布局。实际接线可对照
+            <a href="Tutorial26.html">第 26 课</a>
+            的双支路和
+            <a href="Tutorial28.html">第 28 课</a>
+            的全局、局部状态。
           </p>
           <div class="table">
             <table>
               <thead>
                 <tr>
-                  <th>泳道</th>
-                  <th>1 采集</th>
-                  <th>2 切换</th>
-                  <th>3 分发</th>
-                  <th>4 检测或消费</th>
-                  <th>5 跟踪</th>
-                  <th>6 选择</th>
-                  <th>7 输出</th>
+                  <th>支路</th>
+                  <th>采集</th>
+                  <th>分发</th>
+                  <th>计算</th>
+                  <th>选择</th>
+                  <th>接收</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>自瞄</td>
-                  <td>hik</td>
-                  <td>camera_switch</td>
-                  <td>image_route</td>
-                  <td>aim_detector</td>
-                  <td>aim_tracker</td>
-                  <td>cmd_route</td>
-                  <td>uart</td>
+                  <td>Camera</td>
+                  <td>Split</td>
+                  <td>Aim</td>
+                  <td>Select</td>
+                  <td>Receiver</td>
                 </tr>
                 <tr>
                   <td>能量机关</td>
-                  <td></td>
-                  <td></td>
                   <td>同上</td>
-                  <td>buff_detector</td>
-                  <td>buff_tracker</td>
                   <td>同上</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>客户端</td>
-                  <td></td>
-                  <td></td>
+                  <td>Buff</td>
                   <td>同上</td>
-                  <td>client</td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>全向 0</td>
-                  <td>usb0</td>
-                  <td>omni_det0</td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>全向 1</td>
-                  <td>usb1</td>
-                  <td>omni_det1</td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
+                  <td>同上</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <ul>
-            <li>
-              “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。
-              <code>PreviewImage</code>
-              在 client 终止，不能续接选择器。
-            </li>
-            <li>
-              <code>ImageRouteMask</code>
-              从 camera_switch 到 image_route，与
-              <code>RoutableImage</code>
-              平行分轨。
-              <code>CommandSelection</code>
-              从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
-            </li>
-            <li>
-              referee_seed 在初始化区引用 RefereeState。uart
-              即使访问同一存储也留在最右列。全向检测与跟踪通过对应的 G 编号关联。
-            </li>
-          </ul>
+          <p>
+            Policy 通过
+            <code>FrameRouteMask</code>
+            控制分发，Switch 通过
+            <code>CommandSelection</code>
+            控制选择。两条控制线各自终止于对应的 Router。
+          </p>
           <h2 id="s1">2. Plugin 层级与专用角色</h2>
           <p>
             Parameter 直接显示角色名。Server 同时显示角色和业务类名，例如 Server ·
@@ -209,8 +156,7 @@
           </p>
           <p><a href="../components/Components.drawio">可编辑的多页 draw.io 文件</a></p>
           <p>
-            每个组件均提供同名 SVG 和 DOT 文件。九张组件图均取自示例应用，04 为
-            DataSelector。独立图省略父子组件和跨组件接线。
+            每个组件均提供同名 SVG 和 DOT 文件。这些图说明组件角色，实际接线见分级教程。独立图省略父子组件和跨组件接线。
           </p>
           <div class="table">
             <table>
@@ -420,22 +366,16 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>full_app</td>
-                  <td>
-                    对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到
-                    uart；两条控制线可独立追踪；两个 USB 实例不合并。
-                  </td>
+                  <td>第 26 课</td>
+                  <td>检查自瞄和能量机关两路均能追到 Receiver，两条控制线可独立追踪。</td>
                 </tr>
                 <tr>
-                  <td>fanout_app</td>
-                  <td>
-                    逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState
-                    的线型、作用域不同。
-                  </td>
+                  <td>第 15 课</td>
+                  <td>检查两条独立输出和一路掩码控制。</td>
                 </tr>
                 <tr>
-                  <td>min_app</td>
-                  <td>DetectionState 保留在检测模块内，GimbalPose 位于全局区；Process 没有虚构 Port。</td>
+                  <td>第 28 课</td>
+                  <td>ProcessedFrame 保留在检测模块内，GimbalYaw 位于全局区，Process 没有虚构 Port。</td>
                 </tr>
                 <tr>
                   <td>同名存储与共享客户端</td>

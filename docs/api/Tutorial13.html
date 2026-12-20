@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>13 共享分组配置 · TacT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html" aria-current="page">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TacT</a>
+          　/　
+          <a href="Tutorials.html">分级教程</a>
+          　/　过程与状态
+        </div>
+        <h1>13 共享分组配置</h1>
+        <p class="intro">两个模块读取同一张表的不同子键。</p>
+        <article>
+          <p>
+            预计 10 分钟　·　准备工作　
+            <a href="Tutorial12.html">12 读取 YAML 参数</a>
+            · yaml-cpp
+          </p>
+          <div class="sources">
+            <a href="../../examples/intermediate/13_configuration/main.cpp">运行入口</a>
+            <a href="../../examples/intermediate/13_configuration/application.hpp">组件源码</a>
+            <a href="parameters.html">相关参考</a>
+          </div>
+          <h2 id="trace">沿着数据读代码</h2>
+          <a class="figure" href="figures/lesson_13_configuration.svg">
+            <img
+              style="max-width: 100%; height: auto"
+              src="figures/lesson_13_configuration.svg"
+              alt="共享分组配置的组件结构图"
+            />
+          </a>
+          <ol>
+            <li>展开 camera 和 tracker 两个分组，找到 camera.exposure 与 tracker.threshold。</li>
+            <li>两个读者各自绑定 ParamTopic。确认图上只有一张参数表，并核对输出的 8 和 4。</li>
+          </ol>
+          <details>
+            <summary>展开本课入口代码</summary>
+            <pre><code>int main(){
+  lesson_13_configuration::Application app;
+  app.init();
+  app.spin_once();
+  std::cout &lt;&lt; "exposure=" &lt;&lt; app.camera.value &lt;&lt; " threshold=" &lt;&lt; app.tracker.value &lt;&lt; '\n';
+  return app.camera.value == 8 &amp;&amp; app.tracker.value == 4 ? 0 : 1;
+}</code></pre>
+          </details>
+          <h2 id="run">构建与验收</h2>
+          <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON
+cmake --build build --target lesson_13_configuration
+./build/examples/lesson_13_configuration</code></pre>
+          <p>预期输出</p>
+          <pre><code>exposure=8 threshold=4</code></pre>
+          <h2 id="try">动手实验</h2>
+          <p>修改 camera.exposure，确认跟踪阈值保持不变。</p>
+          <h2 id="debug">排错提示</h2>
+          <p>键名区分层次。用 exposure 直接访问嵌套键会查找失败。</p>
+        </article>
+        <footer>
+          <a href="Tutorial12.html">
+            <small>← 上一课</small>
+            12 读取 YAML 参数
+          </a>
+          <a href="Tutorial14.html">
+            <small>下一课 →</small>
+            14 显式多路输出
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#run">构建与验收</a>
+        <a class="h2" href="#try">动手实验</a>
+        <a class="h2" href="#debug">排错提示</a>
+      </aside>
+    </div>
+  </body>
+</html>

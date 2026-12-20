@@ -25,6 +25,7 @@
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
+        <a href="Tutorials.html">分级教程</a>
         <a href="README.html">快速开始</a>
         <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
@@ -108,12 +109,9 @@
             <code>SelectorControl::index</code>
             选择输入。没有控制值时选第 0 路。索引越界或所选输入没有数据时，本拍不发送。
           </p>
-          <h2 id="s3">示例 · full_app</h2>
-          <pre><code><span class="hljs-keyword">using</span> ImageRoute = tact::DataFanout&lt;
-    Application, ImageFrame, tact::Topic&lt;<span class="hljs-string">"RoutableImage"</span>&gt;,
-    tact::Topic&lt;<span class="hljs-string">"ImageRouteMask"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"AimImage"</span>&gt;,
-    tact::Topic&lt;<span class="hljs-string">"BuffImage"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"PreviewImage"</span>&gt;&gt;;
-</code></pre>
+          <h2 id="s3">示例 · 第 26 课</h2>
+          <p><a href="Tutorial26.html">模式切换教程</a></p><pre><code>using Split = tact::DataFanout&lt;Host, int, tact::Topic&lt;&quot;RawFrame&quot;&gt;, tact::Topic&lt;&quot;FrameRouteMask&quot;&gt;,
+                               tact::Topic&lt;&quot;AimFrame&quot;&gt;, tact::Topic&lt;&quot;BuffFrame&quot;&gt;&gt;;</code></pre>
           <p>写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。</p>
           <h2 id="s4">源码位置</h2>
           <div class="sources">
@@ -138,7 +136,7 @@
         <a class="h2" href="#s0">Router</a>
         <a class="h2" href="#s1">DataFanout</a>
         <a class="h2" href="#s2">DataSelector</a>
-        <a class="h2" href="#s3">示例 · full_app</a>
+        <a class="h2" href="#s3">示例 · 第 26 课</a>
         <a class="h2" href="#s4">源码位置</a>
       </aside>
     </div>

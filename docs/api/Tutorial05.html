@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>05 串联三级管线 · TacT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html" aria-current="page">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TacT</a>
+          　/　
+          <a href="Tutorials.html">分级教程</a>
+          　/　基础入门
+        </div>
+        <h1>05 串联三级管线</h1>
+        <p class="intro">沿两条 Wire 逐级校准样本。</p>
+        <article>
+          <p>
+            预计 5 分钟　·　准备工作　
+            <a href="Tutorial02.html">02 发布与接收</a>
+          </p>
+          <div class="sources">
+            <a href="../../examples/beginner/05_pipeline/main.cpp">运行入口</a>
+            <a href="../../examples/beginner/05_pipeline/application.hpp">组件源码</a>
+            <a href="ports.html">相关参考</a>
+          </div>
+          <h2 id="trace">沿着数据读代码</h2>
+          <a class="figure" href="figures/lesson_05_pipeline.svg">
+            <img
+              style="max-width: 100%; height: auto"
+              src="figures/lesson_05_pipeline.svg"
+              alt="串联三级管线的组件结构图"
+            />
+          </a>
+          <ol>
+            <li>先沿 RawSample 找到校准模块，再沿 CalibratedSample 找到接收端。两条线分别做一对一检查。</li>
+            <li>按成员顺序手算一拍，原始值 7 减去零偏 2，接收端得到 5。</li>
+          </ol>
+          <details>
+            <summary>展开本课入口代码</summary>
+            <pre><code>int main(){
+  lesson_05_pipeline::Application app;
+  app.init();
+  app.spin_once();
+  const auto result = app.receiver.result;
+  std::cout &lt;&lt; "calibrated=" &lt;&lt; result &lt;&lt; '\n';
+  return result == 5 ? 0 : 1;
+}</code></pre>
+          </details>
+          <h2 id="run">构建与验收</h2>
+          <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
+cmake --build build --target lesson_05_pipeline
+./build/examples/lesson_05_pipeline</code></pre>
+          <p>预期输出</p>
+          <pre><code>calibrated=5</code></pre>
+          <h2 id="try">动手实验</h2>
+          <p>交换校准与接收组件的声明顺序，检查第一拍的空输入。</p>
+          <h2 id="debug">排错提示</h2>
+          <p>在逐拍模式下，提前运行的消费者可能读到上一拍的数据。检查 Application 的成员顺序。</p>
+        </article>
+        <footer>
+          <a href="Tutorial04.html">
+            <small>← 上一课</small>
+            04 按输入唤醒
+          </a>
+          <a href="Tutorial06.html">
+            <small>下一课 →</small>
+            06 导出系统结构
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#run">构建与验收</a>
+        <a class="h2" href="#try">动手实验</a>
+        <a class="h2" href="#debug">排错提示</a>
+      </aside>
+    </div>
+  </body>
+</html>

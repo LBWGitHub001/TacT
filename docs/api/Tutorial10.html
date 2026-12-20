@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>10 写入初值 · TacT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html" aria-current="page">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TacT</a>
+          　/　
+          <a href="Tutorials.html">分级教程</a>
+          　/　过程与状态
+        </div>
+        <h1>10 写入初值</h1>
+        <p class="intro">在 init 阶段准备共享姿态。</p>
+        <article>
+          <p>
+            预计 10 分钟　·　准备工作　
+            <a href="Tutorial09.html">09 跨模块共享姿态</a>
+          </p>
+          <div class="sources">
+            <a href="../../examples/intermediate/10_initial/main.cpp">运行入口</a>
+            <a href="../../examples/intermediate/10_initial/application.hpp">组件源码</a>
+            <a href="memory.html">相关参考</a>
+          </div>
+          <h2 id="trace">沿着数据读代码</h2>
+          <a class="figure" href="figures/lesson_10_initial.svg">
+            <img
+              style="max-width: 100%; height: auto"
+              src="figures/lesson_10_initial.svg"
+              alt="写入初值的组件结构图"
+            />
+          </a>
+          <ol>
+            <li>检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。</li>
+            <li>查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。</li>
+          </ol>
+          <details>
+            <summary>展开本课入口代码</summary>
+            <pre><code>int main(){
+  lesson_10_initial::Application app;
+  app.init();
+  app.spin_once();
+  const auto result = app.aim.result;
+  std::cout &lt;&lt; "initial=" &lt;&lt; result &lt;&lt; '\n';
+  return result == 8 ? 0 : 1;
+}</code></pre>
+          </details>
+          <h2 id="run">构建与验收</h2>
+          <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
+cmake --build build --target lesson_10_initial
+./build/examples/lesson_10_initial</code></pre>
+          <p>预期输出</p>
+          <pre><code>initial=8</code></pre>
+          <h2 id="try">动手实验</h2>
+          <p>删去 Home 成员，检查缺失分支和结构图。</p>
+          <h2 id="debug">排错提示</h2>
+          <p>初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。</p>
+        </article>
+        <footer>
+          <a href="Tutorial09.html">
+            <small>← 上一课</small>
+            09 跨模块共享姿态
+          </a>
+          <a href="Tutorial11.html">
+            <small>下一课 →</small>
+            11 按时间戳查历史
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#run">构建与验收</a>
+        <a class="h2" href="#try">动手实验</a>
+        <a class="h2" href="#debug">排错提示</a>
+      </aside>
+    </div>
+  </body>
+</html>

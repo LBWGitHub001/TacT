@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>26 切换自瞄与能量机关 · TacT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html" aria-current="page">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TacT</a>
+          　/　
+          <a href="Tutorials.html">分级教程</a>
+          　/　系统设计
+        </div>
+        <h1>26 切换自瞄与能量机关</h1>
+        <p class="intro">同步切换帧分发掩码与指令选择索引。</p>
+        <article>
+          <p>
+            预计 20 分钟　·　准备工作　
+            <a href="Tutorial16.html">16 动态选择输入</a>
+          </p>
+          <div class="sources">
+            <a href="../../examples/systems/26_mode_switch/main.cpp">运行入口</a>
+            <a href="../../examples/systems/26_mode_switch/application.hpp">组件源码</a>
+            <a href="router.html">相关参考</a>
+          </div>
+          <h2 id="trace">沿着数据读代码</h2>
+          <a class="figure" href="figures/lesson_26_mode_switch.svg">
+            <img
+              style="max-width: 100%; height: auto"
+              src="figures/lesson_26_mode_switch.svg"
+              alt="切换自瞄与能量机关的组件结构图"
+            />
+          </a>
+          <ol>
+            <li>沿 RawFrame 分发到 AimFrame 和 BuffFrame，先用 mask 1 和 index 0 运行自瞄支路。</li>
+            <li>第二拍同时切到 mask 2 和 index 1。两种模拟计算分别得到 1 × 10 和 2 × 100。</li>
+          </ol>
+          <details>
+            <summary>展开本课入口代码</summary>
+            <pre><code>int main(){
+  lesson_26_mode_switch::Application app;
+  app.init();
+  app.spin_once();
+  const int first = app.receiver.result;
+  app.policy.mask = 2;
+  app.control.index = 1;
+  app.spin_once();
+  std::cout &lt;&lt; "aim=" &lt;&lt; first &lt;&lt; " buff=" &lt;&lt; app.receiver.result &lt;&lt; '\n';
+  return first == 10 &amp;&amp; app.receiver.result == 200 ? 0 : 1;
+}</code></pre>
+          </details>
+          <h2 id="run">构建与验收</h2>
+          <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
+cmake --build build --target lesson_26_mode_switch
+./build/examples/lesson_26_mode_switch</code></pre>
+          <p>预期输出</p>
+          <pre><code>aim=10 buff=200</code></pre>
+          <h2 id="try">动手实验</h2>
+          <p>只改 index 不改 mask，检查另一支路是否有本帧结果。</p>
+          <h2 id="debug">排错提示</h2>
+          <p>只切换一条控制线可能选到没更新的分支。真实控制应校验命令帧号和模式。</p>
+        </article>
+        <footer>
+          <a href="Tutorial25.html">
+            <small>← 上一课</small>
+            25 检测与连续跟踪
+          </a>
+          <a href="Tutorial27.html">
+            <small>下一课 →</small>
+            27 并行双相机
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#run">构建与验收</a>
+        <a class="h2" href="#try">动手实验</a>
+        <a class="h2" href="#debug">排错提示</a>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # TACT
 
-[文档首页](docs/api/index.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
+[文档首页](docs/api/index.html) · [35 节教程](docs/api/Tutorials.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
 
 **Topics Are Compile-time Types.**
 
@@ -14,7 +14,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> *` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> *` | 状态机等。只保留当前值 |
 
-从 [最小应用](docs/Encapsulation.md) 开始，先跑通一帧，再按需选择 [数据通信](docs/Dataflow.md)、[触发机制](docs/Trigger.md) 和 [线程管理](docs/Thread.md)。本地直接打开 `docs/api/index.html` 可离线浏览和搜索全部文档。
+从 [第 01 课](docs/api/Tutorial01.html) 开始，先跑通一帧，再按需选择 [数据通信](docs/Dataflow.md)、[触发机制](docs/Trigger.md) 和 [线程管理](docs/Thread.md)。本地直接打开 `docs/api/index.html` 可离线浏览和搜索全部文档。
 
 设计约束见 [docs/Axioms.md](docs/Axioms.md)、[docs/Layers.md](docs/Layers.md)、[docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)、[docs/Thread.md](docs/Thread.md)。使用 TacT 的业务工程按 [docs/ProjectLayers.md](docs/ProjectLayers.md) 分成 Methods / Modules / Application。
 
@@ -34,17 +34,17 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热�
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
-./build/examples/min_app/min_app
-xdg-open build/struct/min_app.png
+./build/examples/lesson_01_hello
+xdg-open build/struct/lesson_01_hello.png
 ```
 
-示例打印 `frame=0 recorded=0 detections=2`，并以 0 退出。编译示例时把结构图写到 `build/struct/`（Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：`-DTACT_VIEW_STRUCT=OFF`。
+示例打印 `ticks=1`，并以 0 退出。编译示例时把结构图写到 `build/struct/`（Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：`-DTACT_VIEW_STRUCT=OFF`。
 
 可选开关：
 
 | 选项 | 默认 | 作用 |
 |------|------|------|
-| `TACT_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
+| `TACT_BUILD_EXAMPLES` | ON | 分级教程程序 |
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
 | `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
 | `TACT_WITH_YAML` | ON | 预设 `Parameter`，需要 yaml-cpp（`tact::yaml`） |
@@ -71,51 +71,31 @@ tact/component/   Application / Module / Process、Initial、Parameter、Server�
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
-examples/<app>/main.cpp          入口
-examples/<app>/application.hpp   装配根，只组合 module/
-examples/<app>/module/           Module / Process / Device 与载荷类型
-examples/min_app/                相机 → 检测 / 录制 → 瞄准
-examples/port_line/              计时源 → 低通 → 卷积打印（纯 Port）
-examples/fanout_app/             Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
-examples/continue_app/           Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
-examples/param_app/              Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
-examples/router_app/             DataFanout / DataSelector，控制线运行期切 mask / index
-examples/device_app/             Device 自持线程相机 → InputTrigger Sink
-tests/unit/         端口、存储、插件、触发、spin
-tests/integration/  最小应用，含线程版 TaskLoop
-tests/compile_fail/ 违反契约时必须编译失败
-docs/               设计约束；工程分层见 docs/ProjectLayers.md
-tact/tools/         struct_for_view → Graphviz
+examples/beginner/       01–06  第一拍、端口和触发
+examples/intermediate/   07–13  过程、状态与参数
+examples/advanced/       14–22  路由、服务、设备与扩展
+examples/systems/        23–28  相机、跟踪、模式切换和自瞄回放
+examples/debugging/      29–35  编译诊断、数据丢失、停机与隔离
+tests/                   单元、集成、编译失败测试及私有夹具
 ```
 
-## 最小应用
+## 分级教程
 
-`examples/min_app` 把一条管线装进 `Application`。用户 Module 钉死 Parent 为该 App，声明在 `.hpp`、`run` / 构造在 `.cpp`：
+[教程目录](docs/api/Tutorials.html) 提供 35 节中文教程。建议先运行 [第一拍](docs/api/Tutorial01.html)，再学习 [端口配对](docs/api/Tutorial02.html)。有经验的用户可直接查看 [模式切换](docs/api/Tutorial26.html) 或 [自瞄回放](docs/api/Tutorial28.html)。模拟采集无需相机、串口或 GPU。
 
-- `CameraModule`：自触发，同一帧分别 `send` 到 `Topic<"RawImage">` 和 `Topic<"RecordImage">`
-- `DetectorModule`：输入触发。`GlobalBus` 取云台角，`LocalBus` 推进状态机，算法不绑存储
-- `RecorderModule`：输入触发，收录制路
-- `AimModule`：输入触发，收检测结果
+只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。
 
-同一 Port Topic 必须恰好一个 `OutPort` 和一个 `InPort`。派生 App 里写 `static_assert(check_application<模块...>())`，否则编译失败。运行时端口登记到**该 Application** 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 `send`。
+```bash
+cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF
+cmake --build build-intro --target lesson_02_ports
+./build-intro/examples/lesson_02_ports
+```
 
-`main` 里先 `app.init()`，再 `app.spin_once()` 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 `run()`。
-
-`examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 `this->Trigger::period()` / `this->Port::send`。`main` 里 `app.spin()`，超时后 `request_stop()`。
-
-`examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackedTarget` / `TelemetryTarget` / `DebugTarget`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
-
-`examples/router_app` 用现成 `DataFanout` / `DataSelector`（`layer::Router`，不占线程）：控制 Module 每拍 `send` mask / index，`spin_once` 里切出口和入口。合并 / 分发是 Router 内部 `get` 再 `send`，不是一条 Wire 接到多个 In。
-
-`examples/device_app` 用 `Device`：相机自持 `std::thread` 里 `send`，框架不给它开线程。下游 Sink 是 `InputTrigger` Module，`app.spin()` 只拉起 Sink。`request_stop` 时 Device 自己 join 内部线程。
+预期输出为 `sample=7`。普通课程的 `application.hpp` 声明组件与接线，`main.cpp` 负责运行和验收。开启测试并完整构建后，可以执行 `ctest --test-dir build -L tutorial --output-on-failure`。第 29、30 课的错误程序只在独立的诊断测试中编译。
 
 ## 参数配置
 
-开启 YAML 支持后，把参数组件放在消费者之前。参数表按点号分隔的键组织。需要运行时调参的模块应在每拍开始时读取快照。详见 [参数与在线更新](docs/api/parameters.html)。
-
-`examples/param_app` 是 `Parameter → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `ekf.r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
-
-`examples/continue_app` 演示 Process 只挂 Module：`Camera → Detector → Uart`。`SolverProcess` 与 `AimerProcess` 是 `DetectorModule` 的成员，没有 Port、没有 Trigger、没有框架线程。`detector.run()` 里 `detect → solver → aimer` 再 `send`，中间数据是函数参数，本帧指令在检测线程回到 `wait` 前就已写入串口槽。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。`app.spin()` 只给三个 Module 开线程。
+[第 12 课](docs/api/Tutorial12.html) 演示内嵌 YAML，[第 13 课](docs/api/Tutorial13.html) 演示多个模块读取同一参数表。两课需要 `TACT_WITH_YAML=ON`。第 22 课额外依赖 OmniScope，其他课程可独立运行。
 
 ## OmniScope 在线调参
 

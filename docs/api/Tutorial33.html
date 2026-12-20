@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>33 诊断未初始化调用 · TacT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html" aria-current="page">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TacT</a>
+          　/　
+          <a href="Tutorials.html">分级教程</a>
+          　/　排错与测试
+        </div>
+        <h1>33 诊断未初始化调用</h1>
+        <p class="intro">先触发生命周期异常，再按正确顺序启动。</p>
+        <article>
+          <p>
+            预计 10 分钟　·　准备工作　
+            <a href="Tutorial01.html">01 运行第一拍</a>
+          </p>
+          <div class="sources">
+            <a href="../../examples/debugging/33_init_order/main.cpp">运行入口</a>
+            <a href="../../examples/debugging/33_init_order/application.hpp">组件源码</a>
+            <a href="lifecycle.html">相关参考</a>
+          </div>
+          <h2 id="trace">沿着数据读代码</h2>
+          <a class="figure" href="figures/lesson_33_init_order.svg">
+            <img
+              style="max-width: 100%; height: auto"
+              src="figures/lesson_33_init_order.svg"
+              alt="诊断未初始化调用的组件结构图"
+            />
+          </a>
+          <ol>
+            <li>在 try 块里先调用 spin_once，捕获未初始化产生的 logic_error。</li>
+            <li>随后执行 init 和一次合法调度。确认拒绝标志为真，计数恰好为 1。</li>
+          </ol>
+          <details>
+            <summary>展开本课入口代码</summary>
+            <pre><code>int main(){
+  lesson_33_init_order::Application app;
+
+  bool rejected = false;
+  try {
+    app.spin_once();
+  } catch (const std::logic_error &amp;) {
+    rejected = true;
+  }
+  app.init();
+  app.spin_once();
+  std::cout &lt;&lt; "rejected=" &lt;&lt; rejected &lt;&lt; " ticks=" &lt;&lt; app.counter.ticks &lt;&lt; '\n';
+  return rejected == 1 &amp;&amp; app.counter.ticks == 1 ? 0 : 1;
+}</code></pre>
+          </details>
+          <h2 id="run">构建与验收</h2>
+          <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
+cmake --build build --target lesson_33_init_order
+./build/examples/lesson_33_init_order</code></pre>
+          <p>预期输出</p>
+          <pre><code>rejected=1 ticks=1</code></pre>
+          <h2 id="try">动手实验</h2>
+          <p>把 init 移到 try 之前，检查保护逻辑是否仍会触发。</p>
+          <h2 id="debug">排错提示</h2>
+          <p>这个示例故意违反调用顺序。业务入口应先完成初始化，再启动工作线程。</p>
+        </article>
+        <footer>
+          <a href="Tutorial32.html">
+            <small>← 上一课</small>
+            32 处理数据尚未到达
+          </a>
+          <a href="Tutorial34.html">
+            <small>下一课 →</small>
+            34 唤醒等待线程并退出
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#run">构建与验收</a>
+        <a class="h2" href="#try">动手实验</a>
+        <a class="h2" href="#debug">排错提示</a>
+      </aside>
+    </div>
+  </body>
+</html>

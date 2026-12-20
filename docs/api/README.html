@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>快速开始 · TACT</title>
     <link rel="stylesheet" href="style.css" />
-    <script defer src="search-index.js"></script>
-    <script defer src="docs.js"></script>
+    <script defer="" src="search-index.js"></script>
+    <script defer="" src="docs.js"></script>
   </head>
   <body>
     <header>
@@ -19,12 +19,13 @@
       <a href="index.html#api">API 参考</a>
       <button id="menu" aria-expanded="false">目录</button>
       <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
-      <div id="results" hidden></div>
+      <div id="results" hidden=""></div>
     </header>
     <div class="layout">
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
+        <a href="Tutorials.html">分级教程</a>
         <a href="README.html" aria-current="page">快速开始</a>
         <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
@@ -118,7 +119,7 @@
           </div>
           <p>
             从
-            <a href="Encapsulation.html">最小应用</a>
+            <a href="Tutorial01.html">第 01 课</a>
             开始，先跑通一帧，再按需选择
             <a href="Dataflow.html">数据通信</a>
             、
@@ -168,19 +169,19 @@
             <code>add_subdirectory</code>
             的子模块。
           </p>
-          <pre><code>cmake <span class="hljs-attr">-S</span> . <span class="hljs-attr">-B</span> build <span class="hljs-attr">-DCMAKE_BUILD_TYPE</span>=Debug
-cmake <span class="hljs-attr">--build</span> build
-ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">--output-on-failure</span>
-./build/examples/min_app/min_app
-xdg-open build/struct/min_app.png
+          <pre><code class="language-bash">cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/examples/lesson_01_hello
+xdg-open build/struct/lesson_01_hello.png
 </code></pre>
           <p>
             示例打印
-            <code>frame=0 recorded=0 detections=2</code>
+            <code>ticks=1</code>
             ，并以 0 退出。编译示例时把结构图写到
             <code>build/struct/</code>
-            （Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure
-            不导出图片。关掉：
+            （Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和
+            PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：
             <code>-DTACT_VIEW_STRUCT=OFF</code>
             。
           </p>
@@ -198,10 +199,7 @@ xdg-open build/struct/min_app.png
                 <tr>
                   <td><code>TACT_BUILD_EXAMPLES</code></td>
                   <td>ON</td>
-                  <td>
-                    最小应用
-                    <code>min_app</code>
-                  </td>
+                  <td>分级教程程序</td>
                 </tr>
                 <tr>
                   <td><code>TACT_BUILD_TESTS</code></td>
@@ -244,11 +242,11 @@ xdg-open build/struct/min_app.png
             </table>
           </div>
           <p>用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。</p>
-          <pre><code><span class="hljs-keyword">for</span> san <span class="hljs-keyword">in</span> address thread; <span class="hljs-keyword">do</span>
-  cmake <span class="hljs-attr">-S</span> . <span class="hljs-attr">-B</span> <span class="hljs-string">"build-<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">-DTACT_SANITIZER</span>=<span class="hljs-string">"<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">-DTACT_VIEW_STRUCT</span>=OFF
-  cmake <span class="hljs-attr">--build</span> <span class="hljs-string">"build-<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">--target</span> concurrency_test <span class="hljs-attr">-j4</span>
-  ctest <span class="hljs-attr">--test-dir</span> <span class="hljs-string">"build-<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">-R</span> <span class="hljs-string">'^concurrency_test$'</span> <span class="hljs-attr">--output-on-failure</span>
-<span class="hljs-keyword">done</span>
+          <pre><code class="language-bash">for san in address thread; do
+  cmake -S . -B "build-$san" -DTACT_SANITIZER="$san" -DTACT_VIEW_STRUCT=OFF
+  cmake --build "build-$san" --target concurrency_test -j4
+  ctest --test-dir "build-$san" -R '^concurrency_test$' --output-on-failure
+done
 </code></pre>
           <p>
             契约用例在
@@ -264,217 +262,50 @@ tact/component/   Application / Module / Process、Initial、Parameter、Server�
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
-examples/&lt;app&gt;/main.cpp          入口
-examples/&lt;app&gt;/application.hpp   装配根，只组合 module/
-examples/&lt;app&gt;/module/           Module / Process / Device 与载荷类型
-examples/min_app/                相机 → 检测 / 录制 → 瞄准
-examples/port_line/              计时源 → 低通 → 卷积打印（纯 Port）
-examples/fanout_app/             Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
-examples/continue_app/           Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
-examples/param_app/              Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
-examples/router_app/             DataFanout / DataSelector，控制线运行期切 mask / index
-examples/device_app/             Device 自持线程相机 → InputTrigger Sink
-tests/unit/         端口、存储、插件、触发、spin
-tests/integration/  最小应用，含线程版 TaskLoop
-tests/compile_fail/ 违反契约时必须编译失败
-docs/               设计约束；工程分层见 docs/ProjectLayers.md
-tact/tools/         struct_for_view → Graphviz
+examples/beginner/       01–06  第一拍、端口和触发
+examples/intermediate/   07–13  过程、状态与参数
+examples/advanced/       14–22  路由、服务、设备与扩展
+examples/systems/        23–28  相机、跟踪、模式切换和自瞄回放
+examples/debugging/      29–35  编译诊断、数据丢失、停机与隔离
+tests/                   单元、集成、编译失败测试及私有夹具
 </code></pre>
-          <h2 id="s3">最小应用</h2>
+          <h2 id="s3">分级教程</h2>
           <p>
-            <code>examples/min_app</code>
-            把一条管线装进
-            <code>Application</code>
-            。用户 Module 钉死 Parent 为该 App，声明在
-            <code>.hpp</code>
-            、
-            <code>run</code>
-            / 构造在
-            <code>.cpp</code>
-            ：
+            <a href="Tutorials.html">教程目录</a>
+            提供 35 节中文教程。建议先运行
+            <a href="Tutorial01.html">第一拍</a>
+            ，再学习
+            <a href="Tutorial02.html">端口配对</a>
+            。有经验的用户可直接查看
+            <a href="Tutorial26.html">模式切换</a>
+            或
+            <a href="Tutorial28.html">自瞄回放</a>
+            。模拟采集无需相机、串口或 GPU。
           </p>
-          <ul>
-            <li>
-              <code>CameraModule</code>
-              ：自触发，同一帧分别
-              <code>send</code>
-              到
-              <code>Topic&lt;"RawImage"&gt;</code>
-              和
-              <code>Topic&lt;"RecordImage"&gt;</code>
-            </li>
-            <li>
-              <code>DetectorModule</code>
-              ：输入触发。
-              <code>GlobalBus</code>
-              取云台角，
-              <code>LocalBus</code>
-              推进状态机，算法不绑存储
-            </li>
-            <li>
-              <code>RecorderModule</code>
-              ：输入触发，收录制路
-            </li>
-            <li>
-              <code>AimModule</code>
-              ：输入触发，收检测结果
-            </li>
-          </ul>
+          <p>只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。</p>
+          <pre><code class="language-bash">cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF
+cmake --build build-intro --target lesson_02_ports
+./build-intro/examples/lesson_02_ports
+</code></pre>
           <p>
-            同一 Port Topic 必须恰好一个
-            <code>OutPort</code>
-            和一个
-            <code>InPort</code>
-            。派生 App 里写
-            <code>static_assert(check_application&lt;模块...&gt;())</code>
-            ，否则编译失败。运行时端口登记到
-            <strong>该 Application</strong>
-            的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次
-            <code>send</code>
-            。
-          </p>
-          <p>
-            <code>main</code>
-            里先
-            <code>app.init()</code>
-            ，再
-            <code>app.spin_once()</code>
-            按构造顺序跑 camera → detector / recorder → aim，不必手写四个
-            <code>run()</code>
-            。
-          </p>
-          <p>
-            <code>examples/port_line</code>
-            是无 Memory 的纯 Port 链：
-            <code>Timer</code>
-            源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写
-            <code>this-&gt;Trigger::period()</code>
-            /
-            <code>this-&gt;Port::send</code>
-            。
-            <code>main</code>
-            里
-            <code>app.spin()</code>
-            ，超时后
-            <code>request_stop()</code>
-            。
-          </p>
-          <p>
-            <code>examples/fanout_app</code>
-            以
-            <code>auto_aim_/src/sentry_debug.cpp</code>
-            为原型，演示一对多：
-            <code>TrackerModule</code>
-            声明三个
-            <code>OutPort</code>
-            （
-            <code>TrackedTarget</code>
-            /
-            <code>TelemetryTarget</code>
-            /
-            <code>DebugTarget</code>
-            ，
-            <code>Type</code>
-            同为
-            <code>TargetFrame</code>
-            ），
-            <code>run()</code>
-            里显式
-            <code>send</code>
-            三次。三路消费者触发方式不同：
-            <code>PlannerModule</code>
-            是
-            <code>Timer</code>
-            周期轮询最新目标，
-            <code>InfoPublisherModule</code>
-            与
-            <code>DebugPlotModule</code>
-            是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
-          </p>
-          <p>
-            <code>examples/router_app</code>
-            用现成
-            <code>DataFanout</code>
-            /
-            <code>DataSelector</code>
-            （
-            <code>layer::Router</code>
-            ，不占线程）：控制 Module 每拍
-            <code>send</code>
-            mask / index，
-            <code>spin_once</code>
-            里切出口和入口。合并 / 分发是 Router 内部
-            <code>get</code>
-            再
-            <code>send</code>
-            ，不是一条 Wire 接到多个 In。
-          </p>
-          <p>
-            <code>examples/device_app</code>
-            用
-            <code>Device</code>
-            ：相机自持
-            <code>std::thread</code>
-            里
-            <code>send</code>
-            ，框架不给它开线程。下游 Sink 是
-            <code>InputTrigger</code>
-            Module，
-            <code>app.spin()</code>
-            只拉起 Sink。
-            <code>request_stop</code>
-            时 Device 自己 join 内部线程。
+            预期输出为
+            <code>sample=7</code>
+            。普通课程的
+            <code>application.hpp</code>
+            声明组件与接线，
+            <code>main.cpp</code>
+            负责运行和验收。开启测试并完整构建后，可以执行
+            <code>ctest --test-dir build -L tutorial --output-on-failure</code>
+            。第 29、30 课的错误程序只在独立的诊断测试中编译。
           </p>
           <h2 id="s4">参数配置</h2>
           <p>
-            开启 YAML
-            支持后，把参数组件放在消费者之前。参数表按点号分隔的键组织。需要运行时调参的模块应在每拍开始时读取快照。详见
-            <a href="parameters.html">参数与在线更新</a>
-            。
-          </p>
-          <p>
-            <code>examples/param_app</code>
-            是
-            <code>Parameter → Source → Filter → Sink</code>
-            。
-            <code>Source</code>
-            读幅值、频率、偏置，
-            <code>Filter</code>
-            读
-            <code>ekf.r_yaw</code>
-            ，
-            <code>Sink</code>
-            读半径、编号和
-            <code>retry</code>
-            。默认构造走内嵌 YAML；
-            <code>./param_app examples/param_app/configs/standard.yaml</code>
-            从文件载入。
-          </p>
-          <p>
-            <code>examples/continue_app</code>
-            演示 Process 只挂 Module：
-            <code>Camera → Detector → Uart</code>
-            。
-            <code>SolverProcess</code>
-            与
-            <code>AimerProcess</code>
-            是
-            <code>DetectorModule</code>
-            的成员，没有 Port、没有 Trigger、没有框架线程。
-            <code>detector.run()</code>
-            里
-            <code>detect → solver → aimer</code>
-            再
-            <code>send</code>
-            ，中间数据是函数参数，本帧指令在检测线程回到
-            <code>wait</code>
-            前就已写入串口槽。
-            <code>Solver</code>
-            还用帧时间戳从
-            <code>GlobalBus</code>
-            里取同一时刻的云台姿态。
-            <code>app.spin()</code>
-            只给三个 Module 开线程。
+            <a href="Tutorial12.html">第 12 课</a>
+            演示内嵌 YAML，
+            <a href="Tutorial13.html">第 13 课</a>
+            演示多个模块读取同一参数表。两课需要
+            <code>TACT_WITH_YAML=ON</code>
+            。第 22 课额外依赖 OmniScope，其他课程可独立运行。
           </p>
           <h2 id="s5">OmniScope 在线调参</h2>
           <p>
@@ -483,10 +314,10 @@ tact/tools/         struct_for_view → Graphviz
             改值并写回同一条总线。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取
             YAML。
           </p>
-          <pre><code>git <span class="hljs-built_in">clone</span> <span class="hljs-attr">--depth</span> 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope
-cmake <span class="hljs-attr">-S</span> . <span class="hljs-attr">-B</span> build <span class="hljs-attr">-DTACT_WITH_OMNISCOPE</span>=ON <span class="hljs-attr">-DTACT_VIEW_STRUCT</span>=OFF
-cmake <span class="hljs-attr">--build</span> build <span class="hljs-attr">--target</span> omniscope_params <span class="hljs-attr">-j4</span>
-ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">-R</span> <span class="hljs-string">'omniscope_params_e2e'</span> <span class="hljs-attr">--output-on-failure</span>
+          <pre><code class="language-bash">git clone --depth 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope
+cmake -S . -B build -DTACT_WITH_OMNISCOPE=ON -DTACT_VIEW_STRUCT=OFF
+cmake --build build --target omniscope_params -j4
+ctest --test-dir build -R 'omniscope_params_e2e' --output-on-failure
 </code></pre>
           <p>
             <code>third_party/OmniScope/</code>
@@ -497,7 +328,7 @@ ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">-R
           </p>
           <h3 id="s6">用 Watch 验证热调参</h3>
           <p>在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。</p>
-          <pre><code><span class="hljs-built_in">printf</span> <span class="hljs-string">'gain: 1\n'</span> &gt; build/omniscope-demo.yaml
+          <pre><code class="language-bash">printf 'gain: 1\n' &gt; build/omniscope-demo.yaml
 ./build/omniscope_params build/omniscope-demo.yaml 15000
 </code></pre>
           <p>
@@ -505,7 +336,7 @@ ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">-R
             <code>./host/ui/build.sh</code>
             。
           </p>
-          <pre><code><span class="hljs-built_in">cd</span> third_party/OmniScope
+          <pre><code class="language-bash">cd third_party/OmniScope
 ./host/start.sh
 </code></pre>
           <p>
@@ -538,7 +369,7 @@ ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">-R
         <a class="h2" href="#s0">依赖</a>
         <a class="h2" href="#s1">构建与测试</a>
         <a class="h2" href="#s2">目录</a>
-        <a class="h2" href="#s3">最小应用</a>
+        <a class="h2" href="#s3">分级教程</a>
         <a class="h2" href="#s4">参数配置</a>
         <a class="h2" href="#s5">OmniScope 在线调参</a>
         <a class="h3" href="#s6">用 Watch 验证热调参</a>

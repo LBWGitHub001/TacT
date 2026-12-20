@@ -2,7 +2,7 @@
 
 [文档首页](api/index.html) · [在线阅读版](api/Guideline.html) · [API 参考](api/index.html#api)
 
-拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 [continue_app](../examples/continue_app/application.hpp) 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。
+拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 [第 28 课自瞄回放](../examples/systems/28_auto_aim/application.hpp) 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。
 
 已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。
 
@@ -25,25 +25,25 @@
 下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由 Detector 同步调用。
 
 ```text
-             G1 · GimbalPose（按帧号查询）
+             G1 · GimbalYaw（按帧号查询）
          写入 │                     │ 读取
               │                     │
-         Camera ── RawImage ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink
-         定时采集                图像到达后执行                              结果到达后执行
+         Camera ── RawFrame ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink
+         设备回放               逐拍同步处理                                接收指令
 ```
 
 跟随第 42 帧走一遍，检查每一步由谁推进。
 
-1. [Camera](../examples/continue_app/module/camera_module.cpp) 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。
-2. [Detector](../examples/continue_app/module/detector_module.cpp) 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。
-3. [Solver](../examples/continue_app/module/solver_process.cpp) 用 42 查询姿态。[Aimer](../examples/continue_app/module/aimer_process.cpp) 生成结果并保留帧号。两步之间通过函数参数传值。
-4. [UartSink](../examples/continue_app/module/uart_sink_module.cpp) 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。
+1. [Camera](../examples/systems/28_auto_aim/application.hpp) 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。
+2. [Detector](../examples/systems/28_auto_aim/application.hpp) 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。
+3. [Solver](../examples/systems/28_auto_aim/application.hpp) 用 42 查询姿态。[Aimer](../examples/systems/28_auto_aim/application.hpp) 生成结果并保留帧号。两步之间通过函数参数传值。
+4. [UartSink](../examples/systems/28_auto_aim/application.hpp) 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。
 
 示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。
 
 ## 3. 按等待条件划分组件
 
-把“谁需要独立等待”写在每个方框旁。示例中有三个等待点，所以连续运行时有三条框架线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。
+把“谁需要独立等待”写在每个方框旁。第 28 课由 Device 回放图像，Detector 与 UartSink 各自成拍；连续运行时框架只给这两个 Module 开线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。
 
 | 遇到的需求 | 从哪种设计开始 | 何时重新考虑 |
 |---|---|---|
@@ -62,9 +62,9 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 | 名称与载荷 | 写入方 → 读取方 | 触发与保留方式 | 缺失或积压时 |
 |---|---|---|---|
-| RawImage · Frame | Camera → Detector | 图像驱动，普通 Port 保留最新帧 | 空输入跳过，重复帧不重算 |
-| GimbalPose · Pose | Camera → Solver | GlobalBus，按帧号查历史，不唤醒计算 | 记录未命中，按项目规定决定是否输出有效结果 |
-| AimCommand · Command | Detector → UartSink | 结果驱动，普通 Port 保留最新值 | 可跳过旧结果，接收端检查来源帧号 |
+| RawFrame · Frame | Camera → Detector | 回放后逐拍执行，普通 Port 保留最新帧 | 空输入跳过，重复帧不重算 |
+| GimbalYaw · int | Camera → Solver | GlobalBus，按帧号查历史，不唤醒计算 | 记录未命中，按项目规定决定是否输出有效结果 |
+| AimCommand · Command | Detector → UartSink | 逐拍读结果，普通 Port 保留最新值 | 可跳过旧结果，接收端检查来源帧号 |
 
 **选择通信方式时，先问数据要保留多久。** 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。
 
@@ -95,19 +95,19 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 ### 增加一个耗时的录像分支
 
-给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 [fanout_app](../examples/fanout_app/application.hpp)。
+给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 [第 14 课](../examples/advanced/14_outputs/application.hpp)。
 
 如果录像必须逐帧完整，普通覆盖端口不能满足要求。先测持续写盘吞吐量并决定过载时允许阻塞谁。直接在采集线程等待录像确认，会把写盘延迟传给检测分支。
 
 ### 增加模式切换与多路合并
 
-参考 [full_app](../examples/full_app/application.hpp)，由 CameraSwitch 读取模式并发布控制量，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
+参考 [第 26 课](../examples/systems/26_mode_switch/application.hpp)，由 Policy 和 Switch 分别发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
 
 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。
 
 ### 替换为带回调的设备
 
-将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 [device_app](../examples/device_app/application.hpp)。
+将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 [第 18 课](../examples/advanced/18_device/application.hpp)。
 
 ## 6. 先验证正确性，再测并发
 
@@ -115,11 +115,11 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 ```bash
 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
-cmake --build build --target continue_app
-./build/examples/continue_app/continue_app
+cmake --build build --target lesson_28_auto_aim
+./build/examples/lesson_28_auto_aim
 ```
 
-查看末尾的统计。先确认 `sent > 0` 和 `detector/solver/aimer same thread: yes`。再比较 detector、solver、aimer 的计数。示例运行时间有限，采集数和接收数不要求固定相等。仅有线程一致和非零输出，还不能证明时间对齐或超时策略正确。
+预期输出为 `correction=10 valid=1 invalid=2`。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复执行最后一拍不会增加计数。这里验证的是串行回放，独立线程和等待唤醒另见 [第 18 课](api/Tutorial18.html) 与 [第 34 课](api/Tutorial34.html)。
 
 | 验收场景 | 怎么制造 | 应观察什么 |
 |---|---|---|
@@ -129,7 +129,7 @@ cmake --build build --target continue_app
 | 输入中断 | 停止图像发布，保持应用运行 | 独立的超时检测能发现断流，旧结果按约定失效 |
 | 等待中停机 | 在没有新输入时请求停止 | 等待者退出，设备和框架线程均已回收，无销毁后访问 |
 
-**示例与部署的差距。** 当前 Solver 在姿态缺失时记录未命中并保留默认姿态，Aimer 根据观测有效性设置控制标志。若项目要求姿态缺失时禁用输出，就必须额外检查姿态命中状态。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。
+**示例与部署的差距。** 当前 Solver 在姿态或观测缺失时返回空，Aimer 仍发出带原帧号的无效指令。启动时写入的初值不会补上这次按帧号的查询。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。
 
 ## 7. 可复制的设计评审模板
 
