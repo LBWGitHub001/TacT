@@ -138,7 +138,7 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-`tact::Parameter<App>` 是唯一的参数 Module：启动时读 YAML，展平成 `ParamTable`，写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。其他 Module 只拿只读句柄，按点号键取值。YAML 增删键不必改 Topic、结构体或 `publish` 声明。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `Parameter` 和 `param_app`。
+`tact::Parameter<App>` 是唯一的参数 Module：启动时读 YAML，展平成 `ParamTable`，写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `Parameter` 和 `param_app`。
 
 ```cpp
 struct Application : tact::Application<> {
@@ -159,12 +159,25 @@ struct SourceModule : tact::Module<App, tact::SelfTrigger> {
 };
 ```
 
+`get` 返回的是表里那份变量的引用，不是拷贝：
+
+```cpp
+const ParamTable & params = parameter_.value();
+const auto & amplitude = params.get("source.amplitude");  // const ParamValue &
+double a = std::get<double>(amplitude);
+
+ParamTable local = params;          // 需要改时先拿到非 const 表
+local.get("source.amplitude") = 2.0;
+local.set("source.amplitude", 2.0); // 改已有键，类型必须与建表时相同，并增加 generation
+```
+
 - `Parameter` 是 Module，`Timer<50>`，建议声明在消费者之前，init 先填后绑。
-- 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get("a.b")` 拿到该键上的引用。
-- 键缺失时 `get` 抛 `std::runtime_error`。读出具体类型用 `std::get<T>`。
-- 非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。
+- 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get("a.b")`。
+- 键缺失时 `get` 抛 `std::runtime_error`。`ParamValue` 是 `variant<bool, int, double, string, vector<double>>`，读出具体类型用 `std::get<T>`。
+- 只读句柄上的 `get` 返回 `const ParamValue &`。非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。
+- 运行期改值由 `Parameter` 写回总线。业务 Module 每拍重新 `value().get(...)`。
 - 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 `get`。
-- 嵌套 map 展成点号键。序列保持为一个键上的 `vector<double>`。
+- 嵌套 map 展成点号键，如 `ekf.outpost.radius`。序列保持为一个键上的 `vector<double>`。角度按 YAML 原单位存放。
 
 `examples/param_app` 是 `Parameter → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `ekf.r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
 

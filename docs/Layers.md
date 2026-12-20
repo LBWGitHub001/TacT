@@ -75,7 +75,7 @@ flowchart TB
 
 三种 Trigger（见 [Trigger.md](Trigger.md)）：Self / Input / Signal；`Timer` 派生 Self。相机 ioctl 堵在 `run()` 里、由 `spin()` 开线程的，仍是 Module + SelfTrigger，不是 Device。
 
-选它：要框架按时叫醒、一拍算完、可以 `get`/`send`、可以碰 Bus。
+选它：要框架按时叫醒、一拍算完、可以 `get`/`send`、可以碰 Bus。`Parameter` 也是 Module：维护参数表，读者用 `get("a.b")` 取引用。
 
 ## Process
 

@@ -245,7 +245,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | IPort | 直连概念。只有 Type / Topic。无锁、无槽。现成实现在 `tact/port/`。 |
 | Port | 流水线 `InPort` / `OutPort`（`send` / `get`，覆盖最新）；可靠 `RequestPort` / `ResponsePort`（`take` / `deliver`，槽深 1）。同一 Topic 两端必须同种。 |
 | Server | 现成 Module。`RequestPort` 收请求，`serve` 后 `ResponsePort` deliver 回复。与 Parameter 不同（请求-应答 vs 参数表）。 |
-| Parameter | 现成 Module。启动时把 YAML 展平为 `ParamTable` 写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。运行期可按键改已有值。 |
+| Parameter | 现成 Module。启动时把 YAML 展平为 `ParamTable` 写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。`get(key)` 返回该键上变量的引用；运行期可按键改已有值。 |
 | Router | 现成组件基类，`layer::Router`。有 Port，无 Trigger、无线程。`DataFanout` 分发，`DataSelector` 合并。 |
 | Device | 现成组件基类，`layer::Device`。Port（可空）+ Local Memory + 两种 Bus。无 Trigger、无 `enable_thread`。框架不开线程。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |

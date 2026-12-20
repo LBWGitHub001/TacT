@@ -65,6 +65,7 @@
 - **Port / Wire**：跨组件直连，1-1，无记忆。用户写 In/Out，实现是 Wire。只出现在 Application 的 Module / Router / Device 上。
 - **GlobalBus / LocalBus**：有记忆的存储口。Create*Bus 写在 `init()`，按类型取指针或句柄。带初值的创建（`init_memory`）只能在 Initial 上。Module / Device / Process / Initial 按各自能力使用。
 - **Topic**：编译期类型，不是字符串。
+- **参数**：`Parameter` Module 维护的共享表。启动时把 YAML 展平成 `ParamTable`，整份配置只占一条 `GlobalBus<ParamTable, ParamTopic>`。表内键是点号路径字符串，例如 `source.amplitude`。`get(key)` 返回该键上变量的引用。
 
 ## 换手
 
