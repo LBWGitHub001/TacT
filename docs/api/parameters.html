@@ -54,7 +54,7 @@
           　/　API 参考
         </div>
         <h1>参数与在线更新</h1>
-        <p class="intro">加载 YAML 参数表、读取快照并验证 OmniScope 更新。</p>
+        <p class="intro">加载 YAML 参数表、读取快照，并由业务调用 set 发布新值。</p>
         <article>
           <h2 id="s0">Parameter</h2>
           <p>
@@ -171,22 +171,15 @@ local.<span class="hljs-built_in">set</span>(<span class="hljs-string">"source.a
             <code>contains(key)</code>
             预先检查键是否存在。
           </p>
-          <h2 id="s3">OmniScope JSON 命令</h2>
+          <h2 id="s3">Parameter::set</h2>
           <p>
-            使用已在目标上注册的 OmniScope
-            <code>RobotClient.send_json</code>
-            发出以下负载。每条请求使用唯一的字符串 ID。
-          </p>
-          <pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"param"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"gain"</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"value"</span><span class="hljs-punctuation">:</span><span class="hljs-number">4</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"request_id"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"demo-1"</span><span class="hljs-punctuation">}</span>
-</code></pre>
-          <p>
-            SDK 日志中的
-            <code>tact.param.result</code>
-            回显请求 ID 和结果。成功时带实际写入值，代表总线已更新。示例的
-            <code>applied=</code>
-            输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道。运行期只有
+            业务在
+            <code>run()</code>
+            里调用
+            <code>Parameter::set(key, value)</code>
+            改已有键并发布新快照。框架不绑定调试宿主。运行期只有持有
             <code>Parameter</code>
-            写这条参数总线。
+            的组件写这条参数总线。
           </p>
           <h2 id="s4">源码位置</h2>
           <div class="sources">
@@ -210,7 +203,7 @@ local.<span class="hljs-built_in">set</span>(<span class="hljs-string">"source.a
         <a class="h2" href="#s0">Parameter</a>
         <a class="h2" href="#s1">ParamTable 与 ParameterValue</a>
         <a class="h2" href="#s2">ParamTable::set</a>
-        <a class="h2" href="#s3">OmniScope JSON 命令</a>
+        <a class="h2" href="#s3">Parameter::set</a>
         <a class="h2" href="#s4">源码位置</a>
       </aside>
     </div>

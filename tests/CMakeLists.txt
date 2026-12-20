@@ -201,16 +201,6 @@ add_test(
     "-DPORT_DIR=${PROJECT_SOURCE_DIR}/tact/port"
     -P "${PROJECT_SOURCE_DIR}/cmake/CheckLayerBoundary.cmake")
 
-if(TARGET tact::omniscope)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  add_test(
-    NAME omniscope_params_e2e
-    COMMAND ${Python3_EXECUTABLE}
-      "${CMAKE_CURRENT_SOURCE_DIR}/integration/omniscope_params_e2e.py"
-      $<TARGET_FILE:omniscope_params>)
-  set_tests_properties(omniscope_params_e2e PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
-endif()
-
 if(TACT_BUILD_EXAMPLES)
   # 错误示范单独编译，并验证诊断内容。正常构建只编译修正后的版本。
   tact_compile_fail(
