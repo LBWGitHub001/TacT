@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -146,7 +147,7 @@
             <li>
               声明端口和共享状态。Topic 用
               <code>tact::Topic&lt;"Name"&gt;</code>
-              写在端口 / Bus 上，不必另建空结构体头文件。
+              写在端口 / Bus 上，不必另建空结构体头文件。名称按数据含义选取，见 <a href="Guideline.html#topic-naming">Topic 命名规范</a>。
             </li>
             <li>
               在 Process / Module 的

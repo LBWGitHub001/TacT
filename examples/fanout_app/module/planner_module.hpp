@@ -16,17 +16,13 @@ struct Application;
 /// 不等输入。相机暂停后仍会按周期重复规划最后一个目标，所以输出条数可以多于帧数。
 ///
 /// 这是“轮询最新值”型消费者：InPort 只当槽读，不当门铃听。
-struct PlannerModule : tact::Module<
-                         Application,
-                         tact::Timer<10, std::chrono::milliseconds>,
-                         tact::InPort<TargetFrame, tact::Topic<"TrackToPlan">>,
-                         tact::OutPort<Command, tact::Topic<"PlanToUart">>>
+struct PlannerModule : tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
+                                    tact::InPort<TargetFrame, tact::Topic<"TrackedTarget">>,
+                                    tact::OutPort<Command, tact::Topic<"AimCommand">>>
 {
-  using Base = tact::Module<
-    Application,
-    tact::Timer<10, std::chrono::milliseconds>,
-    tact::InPort<TargetFrame, tact::Topic<"TrackToPlan">>,
-    tact::OutPort<Command, tact::Topic<"PlanToUart">>>;
+  using Base = tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
+                            tact::InPort<TargetFrame, tact::Topic<"TrackedTarget">>,
+                            tact::OutPort<Command, tact::Topic<"AimCommand">>>;
 
   /// @param parent 装配根
   explicit PlannerModule(Application & parent);

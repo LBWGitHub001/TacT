@@ -28,7 +28,7 @@ struct FixedString
 template <std::size_t N>
 FixedString(const char (&)[N]) -> FixedString<N>;
 
-/// 用字符串做成的 Topic。`Topic<"HikToSwitch">` 与空标签类型一样，是编译期身份。
+/// 用字符串做成的 Topic。`Topic<"RawImage">` 与空标签类型一样，是编译期身份。
 ///
 /// 同一条线两端写同一个字符串，得到同一个类型。不同字符串是不同 Topic。
 ///

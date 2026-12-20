@@ -13,7 +13,7 @@
 ```text
 Application · 切换与分发（局部）
 
- [G1 RefereeLatest]     [↗ G1 RefereeLatest]
+ [G1 RefereeState]     [↗ G1 RefereeState]
          ┆                       ┆
     referee_seed                 ┆
 hik ─────────────────────→ camera_switch ──→ image_route ──→ aim_detector ──→ aim_tracker
@@ -37,9 +37,9 @@ buff_tracker ───────┘
 | 全向 0 | usb0 | omni_det0 | | | | | |
 | 全向 1 | usb1 | omni_det1 | | | | | |
 
-- “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。`SwitchToClient` 在 client 终止，不能续接选择器。
-- `RouteCtrl` 从 camera_switch 到 image_route，与 `SwitchToRoute` 平行分轨。`CmdSelCtrl` 从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
-- referee_seed 放在上方初始化区，竖接 RefereeLatest。uart 即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker 下方复用同号引用，避免跨图拉线。
+- “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。`PreviewImage` 在 client 终止，不能续接选择器。
+- `ImageRouteMask` 从 camera_switch 到 image_route，与 `RoutableImage` 平行分轨。`CommandSelection` 从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
+- referee_seed 放在上方初始化区，竖接 RefereeState。uart 即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker 下方复用同号引用，避免跨图拉线。
 
 ## 2. Plugin 的六种固定样式
 
@@ -77,7 +77,7 @@ buff_tracker ───────┘
 1. **定列。** 仅用 Port 关系排左右顺序。每个节点放在最远前驱的下一列，平行分支共享列。环路先收成一组，组内按主路径展开，回边走底部独立水平通道，保留真实箭头。相同条件按节点 ID 排序。
 2. **定行。** 主链居中，分支上下展开，汇合点对齐分支中线。短支路在末端停下。端口从右出、从左入，跨行只在列间短距离竖折。交叉处留白断开，禁止用连接点表示交叉。
 3. **定存储。** 同名 Topic 若载荷、作用域或宿主不同，必须分开显示。每份存储只有一个主标签，写编号、Topic 和载荷。Global 放在 Application 顶部，Local 放在宿主内部底部。不同宿主的同名 Local 独立编号。
-4. **接竖线。** 主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如 `↗ G1 RefereeLatest`。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把 Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。
+4. **接竖线。** 主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如 `↗ G1 RefereeState`。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把 Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。
 5. **消除遮挡。** 先交换同列分支顺序，再分配独立线轨，最后扩大列距或画布。总线不参与定列。不得为了竖直对齐而把共享存储的上下游堆在同一列。
 
 采用 8 px 网格。画布边距 32，容器内边距 16，节点最小宽度 160，列间净距至少 96，泳道净距至少 48，平行线中心距至少 12。标题 16 px，正文 14 px，线标至少 12 px。Topic 放在线段中部的白底标签内，与折点、箭头至少相隔 8 px。长模板名按参数换行，短名冲突时恢复必要的命名空间。空间不足时扩大画布，保留字号。图例置于底部，分列展示组件和连线。
@@ -87,8 +87,8 @@ buff_tracker ───────┘
 | 样例 | 检查方法 |
 |---|---|
 | full_app | 对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到 uart；两条控制线可独立追踪；两个 USB 实例不合并。 |
-| fanout_app | 逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageByTime 与 TrackFsm 的线型、作用域不同。 |
-| min_app | DetectFsm 保留在检测模块内，GimbalFrame 位于全局区；Process 没有虚构 Port。 |
+| fanout_app | 逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState 的线型、作用域不同。 |
+| min_app | DetectionState 保留在检测模块内，GimbalPose 位于全局区；Process 没有虚构 Port。 |
 | 同名存储与共享客户端 | 同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。 |
 | 导出与灰度 | 对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100% 下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。 |
 

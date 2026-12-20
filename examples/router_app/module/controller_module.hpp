@@ -13,17 +13,14 @@ namespace router_app
 struct Application;
 
 /// 持有线程的控制 Module。每拍 send 当前 mask / index（当作时钟）。
-struct ControllerModule : tact::Module<
-                            Application,
-                            tact::SelfTrigger,
-                            tact::OutPort<tact::FanoutControl, tact::Topic<"FanCtrl">>,
-                            tact::OutPort<tact::SelectorControl, tact::Topic<"SelCtrl">>>
+struct ControllerModule
+    : tact::Module<Application, tact::SelfTrigger,
+                   tact::OutPort<tact::FanoutControl, tact::Topic<"FrameRouteMask">>,
+                   tact::OutPort<tact::SelectorControl, tact::Topic<"FrameSelection">>>
 {
-  using Base = tact::Module<
-    Application,
-    tact::SelfTrigger,
-    tact::OutPort<tact::FanoutControl, tact::Topic<"FanCtrl">>,
-    tact::OutPort<tact::SelectorControl, tact::Topic<"SelCtrl">>>;
+  using Base = tact::Module<Application, tact::SelfTrigger,
+                            tact::OutPort<tact::FanoutControl, tact::Topic<"FrameRouteMask">>,
+                            tact::OutPort<tact::SelectorControl, tact::Topic<"FrameSelection">>>;
 
   std::atomic<std::uint64_t> mask{~std::uint64_t{0}};
   std::atomic<std::size_t> index{0};
@@ -32,8 +29,8 @@ struct ControllerModule : tact::Module<
 
   void run() override
   {
-    this->Port::template send<tact::Topic<"FanCtrl">>(tact::FanoutControl{mask.load()});
-    this->Port::template send<tact::Topic<"SelCtrl">>(tact::SelectorControl{index.load()});
+    this->Port::template send<tact::Topic<"FrameRouteMask">>(tact::FanoutControl{mask.load()});
+    this->Port::template send<tact::Topic<"FrameSelection">>(tact::SelectorControl{index.load()});
   }
 };
 

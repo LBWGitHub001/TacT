@@ -15,17 +15,15 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct ClientModule : tact::Module<
-                        App,
-                        tact::InputTrigger<tact::Topic<"SwitchToClient">>,
-                        tact::InPort<ImageFrame, tact::Topic<"SwitchToClient">>>
+struct ClientModule : tact::Module<App, tact::InputTrigger<tact::Topic<"PreviewImage">>,
+                                   tact::InPort<ImageFrame, tact::Topic<"PreviewImage">>>
 {
-  using Base =
-    tact::Module<App, tact::InputTrigger<tact::Topic<"SwitchToClient">>, tact::InPort<ImageFrame, tact::Topic<"SwitchToClient">>>;
+  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"PreviewImage">>,
+                            tact::InPort<ImageFrame, tact::Topic<"PreviewImage">>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<TargetInfo, tact::Topic<"TargetInfoLatest">> * target_info = nullptr;
+  tact::GlobalBus<TargetInfo, tact::Topic<"TargetEstimate">> * target_info = nullptr;
 
   std::atomic<int> frames{0};
   std::atomic<int> last_frame_id{-1};
@@ -41,7 +39,7 @@ struct ClientModule : tact::Module<
 
   void run() override
   {
-    const ImageFrame * image = this->Port::template get<tact::Topic<"SwitchToClient">>();
+    const ImageFrame * image = this->Port::template get<tact::Topic<"PreviewImage">>();
     if (image == nullptr) {
       return;
     }

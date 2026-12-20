@@ -17,7 +17,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"GenToLpf\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc71ELc101ELc110ELc84ELc111ELc76ELc112ELc102EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"SineSample\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc83ELc105ELc110ELc101ELc83ELc97ELc109ELc112ELc108ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -31,8 +31,8 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"GenToLpf\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc71ELc101ELc110ELc84ELc111ELc76ELc112ELc102EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"LpfToConv\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc76ELc112ELc102ELc84ELc111ELc67ELc111ELc110ELc118EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"SineSample\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc83ELc105ELc110ELc101ELc83ELc97ELc109ELc112ELc108ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"LowPassSample\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc76ELc111ELc119ELc80ELc97ELc115ELc115ELc83ELc97ELc109ELc112ELc108ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -46,7 +46,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"LpfToConv\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc76ELc112ELc102ELc84ELc111ELc67ELc111ELc110ELc118EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"LowPassSample\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc76ELc111ELc119ELc80ELc97ELc115ELc115ELc83ELc97ELc109ELc112ELc108ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -54,7 +54,7 @@
     }
   ],
   "links": [
-    {"kind": "port", "topic": "tact::Topic<\"LpfToConv\">", "from": "0.1", "to": "0.2"},
-    {"kind": "port", "topic": "tact::Topic<\"GenToLpf\">", "from": "0.0", "to": "0.1"}
+    {"kind": "port", "topic": "tact::Topic<\"LowPassSample\">", "from": "0.1", "to": "0.2"},
+    {"kind": "port", "topic": "tact::Topic<\"SineSample\">", "from": "0.0", "to": "0.1"}
   ]
 }

@@ -57,7 +57,7 @@ TrackState TrackerModule::state() const
 
 void TrackerModule::run()
 {
-  const Detection * det = this->Port::get<tact::Topic<"DetToTrack">>();
+  const Detection * det = this->Port::get<tact::Topic<"ArmorObservations">>();
   if (det == nullptr || det->frame_id == last_id_) {
     return;
   }
@@ -85,9 +85,9 @@ void TrackerModule::run()
 
   const auto frame_id = out.frame_id;
   tact::DataHandle<TargetFrame> h(std::move(out));
-  this->Port::send<tact::Topic<"TrackToPlan">>(h);
-  this->Port::send<tact::Topic<"TrackToInfo">>(h);
-  this->Port::send<tact::Topic<"TrackToDebug">>(h);
+  this->Port::send<tact::Topic<"TrackedTarget">>(h);
+  this->Port::send<tact::Topic<"TelemetryTarget">>(h);
+  this->Port::send<tact::Topic<"DebugTarget">>(h);
   sent_ids.push(frame_id);
 }
 

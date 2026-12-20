@@ -71,7 +71,7 @@ def load_view(source: str) -> dict[str, Any]:
 def _short_name(name: str) -> str:
     """去掉命名空间，只留最后一段类型名。
 
-    ``tact::Topic<"CamToDet">`` 显示成 ``CamToDet``。
+    ``tact::Topic<"RawImage">`` 显示成 ``RawImage``。
     """
     if not name:
         return "?"
@@ -334,7 +334,9 @@ def _emit_links(
 
     _collect_layers(root)
 
-    def _edge_colors(src_id: str, dst_id: str = "", default_color: str = "", default_font: str = "") -> str:
+    def _edge_colors(
+        src_id: str, dst_id: str = "", default_color: str = "", default_font: str = ""
+    ) -> str:
         src_layer = layers.get(src_id, "")
         dst_layer = layers.get(dst_id, "")
         if "Initial" in (src_layer, dst_layer):
@@ -344,6 +346,7 @@ def _emit_links(
         if default_color:
             return f'color="{default_color}", fontcolor="{default_font}", '
         return ""
+
     for link in links:
         kind = str(link.get("kind", ""))
         if kind == "port":
@@ -403,9 +406,11 @@ def _emit_links(
                     options = "constraint=false, "
                     if src in modules:
                         options += f"ltail={_cluster_name(src)}, "
-                edge_colors = _edge_colors(src, default_color="#758CA6", default_font="#526786")
+                edge_colors = _edge_colors(
+                    src, default_color="#758CA6", default_font="#526786"
+                )
                 lines.append(
-                    f'  {source} -> {dest} [style=dashed, {options}{edge_colors}'
+                    f"  {source} -> {dest} [style=dashed, {options}{edge_colors}"
                     f'penwidth=1.2, fontsize=9, {attribute}="{_escape_dot(edge_label)}"];'
                 )
             continue

@@ -12,20 +12,16 @@ namespace server_app
 
 struct Application;
 
-/// 计时调用端。Ask 上 deliver 请求，Answer 上 take 回复。
+/// 计时调用端。DoubleRequest 上 deliver 请求，DoubleResponse 上 take 回复。
 ///
 /// 本拍先 `take` 上一份回复，再 `deliver` 下一次请求。`deliver` 等到 Server `take`。
-struct CallerModule : tact::Module<
-                        Application,
-                        tact::Timer<10, std::chrono::milliseconds>,
-                        tact::ResponsePort<Query, tact::Topic<"Ask">>,
-                        tact::RequestPort<Reply, tact::Topic<"Answer">>>
+struct CallerModule : tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
+                                   tact::ResponsePort<Query, tact::Topic<"DoubleRequest">>,
+                                   tact::RequestPort<Reply, tact::Topic<"DoubleResponse">>>
 {
-  using Base = tact::Module<
-    Application,
-    tact::Timer<10, std::chrono::milliseconds>,
-    tact::ResponsePort<Query, tact::Topic<"Ask">>,
-    tact::RequestPort<Reply, tact::Topic<"Answer">>>;
+  using Base = tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
+                            tact::ResponsePort<Query, tact::Topic<"DoubleRequest">>,
+                            tact::RequestPort<Reply, tact::Topic<"DoubleResponse">>>;
 
   std::atomic<int> last_n{-1};
   std::atomic<int> last_value{-1};

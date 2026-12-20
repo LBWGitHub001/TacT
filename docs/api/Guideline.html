@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>系统设计手册 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html" aria-current="page">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>系统设计手册</h1>
+        <article>
+          <p>
+            拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用
+            <a href="../../examples/continue_app/application.hpp">continue_app</a>
+            走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。
+          </p>
+          <p>已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。</p>
+          <h2 id="s0">1. 从输出定义一拍</h2>
+          <p>
+            先写一句能用日志验证的话。以相机到串口为例，
+            <strong>
+              每处理一张新图像，就生成一条带原始帧号的结果；即使没有检测到目标，也要让接收方知道本帧无效。
+            </strong>
+            “处理过的帧”和“相机产生的帧”要分开统计。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>设计问题</th>
+                  <th>案例中的选择</th>
+                  <th>对实现的影响</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>哪个事件开始一拍？</td>
+                  <td>检测端获得新的图像帧号</td>
+                  <td>同一帧不重复解算</td>
+                </tr>
+                <tr>
+                  <td>哪些数据必须对应同一时刻？</td>
+                  <td>图像与拍摄时刻的姿态</td>
+                  <td>传递采集时间，按同一时间基准查询</td>
+                </tr>
+                <tr>
+                  <td>消费者落后时保留什么？</td>
+                  <td>保留最新图像</td>
+                  <td>允许帧号跳跃，记录跳帧数</td>
+                </tr>
+                <tr>
+                  <td>哪个事件算完成？</td>
+                  <td>串口接收模块记录了结果</td>
+                  <td>可验证软件链路，不能据此断言硬件已执行</td>
+                </tr>
+                <tr>
+                  <td>多久以后结果失效？</td>
+                  <td>由业务给出最大允许帧龄</td>
+                  <td>在输出端复核帧龄，另外规定断流时的超时行为</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>给延迟留出可测量的预算。</strong>
+            假设某项目要求从采集到记录的 P95 帧龄不超过 20 ms，可以先分配采集与交接 3 ms、检测 10
+            ms、解算与规划 3 ms、输出 2 ms，剩余 2 ms
+            吸收抖动。这些数字仅作演算。验收时按帧号配对采集与输出时间，计算每帧差值，再取整体 P95。各阶段的
+            P95 相加不能代替端到端测量。另报跳帧率，避免遗漏被丢弃的慢帧。
+          </p>
+          <h2 id="s1">2. 先画一条能运行的链</h2>
+          <p>
+            下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由
+            Detector 同步调用。
+          </p>
+          <pre><code class="language-text">             G1 · GimbalPose（按帧号查询）
+         写入 │                     │ 读取
+              │                     │
+         Camera ── RawImage ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink
+         定时采集                图像到达后执行                              结果到达后执行
+</code></pre>
+          <p>跟随第 42 帧走一遍，检查每一步由谁推进。</p>
+          <ol>
+            <li>
+              <a href="../../examples/continue_app/module/camera_module.cpp">Camera</a>
+              先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。
+            </li>
+            <li>
+              <a href="../../examples/continue_app/module/detector_module.cpp">Detector</a>
+              跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。
+            </li>
+            <li>
+              <a href="../../examples/continue_app/module/solver_process.cpp">Solver</a>
+              用 42 查询姿态。
+              <a href="../../examples/continue_app/module/aimer_process.cpp">Aimer</a>
+              生成结果并保留帧号。两步之间通过函数参数传值。
+            </li>
+            <li>
+              <a href="../../examples/continue_app/module/uart_sink_module.cpp">UartSink</a>
+              读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。
+            </li>
+          </ol>
+          <p>
+            示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。
+          </p>
+          <h2 id="s2">3. 按等待条件划分组件</h2>
+          <p>
+            把“谁需要独立等待”写在每个方框旁。示例中有三个等待点，所以连续运行时有三条框架线程。Solver 和
+            Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>遇到的需求</th>
+                  <th>从哪种设计开始</th>
+                  <th>何时重新考虑</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>固定节拍取样</td>
+                  <td>Module 配 Timer</td>
+                  <td>SDK 已经持有回调线程时改用 Device</td>
+                </tr>
+                <tr>
+                  <td>新帧到达后处理</td>
+                  <td>Module 配 InputTrigger</td>
+                  <td>多个输入时指定唯一驱动源，其他输入明确时间对齐规则</td>
+                </tr>
+                <tr>
+                  <td>同一帧内继续计算</td>
+                  <td>普通函数，或由 Module 同步调用的 Process</td>
+                  <td>需要独立频率、阻塞等待或隔离慢消费者时再拆 Module</td>
+                </tr>
+                <tr>
+                  <td>等待外部重置</td>
+                  <td>Module 配 SignalTrigger</td>
+                  <td>通知不带数据，需要传值时单独设计数据通道</td>
+                </tr>
+                <tr>
+                  <td>只在启动时提供共享初值</td>
+                  <td>Initial</td>
+                  <td>运行时还要改值时，指定持续负责写入的组件</td>
+                </tr>
+                <tr>
+                  <td>按已有控制量分发或选择</td>
+                  <td>Router</td>
+                  <td>决策依赖共享状态时，交给 Module 计算控制量</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Application 负责组合、初始化和停止组件。数值算法留在 Methods 层，用业务类型定义输入输出。Module
+            负责连接框架与算法。具体目录建议见
+            <a href="ProjectLayers.html">业务工程分层</a>
+            ，各组件能力见
+            <a href="Layers.html">组件选型</a>
+            。
+          </p>
+          <h2 id="s3">4. 给每条连接写清约定</h2>
+          <p>先填表，再声明端口。表里写不清的地方，通常就是联调时会遇到的歧义。</p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>名称与载荷</th>
+                  <th>写入方 → 读取方</th>
+                  <th>触发与保留方式</th>
+                  <th>缺失或积压时</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>RawImage · Frame</td>
+                  <td>Camera → Detector</td>
+                  <td>图像驱动，普通 Port 保留最新帧</td>
+                  <td>空输入跳过，重复帧不重算</td>
+                </tr>
+                <tr>
+                  <td>GimbalPose · Pose</td>
+                  <td>Camera → Solver</td>
+                  <td>GlobalBus，按帧号查历史，不唤醒计算</td>
+                  <td>记录未命中，按项目规定决定是否输出有效结果</td>
+                </tr>
+                <tr>
+                  <td>AimCommand · Command</td>
+                  <td>Detector → UartSink</td>
+                  <td>结果驱动，普通 Port 保留最新值</td>
+                  <td>可跳过旧结果，接收端检查来源帧号</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>选择通信方式时，先问数据要保留多久。</strong>
+            同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用
+            GlobalBus。需要唤醒下游处理新数据时用
+            Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。
+          </p>
+          <p>
+            <strong>估算历史容量。</strong>
+            若姿态每 2 ms 写一份，最晚在采集后 12 ms 查询，期间最多又写入 6 份。包含原样本至少需要 7
+            个槽。再按实际突发量和调度抖动增加余量。扩容只能缓解淘汰，无法修复时钟不同步或样本尚未到达。
+          </p>
+          <p>
+            <strong>明确有效期。</strong>
+            跨线程保存图像或跨多次读取复用样本时保留共享句柄。不要长期缓存一次读取返回的裸指针。每份可变状态应写明谁负责更新，多个写入方还须约定更新顺序。详见
+            <a href="ports.html">端口</a>
+            和
+            <a href="memory.html">存储</a>
+            。
+          </p>
+          <h3 id="topic-naming">Topic 命名规范</h3>
+          <p>
+            <strong>用名字说明传递的内容，把连接关系留给拓扑图。</strong>
+            评审时遮住两端组件名，只看
+            Topic，读者应能判断这份数据是什么。若只是替换算法、调整线程或重命名组件，数据约定不变就保留原名。
+          </p>
+          <ol>
+            <li>
+              采用 PascalCase，用英文单词和必要的数字。按“业务域 + 数据含义 +
+              可选限定词”组织，省略没有区分作用的部分。使用
+              <code>GimbalPose</code>
+              、
+              <code>AimCommand</code>
+              ，避免下划线、空格和生僻缩写。
+            </li>
+            <li>
+              禁止用
+              <code>AToB</code>
+              拼接上下游名称。避免把厂商、接口、类名写入 Topic。不要用
+              <code>Data</code>
+              、
+              <code>Info</code>
+              或
+              <code>Msg</code>
+              代替具体含义，也不要给业务名称追加
+              <code>Topic</code>
+              、
+              <code>Port</code>
+              、
+              <code>Bus</code>
+              。
+            </li>
+            <li>
+              同一份载荷有多个出口时，按用途区分。相机图像可分成
+              <code>AimImage</code>
+              、
+              <code>BuffImage</code>
+              、
+              <code>RecordImage</code>
+              和
+              <code>PreviewImage</code>
+              。每路仍有独立的 Topic。若用途相同，优先使用稳定的空间标识，如
+              <code>FrontImage</code>
+              、
+              <code>RearImage</code>
+              。只有设备编号稳定且确有意义时才使用
+              <code>Omni0Image</code>
+              、
+              <code>Omni1Image</code>
+              。
+            </li>
+            <li>
+              Bus
+              按共享量或状态命名。时间键、更新频率和过期策略写进通信约定。框架已有的固定标识直接复用，例如参数表使用
+              <code>tact::ParamTopic</code>
+              ，避免单独修改消费端。
+            </li>
+          </ol>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>数据类别</th>
+                  <th>示例</th>
+                  <th>名称要回答的问题</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>图像与观测</td>
+                  <td>
+                    <code>RawImage</code>
+                    、
+                    <code>ArmorObservations</code>
+                    、
+                    <code>BuffObservations</code>
+                  </td>
+                  <td>是原始输入，还是某类观测结果？</td>
+                </tr>
+                <tr>
+                  <td>跟踪结果分支</td>
+                  <td>
+                    <code>TrackedTarget</code>
+                    、
+                    <code>TelemetryTarget</code>
+                    、
+                    <code>DebugTarget</code>
+                  </td>
+                  <td>同一目标用于规划、遥测还是调试？</td>
+                </tr>
+                <tr>
+                  <td>控制量</td>
+                  <td>
+                    <code>ImageRouteMask</code>
+                    、
+                    <code>CommandSelection</code>
+                  </td>
+                  <td>是分发掩码，还是选路索引？</td>
+                </tr>
+                <tr>
+                  <td>请求与响应</td>
+                  <td>
+                    <code>DoubleRequest</code>
+                    、
+                    <code>DoubleResponse</code>
+                  </td>
+                  <td>请求执行什么操作，哪条是回复？</td>
+                </tr>
+                <tr>
+                  <td>共享与局部状态</td>
+                  <td>
+                    <code>GimbalPose</code>
+                    、
+                    <code>ChassisState</code>
+                    、
+                    <code>AimTrackerState</code>
+                  </td>
+                  <td>读取的是哪一份状态？</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            命名风格由评审把关。编译期 Topic
+            区分大小写，改名会改变类型。迁移时同步更新发送端、接收端、输入触发器、路由模板和测试。对同一应用中的每个
+            Port Topic，使用接线检查确认恰好一入一出、载荷类型一致、交付方式匹配。Bus 可以有多个访问者。
+          </p>
+          <h2 id="s5">5. 面对新需求，改哪一层</h2>
+          <h3 id="s6">增加一个耗时的录像分支</h3>
+          <p>
+            给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire
+            仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95
+            帧龄和录像跳帧数。参考
+            <a href="../../examples/fanout_app/application.hpp">fanout_app</a>
+            。
+          </p>
+          <p>
+            如果录像必须逐帧完整，普通覆盖端口不能满足要求。先测持续写盘吞吐量并决定过载时允许阻塞谁。直接在采集线程等待录像确认，会把写盘延迟传给检测分支。
+          </p>
+          <h3 id="s7">增加模式切换与多路合并</h3>
+          <p>
+            参考
+            <a href="../../examples/full_app/application.hpp">full_app</a>
+            ，由 CameraSwitch 读取模式并发布控制量，DataFanout 负责分发，DataSelector 负责选择输出。Router
+            没有独立线程，设计图中需要写出谁调用它。
+          </p>
+          <p>
+            切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。
+          </p>
+          <h3 id="s8">替换为带回调的设备</h3>
+          <p>
+            将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module
+            等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考
+            <a href="../../examples/device_app/application.hpp">device_app</a>
+            。
+          </p>
+          <h2 id="s9">6. 先验证正确性，再测并发</h2>
+          <p>
+            在仓库根目录运行以下命令。依赖和可选构建项见
+            <a href="README.html">快速开始</a>
+            。
+          </p>
+          <pre><code class="language-bash">cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
+cmake --build build --target continue_app
+./build/examples/continue_app/continue_app
+</code></pre>
+          <p>
+            查看末尾的统计。先确认
+            <code>sent &gt; 0</code>
+            和
+            <code>detector/solver/aimer same thread: yes</code>
+            。再比较 detector、solver、aimer
+            的计数。示例运行时间有限，采集数和接收数不要求固定相等。仅有线程一致和非零输出，还不能证明时间对齐或超时策略正确。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>验收场景</th>
+                  <th>怎么制造</th>
+                  <th>应观察什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>正常与无目标帧交替</td>
+                  <td>回放已知帧号和有效标志</td>
+                  <td>输出能追溯到输入，无效帧不沿用上一帧有效标志</td>
+                </tr>
+                <tr>
+                  <td>姿态缺失</td>
+                  <td>跳过一条指定时间键的写入</td>
+                  <td>未命中计数增加，业务执行约定的降级动作</td>
+                </tr>
+                <tr>
+                  <td>下游过慢</td>
+                  <td>人为延长一个消费者的处理时间</td>
+                  <td>覆盖链出现可解释的跳帧，关键链延迟仍在预算内</td>
+                </tr>
+                <tr>
+                  <td>输入中断</td>
+                  <td>停止图像发布，保持应用运行</td>
+                  <td>独立的超时检测能发现断流，旧结果按约定失效</td>
+                </tr>
+                <tr>
+                  <td>等待中停机</td>
+                  <td>在没有新输入时请求停止</td>
+                  <td>等待者退出，设备和框架线程均已回收，无销毁后访问</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>示例与部署的差距。</strong>
+            当前 Solver 在姿态缺失时记录未命中并保留默认姿态，Aimer
+            根据观测有效性设置控制标志。若项目要求姿态缺失时禁用输出，就必须额外检查姿态命中状态。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。
+          </p>
+          <h2 id="s10">7. 可复制的设计评审模板</h2>
+          <p>每个新功能填一份。若仍有未确定的阈值，写清测量方法、负责人和决定时间。</p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>项目</th>
+                  <th>待填写内容</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>一拍的定义</td>
+                  <td>起点事件、完成事件、输入与输出的关联标识</td>
+                </tr>
+                <tr>
+                  <td>时延与吞吐</td>
+                  <td>目标频率、最大帧龄、P95 预算、允许跳帧率、测量窗口</td>
+                </tr>
+                <tr>
+                  <td>组件与线程</td>
+                  <td>每个组件的职责、等待条件、调用者、线程归属</td>
+                </tr>
+                <tr>
+                  <td>通信约定</td>
+                  <td>Topic 的业务含义、载荷、生产者、消费者、覆盖或确认策略</td>
+                </tr>
+                <tr>
+                  <td>状态与时间</td>
+                  <td>写入责任、时钟基准、单位、历史容量、样本未命中策略</td>
+                </tr>
+                <tr>
+                  <td>生命周期</td>
+                  <td>初始化依赖、首帧就绪条件、停机唤醒、回收顺序</td>
+                </tr>
+                <tr>
+                  <td>故障与验收</td>
+                  <td>故障注入方法、预期结果、日志字段、通过阈值</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            评审时让一位没有参与实现的同学沿图追踪一帧，再让他解释“下一帧永远不来时，谁会发现并处理”。两个问题都能从设计中得到明确答案，再进入实现。画图约定见
+            <a href="StructView.html">StructView 绘图规范</a>
+            。
+          </p>
+        </article>
+        <footer>
+          <a href="README.html">
+            <small>← 上一页</small>
+            快速开始
+          </a>
+          <a href="Architecture.html">
+            <small>下一页 →</small>
+            总体架构
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">1. 从输出定义一拍</a>
+        <a class="h2" href="#s1">2. 先画一条能运行的链</a>
+        <a class="h2" href="#s2">3. 按等待条件划分组件</a>
+        <a class="h2" href="#s3">4. 给每条连接写清约定</a>
+        <a class="h3" href="#topic-naming">Topic 命名规范</a>
+        <a class="h2" href="#s5">5. 面对新需求，改哪一层</a>
+        <a class="h3" href="#s6">增加一个耗时的录像分支</a>
+        <a class="h3" href="#s7">增加模式切换与多路合并</a>
+        <a class="h3" href="#s8">替换为带回调的设备</a>
+        <a class="h2" href="#s9">6. 先验证正确性，再测并发</a>
+        <a class="h2" href="#s10">7. 可复制的设计评审模板</a>
+      </aside>
+    </div>
+  </body>
+</html>

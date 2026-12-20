@@ -14,15 +14,11 @@ namespace port_line
 struct Application;
 
 /// 与固定核做 FIR，结果打印到屏幕。链尾无 OutPort。
-struct ConvolveModule : tact::Module<
-                          Application,
-                          tact::InputTrigger<tact::Topic<"LpfToConv">>,
-                          tact::InPort<Sample, tact::Topic<"LpfToConv">>>
+struct ConvolveModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"LowPassSample">>,
+                                     tact::InPort<Sample, tact::Topic<"LowPassSample">>>
 {
-  using Base = tact::Module<
-    Application,
-    tact::InputTrigger<tact::Topic<"LpfToConv">>,
-    tact::InPort<Sample, tact::Topic<"LpfToConv">>>;
+  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"LowPassSample">>,
+                            tact::InPort<Sample, tact::Topic<"LowPassSample">>>;
 
   static constexpr std::size_t kTap = 5;
 

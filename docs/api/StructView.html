@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -72,7 +73,7 @@
           </p>
           <pre><code>Application · 切换与分发（局部）
 
- [G1 RefereeLatest]     [↗ G1 RefereeLatest]
+ [G1 RefereeState]     [↗ G1 RefereeState]
          ┆                       ┆
     referee_seed                 ┆
 hik ─────────────────────→ camera_switch ──→ image_route ──→ aim_detector ──→ aim_tracker
@@ -160,19 +161,19 @@ buff_tracker ───────┘
           <ul>
             <li>
               “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。
-              <code>SwitchToClient</code>
+              <code>PreviewImage</code>
               在 client 终止，不能续接选择器。
             </li>
             <li>
-              <code>RouteCtrl</code>
+              <code>ImageRouteMask</code>
               从 camera_switch 到 image_route，与
-              <code>SwitchToRoute</code>
+              <code>RoutableImage</code>
               平行分轨。
-              <code>CmdSelCtrl</code>
+              <code>CommandSelection</code>
               从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
             </li>
             <li>
-              referee_seed 放在上方初始化区，竖接 RefereeLatest。uart
+              referee_seed 放在上方初始化区，竖接 RefereeState。uart
               即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker
               下方复用同号引用，避免跨图拉线。
             </li>
@@ -327,7 +328,7 @@ buff_tracker ───────┘
             <li>
               <strong>接竖线。</strong>
               主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如
-              <code>↗ G1 RefereeLatest</code>
+              <code>↗ G1 RefereeState</code>
               。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把
               Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。
             </li>
@@ -362,12 +363,12 @@ buff_tracker ───────┘
                 <tr>
                   <td>fanout_app</td>
                   <td>
-                    逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageByTime 与 TrackFsm 的线型、作用域不同。
+                    逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState 的线型、作用域不同。
                   </td>
                 </tr>
                 <tr>
                   <td>min_app</td>
-                  <td>DetectFsm 保留在检测模块内，GimbalFrame 位于全局区；Process 没有虚构 Port。</td>
+                  <td>DetectionState 保留在检测模块内，GimbalPose 位于全局区；Process 没有虚构 Port。</td>
                 </tr>
                 <tr>
                   <td>同名存储与共享客户端</td>

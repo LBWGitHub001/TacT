@@ -14,17 +14,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct AimDetectorModule : tact::Module<
-                             App,
-                             tact::InputTrigger<tact::Topic<"SwitchToAim">>,
-                             tact::InPort<ImageFrame, tact::Topic<"SwitchToAim">>,
-                             tact::OutPort<ArmorList, tact::Topic<"AimDetToTrack">>>
+struct AimDetectorModule : tact::Module<App, tact::InputTrigger<tact::Topic<"AimImage">>,
+                                        tact::InPort<ImageFrame, tact::Topic<"AimImage">>,
+                                        tact::OutPort<ArmorList, tact::Topic<"ArmorObservations">>>
 {
-  using Base = tact::Module<
-    App,
-    tact::InputTrigger<tact::Topic<"SwitchToAim">>,
-    tact::InPort<ImageFrame, tact::Topic<"SwitchToAim">>,
-    tact::OutPort<ArmorList, tact::Topic<"AimDetToTrack">>>;
+  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"AimImage">>,
+                            tact::InPort<ImageFrame, tact::Topic<"AimImage">>,
+                            tact::OutPort<ArmorList, tact::Topic<"ArmorObservations">>>;
   using typename Base::Port;
 
   YoloStage<AimDetectorModule<App>> detect;
@@ -34,12 +30,12 @@ struct AimDetectorModule : tact::Module<
 
   void run()
   {
-    const ImageFrame * image = this->Port::template get<tact::Topic<"SwitchToAim">>();
+    const ImageFrame * image = this->Port::template get<tact::Topic<"AimImage">>();
     if (image == nullptr) {
       return;
     }
     runs.fetch_add(1);
-    this->Port::template send<tact::Topic<"AimDetToTrack">>(detect.process.apply(*image));
+    this->Port::template send<tact::Topic<"ArmorObservations">>(detect.process.apply(*image));
   }
 };
 

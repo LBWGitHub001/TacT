@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -95,9 +96,9 @@
   <span class="hljs-comment">// 设计基类。Buffer 在 GlobalMemory / LocalMemory 里</span>
 };
 
-<span class="hljs-keyword">using</span> GimbalFrame = tact::Topic&lt;<span class="hljs-string">"GimbalFrame"</span>&gt;;    <span class="hljs-comment">// GlobalBus：坐标系</span>
+<span class="hljs-keyword">using</span> GimbalPose = tact::Topic&lt;<span class="hljs-string">"GimbalPose"</span>&gt;;    <span class="hljs-comment">// GlobalBus：坐标系</span>
 <span class="hljs-keyword">using</span> ChassisState = tact::Topic&lt;<span class="hljs-string">"ChassisState"</span>&gt;;  <span class="hljs-comment">// GlobalBus：底盘状态</span>
-<span class="hljs-keyword">using</span> DetectFsm = tact::Topic&lt;<span class="hljs-string">"DetectFsm"</span>&gt;;        <span class="hljs-comment">// LocalBus：检测状态机</span>
+<span class="hljs-keyword">using</span> DetectionState = tact::Topic&lt;<span class="hljs-string">"DetectionState"</span>&gt;;        <span class="hljs-comment">// LocalBus：检测状态机</span>
 </code></pre>
           <p>
             Topic 是编译期类型。推荐直接写
@@ -286,7 +287,7 @@
               </tbody>
             </table>
           </div>
-          <pre><code><span class="hljs-keyword">auto</span> &amp; bus = <span class="hljs-keyword">this</span>-&gt;GlobalAccess::CreateGlobalBus&lt;Pose, tact::Topic&lt;<span class="hljs-string">"PoseByTime"</span>&gt;&gt;();
+          <pre><code><span class="hljs-keyword">auto</span> &amp; bus = <span class="hljs-keyword">this</span>-&gt;GlobalAccess::CreateGlobalBus&lt;Pose, tact::Topic&lt;<span class="hljs-string">"GimbalPose"</span>&gt;&gt;();
 <span class="hljs-function">PoseBus::WriteOnly <span class="hljs-title">writer</span><span class="hljs-params">(bus)</span></span>;      <span class="hljs-comment">// 只写</span>
 <span class="hljs-function">PoseBus::ReadOnly  <span class="hljs-title">reader</span><span class="hljs-params">(bus)</span></span>;      <span class="hljs-comment">// 只读</span>
 PoseBus::ReadOnly  down = rw;        <span class="hljs-comment">// ReadWrite 可降级成 ReadOnly</span>

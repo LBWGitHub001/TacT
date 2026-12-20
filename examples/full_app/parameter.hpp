@@ -22,7 +22,8 @@ struct RefereeSeed : tact::Initial<App>
 
   void init() override
   {
-    this->template init_memory<RefereeState, tact::Topic<"RefereeLatest">>(RefereeState{Mode::Idle, 0});
+    this->template init_memory<RefereeState, tact::Topic<"RefereeState">>(
+        RefereeState{Mode::Idle, 0});
   }
 };
 

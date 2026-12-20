@@ -11,13 +11,11 @@ namespace device_app
 
 struct Application;
 
-struct SinkModule : tact::Module<
-                      Application,
-                      tact::InputTrigger<tact::Topic<"Cam">>,
-                      tact::InPort<Frame, tact::Topic<"Cam">>>
+struct SinkModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
+                                 tact::InPort<Frame, tact::Topic<"RawImage">>>
 {
-  using Base =
-    tact::Module<Application, tact::InputTrigger<tact::Topic<"Cam">>, tact::InPort<Frame, tact::Topic<"Cam">>>;
+  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
+                            tact::InPort<Frame, tact::Topic<"RawImage">>>;
 
   std::atomic<int> last_id{-1};
   std::atomic<int> count{0};
@@ -26,7 +24,7 @@ struct SinkModule : tact::Module<
 
   void run() override
   {
-    const Frame * frame = this->Port::template get<tact::Topic<"Cam">>();
+    const Frame * frame = this->Port::template get<tact::Topic<"RawImage">>();
     if (frame == nullptr || frame->id == last_id.load()) {
       return;
     }

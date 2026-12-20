@@ -12,16 +12,12 @@ namespace param_app
 struct Application;
 
 /// 计时源。参数在 `init()` 里从参数表取出并记下引用。
-struct SourceModule : tact::Module<
-                        Application,
-                        tact::Timer<20, std::chrono::milliseconds>,
-                        tact::OutPort<Sample, tact::Topic<"SrcToFilt">>>
+struct SourceModule : tact::Module<Application, tact::Timer<20, std::chrono::milliseconds>,
+                                   tact::OutPort<Sample, tact::Topic<"RawSample">>>
 {
-  using Base = tact::Module<
-    Application,
-    tact::Timer<20, std::chrono::milliseconds>,
-    tact::OutPort<Sample, tact::Topic<"SrcToFilt">>>;
-  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>;
+  using Base = tact::Module<Application, tact::Timer<20, std::chrono::milliseconds>,
+                            tact::OutPort<Sample, tact::Topic<"RawSample">>>;
+  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
 
   /// @param parent 装配根；Parameter 在 init 里把表 put 进 Bus
   explicit SourceModule(Application & parent);

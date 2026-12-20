@@ -8,7 +8,7 @@
   "ports": [],
   "buses": [],
   "memories": [
-    {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc73ELc109ELc97ELc103ELc101ELc66ELc121ELc84ELc105ELc109ELc101EEEEEE"}
+    {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageHistory\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc73ELc109ELc97ELc103ELc101ELc72ELc105ELc115ELc116ELc111ELc114ELc121EEEEEE"}
   ],
   "children": [
     {
@@ -19,10 +19,10 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"}
       ],
       "buses": [
-        {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc73ELc109ELc97ELc103ELc101ELc66ELc121ELc84ELc105ELc109ELc101EEEEEE"}
+        {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageHistory\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc73ELc109ELc97ELc103ELc101ELc72ELc105ELc115ELc116ELc111ELc114ELc121EEEEEE"}
       ],
       "memories": [],
       "children": []
@@ -35,8 +35,8 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"DetToTrack\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc68ELc101ELc116ELc84ELc111ELc84ELc114ELc97ELc99ELc107EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"ArmorObservations\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm18EEEtlA18_cLc65ELc114ELc109ELc111ELc114ELc79ELc98ELc115ELc101ELc114ELc118ELc97ELc116ELc105ELc111ELc110ELc115EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -50,16 +50,16 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"DetToTrack\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc68ELc101ELc116ELc84ELc111ELc84ELc114ELc97ELc99ELc107EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"TrackToPlan\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc80ELc108ELc97ELc110EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"TrackToInfo\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc73ELc110ELc102ELc111EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"TrackToDebug\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc68ELc101ELc98ELc117ELc103EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"ArmorObservations\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm18EEEtlA18_cLc65ELc114ELc109ELc111ELc114ELc79ELc98ELc115ELc101ELc114ELc118ELc97ELc116ELc105ELc111ELc110ELc115EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"TrackedTarget\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc84ELc114ELc97ELc99ELc107ELc101ELc100ELc84ELc97ELc114ELc103ELc101ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"TelemetryTarget\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm16EEEtlA16_cLc84ELc101ELc108ELc101ELc109ELc101ELc116ELc114ELc121ELc84ELc97ELc114ELc103ELc101ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"DebugTarget\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc68ELc101ELc98ELc117ELc103ELc84ELc97ELc114ELc103ELc101ELc116EEEEEE"}
       ],
       "buses": [
-        {"scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc84ELc114ELc97ELc99ELc107ELc70ELc115ELc109EEEEEE"}
+        {"scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackerState\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc84ELc114ELc97ELc99ELc107ELc101ELc114ELc83ELc116ELc97ELc116ELc101EEEEEE"}
       ],
       "memories": [
-        {"scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc84ELc114ELc97ELc99ELc107ELc70ELc115ELc109EEEEEE"}
+        {"scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackerState\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc84ELc114ELc97ELc99ELc107ELc101ELc114ELc83ELc116ELc97ELc116ELc101EEEEEE"}
       ],
       "children": []
     },
@@ -71,8 +71,8 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"TrackToPlan\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc80ELc108ELc97ELc110EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"PlanToUart\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc108ELc97ELc110ELc84ELc111ELc85ELc97ELc114ELc116EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"TrackedTarget\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc84ELc114ELc97ELc99ELc107ELc101ELc100ELc84ELc97ELc114ELc103ELc101ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"AimCommand\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc65ELc105ELc109ELc67ELc111ELc109ELc109ELc97ELc110ELc100EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -86,7 +86,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"PlanToUart\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc108ELc97ELc110ELc84ELc111ELc85ELc97ELc114ELc116EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"AimCommand\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc65ELc105ELc109ELc67ELc111ELc109ELc109ELc97ELc110ELc100EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -100,7 +100,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"TrackToInfo\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc73ELc110ELc102ELc111EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"TelemetryTarget\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm16EEEtlA16_cLc84ELc101ELc108ELc101ELc109ELc101ELc116ELc114ELc121ELc84ELc97ELc114ELc103ELc101ELc116EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -114,23 +114,23 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"TrackToDebug\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc68ELc101ELc98ELc117ELc103EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"DebugTarget\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc68ELc101ELc98ELc117ELc103ELc84ELc97ELc114ELc103ELc101ELc116EEEEEE"}
       ],
       "buses": [
-        {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc73ELc109ELc97ELc103ELc101ELc66ELc121ELc84ELc105ELc109ELc101EEEEEE"}
+        {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageHistory\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc73ELc109ELc97ELc103ELc101ELc72ELc105ELc115ELc116ELc111ELc114ELc121EEEEEE"}
       ],
       "memories": [],
       "children": []
     }
   ],
   "links": [
-    {"kind": "port", "topic": "tact::Topic<\"PlanToUart\">", "from": "0.3", "to": "0.4"},
-    {"kind": "port", "topic": "tact::Topic<\"TrackToDebug\">", "from": "0.2", "to": "0.6"},
-    {"kind": "port", "topic": "tact::Topic<\"TrackToInfo\">", "from": "0.2", "to": "0.5"},
-    {"kind": "port", "topic": "tact::Topic<\"TrackToPlan\">", "from": "0.2", "to": "0.3"},
-    {"kind": "port", "topic": "tact::Topic<\"DetToTrack\">", "from": "0.1", "to": "0.2"},
-    {"kind": "port", "topic": "tact::Topic<\"CamToDet\">", "from": "0.0", "to": "0.1"},
-    {"kind": "bus", "scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackFsm\">", "host": "0.2", "clients": ["0.2"]},
-    {"kind": "bus", "scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "host": "0", "clients": ["0.0", "0.6"]}
+    {"kind": "port", "topic": "tact::Topic<\"DebugTarget\">", "from": "0.2", "to": "0.6"},
+    {"kind": "port", "topic": "tact::Topic<\"TelemetryTarget\">", "from": "0.2", "to": "0.5"},
+    {"kind": "port", "topic": "tact::Topic<\"TrackedTarget\">", "from": "0.2", "to": "0.3"},
+    {"kind": "port", "topic": "tact::Topic<\"AimCommand\">", "from": "0.3", "to": "0.4"},
+    {"kind": "port", "topic": "tact::Topic<\"ArmorObservations\">", "from": "0.1", "to": "0.2"},
+    {"kind": "port", "topic": "tact::Topic<\"RawImage\">", "from": "0.0", "to": "0.1"},
+    {"kind": "bus", "scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackerState\">", "host": "0.2", "clients": ["0.2"]},
+    {"kind": "bus", "scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageHistory\">", "host": "0", "clients": ["0.0", "0.6"]}
   ]
 }

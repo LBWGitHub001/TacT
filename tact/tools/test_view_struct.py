@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """锁定 ``view_struct`` 对节点 id、Port 实线和 Bus 虚线的处理。"""
 
 from __future__ import annotations
@@ -47,8 +45,8 @@ class PortLineDotTest(unittest.TestCase):
         self.assertIn("GenerateModule", self.dot)
 
     def test_port_edges_are_solid(self) -> None:
-        self.assertIn('label="GenToLpf"', self.dot)
-        self.assertIn('label="LpfToConv"', self.dot)
+        self.assertIn('label="SineSample"', self.dot)
+        self.assertIn('label="LowPassSample"', self.dot)
         self.assertNotIn("style=dashed", self.dot)
         self.assertNotIn("kind=bus", self.dot)
 
@@ -66,9 +64,9 @@ class MinAppDotTest(unittest.TestCase):
         self.assertIn("port · trigger · thread", self.dot)
 
     def test_port_and_bus_edges(self) -> None:
-        self.assertIn('label="CamToDet"', self.dot)
-        self.assertIn("GlobalBus GimbalFrame", self.dot)
-        self.assertIn("LocalBus DetectFsm", self.dot)
+        self.assertIn('label="RawImage"', self.dot)
+        self.assertIn("GlobalBus GimbalPose", self.dot)
+        self.assertIn("LocalBus DetectionState", self.dot)
         self.assertIn('"0.1" -> "0:mem0"', self.dot)
         self.assertIn('"0.1.0" -> "0.1":mem0', self.dot)
 
@@ -84,13 +82,13 @@ class FanoutDotTest(unittest.TestCase):
         self.dot = to_dot(_load("fanout.json"))
 
     def test_three_port_fanout_from_tracker(self) -> None:
-        self.assertIn('label="TrackToPlan"', self.dot)
-        self.assertIn('label="TrackToInfo"', self.dot)
-        self.assertIn('label="TrackToDebug"', self.dot)
+        self.assertIn('label="TrackedTarget"', self.dot)
+        self.assertIn('label="TelemetryTarget"', self.dot)
+        self.assertIn('label="DebugTarget"', self.dot)
 
     def test_camera_global_bus(self) -> None:
-        self.assertIn("GlobalBus ImageByTime", self.dot)
-        self.assertIn("TrackFsm", self.dot)
+        self.assertIn("GlobalBus ImageHistory", self.dot)
+        self.assertIn("TrackerState", self.dot)
 
 
 class ParamAppDotTest(unittest.TestCase):
@@ -116,7 +114,7 @@ class DeviceAppDotTest(unittest.TestCase):
 
     def test_device_fillcolor_and_port(self) -> None:
         self.assertIn('fillcolor="#DCF5EE"', self.dot)
-        self.assertIn('label="Cam"', self.dot)
+        self.assertIn('label="RawImage"', self.dot)
         self.assertIn("DEVICE", self.dot)
         self.assertIn("CameraDevice", self.dot)
         self.assertNotIn("style=dashed", self.dot)
@@ -131,8 +129,8 @@ class RouterAppDotTest(unittest.TestCase):
     def test_router_fillcolor_and_ports(self) -> None:
         self.assertIn('fillcolor="#F2ECFF"', self.dot)
         self.assertIn("ROUTER", self.dot)
-        self.assertIn('label="ToA"', self.dot)
-        self.assertIn('label="Picked"', self.dot)
+        self.assertIn('label="PreviewFrame"', self.dot)
+        self.assertIn('label="SelectedFrame"', self.dot)
         self.assertNotIn("style=dashed", self.dot)
 
 
@@ -140,7 +138,9 @@ class UnknownLayerFillTest(unittest.TestCase):
     """未知 layer 仍白。"""
 
     def test_unknown_layer_is_white(self) -> None:
-        dot = to_dot({"id": "0", "layer": "Unknown", "name": "X", "children": [], "links": []})
+        dot = to_dot(
+            {"id": "0", "layer": "Unknown", "name": "X", "children": [], "links": []}
+        )
         self.assertIn('fillcolor="#FFFFFF"', dot)
 
 

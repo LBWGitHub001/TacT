@@ -13,27 +13,29 @@
 namespace full_app
 {
 
-/// 串口。Module：`InputTrigger<tact::Topic<"CmdToUart">>` 听指令门铃；同一拍里收上行、发下行。
+/// 串口。Module：`InputTrigger<tact::Topic<"SelectedCommand">>`
+/// 听指令门铃；同一拍里收上行、发下行。
 ///
 /// 收发一体，只有这一条框架线程碰「库」（这里是假队列）。不要再起自持线程。
 ///
 /// - 上行：云台 / 底盘带时间戳；裁判只留最新值。
-/// - 下行：门铃响后 `get<tact::Topic<"CmdToUart">>()`，每个新 seq 发出一次。
+/// - 下行：门铃响后 `get<tact::Topic<"SelectedCommand">>()`，每个新 seq 发出一次。
 ///
 /// 同步测试直接 `run()`（先收 IMU 再出帧）。实跑靠 `app.spin()`。inject_* 假装下位机来帧。
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct Uart : tact::Module<App, tact::InputTrigger<tact::Topic<"CmdToUart">>, tact::InPort<Command, tact::Topic<"CmdToUart">>>
+struct Uart : tact::Module<App, tact::InputTrigger<tact::Topic<"SelectedCommand">>,
+                           tact::InPort<Command, tact::Topic<"SelectedCommand">>>
 {
-  using Base =
-    tact::Module<App, tact::InputTrigger<tact::Topic<"CmdToUart">>, tact::InPort<Command, tact::Topic<"CmdToUart">>>;
+  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"SelectedCommand">>,
+                            tact::InPort<Command, tact::Topic<"SelectedCommand">>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<GimbalPose, tact::Topic<"GimbalFrame">> * gimbal = nullptr;
-  tact::GlobalBus<ChassisState, tact::Topic<"ChassisFrame">> * chassis = nullptr;
-  tact::GlobalBus<RefereeState, tact::Topic<"RefereeLatest">> * referee = nullptr;
+  tact::GlobalBus<GimbalPose, tact::Topic<"GimbalPose">> * gimbal = nullptr;
+  tact::GlobalBus<ChassisState, tact::Topic<"ChassisState">> * chassis = nullptr;
+  tact::GlobalBus<RefereeState, tact::Topic<"RefereeState">> * referee = nullptr;
 
   std::atomic<int> sent_count{0};
   std::atomic<int> rx_count{0};
@@ -156,7 +158,7 @@ struct Uart : tact::Module<App, tact::InputTrigger<tact::Topic<"CmdToUart">>, ta
       }
     }
 
-    const Command * cmd = this->Port::template get<tact::Topic<"CmdToUart">>();
+    const Command * cmd = this->Port::template get<tact::Topic<"SelectedCommand">>();
     if (cmd != nullptr && cmd->seq != last_seq_) {
       last_seq_ = cmd->seq;
       std::lock_guard<std::mutex> lock(mu_);

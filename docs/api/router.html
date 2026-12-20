@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -109,9 +110,9 @@
           </p>
           <h2 id="s3">示例 · full_app</h2>
           <pre><code><span class="hljs-keyword">using</span> ImageRoute = tact::DataFanout&lt;
-    Application, ImageFrame, tact::Topic&lt;<span class="hljs-string">"SwitchToRoute"</span>&gt;,
-    tact::Topic&lt;<span class="hljs-string">"RouteCtrl"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"SwitchToAim"</span>&gt;,
-    tact::Topic&lt;<span class="hljs-string">"SwitchToBuff"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"SwitchToClient"</span>&gt;&gt;;
+    Application, ImageFrame, tact::Topic&lt;<span class="hljs-string">"RoutableImage"</span>&gt;,
+    tact::Topic&lt;<span class="hljs-string">"ImageRouteMask"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"AimImage"</span>&gt;,
+    tact::Topic&lt;<span class="hljs-string">"BuffImage"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"PreviewImage"</span>&gt;&gt;;
 </code></pre>
           <p>写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。</p>
           <h2 id="s4">源码位置</h2>

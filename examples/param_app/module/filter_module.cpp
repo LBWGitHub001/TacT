@@ -17,7 +17,7 @@ void FilterModule::init()
 
 void FilterModule::run()
 {
-  const Sample * in = this->Port::get<tact::Topic<"SrcToFilt">>();
+  const Sample * in = this->Port::get<tact::Topic<"RawSample">>();
   if (in == nullptr) {
     return;
   }
@@ -27,7 +27,7 @@ void FilterModule::run()
   out.n = in->n;
   out.x = last;
   ++runs;
-  this->Port::send<tact::Topic<"FiltToSink">>(std::move(out));
+  this->Port::send<tact::Topic<"FilteredSample">>(std::move(out));
 }
 
 }  // namespace param_app

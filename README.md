@@ -1,6 +1,6 @@
 # TACT
 
-[文档首页](docs/api/index.html) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
+[文档首页](docs/api/index.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
 
 **Topics Are Compile-time Types.**
 
@@ -92,7 +92,7 @@ tact/tools/         struct_for_view → Graphviz
 
 `examples/min_app` 把一条管线装进 `Application`。用户 Module 钉死 Parent 为该 App，声明在 `.hpp`、`run` / 构造在 `.cpp`：
 
-- `CameraModule`：自触发，同一帧分别 `send` 到 `Topic<"CamToDet">` 和 `Topic<"CamToRec">`
+- `CameraModule`：自触发，同一帧分别 `send` 到 `Topic<"RawImage">` 和 `Topic<"RecordImage">`
 - `DetectorModule`：输入触发。`GlobalBus` 取云台角，`LocalBus` 推进状态机，算法不绑存储
 - `RecorderModule`：输入触发，收录制路
 - `AimModule`：输入触发，收检测结果
@@ -103,7 +103,7 @@ tact/tools/         struct_for_view → Graphviz
 
 `examples/port_line` 是无 Memory 的纯 Port 链：`Timer` 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 `this->Trigger::period()` / `this->Port::send`。`main` 里 `app.spin()`，超时后 `request_stop()`。
 
-`examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackToPlan` / `TrackToInfo` / `TrackToDebug`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
+`examples/fanout_app` 以 `auto_aim_/src/sentry_debug.cpp` 为原型，演示一对多：`TrackerModule` 声明三个 `OutPort`（`TrackedTarget` / `TelemetryTarget` / `DebugTarget`，`Type` 同为 `TargetFrame`），`run()` 里显式 `send` 三次。三路消费者触发方式不同：`PlannerModule` 是 `Timer` 周期轮询最新目标，`InfoPublisherModule` 与 `DebugPlotModule` 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
 
 `examples/router_app` 用现成 `DataFanout` / `DataSelector`（`layer::Router`，不占线程）：控制 Module 每拍 `send` mask / index，`spin_once` 里切出口和入口。合并 / 分发是 Router 内部 `get` 再 `send`，不是一条 Wire 接到多个 In。
 

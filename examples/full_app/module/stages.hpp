@@ -50,7 +50,7 @@ struct BuffYoloStage : tact::Process<Parent>
 /// 状态机在 LocalBus，Process 每拍取出、推进、写回；算法只做数值估计。
 struct AimTrackProcess
 {
-  tact::LocalBus<AimFsmState, tact::Topic<"AimFsm">> * fsm = nullptr;
+  tact::LocalBus<AimFsmState, tact::Topic<"AimTrackerState">> * fsm = nullptr;
   IAimEstimator & estimator;
 
   static AimFsmState step(AimFsmState s, bool has_armor, bool omni_valid)
@@ -148,7 +148,7 @@ struct AimTrackStage : tact::Process<Parent>
 
 struct BuffTrackProcess
 {
-  tact::LocalBus<BuffFsmState, tact::Topic<"BuffFsm">> * fsm = nullptr;
+  tact::LocalBus<BuffFsmState, tact::Topic<"BuffTrackerState">> * fsm = nullptr;
   IBuffEstimator & estimator;
 
   static BuffFsmState step(BuffFsmState s, bool visible)

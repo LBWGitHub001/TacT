@@ -21,7 +21,7 @@ namespace full_app
 ///
 /// - RefereeSeed：裁判模式初值 Idle
 /// - Device 相机：SDK 风格自持线程，框架不 spin
-/// - Module `Uart`：`InputTrigger<tact::Topic<"CmdToUart">>` 听指令；同一拍收上行、发下行
+/// - Module `Uart`：`InputTrigger<tact::Topic<"SelectedCommand">>` 听指令；同一拍收上行、发下行
 /// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout / Selector 控制线
 /// - Router `image_route`：按 mask 把图像分到自瞄 / 能量机关 / 自定义客户端
 /// - Router `cmd_route`：按 index 把自瞄 / 能量机关指令合成一路给 UART
@@ -33,28 +33,19 @@ namespace full_app
 /// 全向：UsbCamera → OmniDet → GlobalBus；AimTracker 内 DecideProcess 取最新值
 struct Application : tact::Application<>
 {
-  using ImageRoute = tact::DataFanout<
-    Application,
-    ImageFrame,
-    tact::Topic<"SwitchToRoute">,
-    tact::Topic<"RouteCtrl">,
-    tact::Topic<"SwitchToAim">,
-    tact::Topic<"SwitchToBuff">,
-    tact::Topic<"SwitchToClient">>;
-  using CmdRoute = tact::DataSelector<
-    Application,
-    Command,
-    tact::Topic<"CmdToUart">,
-    tact::Topic<"CmdSelCtrl">,
-    tact::Topic<"AimToUart">,
-    tact::Topic<"BuffToUart">>;
+  using ImageRoute = tact::DataFanout<Application, ImageFrame, tact::Topic<"RoutableImage">,
+                                      tact::Topic<"ImageRouteMask">, tact::Topic<"AimImage">,
+                                      tact::Topic<"BuffImage">, tact::Topic<"PreviewImage">>;
+  using CmdRoute = tact::DataSelector<Application, Command, tact::Topic<"SelectedCommand">,
+                                      tact::Topic<"CommandSelection">, tact::Topic<"AimCommand">,
+                                      tact::Topic<"BuffCommand">>;
 
   FakeClock clock;
 
   RefereeSeed<Application> referee_seed;
   HikCamera<Application> hik;
-  UsbCamera<Application, tact::Topic<"Usb0ToDet">, 0> usb0;
-  UsbCamera<Application, tact::Topic<"Usb1ToDet">, 1> usb1;
+  UsbCamera<Application, tact::Topic<"Omni0Image">, 0> usb0;
+  UsbCamera<Application, tact::Topic<"Omni1Image">, 1> usb1;
   Uart<Application> uart;
   CameraSwitchModule<Application> camera_switch;
   ImageRoute image_route;
@@ -64,8 +55,8 @@ struct Application : tact::Application<>
   ClientModule<Application> client;
   AimTrackerModule<Application> aim_tracker;
   BuffTrackerModule<Application> buff_tracker;
-  OmniDetModule<Application, tact::Topic<"Usb0ToDet">, tact::Topic<"Omni0Latest">, 0> omni_det0;
-  OmniDetModule<Application, tact::Topic<"Usb1ToDet">, tact::Topic<"Omni1Latest">, 1> omni_det1;
+  OmniDetModule<Application, tact::Topic<"Omni0Image">, tact::Topic<"Omni0Detection">, 0> omni_det0;
+  OmniDetModule<Application, tact::Topic<"Omni1Image">, tact::Topic<"Omni1Detection">, 1> omni_det1;
 
   Application()
       : referee_seed(*this),
@@ -94,27 +85,20 @@ struct Application : tact::Application<>
 };
 
 static_assert(
-  tact::check_application<
-    HikCamera<Application>,
-    UsbCamera<Application, tact::Topic<"Usb0ToDet">, 0>,
-    UsbCamera<Application, tact::Topic<"Usb1ToDet">, 1>,
-    Uart<Application>,
-    CameraSwitchModule<Application>,
-    Application::ImageRoute,
-    Application::CmdRoute,
-    AimDetectorModule<Application>,
-    BuffDetectorModule<Application>,
-    ClientModule<Application>,
-    AimTrackerModule<Application>,
-    BuffTrackerModule<Application>,
-    OmniDetModule<Application, tact::Topic<"Usb0ToDet">, tact::Topic<"Omni0Latest">, 0>,
-    OmniDetModule<Application, tact::Topic<"Usb1ToDet">, tact::Topic<"Omni1Latest">, 1>>(),
-  "full_app 端口必须 1-1");
+    tact::check_application<
+        HikCamera<Application>, UsbCamera<Application, tact::Topic<"Omni0Image">, 0>,
+        UsbCamera<Application, tact::Topic<"Omni1Image">, 1>, Uart<Application>,
+        CameraSwitchModule<Application>, Application::ImageRoute, Application::CmdRoute,
+        AimDetectorModule<Application>, BuffDetectorModule<Application>, ClientModule<Application>,
+        AimTrackerModule<Application>, BuffTrackerModule<Application>,
+        OmniDetModule<Application, tact::Topic<"Omni0Image">, tact::Topic<"Omni0Detection">, 0>,
+        OmniDetModule<Application, tact::Topic<"Omni1Image">, tact::Topic<"Omni1Detection">, 1>>(),
+    "full_app 端口必须 1-1");
 
 template <typename App>
 void CameraSwitchModule<App>::run()
 {
-  const ImageFrame * frame = this->Port::template get<tact::Topic<"HikToSwitch">>();
+  const ImageFrame * frame = this->Port::template get<tact::Topic<"RawImage">>();
   if (frame == nullptr) {
     return;
   }
@@ -134,9 +118,11 @@ void CameraSwitchModule<App>::run()
       break;
   }
   last_route.store(static_cast<int>(route));
-  this->Port::template send<tact::Topic<"RouteCtrl">>(tact::FanoutControl{mask_for(route)});
-  this->Port::template send<tact::Topic<"CmdSelCtrl">>(tact::SelectorControl{cmd_index_for(route)});
-  this->Port::template send<tact::Topic<"SwitchToRoute">>(this->Port::template handle<tact::Topic<"HikToSwitch">>());
+  this->Port::template send<tact::Topic<"ImageRouteMask">>(tact::FanoutControl{mask_for(route)});
+  this->Port::template send<tact::Topic<"CommandSelection">>(
+      tact::SelectorControl{cmd_index_for(route)});
+  this->Port::template send<tact::Topic<"RoutableImage">>(
+      this->Port::template handle<tact::Topic<"RawImage">>());
   this->parent().image_route.run();
 }
 

@@ -14,8 +14,8 @@ TEST(MinApp, OneFrameCameraToDetectAndRecord)
 {
   min_app::Application app;
   app.init();
-  app.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalFrame">>().put(
-    tact::Timestamp{0}, min_app::Transform{5});
+  app.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalPose">>().put(tact::Timestamp{0},
+                                                                           min_app::Transform{5});
   app.spin_once();
   EXPECT_EQ(app.recorder.last_id, 0);
   EXPECT_EQ(app.aim.last.count, 5);
@@ -33,17 +33,17 @@ TEST(MinApp, InfoHasProcessAndDataflow)
   EXPECT_NE(readable.find("Module"), std::string::npos);
   EXPECT_NE(readable.find("Process"), std::string::npos);
   EXPECT_NE(readable.find("Dataflow:"), std::string::npos);
-  EXPECT_NE(readable.find("CamToDet"), std::string::npos);
+  EXPECT_NE(readable.find("RawImage"), std::string::npos);
   EXPECT_NE(readable.find("->"), std::string::npos);
-  EXPECT_NE(symbol.find(typeid(tact::Topic<"CamToDet">).name()), std::string::npos);
+  EXPECT_NE(symbol.find(typeid(tact::Topic<"RawImage">).name()), std::string::npos);
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"min_app::CameraModule\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
-  EXPECT_NE(view.find("CamToDet"), std::string::npos);
+  EXPECT_NE(view.find("RawImage"), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
-  EXPECT_NE(view.find("GimbalFrame"), std::string::npos);
-  EXPECT_NE(view.find("DetectFsm"), std::string::npos);
+  EXPECT_NE(view.find("GimbalPose"), std::string::npos);
+  EXPECT_NE(view.find("DetectionState"), std::string::npos);
   EXPECT_NE(
     view.find("\"capabilities\": [\"memory.global\", \"bus.global\", \"wire\"]"),
     std::string::npos);
@@ -55,8 +55,8 @@ TEST(MinApp, ThreadedCameraAndTaskLoops)
 {
   min_app::Application app;
   app.init();
-  app.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalFrame">>().put(
-    tact::Timestamp{0}, min_app::Transform{5});
+  app.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalPose">>().put(tact::Timestamp{0},
+                                                                           min_app::Transform{5});
 
   tact::TaskLoop<min_app::DetectorModule> det(app.detector);
   tact::TaskLoop<min_app::RecorderModule> rec(app.recorder);

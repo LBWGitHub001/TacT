@@ -17,7 +17,7 @@
       "capabilities": ["port", "memory.local", "bus.global", "bus.local"],
       "trigger": "",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"Cam\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -31,7 +31,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"Cam\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -39,6 +39,6 @@
     }
   ],
   "links": [
-    {"kind": "port", "topic": "tact::Topic<\"Cam\">", "from": "0.0", "to": "0.1"}
+    {"kind": "port", "topic": "tact::Topic<\"RawImage\">", "from": "0.0", "to": "0.1"}
   ]
 }

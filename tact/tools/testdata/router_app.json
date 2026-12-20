@@ -17,8 +17,8 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"FanCtrl\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm8EEEtlA8_cLc70ELc97ELc110ELc67ELc116ELc114ELc108EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"SelCtrl\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm8EEEtlA8_cLc83ELc101ELc108ELc67ELc116ELc114ELc108EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"FrameRouteMask\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc82ELc111ELc117ELc116ELc101ELc77ELc97ELc115ELc107EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"FrameSelection\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc83ELc101ELc108ELc101ELc99ELc116ELc105ELc111ELc110EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -27,12 +27,12 @@
     {
       "id": "0.1",
       "layer": "Module",
-      "name": "router_app::SourceModule<tact::Topic<\"Cam\">",
-      "symbol": "N10router_app12SourceModuleIN4tact5TopicIXtlNS1_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEEEE",
+      "name": "router_app::SourceModule<tact::Topic<\"RawImage\">",
+      "symbol": "N10router_app12SourceModuleIN4tact5TopicIXtlNS1_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"Cam\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -41,12 +41,12 @@
     {
       "id": "0.2",
       "layer": "Module",
-      "name": "router_app::SourceModule<tact::Topic<\"InA\">",
-      "symbol": "N10router_app12SourceModuleIN4tact5TopicIXtlNS1_11FixedStringILm4EEEtlA4_cLc73ELc110ELc65EEEEEEEE",
+      "name": "router_app::SourceModule<tact::Topic<\"PrimaryFrame\">",
+      "symbol": "N10router_app12SourceModuleIN4tact5TopicIXtlNS1_11FixedStringILm13EEEtlA13_cLc80ELc114ELc105ELc109ELc97ELc114ELc121ELc70ELc114ELc97ELc109ELc101EEEEEEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"InA\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc73ELc110ELc65EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"PrimaryFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc80ELc114ELc105ELc109ELc97ELc114ELc121ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -55,12 +55,12 @@
     {
       "id": "0.3",
       "layer": "Module",
-      "name": "router_app::SourceModule<tact::Topic<\"InB\">",
-      "symbol": "N10router_app12SourceModuleIN4tact5TopicIXtlNS1_11FixedStringILm4EEEtlA4_cLc73ELc110ELc66EEEEEEEE",
+      "name": "router_app::SourceModule<tact::Topic<\"BackupFrame\">",
+      "symbol": "N10router_app12SourceModuleIN4tact5TopicIXtlNS1_11FixedStringILm12EEEtlA12_cLc66ELc97ELc99ELc107ELc117ELc112ELc70ELc114ELc97ELc109ELc101EEEEEEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"InB\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc73ELc110ELc66EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"BackupFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc66ELc97ELc99ELc107ELc117ELc112ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -69,15 +69,15 @@
     {
       "id": "0.4",
       "layer": "Router",
-      "name": "tact::DataFanout<router_app::Application, router_app::Frame, tact::Topic<\"CamFanCtrlToAToB\">",
-      "symbol": "N4tact10DataFanoutIN10router_app11ApplicationENS1_5FrameENS_5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEENS4_IXtlNS5_ILm8EEEtlA8_cLc70ELc97ELc110ELc67ELc116ELc114ELc108EEEEEEJNS4_IXtlS6_tlS7_Lc84ELc111ELc65EEEEEENS4_IXtlS6_tlS7_Lc84ELc111ELc66EEEEEEEEE",
+      "name": "tact::DataFanout<router_app::Application, router_app::Frame, tact::Topic<\"RawImageFrameRouteMaskPreviewFrameRecordFrame\">",
+      "symbol": "N4tact10DataFanoutIN10router_app11ApplicationENS1_5FrameENS_5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEENS4_IXtlNS5_ILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc82ELc111ELc117ELc116ELc101ELc77ELc97ELc115ELc107EEEEEEJNS4_IXtlNS5_ILm13EEEtlA13_cLc80ELc114ELc101ELc118ELc105ELc101ELc119ELc70ELc114ELc97ELc109ELc101EEEEEENS4_IXtlNS5_ILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc70ELc114ELc97ELc109ELc101EEEEEEEEE",
       "capabilities": ["port"],
       "trigger": "",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"FanCtrl\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm8EEEtlA8_cLc70ELc97ELc110ELc67ELc116ELc114ELc108EEEEEE"},
-        {"dir": "in", "topic": "tact::Topic<\"Cam\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"ToA\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc84ELc111ELc65EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"ToB\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc84ELc111ELc66EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"FrameRouteMask\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc82ELc111ELc117ELc116ELc101ELc77ELc97ELc115ELc107EEEEEE"},
+        {"dir": "in", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"PreviewFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc80ELc114ELc101ELc118ELc105ELc101ELc119ELc70ELc114ELc97ELc109ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"RecordFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -86,15 +86,15 @@
     {
       "id": "0.5",
       "layer": "Router",
-      "name": "tact::DataSelector<router_app::Application, router_app::Frame, tact::Topic<\"PickedSelCtrlInAInB\">",
-      "symbol": "N4tact12DataSelectorIN10router_app11ApplicationENS1_5FrameENS_5TopicIXtlNS_11FixedStringILm7EEEtlA7_cLc80ELc105ELc99ELc107ELc101ELc100EEEEEENS4_IXtlNS5_ILm8EEEtlA8_cLc83ELc101ELc108ELc67ELc116ELc114ELc108EEEEEEJNS4_IXtlNS5_ILm4EEEtlA4_cLc73ELc110ELc65EEEEEENS4_IXtlSC_tlSD_Lc73ELc110ELc66EEEEEEEEE",
+      "name": "tact::DataSelector<router_app::Application, router_app::Frame, tact::Topic<\"SelectedFrameFrameSelectionPrimaryFrameBackupFrame\">",
+      "symbol": "N4tact12DataSelectorIN10router_app11ApplicationENS1_5FrameENS_5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc83ELc101ELc108ELc101ELc99ELc116ELc101ELc100ELc70ELc114ELc97ELc109ELc101EEEEEENS4_IXtlNS5_ILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc83ELc101ELc108ELc101ELc99ELc116ELc105ELc111ELc110EEEEEEJNS4_IXtlNS5_ILm13EEEtlA13_cLc80ELc114ELc105ELc109ELc97ELc114ELc121ELc70ELc114ELc97ELc109ELc101EEEEEENS4_IXtlNS5_ILm12EEEtlA12_cLc66ELc97ELc99ELc107ELc117ELc112ELc70ELc114ELc97ELc109ELc101EEEEEEEEE",
       "capabilities": ["port"],
       "trigger": "",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"SelCtrl\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm8EEEtlA8_cLc83ELc101ELc108ELc67ELc116ELc114ELc108EEEEEE"},
-        {"dir": "in", "topic": "tact::Topic<\"InA\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc73ELc110ELc65EEEEEE"},
-        {"dir": "in", "topic": "tact::Topic<\"InB\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc73ELc110ELc66EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"Picked\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm7EEEtlA7_cLc80ELc105ELc99ELc107ELc101ELc100EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"FrameSelection\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc83ELc101ELc108ELc101ELc99ELc116ELc105ELc111ELc110EEEEEE"},
+        {"dir": "in", "topic": "tact::Topic<\"PrimaryFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc80ELc114ELc105ELc109ELc97ELc114ELc121ELc70ELc114ELc97ELc109ELc101EEEEEE"},
+        {"dir": "in", "topic": "tact::Topic<\"BackupFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc66ELc97ELc99ELc107ELc117ELc112ELc70ELc114ELc97ELc109ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"SelectedFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc83ELc101ELc108ELc101ELc99ELc116ELc101ELc100ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -103,12 +103,12 @@
     {
       "id": "0.6",
       "layer": "Module",
-      "name": "router_app::SinkModule<tact::Topic<\"ToA\">",
-      "symbol": "N10router_app10SinkModuleIN4tact5TopicIXtlNS1_11FixedStringILm4EEEtlA4_cLc84ELc111ELc65EEEEEEEE",
+      "name": "router_app::SinkModule<tact::Topic<\"PreviewFrame\">",
+      "symbol": "N10router_app10SinkModuleIN4tact5TopicIXtlNS1_11FixedStringILm13EEEtlA13_cLc80ELc114ELc101ELc118ELc105ELc101ELc119ELc70ELc114ELc97ELc109ELc101EEEEEEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"ToA\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc84ELc111ELc65EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"PreviewFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc80ELc114ELc101ELc118ELc105ELc101ELc119ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -117,12 +117,12 @@
     {
       "id": "0.7",
       "layer": "Module",
-      "name": "router_app::SinkModule<tact::Topic<\"ToB\">",
-      "symbol": "N10router_app10SinkModuleIN4tact5TopicIXtlNS1_11FixedStringILm4EEEtlA4_cLc84ELc111ELc66EEEEEEEE",
+      "name": "router_app::SinkModule<tact::Topic<\"RecordFrame\">",
+      "symbol": "N10router_app10SinkModuleIN4tact5TopicIXtlNS1_11FixedStringILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc70ELc114ELc97ELc109ELc101EEEEEEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"ToB\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc84ELc111ELc66EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"RecordFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -131,12 +131,12 @@
     {
       "id": "0.8",
       "layer": "Module",
-      "name": "router_app::SinkModule<tact::Topic<\"Picked\">",
-      "symbol": "N10router_app10SinkModuleIN4tact5TopicIXtlNS1_11FixedStringILm7EEEtlA7_cLc80ELc105ELc99ELc107ELc101ELc100EEEEEEEE",
+      "name": "router_app::SinkModule<tact::Topic<\"SelectedFrame\">",
+      "symbol": "N10router_app10SinkModuleIN4tact5TopicIXtlNS1_11FixedStringILm14EEEtlA14_cLc83ELc101ELc108ELc101ELc99ELc116ELc101ELc100ELc70ELc114ELc97ELc109ELc101EEEEEEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"Picked\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm7EEEtlA7_cLc80ELc105ELc99ELc107ELc101ELc100EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"SelectedFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc83ELc101ELc108ELc101ELc99ELc116ELc101ELc100ELc70ELc114ELc97ELc109ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -144,13 +144,13 @@
     }
   ],
   "links": [
-    {"kind": "port", "topic": "tact::Topic<\"Picked\">", "from": "0.5", "to": "0.8"},
-    {"kind": "port", "topic": "tact::Topic<\"ToA\">", "from": "0.4", "to": "0.6"},
-    {"kind": "port", "topic": "tact::Topic<\"InA\">", "from": "0.2", "to": "0.5"},
-    {"kind": "port", "topic": "tact::Topic<\"ToB\">", "from": "0.4", "to": "0.7"},
-    {"kind": "port", "topic": "tact::Topic<\"Cam\">", "from": "0.1", "to": "0.4"},
-    {"kind": "port", "topic": "tact::Topic<\"SelCtrl\">", "from": "0.0", "to": "0.5"},
-    {"kind": "port", "topic": "tact::Topic<\"InB\">", "from": "0.3", "to": "0.5"},
-    {"kind": "port", "topic": "tact::Topic<\"FanCtrl\">", "from": "0.0", "to": "0.4"}
+    {"kind": "port", "topic": "tact::Topic<\"SelectedFrame\">", "from": "0.5", "to": "0.8"},
+    {"kind": "port", "topic": "tact::Topic<\"RecordFrame\">", "from": "0.4", "to": "0.7"},
+    {"kind": "port", "topic": "tact::Topic<\"PreviewFrame\">", "from": "0.4", "to": "0.6"},
+    {"kind": "port", "topic": "tact::Topic<\"BackupFrame\">", "from": "0.3", "to": "0.5"},
+    {"kind": "port", "topic": "tact::Topic<\"PrimaryFrame\">", "from": "0.2", "to": "0.5"},
+    {"kind": "port", "topic": "tact::Topic<\"RawImage\">", "from": "0.1", "to": "0.4"},
+    {"kind": "port", "topic": "tact::Topic<\"FrameSelection\">", "from": "0.0", "to": "0.5"},
+    {"kind": "port", "topic": "tact::Topic<\"FrameRouteMask\">", "from": "0.0", "to": "0.4"}
   ]
 }

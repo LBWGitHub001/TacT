@@ -12,10 +12,8 @@ namespace port_line
 struct Application;
 
 /// 计时源：Timer 每周期发一个正弦样点。无 Memory。`run()` 里必须写 `this->Trigger::period()`。
-struct GenerateModule : tact::Module<
-                          Application,
-                          tact::Timer<20, std::chrono::milliseconds>,
-                          tact::OutPort<Sample, tact::Topic<"GenToLpf">>>
+struct GenerateModule : tact::Module<Application, tact::Timer<20, std::chrono::milliseconds>,
+                                     tact::OutPort<Sample, tact::Topic<"SineSample">>>
 {
   using Module::Module;
 

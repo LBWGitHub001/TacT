@@ -14,15 +14,13 @@ struct Application;
 /// debug 绘图（对应 omniscope::plot / plot_image 重投影）。用目标的帧号从 GlobalBus
 /// 取回原图。这一路最慢：`cost_ms` 模拟每帧绘图耗时。
 ///
-/// 慢不会拖累主链：Tracker 的 tact::Topic<"TrackToDebug"> 槽只留最新一份，来不及处理的帧被覆盖，
+/// 慢不会拖累主链：Tracker 的 tact::Topic<"DebugTarget"> 槽只留最新一份，来不及处理的帧被覆盖，
 /// 所以本模块看到的 frame_id 会跳号，`skipped` 记下漏掉的帧数。
-struct DebugPlotModule : tact::Module<
-                           Application,
-                           tact::InputTrigger<tact::Topic<"TrackToDebug">>,
-                           tact::InPort<TargetFrame, tact::Topic<"TrackToDebug">>>
+struct DebugPlotModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"DebugTarget">>,
+                                      tact::InPort<TargetFrame, tact::Topic<"DebugTarget">>>
 {
-  using Base =
-    tact::Module<Application, tact::InputTrigger<tact::Topic<"TrackToDebug">>, tact::InPort<TargetFrame, tact::Topic<"TrackToDebug">>>;
+  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"DebugTarget">>,
+                            tact::InPort<TargetFrame, tact::Topic<"DebugTarget">>>;
 
   /// @param parent 装配根
   explicit DebugPlotModule(Application & parent);
@@ -44,7 +42,7 @@ struct DebugPlotModule : tact::Module<
   void run() override;
 
  private:
-  tact::GlobalBus<ImageFrame, tact::Topic<"ImageByTime">> * images_ = nullptr;
+  tact::GlobalBus<ImageFrame, tact::Topic<"ImageHistory">> * images_ = nullptr;
   int last_id_ = -1;
 };
 

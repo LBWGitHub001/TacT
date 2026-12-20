@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -54,6 +55,7 @@
         <h1>端口与可靠交付</h1>
         <p class="intro">按 Topic 连接一对端口，选择覆盖最新值或等待确认。</p>
         <article>
+          <p>业务名称按数据含义选取，参见 <a href="Guideline.html#topic-naming">Topic 命名规范</a>。</p>
           <h2 id="s0">Topic 与 IPort</h2>
           <p>
             直连边的设计基类。与 IMemory
@@ -91,15 +93,15 @@
             <li>
               <code>Topic</code>
               ：这条 1-1 线是谁连谁（
-              <code>CamToDet</code>
+              <code>RawImage</code>
               ）。不是 GlobalBus / LocalBus 上的 Topic，也不是 ROS 那种可多订的名字。规范写法是
-              <code>tact::Topic&lt;"CamToDet"&gt;</code>
+              <code>tact::Topic&lt;"RawImage"&gt;</code>
               。
             </li>
           </ul>
-          <pre><code><span class="hljs-keyword">using</span> CamToDet = tact::Topic&lt;<span class="hljs-string">"CamToDet"</span>&gt;;
-<span class="hljs-keyword">using</span> CamToRec = tact::Topic&lt;<span class="hljs-string">"CamToRec"</span>&gt;;
-<span class="hljs-keyword">using</span> DetToAim = tact::Topic&lt;<span class="hljs-string">"DetToAim"</span>&gt;;
+          <pre><code><span class="hljs-keyword">using</span> RawImage = tact::Topic&lt;<span class="hljs-string">"RawImage"</span>&gt;;
+<span class="hljs-keyword">using</span> RecordImage = tact::Topic&lt;<span class="hljs-string">"RecordImage"</span>&gt;;
+<span class="hljs-keyword">using</span> ArmorObservations = tact::Topic&lt;<span class="hljs-string">"ArmorObservations"</span>&gt;;
 
 <span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Type, <span class="hljs-keyword">typename</span> Topic&gt;
 <span class="hljs-keyword">class</span> <span class="hljs-title class_">IPort</span> {
@@ -419,12 +421,12 @@
           <pre><code><span class="hljs-keyword">struct</span> <span class="hljs-title class_">CameraModule</span> : Module&lt;
     Application,
     SelfTrigger,
-    OutPort&lt;ImageFrame, CamToDet&gt;,
-    OutPort&lt;ImageFrame, CamToRec&gt;&gt; {
+    OutPort&lt;ImageFrame, RawImage&gt;,
+    OutPort&lt;ImageFrame, RecordImage&gt;&gt; {
   <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">run</span><span class="hljs-params">()</span> <span class="hljs-keyword">override</span></span>;
 };
 
-<span class="hljs-keyword">struct</span> <span class="hljs-title class_">RecorderModule</span> : Module&lt;Application, InputTrigger&lt;CamToRec&gt;, InPort&lt;ImageFrame, CamToRec&gt;&gt; {
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">RecorderModule</span> : Module&lt;Application, InputTrigger&lt;RecordImage&gt;, InPort&lt;ImageFrame, RecordImage&gt;&gt; {
   <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">run</span><span class="hljs-params">()</span> <span class="hljs-keyword">override</span></span>;
 };
 </code></pre>

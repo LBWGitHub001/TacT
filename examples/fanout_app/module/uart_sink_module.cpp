@@ -15,7 +15,7 @@ std::vector<Command> UartSinkModule::sent_log() const
 
 void UartSinkModule::run()
 {
-  const Command * cmd = this->Port::get<tact::Topic<"PlanToUart">>();
+  const Command * cmd = this->Port::get<tact::Topic<"AimCommand">>();
   if (cmd == nullptr || cmd->seq == last_seq_) {
     return;
   }

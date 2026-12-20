@@ -88,11 +88,12 @@ TEST(ContinueApp, StructInfoMarksProcess)
   EXPECT_EQ(info.find("continue_app::DetToSolve"), std::string::npos);
   EXPECT_EQ(info.find("continue_app::SolveToAim"), std::string::npos);
   EXPECT_NE(
-    info.find("tact::Topic<\"CamToDet\">: continue_app::CameraModule -> continue_app::DetectorModule"),
-    std::string::npos);
-  EXPECT_NE(
-    info.find("tact::Topic<\"AimToUart\">: continue_app::DetectorModule -> continue_app::UartSinkModule"),
-    std::string::npos);
+      info.find(
+          "tact::Topic<\"RawImage\">: continue_app::CameraModule -> continue_app::DetectorModule"),
+      std::string::npos);
+  EXPECT_NE(info.find("tact::Topic<\"AimCommand\">: continue_app::DetectorModule -> "
+                      "continue_app::UartSinkModule"),
+            std::string::npos);
 
   const std::string view = app.struct_for_view();
   EXPECT_EQ(count_of(view, "\"trigger\": \"ContinuationTrigger\""), 0);

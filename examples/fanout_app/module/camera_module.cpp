@@ -22,7 +22,7 @@ void CameraModule::run()
   frame.id = next_id.fetch_add(1);
   frame.scene_armors = scene_armors.load();
   images_->put(tact::Timestamp{frame.id}, frame);
-  this->Port::send<tact::Topic<"CamToDet">>(std::move(frame));
+  this->Port::send<tact::Topic<"RawImage">>(std::move(frame));
 }
 
 }  // namespace fanout_app

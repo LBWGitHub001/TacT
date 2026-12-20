@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html" aria-current="page">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -298,9 +299,9 @@ tact/tools/         struct_for_view → Graphviz
               ：自触发，同一帧分别
               <code>send</code>
               到
-              <code>Topic&lt;"CamToDet"&gt;</code>
+              <code>Topic&lt;"RawImage"&gt;</code>
               和
-              <code>Topic&lt;"CamToRec"&gt;</code>
+              <code>Topic&lt;"RecordImage"&gt;</code>
             </li>
             <li>
               <code>DetectorModule</code>
@@ -367,11 +368,11 @@ tact/tools/         struct_for_view → Graphviz
             声明三个
             <code>OutPort</code>
             （
-            <code>TrackToPlan</code>
+            <code>TrackedTarget</code>
             /
-            <code>TrackToInfo</code>
+            <code>TelemetryTarget</code>
             /
-            <code>TrackToDebug</code>
+            <code>DebugTarget</code>
             ，
             <code>Type</code>
             同为
@@ -526,9 +527,9 @@ ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">-R
             <small>← 上一页</small>
             TACT 文档
           </a>
-          <a href="Architecture.html">
+          <a href="Guideline.html">
             <small>下一页 →</small>
-            总体架构
+            系统设计手册
           </a>
         </footer>
       </main>

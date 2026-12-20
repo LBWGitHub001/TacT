@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -277,8 +278,8 @@
 
 <span class="hljs-keyword">struct</span> <span class="hljs-title class_">YoloDetect</span> : Algorithm&lt;
                       DetectorModule,
-                      InPort&lt;ImageFrame, CamToDet&gt;,
-                      OutPort&lt;DetectionList, DetToAim&gt;&gt;,
+                      InPort&lt;ImageFrame, RawImage&gt;,
+                      OutPort&lt;DetectionList, ArmorObservations&gt;&gt;,
                     IAlgorithm {
   <span class="hljs-function">DetectionList <span class="hljs-title">apply</span><span class="hljs-params">(<span class="hljs-type">const</span> ImageFrame &amp; image,
                       <span class="hljs-type">const</span> Transform &amp; tf,
@@ -286,7 +287,7 @@
 };
 
 <span class="hljs-keyword">struct</span> <span class="hljs-title class_">DetectWork</span> {
-  LocalBus&lt;FsmState, DetectFsm&gt; * fsm = <span class="hljs-literal">nullptr</span>;
+  LocalBus&lt;FsmState, DetectionState&gt; * fsm = <span class="hljs-literal">nullptr</span>;
   IAlgorithm &amp; algo;
   <span class="hljs-function">DetectionList <span class="hljs-title">apply</span><span class="hljs-params">(<span class="hljs-type">const</span> ImageFrame &amp; image, <span class="hljs-type">const</span> Transform &amp; tf)</span> </span>{
     <span class="hljs-keyword">return</span> algo.<span class="hljs-built_in">apply</span>(image, tf, fsm-&gt;<span class="hljs-built_in">get</span>());
@@ -301,11 +302,11 @@
 
 <span class="hljs-keyword">struct</span> <span class="hljs-title class_">DetectorModule</span> : Module&lt;
     Application,
-    InputTrigger&lt;CamToDet&gt;,
-    InPort&lt;ImageFrame, CamToDet&gt;,
-    OutPort&lt;DetectionList, DetToAim&gt;&gt; {
-  GlobalBus&lt;Transform, GimbalFrame&gt; * gimbal = <span class="hljs-literal">nullptr</span>;
-  LocalBus&lt;FsmState, DetectFsm&gt; * fsm = <span class="hljs-literal">nullptr</span>;
+    InputTrigger&lt;RawImage&gt;,
+    InPort&lt;ImageFrame, RawImage&gt;,
+    OutPort&lt;DetectionList, ArmorObservations&gt;&gt; {
+  GlobalBus&lt;Transform, GimbalPose&gt; * gimbal = <span class="hljs-literal">nullptr</span>;
+  LocalBus&lt;FsmState, DetectionState&gt; * fsm = <span class="hljs-literal">nullptr</span>;
   Detect detect;
 
   <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">DetectorModule</span><span class="hljs-params">(Application &amp; app)</span></span>;
@@ -316,16 +317,16 @@
 <span class="hljs-keyword">struct</span> <span class="hljs-title class_">CameraModule</span> : Module&lt;
     Application,
     SelfTrigger,
-    OutPort&lt;ImageFrame, CamToDet&gt;,
-    OutPort&lt;ImageFrame, CamToRec&gt;&gt; {
+    OutPort&lt;ImageFrame, RawImage&gt;,
+    OutPort&lt;ImageFrame, RecordImage&gt;&gt; {
   <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">CameraModule</span><span class="hljs-params">(Application &amp; parent)</span></span>;
   <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">run</span><span class="hljs-params">()</span> <span class="hljs-keyword">override</span></span>;
 };
 
 <span class="hljs-keyword">struct</span> <span class="hljs-title class_">RecorderModule</span> : Module&lt;
     Application,
-    InputTrigger&lt;CamToRec&gt;,
-    InPort&lt;ImageFrame, CamToRec&gt;&gt; {
+    InputTrigger&lt;RecordImage&gt;,
+    InPort&lt;ImageFrame, RecordImage&gt;&gt; {
   <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">RecorderModule</span><span class="hljs-params">(Application &amp; parent)</span></span>;
   <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">run</span><span class="hljs-params">()</span> <span class="hljs-keyword">override</span></span>;
 };

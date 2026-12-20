@@ -11,8 +11,8 @@ void CameraModule::run()
 {
   ImageFrame frame{next_id++};
   tact::DataHandle<ImageFrame> h(std::move(frame));
-  this->Port::send<tact::Topic<"CamToDet">>(h);
-  this->Port::send<tact::Topic<"CamToRec">>(h);
+  this->Port::send<tact::Topic<"RawImage">>(h);
+  this->Port::send<tact::Topic<"RecordImage">>(h);
 }
 
 }  // namespace min_app

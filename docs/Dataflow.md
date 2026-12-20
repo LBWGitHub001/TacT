@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart TB
-  GM["GlobalMemory GimbalFrame"]
+  GM["GlobalMemory GimbalPose"]
   subgraph cam [CameraModule]
     CamRun[run]
   end
@@ -20,8 +20,8 @@ flowchart TB
   subgraph det [DetectorModule]
     DetRun[run]
     DetProc[Process]
-    DetBus["GlobalBus GimbalFrame"]
-    LM["LocalMemory DetectFsm"]
+    DetBus["GlobalBus GimbalPose"]
+    LM["LocalMemory DetectionState"]
     DetRun --> DetProc
     DetProc --> DetBus
     DetBus --- GM
@@ -31,18 +31,18 @@ flowchart TB
   subgraph aim [AimModule]
     AimRun[run]
     AimProc[Process]
-    AimBus["GlobalBus GimbalFrame"]
+    AimBus["GlobalBus GimbalPose"]
     AimRun --> AimProc
     AimProc --> AimBus
     AimBus --- GM
   end
-  CamRun -->|"CamToDet"| DetRun
-  CamRun -->|"CamToRec"| RecRun
-  DetRun -->|"DetToAim"| AimRun
+  CamRun -->|"RawImage"| DetRun
+  CamRun -->|"RecordImage"| RecRun
+  DetRun -->|"ArmorObservations"| AimRun
 ```
 
 - 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 配成 Wire（1-1）。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
-- 相机既给检测又给录制：两个 Topic（`CamToDet`、`CamToRec`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
+- 相机既给检测又给录制：两个 Topic（`RawImage`、`RecordImage`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
 - 有 GlobalBus 能力的组件在 `init()` 里 `CREATE_GLOBAL_BUS(slot)`，指针绑到那份 GlobalMemory；带时间戳，读时查表。
 - LocalBus：`init()` 里 `CREATE_LOCAL_BUS(slot)`；当前槽，不查时间。
 

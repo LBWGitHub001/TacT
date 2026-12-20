@@ -9,7 +9,7 @@ InfoPublisherModule::InfoPublisherModule(Application & parent) : Base(parent) {}
 
 void InfoPublisherModule::run()
 {
-  const TargetFrame * target = this->Port::get<tact::Topic<"TrackToInfo">>();
+  const TargetFrame * target = this->Port::get<tact::Topic<"TelemetryTarget">>();
   if (target == nullptr || target->frame_id == last_id_) {
     return;
   }

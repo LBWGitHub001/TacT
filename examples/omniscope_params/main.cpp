@@ -35,8 +35,8 @@ struct Consumer : tact::Module<App, tact::Timer<10>>
     }
   }
 
-private:
-  tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>::ReadOnly bus_;
+ private:
+  tact::GlobalBus<tact::ParamTable, tact::ParamTopic>::ReadOnly bus_;
   const tact::ParameterValue * gain_ = nullptr;
   int previous_ = -1;
 };

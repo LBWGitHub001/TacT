@@ -26,6 +26,7 @@
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
         <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
         <a href="Axioms.html">公理与定义</a>
         <a href="Layers.html">组件层级与选型</a>
@@ -79,9 +80,9 @@
             </li>
             <li>
               相机既给检测又给录制：两个 Topic（
-              <code>CamToDet</code>
+              <code>RawImage</code>
               、
-              <code>CamToRec</code>
+              <code>RecordImage</code>
               ），两次显式
               <code>send</code>
               ，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。

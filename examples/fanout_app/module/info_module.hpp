@@ -12,13 +12,12 @@ namespace fanout_app
 struct Application;
 
 /// 目标信息发布（对应 `ros2.publish(target_info)`）：每帧一次，记录最后一份。按帧号去重。
-struct InfoPublisherModule : tact::Module<
-                               Application,
-                               tact::InputTrigger<tact::Topic<"TrackToInfo">>,
-                               tact::InPort<TargetFrame, tact::Topic<"TrackToInfo">>>
+struct InfoPublisherModule
+    : tact::Module<Application, tact::InputTrigger<tact::Topic<"TelemetryTarget">>,
+                   tact::InPort<TargetFrame, tact::Topic<"TelemetryTarget">>>
 {
-  using Base =
-    tact::Module<Application, tact::InputTrigger<tact::Topic<"TrackToInfo">>, tact::InPort<TargetFrame, tact::Topic<"TrackToInfo">>>;
+  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"TelemetryTarget">>,
+                            tact::InPort<TargetFrame, tact::Topic<"TelemetryTarget">>>;
 
   /// @param parent 装配根
   explicit InfoPublisherModule(Application & parent);

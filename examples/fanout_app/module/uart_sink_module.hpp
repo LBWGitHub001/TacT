@@ -14,13 +14,11 @@ namespace fanout_app
 struct Application;
 
 /// 假串口出口：收到的指令记进日志，代替真实 cboard.send。按 seq 去重。
-struct UartSinkModule : tact::Module<
-                          Application,
-                          tact::InputTrigger<tact::Topic<"PlanToUart">>,
-                          tact::InPort<Command, tact::Topic<"PlanToUart">>>
+struct UartSinkModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"AimCommand">>,
+                                     tact::InPort<Command, tact::Topic<"AimCommand">>>
 {
-  using Base =
-    tact::Module<Application, tact::InputTrigger<tact::Topic<"PlanToUart">>, tact::InPort<Command, tact::Topic<"PlanToUart">>>;
+  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"AimCommand">>,
+                            tact::InPort<Command, tact::Topic<"AimCommand">>>;
 
   /// @param parent 装配根
   explicit UartSinkModule(Application & parent);

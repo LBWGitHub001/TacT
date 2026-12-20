@@ -14,30 +14,35 @@ namespace router_app
 struct Application : tact::Application<>
 {
   ControllerModule controller;
-  SourceModule<tact::Topic<"Cam">> camera;
-  SourceModule<tact::Topic<"InA">> source_a;
-  SourceModule<tact::Topic<"InB">> source_b;
-  tact::DataFanout<Application, Frame, tact::Topic<"Cam">, tact::Topic<"FanCtrl">, tact::Topic<"ToA">, tact::Topic<"ToB">> fanout;
-  tact::DataSelector<Application, Frame, tact::Topic<"Picked">, tact::Topic<"SelCtrl">, tact::Topic<"InA">, tact::Topic<"InB">> selector;
-  SinkModule<tact::Topic<"ToA">> sink_a;
-  SinkModule<tact::Topic<"ToB">> sink_b;
-  SinkModule<tact::Topic<"Picked">> sink;
+  SourceModule<tact::Topic<"RawImage">> camera;
+  SourceModule<tact::Topic<"PrimaryFrame">> source_a;
+  SourceModule<tact::Topic<"BackupFrame">> source_b;
+  tact::DataFanout<Application, Frame, tact::Topic<"RawImage">, tact::Topic<"FrameRouteMask">,
+                   tact::Topic<"PreviewFrame">, tact::Topic<"RecordFrame">>
+      fanout;
+  tact::DataSelector<Application, Frame, tact::Topic<"SelectedFrame">,
+                     tact::Topic<"FrameSelection">, tact::Topic<"PrimaryFrame">,
+                     tact::Topic<"BackupFrame">>
+      selector;
+  SinkModule<tact::Topic<"PreviewFrame">> sink_a;
+  SinkModule<tact::Topic<"RecordFrame">> sink_b;
+  SinkModule<tact::Topic<"SelectedFrame">> sink;
 
   Application();
 };
 
 static_assert(
-  tact::check_application<
-    ControllerModule,
-    SourceModule<tact::Topic<"Cam">>,
-    SourceModule<tact::Topic<"InA">>,
-    SourceModule<tact::Topic<"InB">>,
-    tact::DataFanout<Application, Frame, tact::Topic<"Cam">, tact::Topic<"FanCtrl">, tact::Topic<"ToA">, tact::Topic<"ToB">>,
-    tact::DataSelector<Application, Frame, tact::Topic<"Picked">, tact::Topic<"SelCtrl">, tact::Topic<"InA">, tact::Topic<"InB">>,
-    SinkModule<tact::Topic<"ToA">>,
-    SinkModule<tact::Topic<"ToB">>,
-    SinkModule<tact::Topic<"Picked">>>(),
-  "router_app 端口必须 1-1");
+    tact::check_application<
+        ControllerModule, SourceModule<tact::Topic<"RawImage">>,
+        SourceModule<tact::Topic<"PrimaryFrame">>, SourceModule<tact::Topic<"BackupFrame">>,
+        tact::DataFanout<Application, Frame, tact::Topic<"RawImage">, tact::Topic<"FrameRouteMask">,
+                         tact::Topic<"PreviewFrame">, tact::Topic<"RecordFrame">>,
+        tact::DataSelector<Application, Frame, tact::Topic<"SelectedFrame">,
+                           tact::Topic<"FrameSelection">, tact::Topic<"PrimaryFrame">,
+                           tact::Topic<"BackupFrame">>,
+        SinkModule<tact::Topic<"PreviewFrame">>, SinkModule<tact::Topic<"RecordFrame">>,
+        SinkModule<tact::Topic<"SelectedFrame">>>(),
+    "router_app 端口必须 1-1");
 
 }  // namespace router_app
 

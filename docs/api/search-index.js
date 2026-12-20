@@ -23,7 +23,7 @@ const sections = [
   [
     "README.html#s3",
     "快速开始 / 最小应用",
-    "最小应用 examples/min_app 把一条管线装进 Application。用户 Module 钉死 Parent 为该 App，声明在 .hpp、run / 构造在 .cpp：  CameraModule：自触发，同一帧分别 send 到 Topic<\"CamToDet\"> 和 Topic<\"CamToRec\"> DetectorModule：输入触发。GlobalBus 取云台角，LocalBus 推进状态机，算法不绑存储 RecorderModule：输入触发，收录制路 AimModule：输入触发，收检测结果  同一 Port Topic 必须恰好一个 OutPort 和一个 InPort。派生 App 里写 static_assert(check_application<模块...>())，否则编译失败。运行时端口登记到该 Application 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 send。 main 里先 app.init()，再 app.spin_once() 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 run()。 examples/port_line 是无 Memory 的纯 Port 链：Timer 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 this->Trigger::period() / this->Port::send。main 里 app.spin()，超时后 request_stop()。 examples/fanout_app 以 auto_aim_/src/sentry_debug.cpp 为原型，演示一对多：TrackerModule 声明三个 OutPort（TrackToPlan / TrackToInfo / TrackToDebug，Type 同为 TargetFrame），run() 里显式 send 三次。三路消费者触发方式不同：PlannerModule 是 Timer 周期轮询最新目标，InfoPublisherModule 与 DebugPlotModule 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。 examples/router_app 用现成 DataFanout / DataSelector（layer::Router，不占线程）：控制 Module 每拍 send mask / index，spin_once 里切出口和入口。合并 / 分发是 Router 内部 get 再 send，不是一条 Wire 接到多个 In。 examples/device_app 用 Device：相机自持 std::thread 里 send，框架不给它开线程。下游 Sink 是 InputTrigger Module，app.spin() 只拉起 Sink。request_stop 时 Device 自己 join 内部线程。 "
+    "最小应用 examples/min_app 把一条管线装进 Application。用户 Module 钉死 Parent 为该 App，声明在 .hpp、run / 构造在 .cpp：  CameraModule：自触发，同一帧分别 send 到 Topic<\"RawImage\"> 和 Topic<\"RecordImage\"> DetectorModule：输入触发。GlobalBus 取云台角，LocalBus 推进状态机，算法不绑存储 RecorderModule：输入触发，收录制路 AimModule：输入触发，收检测结果  同一 Port Topic 必须恰好一个 OutPort 和一个 InPort。派生 App 里写 static_assert(check_application<模块...>())，否则编译失败。运行时端口登记到该 Application 的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次 send。 main 里先 app.init()，再 app.spin_once() 按构造顺序跑 camera → detector / recorder → aim，不必手写四个 run()。 examples/port_line 是无 Memory 的纯 Port 链：Timer 源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写 this->Trigger::period() / this->Port::send。main 里 app.spin()，超时后 request_stop()。 examples/fanout_app 以 auto_aim_/src/sentry_debug.cpp 为原型，演示一对多：TrackerModule 声明三个 OutPort（TrackedTarget / TelemetryTarget / DebugTarget，Type 同为 TargetFrame），run() 里显式 send 三次。三路消费者触发方式不同：PlannerModule 是 Timer 周期轮询最新目标，InfoPublisherModule 与 DebugPlotModule 是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。 examples/router_app 用现成 DataFanout / DataSelector（layer::Router，不占线程）：控制 Module 每拍 send mask / index，spin_once 里切出口和入口。合并 / 分发是 Router 内部 get 再 send，不是一条 Wire 接到多个 In。 examples/device_app 用 Device：相机自持 std::thread 里 send，框架不给它开线程。下游 Sink 是 InputTrigger Module，app.spin() 只拉起 Sink。request_stop 时 Device 自己 join 内部线程。 "
   ],
   [
     "README.html#s4",
@@ -39,6 +39,66 @@ const sections = [
     "README.html#s6",
     "快速开始 / 用 Watch 验证热调参",
     "用 Watch 验证热调参 在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。 printf 'gain: 1\\n' > build/omniscope-demo.yaml ./build/omniscope_params build/omniscope-demo.yaml 15000  在第二个终端启动包含热调参面板的 OmniScope 本地副本。若改过前端源码，先运行 ./host/ui/build.sh。 cd third_party/OmniScope ./host/start.sh  在门户里打开 tact-param-demo 的 Watch，按键名 gain 提交新值。在线设备需要由此 Host 注册为队首。第一个终端打印 applied=... 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。 远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope 副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。 "
+  ],
+  [
+    "Guideline.html",
+    "系统设计手册",
+    "Guideline 拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 continue_app 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。 已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。 "
+  ],
+  [
+    "Guideline.html#s0",
+    "系统设计手册 / 1. 从输出定义一拍",
+    "1. 从输出定义一拍 先写一句能用日志验证的话。以相机到串口为例，每处理一张新图像，就生成一条带原始帧号的结果；即使没有检测到目标，也要让接收方知道本帧无效。 “处理过的帧”和“相机产生的帧”要分开统计。  设计问题 案例中的选择 对实现的影响 哪个事件开始一拍？ 检测端获得新的图像帧号 同一帧不重复解算 哪些数据必须对应同一时刻？ 图像与拍摄时刻的姿态 传递采集时间，按同一时间基准查询 消费者落后时保留什么？ 保留最新图像 允许帧号跳跃，记录跳帧数 哪个事件算完成？ 串口接收模块记录了结果 可验证软件链路，不能据此断言硬件已执行 多久以后结果失效？ 由业务给出最大允许帧龄 在输出端复核帧龄，另外规定断流时的超时行为  给延迟留出可测量的预算。 假设某项目要求从采集到记录的 P95 帧龄不超过 20 ms，可以先分配采集与交接 3 ms、检测 10 ms、解算与规划 3 ms、输出 2 ms，剩余 2 ms 吸收抖动。这些数字仅作演算。验收时按帧号配对采集与输出时间，计算每帧差值，再取整体 P95。各阶段的 P95 相加不能代替端到端测量。另报跳帧率，避免遗漏被丢弃的慢帧。 "
+  ],
+  [
+    "Guideline.html#s1",
+    "系统设计手册 / 2. 先画一条能运行的链",
+    "2. 先画一条能运行的链 下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由 Detector 同步调用。  G1 · GimbalPose（按帧号查询） 写入 │ │ 读取 │ │ Camera ── RawImage ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink 定时采集 图像到达后执行 结果到达后执行  跟随第 42 帧走一遍，检查每一步由谁推进。  Camera 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。 Detector 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。 Solver 用 42 查询姿态。Aimer 生成结果并保留帧号。两步之间通过函数参数传值。 UartSink 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。  示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。 "
+  ],
+  [
+    "Guideline.html#s2",
+    "系统设计手册 / 3. 按等待条件划分组件",
+    "3. 按等待条件划分组件 把“谁需要独立等待”写在每个方框旁。示例中有三个等待点，所以连续运行时有三条框架线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。  遇到的需求 从哪种设计开始 何时重新考虑 固定节拍取样 Module 配 Timer SDK 已经持有回调线程时改用 Device 新帧到达后处理 Module 配 InputTrigger 多个输入时指定唯一驱动源，其他输入明确时间对齐规则 同一帧内继续计算 普通函数，或由 Module 同步调用的 Process 需要独立频率、阻塞等待或隔离慢消费者时再拆 Module 等待外部重置 Module 配 SignalTrigger 通知不带数据，需要传值时单独设计数据通道 只在启动时提供共享初值 Initial 运行时还要改值时，指定持续负责写入的组件 按已有控制量分发或选择 Router 决策依赖共享状态时，交给 Module 计算控制量  Application 负责组合、初始化和停止组件。数值算法留在 Methods 层，用业务类型定义输入输出。Module 负责连接框架与算法。具体目录建议见 业务工程分层，各组件能力见 组件选型。 "
+  ],
+  [
+    "Guideline.html#s3",
+    "系统设计手册 / 4. 给每条连接写清约定",
+    "4. 给每条连接写清约定 先填表，再声明端口。表里写不清的地方，通常就是联调时会遇到的歧义。  名称与载荷 写入方 → 读取方 触发与保留方式 缺失或积压时 RawImage · Frame Camera → Detector 图像驱动，普通 Port 保留最新帧 空输入跳过，重复帧不重算 GimbalPose · Pose Camera → Solver GlobalBus，按帧号查历史，不唤醒计算 记录未命中，按项目规定决定是否输出有效结果 AimCommand · Command Detector → UartSink 结果驱动，普通 Port 保留最新值 可跳过旧结果，接收端检查来源帧号  选择通信方式时，先问数据要保留多久。 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。 估算历史容量。 若姿态每 2 ms 写一份，最晚在采集后 12 ms 查询，期间最多又写入 6 份。包含原样本至少需要 7 个槽。再按实际突发量和调度抖动增加余量。扩容只能缓解淘汰，无法修复时钟不同步或样本尚未到达。 明确有效期。 跨线程保存图像或跨多次读取复用样本时保留共享句柄。不要长期缓存一次读取返回的裸指针。每份可变状态应写明谁负责更新，多个写入方还须约定更新顺序。详见 端口 和 存储。 "
+  ],
+  [
+    "Guideline.html#topic-naming",
+    "系统设计手册 / Topic 命名规范",
+    "Topic 命名规范 用名字说明传递的内容，把连接关系留给拓扑图。 评审时遮住两端组件名，只看 Topic，读者应能判断这份数据是什么。若只是替换算法、调整线程或重命名组件，数据约定不变就保留原名。  采用 PascalCase，用英文单词和必要的数字。按“业务域 + 数据含义 + 可选限定词”组织，省略没有区分作用的部分。使用 GimbalPose、AimCommand，避免下划线、空格和生僻缩写。 禁止用 AToB 拼接上下游名称。避免把厂商、接口、类名写入 Topic。不要用 Data、Info 或 Msg 代替具体含义，也不要给业务名称追加 Topic、Port、Bus。 同一份载荷有多个出口时，按用途区分。相机图像可分成 AimImage、BuffImage、RecordImage 和 PreviewImage。每路仍有独立的 Topic。若用途相同，优先使用稳定的空间标识，如 FrontImage、RearImage。只有设备编号稳定且确有意义时才使用 Omni0Image、Omni1Image。 Bus 按共享量或状态命名。时间键、更新频率和过期策略写进通信约定。框架已有的固定标识直接复用，例如参数表使用 tact::ParamTopic，避免单独修改消费端。   数据类别 示例 名称要回答的问题 图像与观测 RawImage、ArmorObservations、BuffObservations 是原始输入，还是某类观测结果？ 跟踪结果分支 TrackedTarget、TelemetryTarget、DebugTarget 同一目标用于规划、遥测还是调试？ 控制量 ImageRouteMask、CommandSelection 是分发掩码，还是选路索引？ 请求与响应 DoubleRequest、DoubleResponse 请求执行什么操作，哪条是回复？ 共享与局部状态 GimbalPose、ChassisState、AimTrackerState 读取的是哪一份状态？  命名风格由评审把关。编译期 Topic 区分大小写，改名会改变类型。迁移时同步更新发送端、接收端、输入触发器、路由模板和测试。对同一应用中的每个 Port Topic，使用接线检查确认恰好一入一出、载荷类型一致、交付方式匹配。Bus 可以有多个访问者。 "
+  ],
+  [
+    "Guideline.html#s5",
+    "系统设计手册 / 5. 面对新需求，改哪一层",
+    "5. 面对新需求，改哪一层 "
+  ],
+  [
+    "Guideline.html#s6",
+    "系统设计手册 / 增加一个耗时的录像分支",
+    "增加一个耗时的录像分支 给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 fanout_app。 如果录像必须逐帧完整，普通覆盖端口不能满足要求。先测持续写盘吞吐量并决定过载时允许阻塞谁。直接在采集线程等待录像确认，会把写盘延迟传给检测分支。 "
+  ],
+  [
+    "Guideline.html#s7",
+    "系统设计手册 / 增加模式切换与多路合并",
+    "增加模式切换与多路合并 参考 full_app，由 CameraSwitch 读取模式并发布控制量，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。 "
+  ],
+  [
+    "Guideline.html#s8",
+    "系统设计手册 / 替换为带回调的设备",
+    "替换为带回调的设备 将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 device_app。 "
+  ],
+  [
+    "Guideline.html#s9",
+    "系统设计手册 / 6. 先验证正确性，再测并发",
+    "6. 先验证正确性，再测并发 在仓库根目录运行以下命令。依赖和可选构建项见 快速开始。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target continue_app ./build/examples/continue_app/continue_app  查看末尾的统计。先确认 sent > 0 和 detector/solver/aimer same thread: yes。再比较 detector、solver、aimer 的计数。示例运行时间有限，采集数和接收数不要求固定相等。仅有线程一致和非零输出，还不能证明时间对齐或超时策略正确。  验收场景 怎么制造 应观察什么 正常与无目标帧交替 回放已知帧号和有效标志 输出能追溯到输入，无效帧不沿用上一帧有效标志 姿态缺失 跳过一条指定时间键的写入 未命中计数增加，业务执行约定的降级动作 下游过慢 人为延长一个消费者的处理时间 覆盖链出现可解释的跳帧，关键链延迟仍在预算内 输入中断 停止图像发布，保持应用运行 独立的超时检测能发现断流，旧结果按约定失效 等待中停机 在没有新输入时请求停止 等待者退出，设备和框架线程均已回收，无销毁后访问  示例与部署的差距。 当前 Solver 在姿态缺失时记录未命中并保留默认姿态，Aimer 根据观测有效性设置控制标志。若项目要求姿态缺失时禁用输出，就必须额外检查姿态命中状态。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。 "
+  ],
+  [
+    "Guideline.html#s10",
+    "系统设计手册 / 7. 可复制的设计评审模板",
+    "7. 可复制的设计评审模板 每个新功能填一份。若仍有未确定的阈值，写清测量方法、负责人和决定时间。  项目 待填写内容 一拍的定义 起点事件、完成事件、输入与输出的关联标识 时延与吞吐 目标频率、最大帧龄、P95 预算、允许跳帧率、测量窗口 组件与线程 每个组件的职责、等待条件、调用者、线程归属 通信约定 Topic 的业务含义、载荷、生产者、消费者、覆盖或确认策略 状态与时间 写入责任、时钟基准、单位、历史容量、样本未命中策略 生命周期 初始化依赖、首帧就绪条件、停机唤醒、回收顺序 故障与验收 故障注入方法、预期结果、日志字段、通过阈值  评审时让一位没有参与实现的同学沿图追踪一帧，再让他解释“下一帧永远不来时，谁会发现并处理”。两个问题都能从设计中得到明确答案，再进入实现。画图约定见 StructView 绘图规范。 "
   ],
   [
     "Architecture.html",
@@ -178,7 +238,7 @@ const sections = [
   [
     "Dataflow.html#s0",
     "数据流机制 / 总图",
-    "总图 实线是直连（Port，实现是 Wire），边上的名字是 Port 的 Topic。虚线是 GlobalBus，与 GlobalMemory 同一对象。一条实线只进一个下游，不在图上分叉。   实线：相同 Topic 的一个 OutPort<T, Topic> 与一个 InPort<T, Topic> 配成 Wire（1-1）。check_application 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 connect()、不写 Wire。 相机既给检测又给录制：两个 Topic（CamToDet、CamToRec），两次显式 send，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。 有 GlobalBus 能力的组件在 init() 里 CREATE_GLOBAL_BUS(slot)，指针绑到那份 GlobalMemory；带时间戳，读时查表。 LocalBus：init() 里 CREATE_LOCAL_BUS(slot)；当前槽，不查时间。  "
+    "总图 实线是直连（Port，实现是 Wire），边上的名字是 Port 的 Topic。虚线是 GlobalBus，与 GlobalMemory 同一对象。一条实线只进一个下游，不在图上分叉。   实线：相同 Topic 的一个 OutPort<T, Topic> 与一个 InPort<T, Topic> 配成 Wire（1-1）。check_application 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 connect()、不写 Wire。 相机既给检测又给录制：两个 Topic（RawImage、RecordImage），两次显式 send，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。 有 GlobalBus 能力的组件在 init() 里 CREATE_GLOBAL_BUS(slot)，指针绑到那份 GlobalMemory；带时间戳，读时查表。 LocalBus：init() 里 CREATE_LOCAL_BUS(slot)；当前槽，不查时间。  "
   ],
   [
     "Dataflow.html#s1",
@@ -283,7 +343,7 @@ const sections = [
   [
     "StructView.html#s0",
     "StructView 绘图设计规范 / 1. 先排数据流，再挂总线",
-    "1. 先排数据流，再挂总线 以 full_app 为例。下图用成员名简写，展示列与分支的位置。控制线、Process 和其余总线在示意中省略，完整图须保留。 Application · 切换与分发（局部） [G1 RefereeLatest] [↗ G1 RefereeLatest] ┆ ┆ referee_seed ┆ hik ─────────────────────→ camera_switch ──→ image_route ──→ aim_detector ──→ aim_tracker ├────────→ buff_detector ─→ buff_tracker └────────→ client Application · 指令汇合（局部） aim_tracker ──→ cmd_route ──→ uart ↑ buff_tracker ───────┘  表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的 Router 端口。  泳道 1 采集 2 切换 3 分发 4 检测或消费 5 跟踪 6 选择 7 输出 自瞄 hik camera_switch image_route aim_detector aim_tracker cmd_route uart 能量机关 同上 buff_detector buff_tracker 同上 客户端 同上 client 全向 0 usb0 omni_det0 全向 1 usb1 omni_det1   “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。SwitchToClient 在 client 终止，不能续接选择器。 RouteCtrl 从 camera_switch 到 image_route，与 SwitchToRoute 平行分轨。CmdSelCtrl 从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。 referee_seed 放在上方初始化区，竖接 RefereeLatest。uart 即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker 下方复用同号引用，避免跨图拉线。  "
+    "1. 先排数据流，再挂总线 以 full_app 为例。下图用成员名简写，展示列与分支的位置。控制线、Process 和其余总线在示意中省略，完整图须保留。 Application · 切换与分发（局部） [G1 RefereeState] [↗ G1 RefereeState] ┆ ┆ referee_seed ┆ hik ─────────────────────→ camera_switch ──→ image_route ──→ aim_detector ──→ aim_tracker ├────────→ buff_detector ─→ buff_tracker └────────→ client Application · 指令汇合（局部） aim_tracker ──→ cmd_route ──→ uart ↑ buff_tracker ───────┘  表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的 Router 端口。  泳道 1 采集 2 切换 3 分发 4 检测或消费 5 跟踪 6 选择 7 输出 自瞄 hik camera_switch image_route aim_detector aim_tracker cmd_route uart 能量机关 同上 buff_detector buff_tracker 同上 客户端 同上 client 全向 0 usb0 omni_det0 全向 1 usb1 omni_det1   “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。PreviewImage 在 client 终止，不能续接选择器。 ImageRouteMask 从 camera_switch 到 image_route，与 RoutableImage 平行分轨。CommandSelection 从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。 referee_seed 放在上方初始化区，竖接 RefereeState。uart 即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker 下方复用同号引用，避免跨图拉线。  "
   ],
   [
     "StructView.html#s1",
@@ -298,12 +358,12 @@ const sections = [
   [
     "StructView.html#s3",
     "StructView 绘图设计规范 / 4. 布局与避让",
-    "4. 布局与避让  定列。 仅用 Port 关系排左右顺序。每个节点放在最远前驱的下一列，平行分支共享列。环路先收成一组，组内按主路径展开，回边走底部独立水平通道，保留真实箭头。相同条件按节点 ID 排序。 定行。 主链居中，分支上下展开，汇合点对齐分支中线。短支路在末端停下。端口从右出、从左入，跨行只在列间短距离竖折。交叉处留白断开，禁止用连接点表示交叉。 定存储。 同名 Topic 若载荷、作用域或宿主不同，必须分开显示。每份存储只有一个主标签，写编号、Topic 和载荷。Global 放在 Application 顶部，Local 放在宿主内部底部。不同宿主的同名 Local 独立编号。 接竖线。 主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如 ↗ G1 RefereeLatest。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把 Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。 消除遮挡。 先交换同列分支顺序，再分配独立线轨，最后扩大列距或画布。总线不参与定列。不得为了竖直对齐而把共享存储的上下游堆在同一列。  采用 8 px 网格。画布边距 32，容器内边距 16，节点最小宽度 160，列间净距至少 96，泳道净距至少 48，平行线中心距至少 12。标题 16 px，正文 14 px，线标至少 12 px。Topic 放在线段中部的白底标签内，与折点、箭头至少相隔 8 px。长模板名按参数换行，短名冲突时恢复必要的命名空间。空间不足时扩大画布，保留字号。图例置于底部，分列展示组件和连线。 "
+    "4. 布局与避让  定列。 仅用 Port 关系排左右顺序。每个节点放在最远前驱的下一列，平行分支共享列。环路先收成一组，组内按主路径展开，回边走底部独立水平通道，保留真实箭头。相同条件按节点 ID 排序。 定行。 主链居中，分支上下展开，汇合点对齐分支中线。短支路在末端停下。端口从右出、从左入，跨行只在列间短距离竖折。交叉处留白断开，禁止用连接点表示交叉。 定存储。 同名 Topic 若载荷、作用域或宿主不同，必须分开显示。每份存储只有一个主标签，写编号、Topic 和载荷。Global 放在 Application 顶部，Local 放在宿主内部底部。不同宿主的同名 Local 独立编号。 接竖线。 主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如 ↗ G1 RefereeState。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把 Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。 消除遮挡。 先交换同列分支顺序，再分配独立线轨，最后扩大列距或画布。总线不参与定列。不得为了竖直对齐而把共享存储的上下游堆在同一列。  采用 8 px 网格。画布边距 32，容器内边距 16，节点最小宽度 160，列间净距至少 96，泳道净距至少 48，平行线中心距至少 12。标题 16 px，正文 14 px，线标至少 12 px。Topic 放在线段中部的白底标签内，与折点、箭头至少相隔 8 px。长模板名按参数换行，短名冲突时恢复必要的命名空间。空间不足时扩大画布，保留字号。图例置于底部，分列展示组件和连线。 "
   ],
   [
     "StructView.html#s4",
     "StructView 绘图设计规范 / 5. 出图验收",
-    "5. 出图验收  样例 检查方法 full_app 对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到 uart；两条控制线可独立追踪；两个 USB 实例不合并。 fanout_app 逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageByTime 与 TrackFsm 的线型、作用域不同。 min_app DetectFsm 保留在检测模块内，GimbalFrame 位于全局区；Process 没有虚构 Port。 同名存储与共享客户端 同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。 导出与灰度 对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100% 下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。  组件归属见 层级说明，通信约束见 数据流机制。 "
+    "5. 出图验收  样例 检查方法 full_app 对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到 uart；两条控制线可独立追踪；两个 USB 实例不合并。 fanout_app 逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState 的线型、作用域不同。 min_app DetectionState 保留在检测模块内，GimbalPose 位于全局区；Process 没有虚构 Port。 同名存储与共享客户端 同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。 导出与灰度 对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100% 下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。  组件归属见 层级说明，通信约束见 数据流机制。 "
   ],
   [
     "components.html",
@@ -318,7 +378,7 @@ const sections = [
   [
     "components.html#s1",
     "组件与装配 / Module",
-    "Module 封装单位。模板第一参数是 Parent，然后 Trigger 与端口： template <typename Parent, typename Trig, typename... Ports> class Module : public Plugin<Parent, layer::Module, enable_trigger<Module<...>, Trig>, enable_port<Ports...>, enable_memory<Local>, enable_bus<Module<...>, Global>, enable_bus<Module<...>, Local>> {};  Trig 必须是三种触发器之一。跨 Module 的共享量是 GlobalBus<Type, Topic> * 成员；模块内是 LocalBus<Type, Topic> *。都不继承进业务类型，init() 里 CREATE_GLOBAL_BUS(slot) / CREATE_LOCAL_BUS(slot) 绑死。 Process 也是成员。构造函数里 detect(*this)，Process 拿到 LocalBus 引用。Process 不声明 Port、不接线。 struct IAlgorithm { virtual DetectionList apply(const ImageFrame & image, const Transform & tf, const FsmState * fsm) = 0; }; struct YoloDetect : Algorithm< DetectorModule, InPort<ImageFrame, CamToDet>, OutPort<DetectionList, DetToAim>>, IAlgorithm { DetectionList apply(const ImageFrame & image, const Transform & tf, const FsmState * fsm) override; }; struct DetectWork { LocalBus<FsmState, DetectFsm> * fsm = nullptr; IAlgorithm & algo; DetectionList apply(const ImageFrame & image, const Transform & tf) { return algo.apply(image, tf, fsm->get()); } }; struct Detect : Process<DetectorModule> { YoloDetect algo; DetectWork process; explicit Detect(DetectorModule & m); }; struct DetectorModule : Module< Application, InputTrigger<CamToDet>, InPort<ImageFrame, CamToDet>, OutPort<DetectionList, DetToAim>> { GlobalBus<Transform, GimbalFrame> * gimbal = nullptr; LocalBus<FsmState, DetectFsm> * fsm = nullptr; Detect detect; explicit DetectorModule(Application & app); void init() override; void run() override; }; struct CameraModule : Module< Application, SelfTrigger, OutPort<ImageFrame, CamToDet>, OutPort<ImageFrame, CamToRec>> { explicit CameraModule(Application & parent); void run() override; }; struct RecorderModule : Module< Application, InputTrigger<CamToRec>, InPort<ImageFrame, CamToRec>> { explicit RecorderModule(Application & parent); void run() override; }; struct ResetModule : Module<Application, SignalTrigger> { explicit ResetModule(Application & parent); void run() override; };  CREATE_GLOBAL_BUS(slot) / CREATE_LOCAL_BUS(slot) 写在 init()，按成员类型推导绑到指针，不是字符串哈希。沿 parent() 落到带对应 enable_memory 的组件。ReadOnly 可默认构造，init 里赋值。run 无 Port 参数。必须先 app.init()。 Camera / Recorder / Reset 无 Bus 成员，仍收父 App。信号触发时 notify() 就在 Module 上。 Module 的 run 经 GlobalBus at(t)，把值传给 Process；Process 从 LocalBus get() / put()，再调 IAlgorithm。算法不绑 Bus、不绑 Memory。 Detect(DetectorModule & m) 里把 LocalBus 交给 DetectWork，把 algo 交给 DetectWork。同一 Module 里多个 Process 可各自拿同一份 Local 的引用。 "
+    "Module 封装单位。模板第一参数是 Parent，然后 Trigger 与端口： template <typename Parent, typename Trig, typename... Ports> class Module : public Plugin<Parent, layer::Module, enable_trigger<Module<...>, Trig>, enable_port<Ports...>, enable_memory<Local>, enable_bus<Module<...>, Global>, enable_bus<Module<...>, Local>> {};  Trig 必须是三种触发器之一。跨 Module 的共享量是 GlobalBus<Type, Topic> * 成员；模块内是 LocalBus<Type, Topic> *。都不继承进业务类型，init() 里 CREATE_GLOBAL_BUS(slot) / CREATE_LOCAL_BUS(slot) 绑死。 Process 也是成员。构造函数里 detect(*this)，Process 拿到 LocalBus 引用。Process 不声明 Port、不接线。 struct IAlgorithm { virtual DetectionList apply(const ImageFrame & image, const Transform & tf, const FsmState * fsm) = 0; }; struct YoloDetect : Algorithm< DetectorModule, InPort<ImageFrame, RawImage>, OutPort<DetectionList, ArmorObservations>>, IAlgorithm { DetectionList apply(const ImageFrame & image, const Transform & tf, const FsmState * fsm) override; }; struct DetectWork { LocalBus<FsmState, DetectionState> * fsm = nullptr; IAlgorithm & algo; DetectionList apply(const ImageFrame & image, const Transform & tf) { return algo.apply(image, tf, fsm->get()); } }; struct Detect : Process<DetectorModule> { YoloDetect algo; DetectWork process; explicit Detect(DetectorModule & m); }; struct DetectorModule : Module< Application, InputTrigger<RawImage>, InPort<ImageFrame, RawImage>, OutPort<DetectionList, ArmorObservations>> { GlobalBus<Transform, GimbalPose> * gimbal = nullptr; LocalBus<FsmState, DetectionState> * fsm = nullptr; Detect detect; explicit DetectorModule(Application & app); void init() override; void run() override; }; struct CameraModule : Module< Application, SelfTrigger, OutPort<ImageFrame, RawImage>, OutPort<ImageFrame, RecordImage>> { explicit CameraModule(Application & parent); void run() override; }; struct RecorderModule : Module< Application, InputTrigger<RecordImage>, InPort<ImageFrame, RecordImage>> { explicit RecorderModule(Application & parent); void run() override; }; struct ResetModule : Module<Application, SignalTrigger> { explicit ResetModule(Application & parent); void run() override; };  CREATE_GLOBAL_BUS(slot) / CREATE_LOCAL_BUS(slot) 写在 init()，按成员类型推导绑到指针，不是字符串哈希。沿 parent() 落到带对应 enable_memory 的组件。ReadOnly 可默认构造，init 里赋值。run 无 Port 参数。必须先 app.init()。 Camera / Recorder / Reset 无 Bus 成员，仍收父 App。信号触发时 notify() 就在 Module 上。 Module 的 run 经 GlobalBus at(t)，把值传给 Process；Process 从 LocalBus get() / put()，再调 IAlgorithm。算法不绑 Bus、不绑 Memory。 Detect(DetectorModule & m) 里把 LocalBus 交给 DetectWork，把 algo 交给 DetectWork。同一 Module 里多个 Process 可各自拿同一份 Local 的引用。 "
   ],
   [
     "components.html#s2",
@@ -383,7 +443,7 @@ const sections = [
   [
     "ports.html#s0",
     "端口与可靠交付 / Topic 与 IPort",
-    "Topic 与 IPort 直连边的设计基类。与 IMemory 不互相继承。热路径 无虚函数：Type / Topic 编译期钉死。 不存历史、不进 GlobalMemory / LocalMemory、不查时间、没有 RingBuffer。也没有 put(t) / at(t)。IPort 本身无槽。槽在现成 OutPort / ResponsePort 上；配对后入端指向同一槽，那条实现边叫 Wire。  Type：线上走的载荷（ImageFrame、DetectionList）。 Topic：这条 1-1 线是谁连谁（CamToDet）。不是 GlobalBus / LocalBus 上的 Topic，也不是 ROS 那种可多订的名字。规范写法是 tact::Topic<\"CamToDet\">。  using CamToDet = tact::Topic<\"CamToDet\">; using CamToRec = tact::Topic<\"CamToRec\">; using DetToAim = tact::Topic<\"DetToAim\">; template <typename Type, typename Topic> class IPort { using Payload = Type; using TopicTag = Topic; }; template <typename Type, typename Topic> class InPort : public IPort<Type, Topic> { const Type * get() const; // 拷句柄，不 ack DataHandle<Type> handle() const; // 转发请 send(handle) }; template <typename Type, typename Topic> class OutPort : public IPort<Type, Topic> { void send(Type && value); // move 进槽，不拷 T void send(DataHandle<Type> handle); // 只共享句柄 [[deprecated]] void send(const Type &); // 拷 T，强制 warning }; template <typename Type, typename Topic> class RequestPort : public IPort<Type, Topic> { const Type * take(); // 拷句柄并 ack }; template <typename Type, typename Topic> class ResponsePort : public IPort<Type, Topic> { void deliver(Type && value); // move 进槽，等到 take void deliver(DataHandle<Type> handle); // 只移交句柄 [[deprecated]] void deliver(const Type &); };  "
+    "Topic 与 IPort 直连边的设计基类。与 IMemory 不互相继承。热路径 无虚函数：Type / Topic 编译期钉死。 不存历史、不进 GlobalMemory / LocalMemory、不查时间、没有 RingBuffer。也没有 put(t) / at(t)。IPort 本身无槽。槽在现成 OutPort / ResponsePort 上；配对后入端指向同一槽，那条实现边叫 Wire。  Type：线上走的载荷（ImageFrame、DetectionList）。 Topic：这条 1-1 线是谁连谁（RawImage）。不是 GlobalBus / LocalBus 上的 Topic，也不是 ROS 那种可多订的名字。规范写法是 tact::Topic<\"RawImage\">。  using RawImage = tact::Topic<\"RawImage\">; using RecordImage = tact::Topic<\"RecordImage\">; using ArmorObservations = tact::Topic<\"ArmorObservations\">; template <typename Type, typename Topic> class IPort { using Payload = Type; using TopicTag = Topic; }; template <typename Type, typename Topic> class InPort : public IPort<Type, Topic> { const Type * get() const; // 拷句柄，不 ack DataHandle<Type> handle() const; // 转发请 send(handle) }; template <typename Type, typename Topic> class OutPort : public IPort<Type, Topic> { void send(Type && value); // move 进槽，不拷 T void send(DataHandle<Type> handle); // 只共享句柄 [[deprecated]] void send(const Type &); // 拷 T，强制 warning }; template <typename Type, typename Topic> class RequestPort : public IPort<Type, Topic> { const Type * take(); // 拷句柄并 ack }; template <typename Type, typename Topic> class ResponsePort : public IPort<Type, Topic> { void deliver(Type && value); // move 进槽，等到 take void deliver(DataHandle<Type> handle); // 只移交句柄 [[deprecated]] void deliver(const Type &); };  "
   ],
   [
     "ports.html#s1",
@@ -398,7 +458,7 @@ const sections = [
   [
     "ports.html#s3",
     "端口与可靠交付 / run",
-    "run run 是 Module 的入口。Trigger 等到条件满足后调用它。  参数：无。继承端口上的 this->Port::get<Topic>() / this->Port::send<Topic>() 来自 enable_port。没有 InPort = 自触发源。用户 run() 必须写 this->Port::，不要只写 this->get / this->send。 返回值：void。用 this->Port::send<Topic> 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。  struct CameraModule : Module< Application, SelfTrigger, OutPort<ImageFrame, CamToDet>, OutPort<ImageFrame, CamToRec>> { void run() override; }; struct RecorderModule : Module<Application, InputTrigger<CamToRec>, InPort<ImageFrame, CamToRec>> { void run() override; };  "
+    "run run 是 Module 的入口。Trigger 等到条件满足后调用它。  参数：无。继承端口上的 this->Port::get<Topic>() / this->Port::send<Topic>() 来自 enable_port。没有 InPort = 自触发源。用户 run() 必须写 this->Port::，不要只写 this->get / this->send。 返回值：void。用 this->Port::send<Topic> 显式发送。可发多个 Out，各写各的 Topic。漏写某一端就是漏线，不隐式扇出。  struct CameraModule : Module< Application, SelfTrigger, OutPort<ImageFrame, RawImage>, OutPort<ImageFrame, RecordImage>> { void run() override; }; struct RecorderModule : Module<Application, InputTrigger<RecordImage>, InPort<ImageFrame, RecordImage>> { void run() override; };  "
   ],
   [
     "ports.html#s4",
@@ -438,7 +498,7 @@ const sections = [
   [
     "router.html#s3",
     "路由与分支 / 示例 · full_app",
-    "示例 · full_app using ImageRoute = tact::DataFanout< Application, ImageFrame, tact::Topic<\"SwitchToRoute\">, tact::Topic<\"RouteCtrl\">, tact::Topic<\"SwitchToAim\">, tact::Topic<\"SwitchToBuff\">, tact::Topic<\"SwitchToClient\">>;  写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。 "
+    "示例 · full_app using ImageRoute = tact::DataFanout< Application, ImageFrame, tact::Topic<\"RoutableImage\">, tact::Topic<\"ImageRouteMask\">, tact::Topic<\"AimImage\">, tact::Topic<\"BuffImage\">, tact::Topic<\"PreviewImage\">>;  写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。 "
   ],
   [
     "router.html#s4",
@@ -458,7 +518,7 @@ const sections = [
   [
     "memory.html#s2",
     "总线与存储 / IMemory",
-    "IMemory 存储设计基类。与 IPort 不互相继承。热路径 无虚函数。用户在 Module 上不写 IMemory。 template <typename Type, typename Topic> class IMemory { // 设计基类。Buffer 在 GlobalMemory / LocalMemory 里 }; using GimbalFrame = tact::Topic<\"GimbalFrame\">; // GlobalBus：坐标系 using ChassisState = tact::Topic<\"ChassisState\">; // GlobalBus：底盘状态 using DetectFsm = tact::Topic<\"DetectFsm\">; // LocalBus：检测状态机  Topic 是编译期类型。推荐直接写 tact::Topic<\"Name\">，不必再为每个 Topic 建空结构体。同一种 Type、两份存储，必须是两个 Topic、两个实例。热路径不按字符串查找。 "
+    "IMemory 存储设计基类。与 IPort 不互相继承。热路径 无虚函数。用户在 Module 上不写 IMemory。 template <typename Type, typename Topic> class IMemory { // 设计基类。Buffer 在 GlobalMemory / LocalMemory 里 }; using GimbalPose = tact::Topic<\"GimbalPose\">; // GlobalBus：坐标系 using ChassisState = tact::Topic<\"ChassisState\">; // GlobalBus：底盘状态 using DetectionState = tact::Topic<\"DetectionState\">; // LocalBus：检测状态机  Topic 是编译期类型。推荐直接写 tact::Topic<\"Name\">，不必再为每个 Topic 建空结构体。同一种 Type、两份存储，必须是两个 Topic、两个实例。热路径不按字符串查找。 "
   ],
   [
     "memory.html#s3",
@@ -473,7 +533,7 @@ const sections = [
   [
     "memory.html#s5",
     "总线与存储 / Bus 权限句柄",
-    "Bus 权限句柄 GlobalBus<Type, Topic> * 默认可读可写。需要收窄权限时，用它的三个嵌套句柄类型（LocalBus 同样有）：句柄可默认构造，在 init() 里赋值。  句柄 能做什么 拷贝 GlobalBus<T, Topic>::ReadOnly at(t)、latest()、value() 可拷贝 GlobalBus<T, Topic>::WriteOnly put(t, ...) 只能移动 GlobalBus<T, Topic>::ReadWrite 读写 只能移动  auto & bus = this->GlobalAccess::CreateGlobalBus<Pose, tact::Topic<\"PoseByTime\">>(); PoseBus::WriteOnly writer(bus); // 只写 PoseBus::ReadOnly reader(bus); // 只读 PoseBus::ReadOnly down = rw; // ReadWrite 可降级成 ReadOnly void consume(PoseBus::ReadOnly r); // 形参收 ReadOnly，传完整 bus 也行  权限只能降不能升：ReadWrite → ReadOnly，反过来不行；const GlobalBus & 只能得到 ReadOnly。句柄就是一个指针，没有额外开销。这是编译期类型约束，不是安全边界，拿着完整 bus 引用的人仍可写。CreateGlobalBus / CreateLocalBus 不变。 "
+    "Bus 权限句柄 GlobalBus<Type, Topic> * 默认可读可写。需要收窄权限时，用它的三个嵌套句柄类型（LocalBus 同样有）：句柄可默认构造，在 init() 里赋值。  句柄 能做什么 拷贝 GlobalBus<T, Topic>::ReadOnly at(t)、latest()、value() 可拷贝 GlobalBus<T, Topic>::WriteOnly put(t, ...) 只能移动 GlobalBus<T, Topic>::ReadWrite 读写 只能移动  auto & bus = this->GlobalAccess::CreateGlobalBus<Pose, tact::Topic<\"GimbalPose\">>(); PoseBus::WriteOnly writer(bus); // 只写 PoseBus::ReadOnly reader(bus); // 只读 PoseBus::ReadOnly down = rw; // ReadWrite 可降级成 ReadOnly void consume(PoseBus::ReadOnly r); // 形参收 ReadOnly，传完整 bus 也行  权限只能降不能升：ReadWrite → ReadOnly，反过来不行；const GlobalBus & 只能得到 ReadOnly。句柄就是一个指针，没有额外开销。这是编译期类型约束，不是安全边界，拿着完整 bus 引用的人仍可写。CreateGlobalBus / CreateLocalBus 不变。 "
   ],
   [
     "memory.html#s6",
@@ -498,7 +558,7 @@ const sections = [
   [
     "triggers.html#s2",
     "触发器 / 计时器 Timer",
-    "计时器 Timer Timer 公开继承 SelfTrigger，再经 enable_trigger 混进 Module。没有单独的 Timer 成员。spin() 调的是继承来的 wait()；用户 run() 里不要再 sleep。 规范（必须）： mixin 上来的函数必须用 this->来源::函数 标清来源。this->period() 能编过，但看不出是 Trigger 的 API。不要省略限定，不要再放 Timer / Port 成员。类模板里先 using typename Base::Trigger / using typename Base::Port。  来源 写法 Trigger（含 Timer） this->Trigger::period() / this->Trigger::wait() / this->Trigger::notify() Port this->Port::get<Topic>() / this->Port::send<Topic>() GlobalBus CREATE_GLOBAL_BUS(slot) / this->GlobalAccess::CreateGlobalBus<Type, Topic>() LocalBus CREATE_LOCAL_BUS(slot) / this->LocalAccess::CreateLocalBus<Type, Topic>()  void GenerateModule::run() { const float dt = std::chrono::duration<float>(this->Trigger::period()).count(); this->Port::send<GenToLpf>(sample); }  完整契约见 组件与装配。 "
+    "计时器 Timer Timer 公开继承 SelfTrigger，再经 enable_trigger 混进 Module。没有单独的 Timer 成员。spin() 调的是继承来的 wait()；用户 run() 里不要再 sleep。 规范（必须）： mixin 上来的函数必须用 this->来源::函数 标清来源。this->period() 能编过，但看不出是 Trigger 的 API。不要省略限定，不要再放 Timer / Port 成员。类模板里先 using typename Base::Trigger / using typename Base::Port。  来源 写法 Trigger（含 Timer） this->Trigger::period() / this->Trigger::wait() / this->Trigger::notify() Port this->Port::get<Topic>() / this->Port::send<Topic>() GlobalBus CREATE_GLOBAL_BUS(slot) / this->GlobalAccess::CreateGlobalBus<Type, Topic>() LocalBus CREATE_LOCAL_BUS(slot) / this->LocalAccess::CreateLocalBus<Type, Topic>()  void GenerateModule::run() { const float dt = std::chrono::duration<float>(this->Trigger::period()).count(); this->Port::send<SineSample>(sample); }  完整契约见 组件与装配。 "
   ],
   [
     "triggers.html#s3",
@@ -558,7 +618,7 @@ const sections = [
   [
     "view-tools.html#s3",
     "StructView 与绘图工具 / 根节点连接表",
-    "根节点连接表 以下为 links 数组的示意片段，省略了对应的节点树。 [ {\"kind\": \"port\", \"topic\": \"Frame\", \"from\": \"0.1\", \"to\": \"0.2\"}, {\"kind\": \"bus\", \"scope\": \"global\", \"type\": \"Pose\", \"topic\": \"GimbalFrame\", \"host\": \"0\", \"clients\": [\"0.2\"]} ]   Port 的 from 和 to 分别引用发送和接收节点。每项对应一条 Wire。当前字段没有单独的可靠交付或路由控制标记。细分时需额外的端口声明或明确映射，不能从 Topic 子串推断。 Bus 的 host 引用存储宿主，clients 列出访问节点。示例只能确定节点 0.2 访问了该存储，无法据此判断读写方向。 存储匹配 先按 host 找到宿主，再在其 memories 中匹配 scope（global 或 local）、topic 和 type。匹配使用完整字符串，显示时才缩写。若无法唯一定位，按设计规范标记为待定位。  "
+    "根节点连接表 以下为 links 数组的示意片段，省略了对应的节点树。 [ {\"kind\": \"port\", \"topic\": \"Frame\", \"from\": \"0.1\", \"to\": \"0.2\"}, {\"kind\": \"bus\", \"scope\": \"global\", \"type\": \"Pose\", \"topic\": \"GimbalPose\", \"host\": \"0\", \"clients\": [\"0.2\"]} ]   Port 的 from 和 to 分别引用发送和接收节点。每项对应一条 Wire。当前字段没有单独的可靠交付或路由控制标记。细分时需额外的端口声明或明确映射，不能从 Topic 子串推断。 Bus 的 host 引用存储宿主，clients 列出访问节点。示例只能确定节点 0.2 访问了该存储，无法据此判断读写方向。 存储匹配 先按 host 找到宿主，再在其 memories 中匹配 scope（global 或 local）、topic 和 type。匹配使用完整字符串，显示时才缩写。若无法唯一定位，按设计规范标记为待定位。  "
   ],
   [
     "view-tools.html#s4",

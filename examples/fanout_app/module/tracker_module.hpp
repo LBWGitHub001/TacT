@@ -13,24 +13,21 @@ namespace fanout_app
 struct Application;
 
 /// 跟踪器：状态机放 LocalBus。同一份 TargetFrame 扇出三路：
-/// 规划（tact::Topic<"TrackToPlan">）、目标信息（tact::Topic<"TrackToInfo">）、debug（tact::Topic<"TrackToDebug">）。
+/// 规划（tact::Topic<"TrackedTarget">）、目标信息（tact::Topic<"TelemetryTarget">）、debug（tact::Topic<"DebugTarget">）。
 ///
 /// 框架不做隐式扇出：一对多就是三个 OutPort、三个 Topic、三次显式 send。按帧号去重。
-struct TrackerModule : tact::Module<
-                         Application,
-                         tact::InputTrigger<tact::Topic<"DetToTrack">>,
-                         tact::InPort<Detection, tact::Topic<"DetToTrack">>,
-                         tact::OutPort<TargetFrame, tact::Topic<"TrackToPlan">>,
-                         tact::OutPort<TargetFrame, tact::Topic<"TrackToInfo">>,
-                         tact::OutPort<TargetFrame, tact::Topic<"TrackToDebug">>>
+struct TrackerModule
+    : tact::Module<Application, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
+                   tact::InPort<Detection, tact::Topic<"ArmorObservations">>,
+                   tact::OutPort<TargetFrame, tact::Topic<"TrackedTarget">>,
+                   tact::OutPort<TargetFrame, tact::Topic<"TelemetryTarget">>,
+                   tact::OutPort<TargetFrame, tact::Topic<"DebugTarget">>>
 {
-  using Base = tact::Module<
-    Application,
-    tact::InputTrigger<tact::Topic<"DetToTrack">>,
-    tact::InPort<Detection, tact::Topic<"DetToTrack">>,
-    tact::OutPort<TargetFrame, tact::Topic<"TrackToPlan">>,
-    tact::OutPort<TargetFrame, tact::Topic<"TrackToInfo">>,
-    tact::OutPort<TargetFrame, tact::Topic<"TrackToDebug">>>;
+  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
+                            tact::InPort<Detection, tact::Topic<"ArmorObservations">>,
+                            tact::OutPort<TargetFrame, tact::Topic<"TrackedTarget">>,
+                            tact::OutPort<TargetFrame, tact::Topic<"TelemetryTarget">>,
+                            tact::OutPort<TargetFrame, tact::Topic<"DebugTarget">>>;
 
   /// @param parent 装配根
   explicit TrackerModule(Application & parent);
@@ -53,7 +50,7 @@ struct TrackerModule : tact::Module<
   void run() override;
 
  private:
-  tact::LocalBus<TrackFsmState, tact::Topic<"TrackFsm">> * fsm_ = nullptr;
+  tact::LocalBus<TrackFsmState, tact::Topic<"TrackerState">> * fsm_ = nullptr;
   int last_id_ = -1;
   TargetFrame last_target_{};
 };

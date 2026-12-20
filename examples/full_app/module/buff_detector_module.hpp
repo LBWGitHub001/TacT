@@ -14,17 +14,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct BuffDetectorModule : tact::Module<
-                              App,
-                              tact::InputTrigger<tact::Topic<"SwitchToBuff">>,
-                              tact::InPort<ImageFrame, tact::Topic<"SwitchToBuff">>,
-                              tact::OutPort<RuneObs, tact::Topic<"BuffDetToTrack">>>
+struct BuffDetectorModule : tact::Module<App, tact::InputTrigger<tact::Topic<"BuffImage">>,
+                                         tact::InPort<ImageFrame, tact::Topic<"BuffImage">>,
+                                         tact::OutPort<RuneObs, tact::Topic<"BuffObservations">>>
 {
-  using Base = tact::Module<
-    App,
-    tact::InputTrigger<tact::Topic<"SwitchToBuff">>,
-    tact::InPort<ImageFrame, tact::Topic<"SwitchToBuff">>,
-    tact::OutPort<RuneObs, tact::Topic<"BuffDetToTrack">>>;
+  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"BuffImage">>,
+                            tact::InPort<ImageFrame, tact::Topic<"BuffImage">>,
+                            tact::OutPort<RuneObs, tact::Topic<"BuffObservations">>>;
   using typename Base::Port;
 
   BuffYoloStage<BuffDetectorModule<App>> detect;
@@ -34,12 +30,12 @@ struct BuffDetectorModule : tact::Module<
 
   void run()
   {
-    const ImageFrame * image = this->Port::template get<tact::Topic<"SwitchToBuff">>();
+    const ImageFrame * image = this->Port::template get<tact::Topic<"BuffImage">>();
     if (image == nullptr) {
       return;
     }
     runs.fetch_add(1);
-    this->Port::template send<tact::Topic<"BuffDetToTrack">>(detect.process.apply(*image));
+    this->Port::template send<tact::Topic<"BuffObservations">>(detect.process.apply(*image));
   }
 };
 

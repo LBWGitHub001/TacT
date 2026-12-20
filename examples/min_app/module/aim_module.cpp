@@ -9,7 +9,7 @@ AimModule::AimModule(Application & parent) : Base(parent) {}
 
 void AimModule::run()
 {
-  const DetectionList * det = this->Port::get<tact::Topic<"DetToAim">>();
+  const DetectionList * det = this->Port::get<tact::Topic<"ArmorObservations">>();
   if (det != nullptr) {
     last = *det;
   }

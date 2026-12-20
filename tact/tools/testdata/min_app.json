@@ -8,7 +8,7 @@
   "ports": [],
   "buses": [],
   "memories": [
-    {"scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc71ELc105ELc109ELc98ELc97ELc108ELc70ELc114ELc97ELc109ELc101EEEEEE"}
+    {"scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalPose\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc71ELc105ELc109ELc98ELc97ELc108ELc80ELc111ELc115ELc101EEEEEE"}
   ],
   "children": [
     {
@@ -19,8 +19,8 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"CamToRec\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc82ELc101ELc99EEEEEE"}
+        {"dir": "out", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"RecordImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc73ELc109ELc97ELc103ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -34,15 +34,15 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"},
-        {"dir": "out", "topic": "tact::Topic<\"DetToAim\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc68ELc101ELc116ELc84ELc111ELc65ELc105ELc109EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"RawImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"ArmorObservations\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm18EEEtlA18_cLc65ELc114ELc109ELc111ELc114ELc79ELc98ELc115ELc101ELc114ELc118ELc97ELc116ELc105ELc111ELc110ELc115EEEEEE"}
       ],
       "buses": [
-        {"scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc71ELc105ELc109ELc98ELc97ELc108ELc70ELc114ELc97ELc109ELc101EEEEEE"},
-        {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc68ELc101ELc116ELc101ELc99ELc116ELc70ELc115ELc109EEEEEE"}
+        {"scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalPose\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc71ELc105ELc109ELc98ELc97ELc108ELc80ELc111ELc115ELc101EEEEEE"},
+        {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectionState\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc68ELc101ELc116ELc101ELc99ELc116ELc105ELc111ELc110ELc83ELc116ELc97ELc116ELc101EEEEEE"}
       ],
       "memories": [
-        {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc68ELc101ELc116ELc101ELc99ELc116ELc70ELc115ELc109EEEEEE"}
+        {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectionState\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc68ELc101ELc116ELc101ELc99ELc116ELc105ELc111ELc110ELc83ELc116ELc97ELc116ELc101EEEEEE"}
       ],
       "children": [
         {
@@ -54,7 +54,7 @@
           "trigger": "",
           "ports": [],
           "buses": [
-            {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc68ELc101ELc116ELc101ELc99ELc116ELc70ELc115ELc109EEEEEE"}
+            {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectionState\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm15EEEtlA15_cLc68ELc101ELc116ELc101ELc99ELc116ELc105ELc111ELc110ELc83ELc116ELc97ELc116ELc101EEEEEE"}
           ],
           "memories": [],
           "children": []
@@ -81,7 +81,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"CamToRec\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc82ELc101ELc99EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"RecordImage\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc73ELc109ELc97ELc103ELc101EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -95,7 +95,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "tact::Topic<\"DetToAim\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc68ELc101ELc116ELc84ELc111ELc65ELc105ELc109EEEEEE"}
+        {"dir": "in", "topic": "tact::Topic<\"ArmorObservations\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm18EEEtlA18_cLc65ELc114ELc109ELc111ELc114ELc79ELc98ELc115ELc101ELc114ELc118ELc97ELc116ELc105ELc111ELc110ELc115EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -103,10 +103,10 @@
     }
   ],
   "links": [
-    {"kind": "port", "topic": "tact::Topic<\"DetToAim\">", "from": "0.1", "to": "0.3"},
-    {"kind": "port", "topic": "tact::Topic<\"CamToRec\">", "from": "0.0", "to": "0.2"},
-    {"kind": "port", "topic": "tact::Topic<\"CamToDet\">", "from": "0.0", "to": "0.1"},
-    {"kind": "bus", "scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "host": "0.1", "clients": ["0.1", "0.1.0"]},
-    {"kind": "bus", "scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalFrame\">", "host": "0", "clients": ["0.1"]}
+    {"kind": "port", "topic": "tact::Topic<\"RecordImage\">", "from": "0.0", "to": "0.2"},
+    {"kind": "port", "topic": "tact::Topic<\"ArmorObservations\">", "from": "0.1", "to": "0.3"},
+    {"kind": "port", "topic": "tact::Topic<\"RawImage\">", "from": "0.0", "to": "0.1"},
+    {"kind": "bus", "scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectionState\">", "host": "0.1", "clients": ["0.1", "0.1.0"]},
+    {"kind": "bus", "scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalPose\">", "host": "0", "clients": ["0.1"]}
   ]
 }
