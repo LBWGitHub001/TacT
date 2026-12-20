@@ -2,7 +2,7 @@
 #define REFACTOR_EXAMPLES_MIN_APP_DETECTOR_MODULE_HPP
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace min_app
 {
@@ -25,8 +25,8 @@ struct IAlgorithm
 /// 与原先 DetectorModule::run 相同的计数语义。描述父 Module 的端口，不接线。
 struct YoloDetect : tact::Algorithm<
                       DetectorModule,
-                      tact::InPort<ImageFrame, CamToDet>,
-                      tact::OutPort<DetectionList, DetToAim>>,
+                      tact::InPort<ImageFrame, tact::Topic<"CamToDet">>,
+                      tact::OutPort<DetectionList, tact::Topic<"DetToAim">>>,
                     IAlgorithm
 {
   using Algorithm::Algorithm;
@@ -37,7 +37,7 @@ struct YoloDetect : tact::Algorithm<
 /// Process 里固定部分：取 LocalBus、调算法。
 struct DetectWork
 {
-  tact::LocalBus<FsmState, DetectFsm> * fsm = nullptr;
+  tact::LocalBus<FsmState, tact::Topic<"DetectFsm">> * fsm = nullptr;
   IAlgorithm & algo;
 
   /// @param image 当前帧
@@ -61,18 +61,18 @@ struct Detect : tact::Process<DetectorModule>
 /// Module 层检测组件。`init()` 里 Create*Bus，run 把值交给 Process。
 struct DetectorModule : tact::Module<
                           Application,
-                          tact::InputTrigger<CamToDet>,
-                          tact::InPort<ImageFrame, CamToDet>,
-                          tact::OutPort<DetectionList, DetToAim>>
+                          tact::InputTrigger<tact::Topic<"CamToDet">>,
+                          tact::InPort<ImageFrame, tact::Topic<"CamToDet">>,
+                          tact::OutPort<DetectionList, tact::Topic<"DetToAim">>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger<CamToDet>,
-    tact::InPort<ImageFrame, CamToDet>,
-    tact::OutPort<DetectionList, DetToAim>>;
+    tact::InputTrigger<tact::Topic<"CamToDet">>,
+    tact::InPort<ImageFrame, tact::Topic<"CamToDet">>,
+    tact::OutPort<DetectionList, tact::Topic<"DetToAim">>>;
 
-  tact::GlobalBus<Transform, GimbalFrame> * gimbal = nullptr;
-  tact::LocalBus<FsmState, DetectFsm> * fsm = nullptr;
+  tact::GlobalBus<Transform, tact::Topic<"GimbalFrame">> * gimbal = nullptr;
+  tact::LocalBus<FsmState, tact::Topic<"DetectFsm">> * fsm = nullptr;
   Detect detect;
 
   /// @param app 装配根

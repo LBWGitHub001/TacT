@@ -9,7 +9,7 @@ RecorderModule::RecorderModule(Application & parent) : Base(parent) {}
 
 void RecorderModule::run()
 {
-  const ImageFrame * image = this->Port::get<CamToRec>();
+  const ImageFrame * image = this->Port::get<tact::Topic<"CamToRec">>();
   if (image != nullptr) {
     last_id = image->id;
   }

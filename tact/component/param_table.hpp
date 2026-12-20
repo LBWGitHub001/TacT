@@ -15,6 +15,8 @@
 #include <variant>
 #include <vector>
 
+#include "tact/core/data/topic.hpp"
+
 namespace tact
 {
 
@@ -22,9 +24,7 @@ namespace tact
 using ParameterValue = std::variant<bool, int, double, std::string, std::vector<double>>;
 
 /// 参数表总线的 Topic。整份 YAML 只占这一条 GlobalBus。
-struct ParamTopic
-{
-};
+using ParamTopic = Topic<"ParamTopic">;
 
 /// 启动时由 YAML 建立的字符串键值表。运行期只能改已有键的值。
 ///

@@ -4,7 +4,7 @@ add_library(
   application.hpp
   module/camera_device.hpp
   module/sink_module.hpp
-  module/topics.hpp)
+  module/types.hpp)
 target_include_directories(device_app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(device_app_lib PUBLIC tact::tact)
 

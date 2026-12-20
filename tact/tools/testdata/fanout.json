@@ -3,21 +3,12 @@
   "layer": "Application",
   "name": "fanout_app::Application",
   "symbol": "N10fanout_app11ApplicationE",
-  "capabilities": [
-    "memory.global",
-    "bus.global",
-    "wire"
-  ],
+  "capabilities": ["memory.global", "bus.global", "wire"],
   "trigger": "",
   "ports": [],
   "buses": [],
   "memories": [
-    {
-      "scope": "global",
-      "type": "fanout_app::ImageFrame",
-      "topic": "fanout_app::ImageByTime",
-      "symbol": "N10fanout_app11ImageByTimeE"
-    }
+    {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc73ELc109ELc97ELc103ELc101ELc66ELc121ELc84ELc105ELc109ELc101EEEEEE"}
   ],
   "children": [
     {
@@ -25,29 +16,13 @@
       "layer": "Module",
       "name": "fanout_app::CameraModule",
       "symbol": "N10fanout_app12CameraModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {
-          "dir": "out",
-          "topic": "fanout_app::CamToDet",
-          "symbol": "N10fanout_app8CamToDetE"
-        }
+        {"dir": "out", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"}
       ],
       "buses": [
-        {
-          "scope": "global",
-          "type": "fanout_app::ImageFrame",
-          "topic": "fanout_app::ImageByTime",
-          "symbol": "N10fanout_app11ImageByTimeE"
-        }
+        {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc73ELc109ELc97ELc103ELc101ELc66ELc121ELc84ELc105ELc109ELc101EEEEEE"}
       ],
       "memories": [],
       "children": []
@@ -57,26 +32,11 @@
       "layer": "Module",
       "name": "fanout_app::DetectorModule",
       "symbol": "N10fanout_app14DetectorModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "fanout_app::CamToDet",
-          "symbol": "N10fanout_app8CamToDetE"
-        },
-        {
-          "dir": "out",
-          "topic": "fanout_app::DetToTrack",
-          "symbol": "N10fanout_app10DetToTrackE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"DetToTrack\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc68ELc101ELc116ELc84ELc111ELc84ELc114ELc97ELc99ELc107EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -87,52 +47,19 @@
       "layer": "Module",
       "name": "fanout_app::TrackerModule",
       "symbol": "N10fanout_app13TrackerModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "fanout_app::DetToTrack",
-          "symbol": "N10fanout_app10DetToTrackE"
-        },
-        {
-          "dir": "out",
-          "topic": "fanout_app::TrackToPlan",
-          "symbol": "N10fanout_app11TrackToPlanE"
-        },
-        {
-          "dir": "out",
-          "topic": "fanout_app::TrackToInfo",
-          "symbol": "N10fanout_app11TrackToInfoE"
-        },
-        {
-          "dir": "out",
-          "topic": "fanout_app::TrackToDebug",
-          "symbol": "N10fanout_app12TrackToDebugE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"DetToTrack\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc68ELc101ELc116ELc84ELc111ELc84ELc114ELc97ELc99ELc107EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"TrackToPlan\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc80ELc108ELc97ELc110EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"TrackToInfo\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc73ELc110ELc102ELc111EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"TrackToDebug\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc68ELc101ELc98ELc117ELc103EEEEEE"}
       ],
       "buses": [
-        {
-          "scope": "local",
-          "type": "fanout_app::TrackFsmState",
-          "topic": "fanout_app::TrackFsm",
-          "symbol": "N10fanout_app8TrackFsmE"
-        }
+        {"scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc84ELc114ELc97ELc99ELc107ELc70ELc115ELc109EEEEEE"}
       ],
       "memories": [
-        {
-          "scope": "local",
-          "type": "fanout_app::TrackFsmState",
-          "topic": "fanout_app::TrackFsm",
-          "symbol": "N10fanout_app8TrackFsmE"
-        }
+        {"scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc84ELc114ELc97ELc99ELc107ELc70ELc115ELc109EEEEEE"}
       ],
       "children": []
     },
@@ -141,26 +68,11 @@
       "layer": "Module",
       "name": "fanout_app::PlannerModule",
       "symbol": "N10fanout_app13PlannerModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "fanout_app::TrackToPlan",
-          "symbol": "N10fanout_app11TrackToPlanE"
-        },
-        {
-          "dir": "out",
-          "topic": "fanout_app::PlanToUart",
-          "symbol": "N10fanout_app10PlanToUartE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"TrackToPlan\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc80ELc108ELc97ELc110EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"PlanToUart\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc108ELc97ELc110ELc84ELc111ELc85ELc97ELc114ELc116EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -171,21 +83,10 @@
       "layer": "Module",
       "name": "fanout_app::UartSinkModule",
       "symbol": "N10fanout_app14UartSinkModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "fanout_app::PlanToUart",
-          "symbol": "N10fanout_app10PlanToUartE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"PlanToUart\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc108ELc97ELc110ELc84ELc111ELc85ELc97ELc114ELc116EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -196,21 +97,10 @@
       "layer": "Module",
       "name": "fanout_app::InfoPublisherModule",
       "symbol": "N10fanout_app19InfoPublisherModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "fanout_app::TrackToInfo",
-          "symbol": "N10fanout_app11TrackToInfoE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"TrackToInfo\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc73ELc110ELc102ELc111EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -221,91 +111,26 @@
       "layer": "Module",
       "name": "fanout_app::DebugPlotModule",
       "symbol": "N10fanout_app15DebugPlotModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "fanout_app::TrackToDebug",
-          "symbol": "N10fanout_app12TrackToDebugE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"TrackToDebug\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm13EEEtlA13_cLc84ELc114ELc97ELc99ELc107ELc84ELc111ELc68ELc101ELc98ELc117ELc103EEEEEE"}
       ],
       "buses": [
-        {
-          "scope": "global",
-          "type": "fanout_app::ImageFrame",
-          "topic": "fanout_app::ImageByTime",
-          "symbol": "N10fanout_app11ImageByTimeE"
-        }
+        {"scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc73ELc109ELc97ELc103ELc101ELc66ELc121ELc84ELc105ELc109ELc101EEEEEE"}
       ],
       "memories": [],
       "children": []
     }
   ],
   "links": [
-    {
-      "kind": "port",
-      "topic": "fanout_app::PlanToUart",
-      "from": "0.3",
-      "to": "0.4"
-    },
-    {
-      "kind": "port",
-      "topic": "fanout_app::TrackToInfo",
-      "from": "0.2",
-      "to": "0.5"
-    },
-    {
-      "kind": "port",
-      "topic": "fanout_app::CamToDet",
-      "from": "0.0",
-      "to": "0.1"
-    },
-    {
-      "kind": "port",
-      "topic": "fanout_app::DetToTrack",
-      "from": "0.1",
-      "to": "0.2"
-    },
-    {
-      "kind": "port",
-      "topic": "fanout_app::TrackToDebug",
-      "from": "0.2",
-      "to": "0.6"
-    },
-    {
-      "kind": "port",
-      "topic": "fanout_app::TrackToPlan",
-      "from": "0.2",
-      "to": "0.3"
-    },
-    {
-      "kind": "bus",
-      "scope": "local",
-      "type": "fanout_app::TrackFsmState",
-      "topic": "fanout_app::TrackFsm",
-      "host": "0.2",
-      "clients": [
-        "0.2"
-      ]
-    },
-    {
-      "kind": "bus",
-      "scope": "global",
-      "type": "fanout_app::ImageFrame",
-      "topic": "fanout_app::ImageByTime",
-      "host": "0",
-      "clients": [
-        "0.0",
-        "0.6"
-      ]
-    }
+    {"kind": "port", "topic": "tact::Topic<\"PlanToUart\">", "from": "0.3", "to": "0.4"},
+    {"kind": "port", "topic": "tact::Topic<\"TrackToDebug\">", "from": "0.2", "to": "0.6"},
+    {"kind": "port", "topic": "tact::Topic<\"TrackToInfo\">", "from": "0.2", "to": "0.5"},
+    {"kind": "port", "topic": "tact::Topic<\"TrackToPlan\">", "from": "0.2", "to": "0.3"},
+    {"kind": "port", "topic": "tact::Topic<\"DetToTrack\">", "from": "0.1", "to": "0.2"},
+    {"kind": "port", "topic": "tact::Topic<\"CamToDet\">", "from": "0.0", "to": "0.1"},
+    {"kind": "bus", "scope": "local", "type": "fanout_app::TrackFsmState", "topic": "tact::Topic<\"TrackFsm\">", "host": "0.2", "clients": ["0.2"]},
+    {"kind": "bus", "scope": "global", "type": "fanout_app::ImageFrame", "topic": "tact::Topic<\"ImageByTime\">", "host": "0", "clients": ["0.0", "0.6"]}
   ]
 }

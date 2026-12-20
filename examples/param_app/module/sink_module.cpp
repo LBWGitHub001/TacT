@@ -25,7 +25,7 @@ void SinkModule::init()
 
 void SinkModule::run()
 {
-  const Sample * in = this->Port::get<FiltToSink>();
+  const Sample * in = this->Port::get<tact::Topic<"FiltToSink">>();
   if (in == nullptr) {
     return;
   }

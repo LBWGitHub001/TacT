@@ -8,7 +8,7 @@ add_library(
   module/lowpass_module.hpp
   module/convolve_module.cpp
   module/convolve_module.hpp
-  module/topics.hpp)
+  module/types.hpp)
 target_include_directories(port_line_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(port_line_lib PUBLIC tact::tact)
 

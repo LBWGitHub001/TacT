@@ -1,11 +1,11 @@
-#ifndef AUTO_AIM_EXAMPLES_FULL_APP_STR_TYPES_HPP
-#define AUTO_AIM_EXAMPLES_FULL_APP_STR_TYPES_HPP
+#ifndef AUTO_AIM_EXAMPLES_FULL_APP_TYPES_HPP
+#define AUTO_AIM_EXAMPLES_FULL_APP_TYPES_HPP
 
 #include <array>
 #include <atomic>
 #include <cstdint>
 
-namespace full_app_str
+namespace full_app
 {
 
 // ---------------------------------------------------------------------------
@@ -224,6 +224,6 @@ struct FakeClock
   std::atomic<std::int64_t> now{0};
 };
 
-}  // namespace full_app_str
+}  // namespace full_app
 
-#endif  // AUTO_AIM_EXAMPLES_FULL_APP_STR_TYPES_HPP
+#endif  // AUTO_AIM_EXAMPLES_FULL_APP_TYPES_HPP

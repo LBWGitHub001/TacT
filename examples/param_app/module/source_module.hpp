@@ -4,7 +4,7 @@
 #include <chrono>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace param_app
 {
@@ -15,13 +15,13 @@ struct Application;
 struct SourceModule : tact::Module<
                         Application,
                         tact::Timer<20, std::chrono::milliseconds>,
-                        tact::OutPort<Sample, SrcToFilt>>
+                        tact::OutPort<Sample, tact::Topic<"SrcToFilt">>>
 {
   using Base = tact::Module<
     Application,
     tact::Timer<20, std::chrono::milliseconds>,
-    tact::OutPort<Sample, SrcToFilt>>;
-  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
+    tact::OutPort<Sample, tact::Topic<"SrcToFilt">>>;
+  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>;
 
   /// @param parent 装配根；Parameter 在 init 里把表 put 进 Bus
   explicit SourceModule(Application & parent);

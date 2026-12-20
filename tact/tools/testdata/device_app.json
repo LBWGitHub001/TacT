@@ -3,11 +3,7 @@
   "layer": "Application",
   "name": "device_app::Application",
   "symbol": "N10device_app11ApplicationE",
-  "capabilities": [
-    "memory.global",
-    "bus.global",
-    "wire"
-  ],
+  "capabilities": ["memory.global", "bus.global", "wire"],
   "trigger": "",
   "ports": [],
   "buses": [],
@@ -18,19 +14,10 @@
       "layer": "Device",
       "name": "device_app::CameraDevice",
       "symbol": "N10device_app12CameraDeviceE",
-      "capabilities": [
-        "port",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "memory.local", "bus.global", "bus.local"],
       "trigger": "",
       "ports": [
-        {
-          "dir": "out",
-          "topic": "device_app::Cam",
-          "symbol": "N10device_app3CamE"
-        }
+        {"dir": "out", "topic": "tact::Topic<\"Cam\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -41,21 +28,10 @@
       "layer": "Module",
       "name": "device_app::SinkModule",
       "symbol": "N10device_app10SinkModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "device_app::Cam",
-          "symbol": "N10device_app3CamE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"Cam\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm4EEEtlA4_cLc67ELc97ELc109EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -63,11 +39,6 @@
     }
   ],
   "links": [
-    {
-      "kind": "port",
-      "topic": "device_app::Cam",
-      "from": "0.0",
-      "to": "0.1"
-    }
+    {"kind": "port", "topic": "tact::Topic<\"Cam\">", "from": "0.0", "to": "0.1"}
   ]
 }

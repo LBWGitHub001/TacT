@@ -14,7 +14,7 @@ set(FULL_APP_HEADERS
   module/omni_det_module.hpp
   pump.hpp
   module/stages.hpp
-  module/topics.hpp
+  module/types.hpp
   module/uart_module.hpp
   module/usb_camera.hpp)
 

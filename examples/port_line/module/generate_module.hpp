@@ -4,7 +4,7 @@
 #include <chrono>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace port_line
 {
@@ -15,7 +15,7 @@ struct Application;
 struct GenerateModule : tact::Module<
                           Application,
                           tact::Timer<20, std::chrono::milliseconds>,
-                          tact::OutPort<Sample, GenToLpf>>
+                          tact::OutPort<Sample, tact::Topic<"GenToLpf">>>
 {
   using Module::Module;
 

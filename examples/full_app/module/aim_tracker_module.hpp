@@ -7,13 +7,13 @@
 #include "bus_util.hpp"
 #include "tact/tact.hpp"
 #include "stages.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace full_app
 {
 
 /// 自瞄后端：装甲板 → 跟踪 / 全向决策 / 规划。输入触发，状态机在 LocalBus。
-/// 规划结果 `send<AimToUart>`，再同步调 `parent().cmd_route.run()`。
+/// 规划结果 `send<tact::Topic<"AimToUart">>`，再同步调 `parent().cmd_route.run()`。
 ///
 /// 全向决策是本 Module 内的 Process，不是另开 SelfTrigger Module。
 ///
@@ -21,25 +21,25 @@ namespace full_app
 template <typename App>
 struct AimTrackerModule : tact::Module<
                             App,
-                            tact::InputTrigger<AimDetToTrack>,
-                            tact::InPort<ArmorList, AimDetToTrack>,
-                            tact::OutPort<Command, AimToUart>>
+                            tact::InputTrigger<tact::Topic<"AimDetToTrack">>,
+                            tact::InPort<ArmorList, tact::Topic<"AimDetToTrack">>,
+                            tact::OutPort<Command, tact::Topic<"AimToUart">>>
 {
   using Base = tact::Module<
     App,
-    tact::InputTrigger<AimDetToTrack>,
-    tact::InPort<ArmorList, AimDetToTrack>,
-    tact::OutPort<Command, AimToUart>>;
+    tact::InputTrigger<tact::Topic<"AimDetToTrack">>,
+    tact::InPort<ArmorList, tact::Topic<"AimDetToTrack">>,
+    tact::OutPort<Command, tact::Topic<"AimToUart">>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
 
-  tact::GlobalBus<GimbalPose, GimbalFrame> * gimbal = nullptr;
-  tact::GlobalBus<OmniDetection, Omni0Latest> * omni0 = nullptr;
-  tact::GlobalBus<OmniDetection, Omni1Latest> * omni1 = nullptr;
-  tact::GlobalBus<TargetInfo, TargetInfoLatest> * target_info = nullptr;
-  tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
-  tact::LocalBus<AimFsmState, AimFsm> * fsm = nullptr;
+  tact::GlobalBus<GimbalPose, tact::Topic<"GimbalFrame">> * gimbal = nullptr;
+  tact::GlobalBus<OmniDetection, tact::Topic<"Omni0Latest">> * omni0 = nullptr;
+  tact::GlobalBus<OmniDetection, tact::Topic<"Omni1Latest">> * omni1 = nullptr;
+  tact::GlobalBus<TargetInfo, tact::Topic<"TargetInfoLatest">> * target_info = nullptr;
+  tact::GlobalBus<RefereeState, tact::Topic<"RefereeLatest">> * referee = nullptr;
+  tact::LocalBus<AimFsmState, tact::Topic<"AimFsm">> * fsm = nullptr;
   AimTrackStage<AimTrackerModule<App>> track;
   DecideStage<AimTrackerModule<App>> decide;
   PlanStage<AimTrackerModule<App>> plan;
@@ -65,7 +65,7 @@ struct AimTrackerModule : tact::Module<
 
   void run() override
   {
-    const ArmorList * armors = this->Port::template get<AimDetToTrack>();
+    const ArmorList * armors = this->Port::template get<tact::Topic<"AimDetToTrack">>();
     if (armors == nullptr) {
       return;
     }
@@ -100,7 +100,7 @@ struct AimTrackerModule : tact::Module<
     if (mode == Mode::AutoAim) {
       Command c = plan.process.apply(out);
       c.seq = ++seq_;
-      this->Port::template send<AimToUart>(std::move(c));
+      this->Port::template send<tact::Topic<"AimToUart">>(std::move(c));
       this->parent().cmd_route.run();
       aim_cmds.fetch_add(1);
     } else {

@@ -5,7 +5,7 @@
 #include <chrono>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace fanout_app
 {
@@ -19,14 +19,14 @@ struct Application;
 struct PlannerModule : tact::Module<
                          Application,
                          tact::Timer<10, std::chrono::milliseconds>,
-                         tact::InPort<TargetFrame, TrackToPlan>,
-                         tact::OutPort<Command, PlanToUart>>
+                         tact::InPort<TargetFrame, tact::Topic<"TrackToPlan">>,
+                         tact::OutPort<Command, tact::Topic<"PlanToUart">>>
 {
   using Base = tact::Module<
     Application,
     tact::Timer<10, std::chrono::milliseconds>,
-    tact::InPort<TargetFrame, TrackToPlan>,
-    tact::OutPort<Command, PlanToUart>>;
+    tact::InPort<TargetFrame, tact::Topic<"TrackToPlan">>,
+    tact::OutPort<Command, tact::Topic<"PlanToUart">>>;
 
   /// @param parent 装配根
   explicit PlannerModule(Application & parent);

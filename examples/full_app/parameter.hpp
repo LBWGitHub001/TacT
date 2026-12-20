@@ -2,7 +2,7 @@
 #define AUTO_AIM_EXAMPLES_FULL_APP_PARAMETER_HPP
 
 #include "tact/tact.hpp"
-#include "module/topics.hpp"
+#include "module/types.hpp"
 
 namespace full_app
 {
@@ -22,7 +22,7 @@ struct RefereeSeed : tact::Initial<App>
 
   void init() override
   {
-    this->template init_memory<RefereeState, RefereeLatest>(RefereeState{Mode::Idle, 0});
+    this->template init_memory<RefereeState, tact::Topic<"RefereeLatest">>(RefereeState{Mode::Idle, 0});
   }
 };
 

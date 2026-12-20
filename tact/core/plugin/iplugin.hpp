@@ -92,6 +92,51 @@ void note_bus(
   const std::type_info & type,
   const std::type_info & topic);
 
+/// 把 demangle 后的 `Topic<FixedString{...}>` 收成 `Topic<"Name">`。
+///
+/// GCC 把 NTTP 字符串打成 `(char)码点` 列表。诊断输出要给人看，这里按码点还原。
+///
+/// @param label demangle 后的类型名
+/// @return 能还原时返回 `tact::Topic<"Name">`，否则原样返回
+inline std::string pretty_topic_label(std::string label)
+{
+  const std::string marker = "tact::Topic<tact::FixedString<";
+  const auto start = label.find(marker);
+  if (start == std::string::npos) {
+    return label;
+  }
+  const auto chars_at = label.find("{char [", start);
+  if (chars_at == std::string::npos) {
+    return label;
+  }
+  std::string name;
+  std::size_t i = chars_at;
+  while (i < label.size()) {
+    const auto code_at = label.find("(char)", i);
+    if (code_at == std::string::npos) {
+      break;
+    }
+    i = code_at + 6;
+    int code = 0;
+    bool any = false;
+    while (i < label.size() && label[i] >= '0' && label[i] <= '9') {
+      code = code * 10 + (label[i] - '0');
+      ++i;
+      any = true;
+    }
+    if (!any) {
+      return label;
+    }
+    if (code != 0) {
+      name.push_back(static_cast<char>(code));
+    }
+  }
+  if (name.empty()) {
+    return label;
+  }
+  return label.substr(0, start) + "tact::Topic<\"" + name + "\">";
+}
+
 /// `struct_info` 用人话（demangle），`struct_symbol` 用 `typeid().name()` 原串。
 ///
 /// @param ti 类型
@@ -111,7 +156,7 @@ inline std::string type_label(const std::type_info & ti, bool readable)
   char * demangled = abi::__cxa_demangle(raw, nullptr, nullptr, &status);
   std::string out = (status == 0 && demangled != nullptr) ? demangled : raw;
   std::free(demangled);
-  return out;
+  return pretty_topic_label(std::move(out));
 #else
   return raw;
 #endif

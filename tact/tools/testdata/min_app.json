@@ -3,21 +3,12 @@
   "layer": "Application",
   "name": "min_app::Application",
   "symbol": "N7min_app11ApplicationE",
-  "capabilities": [
-    "memory.global",
-    "bus.global",
-    "wire"
-  ],
+  "capabilities": ["memory.global", "bus.global", "wire"],
   "trigger": "",
   "ports": [],
   "buses": [],
   "memories": [
-    {
-      "scope": "global",
-      "type": "min_app::Transform",
-      "topic": "min_app::GimbalFrame",
-      "symbol": "N7min_app11GimbalFrameE"
-    }
+    {"scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc71ELc105ELc109ELc98ELc97ELc108ELc70ELc114ELc97ELc109ELc101EEEEEE"}
   ],
   "children": [
     {
@@ -25,26 +16,11 @@
       "layer": "Module",
       "name": "min_app::CameraModule",
       "symbol": "N7min_app12CameraModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {
-          "dir": "out",
-          "topic": "min_app::CamToDet",
-          "symbol": "N7min_app8CamToDetE"
-        },
-        {
-          "dir": "out",
-          "topic": "min_app::CamToRec",
-          "symbol": "N7min_app8CamToRecE"
-        }
+        {"dir": "out", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"CamToRec\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc82ELc101ELc99EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -55,48 +31,18 @@
       "layer": "Module",
       "name": "min_app::DetectorModule",
       "symbol": "N7min_app14DetectorModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "min_app::CamToDet",
-          "symbol": "N7min_app8CamToDetE"
-        },
-        {
-          "dir": "out",
-          "topic": "min_app::DetToAim",
-          "symbol": "N7min_app8DetToAimE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"CamToDet\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc68ELc101ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"DetToAim\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc68ELc101ELc116ELc84ELc111ELc65ELc105ELc109EEEEEE"}
       ],
       "buses": [
-        {
-          "scope": "global",
-          "type": "min_app::Transform",
-          "topic": "min_app::GimbalFrame",
-          "symbol": "N7min_app11GimbalFrameE"
-        },
-        {
-          "scope": "local",
-          "type": "min_app::FsmState",
-          "topic": "min_app::DetectFsm",
-          "symbol": "N7min_app9DetectFsmE"
-        }
+        {"scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalFrame\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm12EEEtlA12_cLc71ELc105ELc109ELc98ELc97ELc108ELc70ELc114ELc97ELc109ELc101EEEEEE"},
+        {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc68ELc101ELc116ELc101ELc99ELc116ELc70ELc115ELc109EEEEEE"}
       ],
       "memories": [
-        {
-          "scope": "local",
-          "type": "min_app::FsmState",
-          "topic": "min_app::DetectFsm",
-          "symbol": "N7min_app9DetectFsmE"
-        }
+        {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc68ELc101ELc116ELc101ELc99ELc116ELc70ELc115ELc109EEEEEE"}
       ],
       "children": [
         {
@@ -104,19 +50,11 @@
           "layer": "Process",
           "name": "min_app::Detect",
           "symbol": "N7min_app6DetectE",
-          "capabilities": [
-            "bus.global",
-            "bus.local"
-          ],
+          "capabilities": ["bus.global", "bus.local"],
           "trigger": "",
           "ports": [],
           "buses": [
-            {
-              "scope": "local",
-              "type": "min_app::FsmState",
-              "topic": "min_app::DetectFsm",
-              "symbol": "N7min_app9DetectFsmE"
-            }
+            {"scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc68ELc101ELc116ELc101ELc99ELc116ELc70ELc115ELc109EEEEEE"}
           ],
           "memories": [],
           "children": []
@@ -126,10 +64,7 @@
           "layer": "Process",
           "name": "min_app::YoloDetect",
           "symbol": "N7min_app10YoloDetectE",
-          "capabilities": [
-            "bus.global",
-            "bus.local"
-          ],
+          "capabilities": ["bus.global", "bus.local"],
           "trigger": "",
           "ports": [],
           "buses": [],
@@ -143,21 +78,10 @@
       "layer": "Module",
       "name": "min_app::RecorderModule",
       "symbol": "N7min_app14RecorderModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "min_app::CamToRec",
-          "symbol": "N7min_app8CamToRecE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"CamToRec\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc67ELc97ELc109ELc84ELc111ELc82ELc101ELc99EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -168,21 +92,10 @@
       "layer": "Module",
       "name": "min_app::AimModule",
       "symbol": "N7min_app9AimModuleE",
-      "capabilities": [
-        "port",
-        "trigger",
-        "thread",
-        "memory.local",
-        "bus.global",
-        "bus.local"
-      ],
+      "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {
-          "dir": "in",
-          "topic": "min_app::DetToAim",
-          "symbol": "N7min_app8DetToAimE"
-        }
+        {"dir": "in", "topic": "tact::Topic<\"DetToAim\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc68ELc101ELc116ELc84ELc111ELc65ELc105ELc109EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -190,44 +103,10 @@
     }
   ],
   "links": [
-    {
-      "kind": "port",
-      "topic": "min_app::DetToAim",
-      "from": "0.1",
-      "to": "0.3"
-    },
-    {
-      "kind": "port",
-      "topic": "min_app::CamToRec",
-      "from": "0.0",
-      "to": "0.2"
-    },
-    {
-      "kind": "port",
-      "topic": "min_app::CamToDet",
-      "from": "0.0",
-      "to": "0.1"
-    },
-    {
-      "kind": "bus",
-      "scope": "local",
-      "type": "min_app::FsmState",
-      "topic": "min_app::DetectFsm",
-      "host": "0.1",
-      "clients": [
-        "0.1",
-        "0.1.0"
-      ]
-    },
-    {
-      "kind": "bus",
-      "scope": "global",
-      "type": "min_app::Transform",
-      "topic": "min_app::GimbalFrame",
-      "host": "0",
-      "clients": [
-        "0.1"
-      ]
-    }
+    {"kind": "port", "topic": "tact::Topic<\"DetToAim\">", "from": "0.1", "to": "0.3"},
+    {"kind": "port", "topic": "tact::Topic<\"CamToRec\">", "from": "0.0", "to": "0.2"},
+    {"kind": "port", "topic": "tact::Topic<\"CamToDet\">", "from": "0.0", "to": "0.1"},
+    {"kind": "bus", "scope": "local", "type": "min_app::FsmState", "topic": "tact::Topic<\"DetectFsm\">", "host": "0.1", "clients": ["0.1", "0.1.0"]},
+    {"kind": "bus", "scope": "global", "type": "min_app::Transform", "topic": "tact::Topic<\"GimbalFrame\">", "host": "0", "clients": ["0.1"]}
   ]
 }

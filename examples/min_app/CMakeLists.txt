@@ -10,7 +10,7 @@ add_library(
   module/recorder_module.hpp
   module/aim_module.cpp
   module/aim_module.hpp
-  module/topics.hpp)
+  module/types.hpp)
 target_include_directories(min_app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(min_app_lib PUBLIC tact::tact)
 

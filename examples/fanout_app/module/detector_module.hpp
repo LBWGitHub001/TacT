@@ -4,7 +4,7 @@
 #include <atomic>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace fanout_app
 {
@@ -14,15 +14,15 @@ struct Application;
 /// 假检测：按场景描述直接给出装甲板，不跑模型。按帧号去重，重复 run 不重发。
 struct DetectorModule : tact::Module<
                           Application,
-                          tact::InputTrigger<CamToDet>,
-                          tact::InPort<ImageFrame, CamToDet>,
-                          tact::OutPort<Detection, DetToTrack>>
+                          tact::InputTrigger<tact::Topic<"CamToDet">>,
+                          tact::InPort<ImageFrame, tact::Topic<"CamToDet">>,
+                          tact::OutPort<Detection, tact::Topic<"DetToTrack">>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger<CamToDet>,
-    tact::InPort<ImageFrame, CamToDet>,
-    tact::OutPort<Detection, DetToTrack>>;
+    tact::InputTrigger<tact::Topic<"CamToDet">>,
+    tact::InPort<ImageFrame, tact::Topic<"CamToDet">>,
+    tact::OutPort<Detection, tact::Topic<"DetToTrack">>>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);

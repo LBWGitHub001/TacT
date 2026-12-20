@@ -16,7 +16,7 @@ set(FANOUT_APP_HEADERS
   module/uart_sink_module.hpp
   module/info_module.hpp
   module/debug_module.hpp
-  module/topics.hpp)
+  module/types.hpp)
 
 # 测试链这份静态库。
 add_library(fanout_app_lib STATIC ${FANOUT_APP_SOURCES} ${FANOUT_APP_HEADERS})

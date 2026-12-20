@@ -1,5 +1,5 @@
-#ifndef REFACTOR_EXAMPLES_FANOUT_APP_TOPICS_HPP
-#define REFACTOR_EXAMPLES_FANOUT_APP_TOPICS_HPP
+#ifndef REFACTOR_EXAMPLES_FANOUT_APP_TYPES_HPP
+#define REFACTOR_EXAMPLES_FANOUT_APP_TYPES_HPP
 
 #include <atomic>
 #include <mutex>
@@ -7,23 +7,6 @@
 
 namespace fanout_app
 {
-
-// --- Port Topic（1-1，谁连谁）---------------------------------------------
-
-struct CamToDet {};
-struct DetToTrack {};
-/// Tracker 的三路出口：同一 Type（TargetFrame），三个 Topic，三次显式 send。
-struct TrackToPlan {};
-struct TrackToInfo {};
-struct TrackToDebug {};
-struct PlanToUart {};
-
-// --- Bus Topic -------------------------------------------------------------
-
-/// GlobalBus：相机按帧时间戳放原图，Debug 之后 at(t) 取回。
-struct ImageByTime {};
-/// LocalBus：Tracker 状态机。
-struct TrackFsm {};
 
 // --- 载荷 --------------------------------------------------------------------
 
@@ -114,4 +97,4 @@ class FrameLog
 
 }  // namespace fanout_app
 
-#endif  // REFACTOR_EXAMPLES_FANOUT_APP_TOPICS_HPP
+#endif  // REFACTOR_EXAMPLES_FANOUT_APP_TYPES_HPP

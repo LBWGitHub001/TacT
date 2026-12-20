@@ -5,7 +5,7 @@
 #include <cstddef>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace continue_app
 {
@@ -30,7 +30,7 @@ struct SolverProcess : tact::Process<DetectorModule>
   Solved apply(const ArmorObs & obs);
 
  private:
-  tact::GlobalBus<Pose, PoseByTime> * pose_ = nullptr;
+  tact::GlobalBus<Pose, tact::Topic<"PoseByTime">> * pose_ = nullptr;
 };
 
 }  // namespace continue_app

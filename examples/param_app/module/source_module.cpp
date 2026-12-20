@@ -35,7 +35,7 @@ void SourceModule::run()
              std::get<double>(*amplitude_) *
                std::sin(2.0 * kPi * std::get<double>(*hertz_) * static_cast<double>(n) * dt);
   ++n;
-  this->Port::send<SrcToFilt>(std::move(sample));
+  this->Port::send<tact::Topic<"SrcToFilt">>(std::move(sample));
 }
 
 }  // namespace param_app

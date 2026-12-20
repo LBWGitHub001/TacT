@@ -3,7 +3,7 @@
 
 #include "module/camera_device.hpp"
 #include "module/sink_module.hpp"
-#include "module/topics.hpp"
+#include "module/types.hpp"
 #include "tact/tact.hpp"
 
 namespace device_app

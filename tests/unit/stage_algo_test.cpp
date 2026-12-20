@@ -48,14 +48,14 @@ TEST(StageAlgo, ProcessBusSameObjectAsModule)
   Host app;
   Mod mod(app);
   Stg stage(mod);
-  auto & g1 = mod.CreateGlobalBus<int, min_app::GimbalFrame>();
-  auto & g2 = stage.CreateGlobalBus<int, min_app::GimbalFrame>();
+  auto & g1 = mod.CreateGlobalBus<int, tact::Topic<"GimbalFrame">>();
+  auto & g2 = stage.CreateGlobalBus<int, tact::Topic<"GimbalFrame">>();
   EXPECT_EQ(&g1, &g2);
   g1.put(tact::Timestamp{1}, tact::DataHandle<int>(4));
   EXPECT_EQ(*g2.at(tact::Timestamp{1})->get(), 4);
 
-  auto & l1 = mod.CreateLocalBus<int, min_app::DetectFsm>();
-  auto & l2 = stage.CreateLocalBus<int, min_app::DetectFsm>();
+  auto & l1 = mod.CreateLocalBus<int, tact::Topic<"DetectFsm">>();
+  auto & l2 = stage.CreateLocalBus<int, tact::Topic<"DetectFsm">>();
   EXPECT_EQ(&l1, &l2);
   l1.put(tact::DataHandle<int>(8));
   EXPECT_EQ(*l2.get(), 8);
@@ -67,11 +67,11 @@ TEST(StageAlgo, DetectorProcessSharesModuleLocal)
   app.init();
   EXPECT_EQ(app.detector.fsm, app.detector.detect.process.fsm);
   auto & from_stage =
-    app.detector.detect.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
+    app.detector.detect.CreateLocalBus<min_app::FsmState, tact::Topic<"DetectFsm">>();
   EXPECT_EQ(app.detector.fsm, &from_stage);
-  auto & g_mod = app.detector.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
+  auto & g_mod = app.detector.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalFrame">>();
   auto & g_stg =
-    app.detector.detect.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>();
+    app.detector.detect.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalFrame">>();
   EXPECT_EQ(&g_mod, &g_stg);
 }
 
@@ -79,7 +79,7 @@ TEST(StageAlgo, SwapAlgorithmChangesProcessOutput)
 {
   Host app;
   Mod mod(app);
-  auto & fsm = mod.CreateLocalBus<min_app::FsmState, min_app::DetectFsm>();
+  auto & fsm = mod.CreateLocalBus<min_app::FsmState, tact::Topic<"DetectFsm">>();
   ConstAlgo first(1);
   ConstAlgo second(99);
   min_app::DetectWork p1{&fsm, first};

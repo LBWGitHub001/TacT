@@ -5,7 +5,7 @@
 
 #include "bus_util.hpp"
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace full_app
 {
@@ -17,15 +17,15 @@ namespace full_app
 template <typename App>
 struct ClientModule : tact::Module<
                         App,
-                        tact::InputTrigger<SwitchToClient>,
-                        tact::InPort<ImageFrame, SwitchToClient>>
+                        tact::InputTrigger<tact::Topic<"SwitchToClient">>,
+                        tact::InPort<ImageFrame, tact::Topic<"SwitchToClient">>>
 {
   using Base =
-    tact::Module<App, tact::InputTrigger<SwitchToClient>, tact::InPort<ImageFrame, SwitchToClient>>;
+    tact::Module<App, tact::InputTrigger<tact::Topic<"SwitchToClient">>, tact::InPort<ImageFrame, tact::Topic<"SwitchToClient">>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<TargetInfo, TargetInfoLatest> * target_info = nullptr;
+  tact::GlobalBus<TargetInfo, tact::Topic<"TargetInfoLatest">> * target_info = nullptr;
 
   std::atomic<int> frames{0};
   std::atomic<int> last_frame_id{-1};
@@ -41,7 +41,7 @@ struct ClientModule : tact::Module<
 
   void run() override
   {
-    const ImageFrame * image = this->Port::template get<SwitchToClient>();
+    const ImageFrame * image = this->Port::template get<tact::Topic<"SwitchToClient">>();
     if (image == nullptr) {
       return;
     }

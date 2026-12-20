@@ -2,7 +2,7 @@
 #define TACT_EXAMPLES_ROUTER_APP_SOURCE_MODULE_HPP
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace router_app
 {

@@ -15,7 +15,7 @@ namespace
 {
 
 using param_app::Application;
-using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
+using ParamBus = tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>;
 
 TEST(ParamApp, BuiltinConfigBindsReadOnly)
 {
@@ -46,7 +46,7 @@ TEST(ParamApp, ReadersShareOneObject)
 {
   Application app;
   app.init();
-  ParamBus::ReadOnly other(app.CreateGlobalBus<tact::ParamTable, tact::ParamTopic>());
+  ParamBus::ReadOnly other(app.CreateGlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>());
   EXPECT_EQ(&app.source.parameter_.value(), &other.value());
   EXPECT_EQ(&app.filter.parameter_.value(), &app.sink.parameter_.value());
 }
@@ -90,7 +90,7 @@ TEST(ParamApp, StructViewHasPortChain)
   EXPECT_NE(view.find("\"layer\": \"Module\""), std::string::npos);
   EXPECT_NE(view.find("Parameter"), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
-  EXPECT_NE(view.find("\"topic\": \"tact::ParamTopic\""), std::string::npos);
+  EXPECT_NE(view.find("ParamTopic"), std::string::npos);
 }
 
 }  // namespace

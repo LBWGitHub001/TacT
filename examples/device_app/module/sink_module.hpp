@@ -4,7 +4,7 @@
 #include <atomic>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace device_app
 {
@@ -13,11 +13,11 @@ struct Application;
 
 struct SinkModule : tact::Module<
                       Application,
-                      tact::InputTrigger<Cam>,
-                      tact::InPort<Frame, Cam>>
+                      tact::InputTrigger<tact::Topic<"Cam">>,
+                      tact::InPort<Frame, tact::Topic<"Cam">>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger<Cam>, tact::InPort<Frame, Cam>>;
+    tact::Module<Application, tact::InputTrigger<tact::Topic<"Cam">>, tact::InPort<Frame, tact::Topic<"Cam">>>;
 
   std::atomic<int> last_id{-1};
   std::atomic<int> count{0};
@@ -26,7 +26,7 @@ struct SinkModule : tact::Module<
 
   void run() override
   {
-    const Frame * frame = this->Port::template get<Cam>();
+    const Frame * frame = this->Port::template get<tact::Topic<"Cam">>();
     if (frame == nullptr || frame->id == last_id.load()) {
       return;
     }

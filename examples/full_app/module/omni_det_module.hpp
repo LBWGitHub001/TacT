@@ -6,7 +6,7 @@
 #include "bus_util.hpp"
 #include "tact/tact.hpp"
 #include "stages.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace full_app
 {

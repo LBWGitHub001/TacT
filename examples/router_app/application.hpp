@@ -4,7 +4,7 @@
 #include "module/controller_module.hpp"
 #include "module/sink_module.hpp"
 #include "module/source_module.hpp"
-#include "module/topics.hpp"
+#include "module/types.hpp"
 #include "tact/tact.hpp"
 
 namespace router_app
@@ -14,14 +14,14 @@ namespace router_app
 struct Application : tact::Application<>
 {
   ControllerModule controller;
-  SourceModule<Cam> camera;
-  SourceModule<InA> source_a;
-  SourceModule<InB> source_b;
-  tact::DataFanout<Application, Frame, Cam, FanCtrl, ToA, ToB> fanout;
-  tact::DataSelector<Application, Frame, Picked, SelCtrl, InA, InB> selector;
-  SinkModule<ToA> sink_a;
-  SinkModule<ToB> sink_b;
-  SinkModule<Picked> sink;
+  SourceModule<tact::Topic<"Cam">> camera;
+  SourceModule<tact::Topic<"InA">> source_a;
+  SourceModule<tact::Topic<"InB">> source_b;
+  tact::DataFanout<Application, Frame, tact::Topic<"Cam">, tact::Topic<"FanCtrl">, tact::Topic<"ToA">, tact::Topic<"ToB">> fanout;
+  tact::DataSelector<Application, Frame, tact::Topic<"Picked">, tact::Topic<"SelCtrl">, tact::Topic<"InA">, tact::Topic<"InB">> selector;
+  SinkModule<tact::Topic<"ToA">> sink_a;
+  SinkModule<tact::Topic<"ToB">> sink_b;
+  SinkModule<tact::Topic<"Picked">> sink;
 
   Application();
 };
@@ -29,14 +29,14 @@ struct Application : tact::Application<>
 static_assert(
   tact::check_application<
     ControllerModule,
-    SourceModule<Cam>,
-    SourceModule<InA>,
-    SourceModule<InB>,
-    tact::DataFanout<Application, Frame, Cam, FanCtrl, ToA, ToB>,
-    tact::DataSelector<Application, Frame, Picked, SelCtrl, InA, InB>,
-    SinkModule<ToA>,
-    SinkModule<ToB>,
-    SinkModule<Picked>>(),
+    SourceModule<tact::Topic<"Cam">>,
+    SourceModule<tact::Topic<"InA">>,
+    SourceModule<tact::Topic<"InB">>,
+    tact::DataFanout<Application, Frame, tact::Topic<"Cam">, tact::Topic<"FanCtrl">, tact::Topic<"ToA">, tact::Topic<"ToB">>,
+    tact::DataSelector<Application, Frame, tact::Topic<"Picked">, tact::Topic<"SelCtrl">, tact::Topic<"InA">, tact::Topic<"InB">>,
+    SinkModule<tact::Topic<"ToA">>,
+    SinkModule<tact::Topic<"ToB">>,
+    SinkModule<tact::Topic<"Picked">>>(),
   "router_app 端口必须 1-1");
 
 }  // namespace router_app

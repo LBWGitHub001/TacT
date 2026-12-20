@@ -5,7 +5,7 @@
 #include <chrono>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace fanout_app
 {
@@ -17,12 +17,12 @@ struct Application;
 struct CameraModule : tact::Module<
                         Application,
                         tact::Timer<2, std::chrono::milliseconds>,
-                        tact::OutPort<ImageFrame, CamToDet>>
+                        tact::OutPort<ImageFrame, tact::Topic<"CamToDet">>>
 {
   using Base = tact::Module<
     Application,
     tact::Timer<2, std::chrono::milliseconds>,
-    tact::OutPort<ImageFrame, CamToDet>>;
+    tact::OutPort<ImageFrame, tact::Topic<"CamToDet">>>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);
@@ -39,7 +39,7 @@ struct CameraModule : tact::Module<
   void run() override;
 
  private:
-  tact::GlobalBus<ImageFrame, ImageByTime> * images_ = nullptr;
+  tact::GlobalBus<ImageFrame, tact::Topic<"ImageByTime">> * images_ = nullptr;
 };
 
 }  // namespace fanout_app

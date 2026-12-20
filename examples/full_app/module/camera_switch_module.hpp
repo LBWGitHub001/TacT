@@ -7,7 +7,7 @@
 
 #include "bus_util.hpp"
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace full_app
 {
@@ -59,23 +59,23 @@ inline std::size_t cmd_index_for(Route route)
 template <typename App>
 struct CameraSwitchModule : tact::Module<
                               App,
-                              tact::InputTrigger<HikToSwitch>,
-                              tact::InPort<ImageFrame, HikToSwitch>,
-                              tact::OutPort<ImageFrame, SwitchToRoute>,
-                              tact::OutPort<tact::FanoutControl, RouteCtrl>,
-                              tact::OutPort<tact::SelectorControl, CmdSelCtrl>>
+                              tact::InputTrigger<tact::Topic<"HikToSwitch">>,
+                              tact::InPort<ImageFrame, tact::Topic<"HikToSwitch">>,
+                              tact::OutPort<ImageFrame, tact::Topic<"SwitchToRoute">>,
+                              tact::OutPort<tact::FanoutControl, tact::Topic<"RouteCtrl">>,
+                              tact::OutPort<tact::SelectorControl, tact::Topic<"CmdSelCtrl">>>
 {
   using Base = tact::Module<
     App,
-    tact::InputTrigger<HikToSwitch>,
-    tact::InPort<ImageFrame, HikToSwitch>,
-    tact::OutPort<ImageFrame, SwitchToRoute>,
-    tact::OutPort<tact::FanoutControl, RouteCtrl>,
-    tact::OutPort<tact::SelectorControl, CmdSelCtrl>>;
+    tact::InputTrigger<tact::Topic<"HikToSwitch">>,
+    tact::InPort<ImageFrame, tact::Topic<"HikToSwitch">>,
+    tact::OutPort<ImageFrame, tact::Topic<"SwitchToRoute">>,
+    tact::OutPort<tact::FanoutControl, tact::Topic<"RouteCtrl">>,
+    tact::OutPort<tact::SelectorControl, tact::Topic<"CmdSelCtrl">>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
-  tact::GlobalBus<RefereeState, RefereeLatest> * referee = nullptr;
+  tact::GlobalBus<RefereeState, tact::Topic<"RefereeLatest">> * referee = nullptr;
 
   std::atomic<int> to_aim{0};
   std::atomic<int> to_buff{0};

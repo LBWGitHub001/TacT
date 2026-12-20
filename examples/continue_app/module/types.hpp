@@ -1,5 +1,5 @@
-#ifndef REFACTOR_EXAMPLES_CONTINUE_APP_TOPICS_HPP
-#define REFACTOR_EXAMPLES_CONTINUE_APP_TOPICS_HPP
+#ifndef REFACTOR_EXAMPLES_CONTINUE_APP_TYPES_HPP
+#define REFACTOR_EXAMPLES_CONTINUE_APP_TYPES_HPP
 
 #include <cstddef>
 #include <functional>
@@ -7,16 +7,6 @@
 
 namespace continue_app
 {
-
-// --- Port Topic（1-1）---------------------------------------------------------
-
-struct CamToDet {};
-struct AimToUart {};
-
-// --- Bus Topic -----------------------------------------------------------------
-
-/// GlobalBus：云台姿态，相机按帧号写，Solver 按帧号 at(t)。
-struct PoseByTime {};
 
 // --- 载荷 -----------------------------------------------------------------------
 
@@ -71,4 +61,4 @@ inline std::size_t this_thread_tag()
 
 }  // namespace continue_app
 
-#endif  // REFACTOR_EXAMPLES_CONTINUE_APP_TOPICS_HPP
+#endif  // REFACTOR_EXAMPLES_CONTINUE_APP_TYPES_HPP

@@ -18,7 +18,7 @@ void DebugPlotModule::init()
 
 void DebugPlotModule::run()
 {
-  const TargetFrame * target = this->Port::get<TrackToDebug>();
+  const TargetFrame * target = this->Port::get<tact::Topic<"TrackToDebug">>();
   if (target == nullptr || target->frame_id == last_id_) {
     return;
   }

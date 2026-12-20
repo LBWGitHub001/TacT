@@ -28,10 +28,10 @@ TEST(PortLine, InfoHasLinearDataflow)
   EXPECT_NE(readable.find("Dataflow:"), std::string::npos);
   EXPECT_NE(readable.find("->"), std::string::npos);
   EXPECT_NE(readable.find("port_line::GenerateModule"), std::string::npos);
-  EXPECT_NE(readable.find("port_line::GenToLpf"), std::string::npos);
-  EXPECT_EQ(readable.find(typeid(port_line::GenToLpf).name()), std::string::npos);
+  EXPECT_NE(readable.find("GenToLpf"), std::string::npos);
+  EXPECT_EQ(readable.find(typeid(tact::Topic<"GenToLpf">).name()), std::string::npos);
   EXPECT_NE(symbol.find(typeid(port_line::GenerateModule).name()), std::string::npos);
-  EXPECT_NE(symbol.find(typeid(port_line::GenToLpf).name()), std::string::npos);
+  EXPECT_NE(symbol.find(typeid(tact::Topic<"GenToLpf">).name()), std::string::npos);
 
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"port_line::GenerateModule\""), std::string::npos);

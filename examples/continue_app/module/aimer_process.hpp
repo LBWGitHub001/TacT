@@ -5,7 +5,7 @@
 #include <cstddef>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace continue_app
 {

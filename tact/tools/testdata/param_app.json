@@ -8,7 +8,7 @@
   "ports": [],
   "buses": [],
   "memories": [
-    {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
+    {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE"}
   ],
   "children": [
     {
@@ -20,7 +20,7 @@
       "trigger": "SelfTrigger",
       "ports": [],
       "buses": [
-        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE"}
       ],
       "memories": [],
       "children": []
@@ -33,10 +33,10 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "param_app::SrcToFilt", "symbol": "N9param_app9SrcToFiltE"}
+        {"dir": "out", "topic": "tact::Topic<\"SrcToFilt\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc83ELc114ELc99ELc84ELc111ELc70ELc105ELc108ELc116EEEEEE"}
       ],
       "buses": [
-        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE"}
       ],
       "memories": [],
       "children": []
@@ -49,11 +49,11 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "param_app::SrcToFilt", "symbol": "N9param_app9SrcToFiltE"},
-        {"dir": "out", "topic": "param_app::FiltToSink", "symbol": "N9param_app10FiltToSinkE"}
+        {"dir": "in", "topic": "tact::Topic<\"SrcToFilt\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc83ELc114ELc99ELc84ELc111ELc70ELc105ELc108ELc116EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"FiltToSink\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc70ELc105ELc108ELc116ELc84ELc111ELc83ELc105ELc110ELc107EEEEEE"}
       ],
       "buses": [
-        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE"}
       ],
       "memories": [],
       "children": []
@@ -66,18 +66,18 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "param_app::FiltToSink", "symbol": "N9param_app10FiltToSinkE"}
+        {"dir": "in", "topic": "tact::Topic<\"FiltToSink\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc70ELc105ELc108ELc116ELc84ELc111ELc83ELc105ELc110ELc107EEEEEE"}
       ],
       "buses": [
-        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "symbol": "N4tact10ParamTopicE"}
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE"}
       ],
       "memories": [],
       "children": []
     }
   ],
   "links": [
-    {"kind": "port", "topic": "param_app::FiltToSink", "from": "0.2", "to": "0.3"},
-    {"kind": "port", "topic": "param_app::SrcToFilt", "from": "0.1", "to": "0.2"},
-    {"kind": "bus", "scope": "global", "type": "tact::ParamTable", "topic": "tact::ParamTopic", "host": "0", "clients": ["0.0", "0.1", "0.2", "0.3"]}
+    {"kind": "port", "topic": "tact::Topic<\"FiltToSink\">", "from": "0.2", "to": "0.3"},
+    {"kind": "port", "topic": "tact::Topic<\"SrcToFilt\">", "from": "0.1", "to": "0.2"},
+    {"kind": "bus", "scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "host": "0", "clients": ["0.0", "0.1", "0.2", "0.3"]}
   ]
 }

@@ -5,7 +5,7 @@
 #include <chrono>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace continue_app
 {
@@ -17,12 +17,12 @@ struct Application;
 struct CameraModule : tact::Module<
                         Application,
                         tact::Timer<2, std::chrono::milliseconds>,
-                        tact::OutPort<Frame, CamToDet>>
+                        tact::OutPort<Frame, tact::Topic<"CamToDet">>>
 {
   using Base = tact::Module<
     Application,
     tact::Timer<2, std::chrono::milliseconds>,
-    tact::OutPort<Frame, CamToDet>>;
+    tact::OutPort<Frame, tact::Topic<"CamToDet">>>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);
@@ -39,7 +39,7 @@ struct CameraModule : tact::Module<
   void run() override;
 
  private:
-  tact::GlobalBus<Pose, PoseByTime> * pose_ = nullptr;
+  tact::GlobalBus<Pose, tact::Topic<"PoseByTime">> * pose_ = nullptr;
 };
 
 }  // namespace continue_app

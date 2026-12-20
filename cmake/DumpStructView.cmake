@@ -8,7 +8,10 @@
 find_package(Python3 COMPONENTS Interpreter)
 find_program(TACT_GRAPHVIZ_DOT NAMES dot)
 
-if(TACT_VIEW_STRUCT AND TACT_BUILD_EXAMPLES)
+set(_TACT_DUMP_STRUCT_CPP "${CMAKE_CURRENT_LIST_DIR}/../tact/tools/dump_struct.cpp")
+set(_TACT_VIEW_STRUCT_PY "${CMAKE_CURRENT_LIST_DIR}/../tact/tools/view_struct.py")
+
+if(TACT_VIEW_STRUCT)
   if(NOT Python3_Interpreter_FOUND)
     message(WARNING "TACT_VIEW_STRUCT 需要 Python3，已跳过结构图")
   else()
@@ -31,7 +34,7 @@ endif()
 # @param link_target 链接目标（静态库或 INTERFACE）
 # @param ns 示例命名空间，如 min_app
 function(tact_add_struct_view name link_target ns)
-  if(NOT TACT_VIEW_STRUCT OR NOT TACT_BUILD_EXAMPLES)
+  if(NOT TACT_VIEW_STRUCT)
     return()
   endif()
   if(NOT Python3_Interpreter_FOUND)
@@ -42,13 +45,13 @@ function(tact_add_struct_view name link_target ns)
   endif()
 
   set(_dump "${name}_dump_struct")
-  add_executable(${_dump} EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tact/tools/dump_struct.cpp")
+  add_executable(${_dump} EXCLUDE_FROM_ALL "${_TACT_DUMP_STRUCT_CPP}")
   target_link_libraries(${_dump} PRIVATE ${link_target})
   target_compile_definitions(${_dump} PRIVATE TACT_DUMP_NS=${ns})
   set_property(
     TARGET ${_dump}
     APPEND
-    PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py")
+    PROPERTY LINK_DEPENDS "${_TACT_VIEW_STRUCT_PY}")
 
   set(_struct_dir "${CMAKE_BINARY_DIR}/struct")
   set(_json "${_struct_dir}/${name}.json")
@@ -62,13 +65,13 @@ function(tact_add_struct_view name link_target ns)
       COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
       COMMAND
         "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
+        "${_TACT_VIEW_STRUCT_PY}"
         "${_json}"
         --format png
         -o "${_png}"
       COMMAND
         "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
+        "${_TACT_VIEW_STRUCT_PY}"
         "${_json}"
         --format pdf
         -o "${_pdf}"
@@ -83,7 +86,7 @@ function(tact_add_struct_view name link_target ns)
       COMMAND "$<TARGET_FILE:${_dump}>" "${_json}"
       COMMAND
         "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tact/tools/view_struct.py"
+        "${_TACT_VIEW_STRUCT_PY}"
         "${_json}"
         --format dot
         -o "${_dot}"

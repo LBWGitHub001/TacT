@@ -4,7 +4,7 @@
 #include <atomic>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace param_app
 {
@@ -12,11 +12,11 @@ namespace param_app
 struct Application;
 
 /// 链尾：打印滤波结果，并在第一帧带上 `init()` 里取出的参数。
-struct SinkModule : tact::Module<Application, tact::InputTrigger<FiltToSink>, tact::InPort<Sample, FiltToSink>>
+struct SinkModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"FiltToSink">>, tact::InPort<Sample, tact::Topic<"FiltToSink">>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger<FiltToSink>, tact::InPort<Sample, FiltToSink>>;
-  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
+    tact::Module<Application, tact::InputTrigger<tact::Topic<"FiltToSink">>, tact::InPort<Sample, tact::Topic<"FiltToSink">>>;
+  using ParamBus = tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>;
 
   /// @param parent 装配根
   explicit SinkModule(Application & parent);

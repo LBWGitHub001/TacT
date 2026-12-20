@@ -41,7 +41,7 @@ struct Host : tact::Application<>
 
 struct Reader : tact::Module<Host, tact::SelfTrigger>
 {
-  using Bus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
+  using Bus = tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>;
 
   explicit Reader(Host & host) : Module(host) {}
 

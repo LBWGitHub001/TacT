@@ -11,7 +11,7 @@ ConvolveModule::ConvolveModule(Application & parent) : Base(parent) {}
 
 void ConvolveModule::run()
 {
-  const Sample * in = this->Port::get<LpfToConv>();
+  const Sample * in = this->Port::get<tact::Topic<"LpfToConv">>();
   if (in == nullptr) {
     return;
   }

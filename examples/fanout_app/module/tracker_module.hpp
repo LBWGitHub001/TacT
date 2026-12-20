@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace fanout_app
 {
@@ -13,24 +13,24 @@ namespace fanout_app
 struct Application;
 
 /// 跟踪器：状态机放 LocalBus。同一份 TargetFrame 扇出三路：
-/// 规划（TrackToPlan）、目标信息（TrackToInfo）、debug（TrackToDebug）。
+/// 规划（tact::Topic<"TrackToPlan">）、目标信息（tact::Topic<"TrackToInfo">）、debug（tact::Topic<"TrackToDebug">）。
 ///
 /// 框架不做隐式扇出：一对多就是三个 OutPort、三个 Topic、三次显式 send。按帧号去重。
 struct TrackerModule : tact::Module<
                          Application,
-                         tact::InputTrigger<DetToTrack>,
-                         tact::InPort<Detection, DetToTrack>,
-                         tact::OutPort<TargetFrame, TrackToPlan>,
-                         tact::OutPort<TargetFrame, TrackToInfo>,
-                         tact::OutPort<TargetFrame, TrackToDebug>>
+                         tact::InputTrigger<tact::Topic<"DetToTrack">>,
+                         tact::InPort<Detection, tact::Topic<"DetToTrack">>,
+                         tact::OutPort<TargetFrame, tact::Topic<"TrackToPlan">>,
+                         tact::OutPort<TargetFrame, tact::Topic<"TrackToInfo">>,
+                         tact::OutPort<TargetFrame, tact::Topic<"TrackToDebug">>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger<DetToTrack>,
-    tact::InPort<Detection, DetToTrack>,
-    tact::OutPort<TargetFrame, TrackToPlan>,
-    tact::OutPort<TargetFrame, TrackToInfo>,
-    tact::OutPort<TargetFrame, TrackToDebug>>;
+    tact::InputTrigger<tact::Topic<"DetToTrack">>,
+    tact::InPort<Detection, tact::Topic<"DetToTrack">>,
+    tact::OutPort<TargetFrame, tact::Topic<"TrackToPlan">>,
+    tact::OutPort<TargetFrame, tact::Topic<"TrackToInfo">>,
+    tact::OutPort<TargetFrame, tact::Topic<"TrackToDebug">>>;
 
   /// @param parent 装配根
   explicit TrackerModule(Application & parent);
@@ -53,7 +53,7 @@ struct TrackerModule : tact::Module<
   void run() override;
 
  private:
-  tact::LocalBus<TrackFsmState, TrackFsm> * fsm_ = nullptr;
+  tact::LocalBus<TrackFsmState, tact::Topic<"TrackFsm">> * fsm_ = nullptr;
   int last_id_ = -1;
   TargetFrame last_target_{};
 };

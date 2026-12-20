@@ -7,7 +7,7 @@ int main()
 {
   min_app::Application app;
   app.init();
-  app.CreateGlobalBus<min_app::Transform, min_app::GimbalFrame>().put(
+  app.CreateGlobalBus<min_app::Transform, tact::Topic<"GimbalFrame">>().put(
     tact::Timestamp{0}, min_app::Transform{2});
   app.spin_once();
   std::printf(

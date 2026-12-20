@@ -2,7 +2,7 @@
 #define REFACTOR_EXAMPLES_MIN_APP_CAMERA_MODULE_HPP
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace min_app
 {
@@ -13,14 +13,14 @@ struct Application;
 struct CameraModule : tact::Module<
                         Application,
                         tact::SelfTrigger,
-                        tact::OutPort<ImageFrame, CamToDet>,
-                        tact::OutPort<ImageFrame, CamToRec>>
+                        tact::OutPort<ImageFrame, tact::Topic<"CamToDet">>,
+                        tact::OutPort<ImageFrame, tact::Topic<"CamToRec">>>
 {
   using Base = tact::Module<
     Application,
     tact::SelfTrigger,
-    tact::OutPort<ImageFrame, CamToDet>,
-    tact::OutPort<ImageFrame, CamToRec>>;
+    tact::OutPort<ImageFrame, tact::Topic<"CamToDet">>,
+    tact::OutPort<ImageFrame, tact::Topic<"CamToRec">>>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);

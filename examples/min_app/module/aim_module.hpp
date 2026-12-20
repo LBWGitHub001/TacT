@@ -2,7 +2,7 @@
 #define REFACTOR_EXAMPLES_MIN_APP_AIM_MODULE_HPP
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace min_app
 {
@@ -12,13 +12,13 @@ struct Application;
 /// 检测结果的 1-1 下游，让 Application 端口表闭合。
 struct AimModule : tact::Module<
                      Application,
-                     tact::InputTrigger<DetToAim>,
-                     tact::InPort<DetectionList, DetToAim>>
+                     tact::InputTrigger<tact::Topic<"DetToAim">>,
+                     tact::InPort<DetectionList, tact::Topic<"DetToAim">>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger<DetToAim>,
-    tact::InPort<DetectionList, DetToAim>>;
+    tact::InputTrigger<tact::Topic<"DetToAim">>,
+    tact::InPort<DetectionList, tact::Topic<"DetToAim">>>;
 
   /// @param parent 装配根
   explicit AimModule(Application & parent);

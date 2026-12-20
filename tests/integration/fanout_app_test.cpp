@@ -53,15 +53,15 @@ static_assert(std::tuple_size_v<TrackerPorts> == 4, "一个 In 加三个 Out");
 static_assert(
   std::is_same_v<
     std::tuple_element_t<1, TrackerPorts>,
-    tact::OutPort<fanout_app::TargetFrame, fanout_app::TrackToPlan>>);
+    tact::OutPort<fanout_app::TargetFrame, tact::Topic<"TrackToPlan">>>);
 static_assert(
   std::is_same_v<
     std::tuple_element_t<2, TrackerPorts>,
-    tact::OutPort<fanout_app::TargetFrame, fanout_app::TrackToInfo>>);
+    tact::OutPort<fanout_app::TargetFrame, tact::Topic<"TrackToInfo">>>);
 static_assert(
   std::is_same_v<
     std::tuple_element_t<3, TrackerPorts>,
-    tact::OutPort<fanout_app::TargetFrame, fanout_app::TrackToDebug>>);
+    tact::OutPort<fanout_app::TargetFrame, tact::Topic<"TrackToDebug">>>);
 
 TEST(FanoutApp, SameFrameReachesAllThreeBranches)
 {
@@ -93,19 +93,19 @@ TEST(FanoutApp, TopologyShowsFanOutFromTracker)
   Application app;
   app.init();
   const std::string info = app.struct_info();
-  EXPECT_EQ(count_of(info, "Out fanout_app::TrackToPlan"), 1);
-  EXPECT_EQ(count_of(info, "Out fanout_app::TrackToInfo"), 1);
-  EXPECT_EQ(count_of(info, "Out fanout_app::TrackToDebug"), 1);
+  EXPECT_EQ(count_of(info, "Out tact::Topic<\"TrackToPlan\">"), 1);
+  EXPECT_EQ(count_of(info, "Out tact::Topic<\"TrackToInfo\">"), 1);
+  EXPECT_EQ(count_of(info, "Out tact::Topic<\"TrackToDebug\">"), 1);
   EXPECT_NE(
-    info.find("fanout_app::TrackToPlan: fanout_app::TrackerModule -> fanout_app::PlannerModule"),
+    info.find("tact::Topic<\"TrackToPlan\">: fanout_app::TrackerModule -> fanout_app::PlannerModule"),
     std::string::npos);
   EXPECT_NE(
     info.find(
-      "fanout_app::TrackToInfo: fanout_app::TrackerModule -> fanout_app::InfoPublisherModule"),
+      "tact::Topic<\"TrackToInfo\">: fanout_app::TrackerModule -> fanout_app::InfoPublisherModule"),
     std::string::npos);
   EXPECT_NE(
     info.find(
-      "fanout_app::TrackToDebug: fanout_app::TrackerModule -> fanout_app::DebugPlotModule"),
+      "tact::Topic<\"TrackToDebug\">: fanout_app::TrackerModule -> fanout_app::DebugPlotModule"),
     std::string::npos);
 
   // Tracker 是第 3 个子 Module（id 0.2），links 里它有三条 Port 出边
@@ -115,8 +115,8 @@ TEST(FanoutApp, TopologyShowsFanOutFromTracker)
   EXPECT_NE(view.find("\"from\": \"0.2\", \"to\": \"0.3\""), std::string::npos);
   EXPECT_NE(view.find("\"from\": \"0.2\", \"to\": \"0.5\""), std::string::npos);
   EXPECT_NE(view.find("\"from\": \"0.2\", \"to\": \"0.6\""), std::string::npos);
-  EXPECT_NE(view.find("fanout_app::ImageByTime"), std::string::npos);
-  EXPECT_NE(view.find("fanout_app::TrackFsm"), std::string::npos);
+  EXPECT_NE(view.find("ImageByTime"), std::string::npos);
+  EXPECT_NE(view.find("TrackFsm"), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);
 }
 

@@ -12,7 +12,7 @@ set(CONTINUE_APP_HEADERS
   module/solver_process.hpp
   module/aimer_process.hpp
   module/uart_sink_module.hpp
-  module/topics.hpp)
+  module/types.hpp)
 
 # 测试链这份静态库。
 add_library(continue_app_lib STATIC ${CONTINUE_APP_SOURCES} ${CONTINUE_APP_HEADERS})

@@ -17,7 +17,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [
-        {"dir": "out", "topic": "port_line::GenToLpf", "symbol": "N9port_line8GenToLpfE"}
+        {"dir": "out", "topic": "tact::Topic<\"GenToLpf\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc71ELc101ELc110ELc84ELc111ELc76ELc112ELc102EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -31,8 +31,8 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "port_line::GenToLpf", "symbol": "N9port_line8GenToLpfE"},
-        {"dir": "out", "topic": "port_line::LpfToConv", "symbol": "N9port_line9LpfToConvE"}
+        {"dir": "in", "topic": "tact::Topic<\"GenToLpf\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc71ELc101ELc110ELc84ELc111ELc76ELc112ELc102EEEEEE"},
+        {"dir": "out", "topic": "tact::Topic<\"LpfToConv\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc76ELc112ELc102ELc84ELc111ELc67ELc111ELc110ELc118EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -46,7 +46,7 @@
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "InputTrigger",
       "ports": [
-        {"dir": "in", "topic": "port_line::LpfToConv", "symbol": "N9port_line9LpfToConvE"}
+        {"dir": "in", "topic": "tact::Topic<\"LpfToConv\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm10EEEtlA10_cLc76ELc112ELc102ELc84ELc111ELc67ELc111ELc110ELc118EEEEEE"}
       ],
       "buses": [],
       "memories": [],
@@ -54,7 +54,7 @@
     }
   ],
   "links": [
-    {"kind": "port", "topic": "port_line::LpfToConv", "from": "0.1", "to": "0.2"},
-    {"kind": "port", "topic": "port_line::GenToLpf", "from": "0.0", "to": "0.1"}
+    {"kind": "port", "topic": "tact::Topic<\"LpfToConv\">", "from": "0.1", "to": "0.2"},
+    {"kind": "port", "topic": "tact::Topic<\"GenToLpf\">", "from": "0.0", "to": "0.1"}
   ]
 }

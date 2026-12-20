@@ -5,7 +5,7 @@ add_library(
   module/controller_module.hpp
   module/source_module.hpp
   module/sink_module.hpp
-  module/topics.hpp)
+  module/types.hpp)
 target_include_directories(router_app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(router_app_lib PUBLIC tact::tact)
 

@@ -7,7 +7,7 @@
 #include <thread>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace full_app
 {

@@ -59,7 +59,7 @@ inline ParameterValue json_to_param(const ParameterValue & stored, const nlohman
 /// 唯一的参数组件。启动时把 YAML 展平进一张表，运行期按键改已有值。
 ///
 /// Module：`Timer<50>`，无业务端口。内部只维护一条
-/// `GlobalBus<ParamTable, ParamTopic>`。YAML 增删键不必改 Topic 或结构体声明；
+/// `GlobalBus<ParamTable, Topic<"ParamTopic">>`。YAML 增删键不必改 Topic 或结构体声明；
 /// 要用新键的 Module 自己 `get`。
 ///
 /// 含换行的 `source` 按 YAML 文本解析，否则当文件路径。路径按原样打开。
@@ -75,7 +75,7 @@ class Parameter : public Module<Parent, Timer<50>>
 public:
   using Base = Module<Parent, Timer<50>>;
   using typename Base::GlobalAccess;
-  using TableBus = GlobalBus<ParamTable, ParamTopic>;
+  using TableBus = GlobalBus<ParamTable, Topic<"ParamTopic">>;
 
   TableBus * table = nullptr;
 

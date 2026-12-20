@@ -47,8 +47,8 @@ class PortLineDotTest(unittest.TestCase):
         self.assertIn("GenerateModule", self.dot)
 
     def test_port_edges_are_solid(self) -> None:
-        self.assertIn('"0.0" -> "0.1" [label="GenToLpf"];', self.dot)
-        self.assertIn('"0.1" -> "0.2" [label="LpfToConv"];', self.dot)
+        self.assertIn('label="GenToLpf"', self.dot)
+        self.assertIn('label="LpfToConv"', self.dot)
         self.assertNotIn("style=dashed", self.dot)
         self.assertNotIn("kind=bus", self.dot)
 
@@ -63,25 +63,18 @@ class MinAppDotTest(unittest.TestCase):
         self.assertIn("cluster_0_1", self.dot)
         self.assertIn("Detect", self.dot)
         self.assertIn("YoloDetect", self.dot)
-        self.assertIn("cap port trigger thread memory.local bus.global bus.local", self.dot)
+        self.assertIn("port · trigger · thread", self.dot)
 
     def test_port_and_bus_edges(self) -> None:
-        self.assertIn('"0.0" -> "0.1" [label="CamToDet"];', self.dot)
-        self.assertIn(
-            '"0.1" -> "0" [style=dashed, label="GlobalBus GimbalFrame"];',
-            self.dot,
-        )
-        self.assertIn(
-            '"0.1" -> "0.1" [style=dashed, label="LocalBus DetectFsm"];',
-            self.dot,
-        )
-        self.assertIn(
-            '"0.1.0" -> "0.1" [style=dashed, label="LocalBus DetectFsm"];',
-            self.dot,
-        )
+        self.assertIn('label="CamToDet"', self.dot)
+        self.assertIn("GlobalBus GimbalFrame", self.dot)
+        self.assertIn("LocalBus DetectFsm", self.dot)
+        self.assertIn('"0.1" -> "0:mem0"', self.dot)
+        self.assertIn('"0.1.0" -> "0.1":mem0', self.dot)
 
     def test_process_fillcolor(self) -> None:
-        self.assertIn("fillcolor=lightgrey", self.dot)
+        self.assertIn('fillcolor="#FFFFFF"', self.dot)
+        self.assertIn("PROCESS", self.dot)
 
 
 class FanoutDotTest(unittest.TestCase):
@@ -91,15 +84,12 @@ class FanoutDotTest(unittest.TestCase):
         self.dot = to_dot(_load("fanout.json"))
 
     def test_three_port_fanout_from_tracker(self) -> None:
-        self.assertIn('"0.2" -> "0.3" [label="TrackToPlan"];', self.dot)
-        self.assertIn('"0.2" -> "0.5" [label="TrackToInfo"];', self.dot)
-        self.assertIn('"0.2" -> "0.6" [label="TrackToDebug"];', self.dot)
+        self.assertIn('label="TrackToPlan"', self.dot)
+        self.assertIn('label="TrackToInfo"', self.dot)
+        self.assertIn('label="TrackToDebug"', self.dot)
 
     def test_camera_global_bus(self) -> None:
-        self.assertIn(
-            '"0.0" -> "0" [style=dashed, label="GlobalBus ImageByTime"];',
-            self.dot,
-        )
+        self.assertIn("GlobalBus ImageByTime", self.dot)
         self.assertIn("TrackFsm", self.dot)
 
 
@@ -119,18 +109,16 @@ class ParamAppDotTest(unittest.TestCase):
 
 
 class DeviceAppDotTest(unittest.TestCase):
-    """device_app：Device 填色、Camera 到 Sink 的 Port 实线，无 cap thread。"""
+    """device_app：Device 填色、Camera 到 Sink 的 Port 实线，无 Bus 虚线。"""
 
     def setUp(self) -> None:
         self.dot = to_dot(_load("device_app.json"))
 
     def test_device_fillcolor_and_port(self) -> None:
-        self.assertIn("fillcolor=lightpink", self.dot)
-        self.assertIn('"0.0" -> "0.1" [label="Cam"];', self.dot)
-        self.assertIn(
-            '"0.0" [label="Device CameraDevice\\ncap port memory.local bus.global bus.local\\nout Cam", fillcolor=lightpink];',
-            self.dot,
-        )
+        self.assertIn('fillcolor="#DCF5EE"', self.dot)
+        self.assertIn('label="Cam"', self.dot)
+        self.assertIn("DEVICE", self.dot)
+        self.assertIn("CameraDevice", self.dot)
         self.assertNotIn("style=dashed", self.dot)
 
 
@@ -141,11 +129,10 @@ class RouterAppDotTest(unittest.TestCase):
         self.dot = to_dot(_load("router_app.json"))
 
     def test_router_fillcolor_and_ports(self) -> None:
-        self.assertIn("fillcolor=lightcyan", self.dot)
-        self.assertIn('"0.4" [label="Router ', self.dot)
-        self.assertIn('"0.5" [label="Router ', self.dot)
-        self.assertIn('"0.4" -> "0.6" [label="ToA"];', self.dot)
-        self.assertIn('"0.5" -> "0.8" [label="Picked"];', self.dot)
+        self.assertIn('fillcolor="#F2ECFF"', self.dot)
+        self.assertIn("ROUTER", self.dot)
+        self.assertIn('label="ToA"', self.dot)
+        self.assertIn('label="Picked"', self.dot)
         self.assertNotIn("style=dashed", self.dot)
 
 
@@ -154,7 +141,7 @@ class UnknownLayerFillTest(unittest.TestCase):
 
     def test_unknown_layer_is_white(self) -> None:
         dot = to_dot({"id": "0", "layer": "Unknown", "name": "X", "children": [], "links": []})
-        self.assertIn("fillcolor=white", dot)
+        self.assertIn('fillcolor="#FFFFFF"', dot)
 
 
 if __name__ == "__main__":

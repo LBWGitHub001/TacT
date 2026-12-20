@@ -7,7 +7,7 @@
 #include "aimer_process.hpp"
 #include "solver_process.hpp"
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace continue_app
 {
@@ -17,15 +17,15 @@ struct Application;
 /// 假检测，输入触发。同线程上接 Solver / Aimer 两个 Process，再 send 给串口。
 struct DetectorModule : tact::Module<
                           Application,
-                          tact::InputTrigger<CamToDet>,
-                          tact::InPort<Frame, CamToDet>,
-                          tact::OutPort<Command, AimToUart>>
+                          tact::InputTrigger<tact::Topic<"CamToDet">>,
+                          tact::InPort<Frame, tact::Topic<"CamToDet">>,
+                          tact::OutPort<Command, tact::Topic<"AimToUart">>>
 {
   using Base = tact::Module<
     Application,
-    tact::InputTrigger<CamToDet>,
-    tact::InPort<Frame, CamToDet>,
-    tact::OutPort<Command, AimToUart>>;
+    tact::InputTrigger<tact::Topic<"CamToDet">>,
+    tact::InPort<Frame, tact::Topic<"CamToDet">>,
+    tact::OutPort<Command, tact::Topic<"AimToUart">>>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);

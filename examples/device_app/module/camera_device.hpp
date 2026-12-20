@@ -6,7 +6,7 @@
 #include <thread>
 
 #include "tact/tact.hpp"
-#include "topics.hpp"
+#include "types.hpp"
 
 namespace device_app
 {
@@ -14,9 +14,9 @@ namespace device_app
 struct Application;
 
 /// SDK 风格相机：自持线程里 send，框架不开线程。
-struct CameraDevice : tact::Device<Application, tact::OutPort<Frame, Cam>>
+struct CameraDevice : tact::Device<Application, tact::OutPort<Frame, tact::Topic<"Cam">>>
 {
-  using Base = tact::Device<Application, tact::OutPort<Frame, Cam>>;
+  using Base = tact::Device<Application, tact::OutPort<Frame, tact::Topic<"Cam">>>;
 
   explicit CameraDevice(Application & parent) : Base(parent) {}
 
@@ -41,7 +41,7 @@ struct CameraDevice : tact::Device<Application, tact::OutPort<Frame, Cam>>
   {
     int id = 0;
     while (!stopping()) {
-      this->Port::template send<Cam>(Frame{id});
+      this->Port::template send<tact::Topic<"Cam">>(Frame{id});
       ++id;
       std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }

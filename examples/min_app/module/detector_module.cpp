@@ -42,7 +42,7 @@ void DetectorModule::init()
 
 void DetectorModule::run()
 {
-  const ImageFrame * image = this->Port::get<CamToDet>();
+  const ImageFrame * image = this->Port::get<tact::Topic<"CamToDet">>();
   if (image == nullptr) {
     return;
   }
@@ -51,7 +51,7 @@ void DetectorModule::run()
   if (tf_h) {
     tf = *tf_h->get();
   }
-  this->Port::send<DetToAim>(detect.process.apply(*image, tf));
+  this->Port::send<tact::Topic<"DetToAim">>(detect.process.apply(*image, tf));
 }
 
 }  // namespace min_app
