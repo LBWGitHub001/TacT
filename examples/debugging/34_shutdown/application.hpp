@@ -1,0 +1,35 @@
+#ifndef TACT_EXAMPLES_34_SHUTDOWN_APPLICATION_HPP
+#define TACT_EXAMPLES_34_SHUTDOWN_APPLICATION_HPP
+
+#include "tact/tact.hpp"
+
+namespace lesson_34_shutdown
+{
+using Host = tact::Application<>;
+
+/// 定时触发一次，递归停止等待中的组件。
+struct Watchdog : tact::Module<Host, tact::Timer<20>>
+{
+  using Module::Module;
+
+  void run() override { this->parent().request_stop(); }
+};
+
+/// 没有外部信号时，停机不应触发业务回调。
+struct Idle : tact::Module<Host, tact::SignalTrigger>
+{
+  using Module::Module;
+  int calls = 0;
+  void run() override { ++calls; }
+};
+
+/// 一个定时模块主动停机，另一个模块一直等待外部通知。
+struct Application : Host
+{
+  Idle idle{*this};
+  Watchdog watchdog{*this};
+};
+
+}  // namespace lesson_34_shutdown
+
+#endif  // TACT_EXAMPLES_34_SHUTDOWN_APPLICATION_HPP

@@ -47,6 +47,8 @@ tact_gtest(router_test unit/router_test.cpp)
 tact_gtest(device_test unit/device_test.cpp)
 tact_gtest(init_test unit/init_test.cpp)
 
+add_subdirectory(fixtures)
+
 tact_gtest(stage_algo_test unit/stage_algo_test.cpp)
 target_link_libraries(stage_algo_test PRIVATE min_app_lib)
 
@@ -97,7 +99,7 @@ if(TARGET tact::yaml)
     target_link_libraries(param_app_test PRIVATE param_app_lib)
     target_compile_definitions(
       param_app_test PRIVATE
-      PARAM_APP_YAML="${PROJECT_SOURCE_DIR}/examples/param_app/configs/standard.yaml")
+      PARAM_APP_YAML="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/param_app/configs/standard.yaml")
   endif()
 endif()
 
@@ -207,4 +209,16 @@ if(TARGET tact::omniscope)
       "${CMAKE_CURRENT_SOURCE_DIR}/integration/omniscope_params_e2e.py"
       $<TARGET_FILE:omniscope_params>)
   set_tests_properties(omniscope_params_e2e PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
+endif()
+
+if(TACT_BUILD_EXAMPLES)
+  # 错误示范单独编译，并验证诊断内容。正常构建只编译修正后的版本。
+  tact_compile_fail(
+    tutorial_payload ../examples/debugging/29_payload/broken.cpp
+    "check_application 同一 Topic 的 Type 必须相同")
+  tact_compile_fail(
+    tutorial_duplicate ../examples/debugging/30_duplicate/broken.cpp
+    "check_application Topic 必须 1-1")
+  set_tests_properties(compile_fail_tutorial_payload compile_fail_tutorial_duplicate
+    PROPERTIES LABELS tutorial)
 endif()
