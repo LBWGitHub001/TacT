@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>总线与存储 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html" aria-current="page">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>总线与存储</h1>
+        <p class="intro">查询带时间戳的共享数据，或保留模块内的当前状态。</p>
+        <article>
+          <h2 id="s0">GlobalBus</h2>
+          <p>在初始化阶段绑定总线。跨模块读取历史样本时使用与写入端一致的时间戳。</p>
+          <pre><code><span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Type, <span class="hljs-keyword">typename</span> Topic&gt;
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">GlobalBus</span> : <span class="hljs-keyword">public</span> IMemory&lt;Type, Topic&gt; {
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">put</span><span class="hljs-params">(Timestamp t, DataHandle&lt;Type&gt; h)</span></span>;
+  std::optional&lt;DataHandle&lt;Type&gt;&gt; <span class="hljs-built_in">at</span>(Timestamp t) <span class="hljs-type">const</span>;
+};
+</code></pre>
+          <p>
+            调用仍是
+            <code>gimbal.at(t)</code>
+            。有 GlobalBus 的组件里不写 GlobalMemory 类型。槽不在访问口上，在
+            <code>GlobalMemory</code>
+            里。
+          </p>
+          <h3 id="s1">latest 与 value</h3>
+          <p>
+            <code>const Type* latest() const</code>
+            在没有样本时返回空指针。
+            <code>const Type&amp; value() const</code>
+            在相同条件下抛出
+            <code>std::logic_error</code>
+            。若需要跨线程保留数据，请持有
+            <code>at(t)</code>
+            返回的句柄。
+          </p>
+          <h3 id="s2">IMemory</h3>
+          <p>
+            存储设计基类。与 IPort
+            <strong>不互相继承</strong>
+            。热路径
+            <strong>无虚函数</strong>
+            。用户在 Module 上不写
+            <code>IMemory</code>
+            。
+          </p>
+          <pre><code><span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Type, <span class="hljs-keyword">typename</span> Topic&gt;
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">IMemory</span> {
+  <span class="hljs-comment">// 设计基类。Buffer 在 GlobalMemory / LocalMemory 里</span>
+};
+
+<span class="hljs-keyword">using</span> GimbalFrame = tact::Topic&lt;<span class="hljs-string">"GimbalFrame"</span>&gt;;    <span class="hljs-comment">// GlobalBus：坐标系</span>
+<span class="hljs-keyword">using</span> ChassisState = tact::Topic&lt;<span class="hljs-string">"ChassisState"</span>&gt;;  <span class="hljs-comment">// GlobalBus：底盘状态</span>
+<span class="hljs-keyword">using</span> DetectFsm = tact::Topic&lt;<span class="hljs-string">"DetectFsm"</span>&gt;;        <span class="hljs-comment">// LocalBus：检测状态机</span>
+</code></pre>
+          <p>
+            Topic 是编译期类型。推荐直接写
+            <code>tact::Topic&lt;"Name"&gt;</code>
+            ，不必再为每个 Topic 建空结构体。同一种
+            <code>Type</code>
+            、两份存储，必须是两个 Topic、两个实例。热路径不按字符串查找。
+          </p>
+          <h3 id="s3">GlobalMemory</h3>
+          <pre><code><span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Type, <span class="hljs-keyword">typename</span> Topic&gt;
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">GlobalMemory</span> : <span class="hljs-keyword">public</span> GlobalBus&lt;Type, Topic&gt; {
+  <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">GlobalMemory</span><span class="hljs-params">(std::<span class="hljs-type">size_t</span> capacity)</span></span>;
+};
+</code></pre>
+          <p>
+            进程内共享。每一份实例：自己的时间表 Buffer + 一把短锁。内部可用 Channel / RingBuffer，
+            <strong>用户 API 不出现 Channel</strong>
+            。容量 1 = 只留最新。
+            <code>put</code>
+            /
+            <code>at</code>
+            就是 GlobalBus 上的方法，没有第二份对象。用户不写这个类型。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>做什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    构造
+                    <code>capacity</code>
+                  </td>
+                  <td>分配这一份时间表（Bank 第一次申请时）</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>put(t, value)</code>
+                    /
+                    <code>put(t, h)</code>
+                  </td>
+                  <td>
+                    写入。
+                    <code>t</code>
+                    必须非递减，否则拒绝、不写环
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>at(t)</code></td>
+                  <td>
+                    <strong>精确匹配</strong>
+                    <code>t</code>
+                    。没有相等样本返回空（查时间损失）
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            邻近 / 夹逼不在本期。锁在
+            <code>put</code>
+            /
+            <code>at</code>
+            内，拷完句柄再释放。谁
+            <code>put</code>
+            由带该 GlobalBus 的组件负责。
+          </p>
+          <pre><code>gimbal.<span class="hljs-built_in">put</span>(t, pose);
+<span class="hljs-keyword">auto</span> tf = gimbal.<span class="hljs-built_in">at</span>(t);  <span class="hljs-comment">// 可能空</span>
+</code></pre>
+          <h2 id="s4">LocalBus 与 LocalMemory</h2>
+          <p>
+            Local
+            <strong>也是 Bus</strong>
+            。访问口是
+            <code>LocalBus</code>
+            ；槽在
+            <code>LocalMemory</code>
+            里，二者同一对象。
+          </p>
+          <pre><code><span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Type, <span class="hljs-keyword">typename</span> Topic&gt;
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LocalBus</span> : <span class="hljs-keyword">public</span> IMemory&lt;Type, Topic&gt; {
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">put</span><span class="hljs-params">(Type value)</span></span>;           <span class="hljs-comment">// 常用：直接写值</span>
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">put</span><span class="hljs-params">(DataHandle&lt;Type&gt; h)</span></span>;   <span class="hljs-comment">// 空句柄清空；已有句柄零拷贝</span>
+  <span class="hljs-function"><span class="hljs-type">const</span> Type * <span class="hljs-title">get</span><span class="hljs-params">()</span> <span class="hljs-type">const</span></span>;
+};
+
+<span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Type, <span class="hljs-keyword">typename</span> Topic&gt;
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">LocalMemory</span> : <span class="hljs-keyword">public</span> LocalBus&lt;Type, Topic&gt; {};
+</code></pre>
+          <p>
+            本 Module 线程内。每一份实例一个当前槽。无历史、无时间戳、无锁。第一次
+            <code>CreateLocalBus</code>
+            即就绪。Process 调
+            <code>get()</code>
+            /
+            <code>put()</code>
+            ，不拥有这份存储。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>做什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>put(value)</code></td>
+                  <td>覆盖当前槽</td>
+                </tr>
+                <tr>
+                  <td><code>put(h)</code></td>
+                  <td>覆盖当前句柄；空句柄清空</td>
+                </tr>
+                <tr>
+                  <td><code>get()</code></td>
+                  <td>读当前值指针；未 put 过为空</td>
+                </tr>
+                <tr>
+                  <td><code>value()</code></td>
+                  <td>
+                    读
+                    <code>const Type &amp;</code>
+                    ；未 put 过抛异常
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>get_or(x)</code></td>
+                  <td>
+                    有值则拷贝，否则返回
+                    <code>x</code>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code>fsm.<span class="hljs-built_in">put</span>(next);
+<span class="hljs-type">const</span> FsmState *s = fsm.<span class="hljs-built_in">get</span>();
+</code></pre>
+          <h2 id="s5">Bus 权限句柄</h2>
+          <p>
+            <code>GlobalBus&lt;Type, Topic&gt; *</code>
+            默认可读可写。需要收窄权限时，用它的三个嵌套句柄类型（
+            <code>LocalBus</code>
+            同样有）：句柄可默认构造，在
+            <code>init()</code>
+            里赋值。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>句柄</th>
+                  <th>能做什么</th>
+                  <th>拷贝</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>GlobalBus&lt;T, Topic&gt;::ReadOnly</code></td>
+                  <td>
+                    <code>at(t)</code>
+                    、
+                    <code>latest()</code>
+                    、
+                    <code>value()</code>
+                  </td>
+                  <td>可拷贝</td>
+                </tr>
+                <tr>
+                  <td><code>GlobalBus&lt;T, Topic&gt;::WriteOnly</code></td>
+                  <td><code>put(t, ...)</code></td>
+                  <td>只能移动</td>
+                </tr>
+                <tr>
+                  <td><code>GlobalBus&lt;T, Topic&gt;::ReadWrite</code></td>
+                  <td>读写</td>
+                  <td>只能移动</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code><span class="hljs-keyword">auto</span> &amp; bus = <span class="hljs-keyword">this</span>-&gt;GlobalAccess::CreateGlobalBus&lt;Pose, tact::Topic&lt;<span class="hljs-string">"PoseByTime"</span>&gt;&gt;();
+<span class="hljs-function">PoseBus::WriteOnly <span class="hljs-title">writer</span><span class="hljs-params">(bus)</span></span>;      <span class="hljs-comment">// 只写</span>
+<span class="hljs-function">PoseBus::ReadOnly  <span class="hljs-title">reader</span><span class="hljs-params">(bus)</span></span>;      <span class="hljs-comment">// 只读</span>
+PoseBus::ReadOnly  down = rw;        <span class="hljs-comment">// ReadWrite 可降级成 ReadOnly</span>
+<span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">consume</span><span class="hljs-params">(PoseBus::ReadOnly r)</span></span>;   <span class="hljs-comment">// 形参收 ReadOnly，传完整 bus 也行</span>
+</code></pre>
+          <p>
+            权限只能降不能升：
+            <code>ReadWrite</code>
+            →
+            <code>ReadOnly</code>
+            ，反过来不行；
+            <code>const GlobalBus &amp;</code>
+            只能得到
+            <code>ReadOnly</code>
+            。句柄就是一个指针，没有额外开销。这是编译期类型约束，不是安全边界，拿着完整 bus 引用的人仍可写。
+            <code>CreateGlobalBus</code>
+            /
+            <code>CreateLocalBus</code>
+            不变。
+          </p>
+          <h2 id="s6">并发读取与销毁顺序</h2>
+          <ul>
+            <li>
+              <code>InPort::handle()</code>
+              返回独立的共享句柄。需要跨线程传递或跨多次读取保存载荷时，持有该句柄，或持有
+              <code>GlobalBus::at(t)</code>
+              返回的句柄。
+            </li>
+            <li>
+              <code>InPort::get()</code>
+              和
+              <code>GlobalBus::latest()/value()</code>
+              为每个读线程保留一份载荷。其他线程覆盖槽位或淘汰样本不会使本次读取失效。同一线程再次调用同一对象的这些裸指针或引用接口时，上一份保护会被替换。线程退出或对象销毁后不得继续使用返回值。
+            </li>
+            <li>
+              保护槽按对象分配，首次读取可能分配内存。槽数随并发读者峰值增长，退出线程的槽可复用，旧载荷可能保留到复用或对象销毁。
+            </li>
+          </ul>
+          <h2 id="s7">源码位置</h2>
+          <div class="sources">
+            <a href="../../tact/core/memory/bus.hpp">tact/core/memory/bus.hpp</a>
+            <a href="../../tact/core/memory/local_bus.hpp">tact/core/memory/local_bus.hpp</a>
+            <a href="../../tact/memory/memory.hpp">tact/memory/memory.hpp</a>
+          </div>
+        </article>
+        <footer>
+          <a href="router.html">
+            <small>← 上一页</small>
+            路由与分支
+          </a>
+          <a href="triggers.html">
+            <small>下一页 →</small>
+            触发器
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">GlobalBus</a>
+        <a class="h3" href="#s1">latest 与 value</a>
+        <a class="h3" href="#s2">IMemory</a>
+        <a class="h3" href="#s3">GlobalMemory</a>
+        <a class="h2" href="#s4">LocalBus 与 LocalMemory</a>
+        <a class="h2" href="#s5">Bus 权限句柄</a>
+        <a class="h2" href="#s6">并发读取与销毁顺序</a>
+        <a class="h2" href="#s7">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>

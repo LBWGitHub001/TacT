@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StructView 与绘图工具 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html" aria-current="page">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>StructView 与绘图工具</h1>
+        <p class="intro">从结构树导出 JSON，生成 DOT、SVG、PNG 或 PDF。</p>
+        <article>
+          <h2 id="s0">导出与绘图</h2>
+          <p>
+            在
+            <code>app.init()</code>
+            完成后调用
+            <code>std::string IPlugin::struct_for_view() const</code>
+            ，此时初始化阶段登记的 Bus 已可见。要取得完整拓扑，从 Application 调用该方法，将返回的 JSON
+            字符串保存为
+            <code>view.json</code>
+            。
+          </p>
+          <p>在仓库根目录执行以下命令。第一条输出 DOT 文本，第二条生成 SVG 文件。</p>
+          <pre><code>python3 tact/tools/view_struct.py view.json
+python3 tact/tools/view_struct.py view.json <span class="hljs-attr">--format</span> svg <span class="hljs-attr">-o</span> view.svg
+</code></pre>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>参数</th>
+                  <th>取值与默认行为</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>json_file</code></td>
+                  <td>
+                    必填文件路径，传
+                    <code>-</code>
+                    从标准输入读取
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--format</code></td>
+                  <td>
+                    默认
+                    <code>dot</code>
+                    。可选
+                    <code>svg</code>
+                    、
+                    <code>png</code>
+                    、
+                    <code>pdf</code>
+                    ，这三种格式需要 Graphviz 的
+                    <code>dot</code>
+                    命令
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>-o</code>
+                    /
+                    <code>--output</code>
+                  </td>
+                  <td>DOT 默认写到标准输出。其他格式必须指定输出路径</td>
+                </tr>
+                <tr>
+                  <td><code>--rankdir</code></td>
+                  <td>
+                    默认
+                    <code>LR</code>
+                    （从左向右），可选
+                    <code>TB</code>
+                    （从上到下）
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="s1">Python 接口</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>调用</th>
+                  <th>返回值与用途</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>extract_json(text)</code></td>
+                  <td>从文本中解析第一个 JSON 对象，允许前面带有结构说明</td>
+                </tr>
+                <tr>
+                  <td><code>load_view(source)</code></td>
+                  <td>
+                    从路径或标准输入标记
+                    <code>-</code>
+                    读取，返回根节点字典
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>to_dot(root, rankdir="LR")</code></td>
+                  <td>将根节点转换为 DOT 字符串，无需安装 Graphviz</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="s2">JSON 节点</h2>
+          <p>
+            根节点和子节点共用下表。沿
+            <code>children</code>
+            递归建立节点索引，再用根节点的
+            <code>links</code>
+            解析跨节点关系。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>字段</th>
+                  <th>类型</th>
+                  <th>含义</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>id</code></td>
+                  <td>字符串</td>
+                  <td>本次导出中的节点标识，保留完整路径</td>
+                </tr>
+                <tr>
+                  <td><code>layer</code></td>
+                  <td>字符串</td>
+                  <td>Application、Module、Process、Initial、Router 或 Device</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>name</code>
+                    /
+                    <code>symbol</code>
+                  </td>
+                  <td>字符串</td>
+                  <td>类型显示名与原始类型符号。成员变量名不在这两个字段中</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>capabilities</code>
+                    /
+                    <code>trigger</code>
+                  </td>
+                  <td>字符串数组 / 字符串</td>
+                  <td>已启用的能力与触发器名称</td>
+                </tr>
+                <tr>
+                  <td><code>ports</code></td>
+                  <td>对象数组</td>
+                  <td>
+                    每项含方向
+                    <code>dir</code>
+                    （
+                    <code>in</code>
+                    或
+                    <code>out</code>
+                    ）、
+                    <code>topic</code>
+                    、
+                    <code>symbol</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>buses</code>
+                    /
+                    <code>memories</code>
+                  </td>
+                  <td>对象数组</td>
+                  <td>
+                    分别记录本节点访问的总线和持有的存储。每项含
+                    <code>scope</code>
+                    、
+                    <code>type</code>
+                    、
+                    <code>topic</code>
+                    、
+                    <code>symbol</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>children</code></td>
+                  <td>节点数组</td>
+                  <td>直接子组件，空数组表示叶节点</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="s3">根节点连接表</h2>
+          <p>
+            以下为
+            <code>links</code>
+            数组的示意片段，省略了对应的节点树。
+          </p>
+          <pre><code><span class="hljs-punctuation">[</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">"kind"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"port"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"topic"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Frame"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"from"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"0.1"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"to"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"0.2"</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">"kind"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"bus"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"scope"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"global"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Pose"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"topic"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"GimbalFrame"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"host"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"0"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"clients"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"0.2"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">]</span>
+</code></pre>
+          <ul>
+            <li>
+              <strong>Port</strong>
+              的
+              <code>from</code>
+              和
+              <code>to</code>
+              分别引用发送和接收节点。每项对应一条
+              Wire。当前字段没有单独的可靠交付或路由控制标记。细分时需额外的端口声明或明确映射，不能从 Topic
+              子串推断。
+            </li>
+            <li>
+              <strong>Bus</strong>
+              的
+              <code>host</code>
+              引用存储宿主，
+              <code>clients</code>
+              列出访问节点。示例只能确定节点
+              <code>0.2</code>
+              访问了该存储，无法据此判断读写方向。
+            </li>
+            <li>
+              <strong>存储匹配</strong>
+              先按
+              <code>host</code>
+              找到宿主，再在其
+              <code>memories</code>
+              中匹配
+              <code>scope</code>
+              （
+              <code>global</code>
+              或
+              <code>local</code>
+              ）、
+              <code>topic</code>
+              和
+              <code>type</code>
+              。匹配使用完整字符串，显示时才缩写。若无法唯一定位，按设计规范标记为待定位。
+            </li>
+          </ul>
+          <h2 id="s4">源码位置</h2>
+          <div class="sources">
+            <a href="../../tact/core/plugin/iplugin.hpp">tact/core/plugin/iplugin.hpp</a>
+            <a href="../../tact/tools/view_struct.py">tact/tools/view_struct.py</a>
+          </div>
+        </article>
+        <footer>
+          <a href="parameters.html">
+            <small>← 上一页</small>
+            参数与在线更新
+          </a>
+          <a href="symbols.html">
+            <small>下一页 →</small>
+            类型与能力索引
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">导出与绘图</a>
+        <a class="h2" href="#s1">Python 接口</a>
+        <a class="h2" href="#s2">JSON 节点</a>
+        <a class="h2" href="#s3">根节点连接表</a>
+        <a class="h2" href="#s4">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>

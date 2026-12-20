@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>生命周期与线程 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html" aria-current="page">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>生命周期与线程</h1>
+        <p class="intro">初始化应用、驱动单拍和连续运行，安全停止执行。</p>
+        <article>
+          <h2 id="s0">IPlugin 与 Application</h2>
+          <ul>
+            <li>
+              必须先
+              <code>app.init()</code>
+              ：串行走整树（含 Process / Initial / Device）。未 init 则
+              <code>run</code>
+              /
+              <code>spin</code>
+              /
+              <code>spin_once</code>
+              抛
+              <code>logic_error</code>
+              。
+            </li>
+            <li>
+              <code>app.spin_once()</code>
+              ：按子表对每个子组件
+              <code>spin_once()</code>
+              。Module 与 Router 都覆盖为
+              <code>run()</code>
+              。Device / Initial / Process 用默认空实现；父 Module 不自动递归 Process。
+            </li>
+            <li>
+              <code>app.spin()</code>
+              ：只给直接子组件中
+              <code>owns_thread()</code>
+              为真的开线程，跑该组件的
+              <code>spin()</code>
+              （
+              <code>wait</code>
+              →
+              <code>run</code>
+              ，同 TaskLoop）。无
+              <code>enable_thread</code>
+              的组件不会被拉起。
+            </li>
+            <li>
+              Router 要持续工作：由某个带
+              <code>enable_thread</code>
+              的 Module 在
+              <code>run()</code>
+              里同步调用
+              <code>router.run()</code>
+              。
+            </li>
+            <li>
+              Process 要跑：由父
+              <code>Module::run()</code>
+              同步调用。
+            </li>
+            <li>
+              Device 要持续工作：靠自持线程
+              <code>send</code>
+              ；下游用 Module +
+              <code>InputTrigger</code>
+              换手。
+            </li>
+            <li>
+              <code>request_stop()</code>
+              置停、叫醒触发器和所有 Module 端口上的等待、递归子组件，然后
+              <code>spin()</code>
+              join 框架线程。Device 必须在自己的
+              <code>request_stop</code>
+              里停 SDK 并 join 自持线程。
+            </li>
+          </ul>
+          <h2 id="s1">init 与 spin_once</h2>
+          <p>
+            先初始化，再运行一个同步周期。未完成初始化时，受框架保护的运行入口会抛出
+            <code>std::logic_error</code>
+            。
+          </p>
+          <pre><code>app.<span class="hljs-built_in">init</span>();
+app.<span class="hljs-built_in">spin_once</span>();
+</code></pre>
+          <h2 id="s2">spin 与 request_stop</h2>
+          <p>
+            <code>spin()</code>
+            阻塞调用线程。由其他执行流发出停止请求，等待运行线程返回后再销毁应用。独立的设备线程由 Device
+            负责唤醒并回收。
+          </p>
+          <h2 id="s3">TaskLoop</h2>
+          <p>
+            输入 / 信号用
+            <code>TaskLoop</code>
+            （对 Module 调继承来的
+            <code>wait()</code>
+            再
+            <code>run()</code>
+            ）：
+          </p>
+          <pre><code><span class="hljs-comment">// idle → wait → busy/run → idle，直到 request_stop</span>
+<span class="hljs-function">TaskLoop&lt;DetectorModule&gt; <span class="hljs-title">loop</span><span class="hljs-params">(detector)</span></span>;
+loop.<span class="hljs-built_in">start</span>();
+loop.<span class="hljs-built_in">request_stop</span>();
+loop.<span class="hljs-built_in">join</span>();
+</code></pre>
+          <h2 id="s4">并发读取与销毁顺序</h2>
+          <ul>
+            <li>
+              <code>InPort::handle()</code>
+              返回独立的共享句柄。需要跨线程传递或跨多次读取保存载荷时，持有该句柄，或持有
+              <code>GlobalBus::at(t)</code>
+              返回的句柄。
+            </li>
+            <li>
+              <code>InPort::get()</code>
+              和
+              <code>GlobalBus::latest()/value()</code>
+              为每个读线程保留一份载荷。其他线程覆盖槽位或淘汰样本不会使本次读取失效。同一线程再次调用同一对象的这些裸指针或引用接口时，上一份保护会被替换。线程退出或对象销毁后不得继续使用返回值。
+            </li>
+            <li>
+              保护槽按对象分配，首次读取可能分配内存。槽数随并发读者峰值增长，退出线程的槽可复用，旧载荷可能保留到复用或对象销毁。
+            </li>
+            <li>
+              同一个 Application 接受多个停机请求，只有第一次请求递归调用子组件。等停机调用和
+              <code>spin()</code>
+              所在线程都返回，再销毁端口及组件。框架不支持在其他线程仍访问端口时直接销毁端口。
+            </li>
+          </ul>
+          <h2 id="s5">结构诊断</h2>
+          <p>
+            <code>struct_info()</code>
+            返回可读树，
+            <code>struct_symbol()</code>
+            保留原始类型符号。绘图使用
+            <a href="view-tools.html">struct_for_view()</a>
+            。旧入口
+            <code>info()</code>
+            已弃用。
+          </p>
+          <h2 id="s6">源码位置</h2>
+          <div class="sources">
+            <a href="../../tact/core/plugin/iplugin.hpp">tact/core/plugin/iplugin.hpp</a>
+            <a href="../../tact/component/application.hpp">tact/component/application.hpp</a>
+            <a href="../../tact/trigger/impl/task_loop.hpp">tact/trigger/impl/task_loop.hpp</a>
+          </div>
+        </article>
+        <footer>
+          <a href="components.html">
+            <small>← 上一页</small>
+            组件与装配
+          </a>
+          <a href="ports.html">
+            <small>下一页 →</small>
+            端口与可靠交付
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">IPlugin 与 Application</a>
+        <a class="h2" href="#s1">init 与 spin_once</a>
+        <a class="h2" href="#s2">spin 与 request_stop</a>
+        <a class="h2" href="#s3">TaskLoop</a>
+        <a class="h2" href="#s4">并发读取与销毁顺序</a>
+        <a class="h2" href="#s5">结构诊断</a>
+        <a class="h2" href="#s6">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>

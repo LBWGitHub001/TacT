@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>线程持有与停机 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html" aria-current="page">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>线程持有与停机</h1>
+        <article>
+          <p>
+            本文约束谁创建、谁 join 内核线程。公理见
+            <a href="Axioms.html">Axioms.md</a>
+            。层级特点见
+            <a href="Layers.html">Layers.md</a>
+            。分层见
+            <a href="Architecture.html">Architecture.md</a>
+            。何时调用
+            <code>run</code>
+            见
+            <a href="Trigger.html">Trigger.md</a>
+            。装配见
+            <a href="Encapsulation.html">Encapsulation.md</a>
+            。
+          </p>
+          <p>
+            <strong>Trigger 只存在于有框架线程的 Module</strong>
+            （A1）。
+            <code>enable_trigger</code>
+            是那条框架线程的停车位。是否由
+            <code>Application::spin()</code>
+            开一条内核线程，只看有没有混入
+            <code>enable_thread</code>
+            。
+          </p>
+          <p>
+            框架线程与自持线程不是同一种东西（A2）：前者框架创建并 join，诊断 JSON 含
+            <code>"thread"</code>
+            ；后者 Device 自己持有，框架看不见。
+          </p>
+          <h2 id="s0">谁可以持有线程</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>组件</th>
+                  <th><code>enable_thread</code></th>
+                  <th>
+                    <code>spin()</code>
+                    开线程
+                  </th>
+                  <th>私有线程</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Module（SelfTrigger / InputTrigger / SignalTrigger / Timer）</td>
+                  <td>有</td>
+                  <td>是</td>
+                  <td>否</td>
+                </tr>
+                <tr>
+                  <td>Application</td>
+                  <td>无</td>
+                  <td>否（它给子 Module 开线程）</td>
+                  <td>否</td>
+                </tr>
+                <tr>
+                  <td>Process / Algorithm</td>
+                  <td>无</td>
+                  <td>否</td>
+                  <td>否</td>
+                </tr>
+                <tr>
+                  <td><code>layer::Initial</code></td>
+                  <td>无</td>
+                  <td>否</td>
+                  <td>否</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>layer::Router</code>
+                    （DataFanout / DataSelector）
+                  </td>
+                  <td>无</td>
+                  <td>否</td>
+                  <td>否</td>
+                </tr>
+                <tr>
+                  <td><code>layer::Device</code></td>
+                  <td>无</td>
+                  <td>否</td>
+                  <td>可以；框架不创建、不 join</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            编译期钉死：只有
+            <code>layer::Module</code>
+            允许混
+            <code>enable_thread</code>
+            或
+            <code>enable_trigger</code>
+            。给 Device / Router / Initial / App / Process 混入会 static_assert「只有 Module
+            可以持有线程」或「只有 Module 可以持有 Trigger」。
+          </p>
+          <h2 id="s1">启动与停止</h2>
+          <p>
+            先串行完成组件初始化。同步测试时按登记顺序执行一拍；持续运行时，每个 Module
+            有自己的等待循环。Router 和 Process 由已有执行流调用。
+          </p>
+          <p>
+            停止请求会唤醒等待中的模块。设备必须自行停止 SDK
+            并回收私有线程。等所有停止调用和运行线程都返回后，再销毁组件。
+          </p>
+          <h2 id="s2">与 Port 的关系</h2>
+          <p>
+            Sink 等 Module 可以听数据门铃并占框架线程。DataSelector / DataFanout 做端口合并 /
+            分发，不占线程。Device 从自持线程
+            <code>send</code>
+            ，不占框架线程。控制线是普通
+            <code>InPort</code>
+            ，不是 Router 上的
+            <code>InputTrigger</code>
+            。
+          </p>
+          <h2 id="s3">并发读取</h2>
+          <p>
+            跨线程或跨多次读取保留载荷时，应持有独立的共享句柄。同一线程再次读取同一对象时，先前裸指针或引用的保护可能被替换。具体有效期见
+            <a href="memory.html">总线与存储</a>
+            。
+          </p>
+        </article>
+        <footer>
+          <a href="Dataflow.html">
+            <small>← 上一页</small>
+            数据流机制
+          </a>
+          <a href="Trigger.html">
+            <small>下一页 →</small>
+            触发机制
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">谁可以持有线程</a>
+        <a class="h2" href="#s1">启动与停止</a>
+        <a class="h2" href="#s2">与 Port 的关系</a>
+        <a class="h2" href="#s3">并发读取</a>
+      </aside>
+    </div>
+  </body>
+</html>

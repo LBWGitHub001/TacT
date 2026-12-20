@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>触发机制 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html" aria-current="page">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>触发机制</h1>
+        <article>
+          <p>
+            本文约束何时调用 Module 的
+            <code>run</code>
+            。公理见
+            <a href="Axioms.html">Axioms.md</a>
+            。分层见
+            <a href="Architecture.html">Architecture.md</a>
+            ，数据走 Port / Wire、GlobalBus / LocalBus 见
+            <a href="Dataflow.html">Dataflow.md</a>
+            ，封装见
+            <a href="Encapsulation.html">Encapsulation.md</a>
+            ，谁持有内核线程见
+            <a href="Thread.html">Thread.md</a>
+            。
+          </p>
+          <p>
+            Trigger 是
+            <strong>Module 框架线程的停车位</strong>
+            ：
+            <code>wait</code>
+            挂起这条线程，门铃 /
+            <code>notify</code>
+            叫醒，再
+            <code>run</code>
+            一拍。不运数据：图像、检测走 Port；坐标系经 GlobalBus；状态机走 LocalBus。只有 Module 可混
+            <code>enable_trigger</code>
+            。Router / Initial / Device 无 Trigger。框架是否开线程看
+            <code>enable_thread</code>
+            ，见
+            <a href="Thread.html">Thread.md</a>
+            。
+          </p>
+          <h2 id="s0">潜在线程与状态机</h2>
+          <p>
+            每个 Module 的
+            <strong>Task</strong>
+            （
+            <code>run</code>
+            所在的执行流）有 idle / busy / shutdown 状态。框架线程只看
+            <code>enable_thread</code>
+            ，见
+            <a href="Thread.html">Thread.md</a>
+            。
+          </p>
+          <ul>
+            <li>
+              每个 Module（自触发 / 输入 / 信号）混了
+              <code>enable_thread</code>
+              ：
+              <code>Application::spin()</code>
+              开一条会等待的内核线程。
+            </li>
+            <li>
+              <strong>Process 不占新线程、也没有 Trigger</strong>
+              ：由父
+              <code>Module::run()</code>
+              同步调用。
+            </li>
+            <li>
+              Router / Initial / Device 无 Trigger，也无
+              <code>enable_thread</code>
+              。Device 的持续运行靠自持线程。
+            </li>
+          </ul>
+          <p>
+            触发一旦成立，
+            <strong>立刻</strong>
+            进入
+            <code>run</code>
+            ，不等调度器排队。不要做成 ROS executor，不要按名字注册 callback。
+          </p>
+          <p>线程状态：</p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>状态</th>
+                  <th>含义</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>idle</td>
+                  <td>在 Trigger 上等待</td>
+                </tr>
+                <tr>
+                  <td>busy</td>
+                  <td>
+                    正在执行
+                    <code>run</code>
+                    （包括同步调用内部 Process）
+                  </td>
+                </tr>
+                <tr>
+                  <td>shutdown</td>
+                  <td>正在/已经停，不再接触发</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            自触发 Module 的框架
+            <code>wait()</code>
+            为空，
+            <code>run()</code>
+            必须自己阻塞（ioctl 等）；否则
+            <code>spin()</code>
+            空转。SDK 回调线程应写成 Device，不要挂 SelfTrigger。
+          </p>
+          <a class="figure" href="diagram11.svg">
+            <img src="diagram11.svg" alt="触发机制 · 结构示意图，点击放大" />
+          </a>
+          <h2 id="s1">如何选择等待条件</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>事件</th>
+                  <th>触发方式</th>
+                  <th>典型场景</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>设备调用自身阻塞</td>
+                  <td>SelfTrigger</td>
+                  <td>相机等待下一帧</td>
+                </tr>
+                <tr>
+                  <td>固定时间间隔</td>
+                  <td>Timer</td>
+                  <td>周期采样、控制</td>
+                </tr>
+                <tr>
+                  <td>指定端口有新数据</td>
+                  <td>InputTrigger</td>
+                  <td>图像到达后检测</td>
+                </tr>
+                <tr>
+                  <td>外部明确通知</td>
+                  <td>SignalTrigger</td>
+                  <td>重置状态</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            信号只负责唤醒，数据通过端口或总线传递。自触发模块若没有阻塞操作，会持续占用
+            CPU。定时器已经负责等待，业务计算中避免重复休眠。
+          </p>
+          <a class="figure" href="diagram12.svg">
+            <img src="diagram12.svg" alt="触发机制 · 结构示意图，点击放大" />
+          </a>
+          <a class="figure" href="diagram13.svg">
+            <img src="diagram13.svg" alt="触发机制 · 结构示意图，点击放大" />
+          </a>
+          <h2 id="s2">流水线前后频率不同</h2>
+          <p>
+            下游更快时，它会等待指定输入更新。上游更快时，普通端口会覆盖旧帧。若业务要求逐次确认，应选择
+            <a href="ports.html">可靠交付</a>
+            ，并保证接收方能够独立运行。
+          </p>
+        </article>
+        <footer>
+          <a href="Thread.html">
+            <small>← 上一页</small>
+            线程持有与停机
+          </a>
+          <a href="ProjectLayers.html">
+            <small>下一页 →</small>
+            业务工程分层
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">潜在线程与状态机</a>
+        <a class="h2" href="#s1">如何选择等待条件</a>
+        <a class="h2" href="#s2">流水线前后频率不同</a>
+      </aside>
+    </div>
+  </body>
+</html>

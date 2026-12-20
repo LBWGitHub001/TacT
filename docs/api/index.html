@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TACT 文档 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html" aria-current="page">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　文档首页
+        </div>
+        <h1>TACT 文档</h1>
+        <p class="intro">RoboMaster 机载视觉的 C++20 单进程计算框架。</p>
+        <article>
+          <div class="lead">
+            <a href="README.html">开始构建 →</a>
+            <a href="Encapsulation.html">装配第一个应用</a>
+          </div>
+          <h2 id="api">API 参考</h2>
+          <div class="cards">
+            <a class="card" href="components.html">
+              <strong>组件与装配 ↗</strong>
+              <span>选择 Plugin 类型，声明父子关系并检查接线。</span>
+            </a>
+            <a class="card" href="lifecycle.html">
+              <strong>生命周期与线程 ↗</strong>
+              <span>初始化应用、驱动单拍和连续运行，安全停止执行。</span>
+            </a>
+            <a class="card" href="ports.html">
+              <strong>端口与可靠交付 ↗</strong>
+              <span>按 Topic 连接一对端口，选择覆盖最新值或等待确认。</span>
+            </a>
+            <a class="card" href="router.html">
+              <strong>路由与分支 ↗</strong>
+              <span>通过控制端口分发同一帧，或从多个输入中选择一路。</span>
+            </a>
+            <a class="card" href="memory.html">
+              <strong>总线与存储 ↗</strong>
+              <span>查询带时间戳的共享数据，或保留模块内的当前状态。</span>
+            </a>
+            <a class="card" href="triggers.html">
+              <strong>触发器 ↗</strong>
+              <span>选择等待条件，控制每个 Module 启动下一拍的时机。</span>
+            </a>
+            <a class="card" href="parameters.html">
+              <strong>参数与在线更新 ↗</strong>
+              <span>加载 YAML 参数表、读取快照并验证 OmniScope 更新。</span>
+            </a>
+            <a class="card" href="view-tools.html">
+              <strong>StructView 与绘图工具 ↗</strong>
+              <span>从结构树导出 JSON，生成 DOT、SVG、PNG 或 PDF。</span>
+            </a>
+            <a class="card" href="symbols.html">
+              <strong>类型与能力索引 ↗</strong>
+              <span>按名称查询核心类型、实现细节和生命周期方法。</span>
+            </a>
+          </div>
+          <h2 id="s1">使用指南</h2>
+          <div class="cards">
+            <a class="card" href="README.html">
+              <strong>快速开始 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Architecture.html">
+              <strong>总体架构 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Axioms.html">
+              <strong>公理与定义 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Layers.html">
+              <strong>组件层级与选型 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Encapsulation.html">
+              <strong>装配一个应用 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Dataflow.html">
+              <strong>数据流机制 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Thread.html">
+              <strong>线程持有与停机 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="Trigger.html">
+              <strong>触发机制 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="ProjectLayers.html">
+              <strong>业务工程分层 ↗</strong>
+              <span></span>
+            </a>
+            <a class="card" href="StructView.html">
+              <strong>StructView 绘图设计规范 ↗</strong>
+              <span></span>
+            </a>
+          </div>
+        </article>
+        <footer>
+          <span></span>
+          <a href="README.html">
+            <small>下一页 →</small>
+            快速开始
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#api">API 参考</a>
+        <a class="h2" href="#s1">使用指南</a>
+      </aside>
+    </div>
+  </body>
+</html>

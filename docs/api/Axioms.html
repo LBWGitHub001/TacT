@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>公理与定义 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html" aria-current="page">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>公理与定义</h1>
+        <article>
+          <p>
+            以下规则用于判断组件归属、线程边界与通信方式。具体选型见
+            <a href="Layers.html">组件层级</a>
+            ，线程的创建和回收见
+            <a href="Thread.html">线程管理</a>
+            。
+          </p>
+          <h2 id="s0">公理</h2>
+          <p>
+            <strong>A0. 装配单位都是组件。</strong>
+            一切可被包含的对象都是
+            <code>IPlugin</code>
+            ，经
+            <code>Plugin&lt;Parent, Layer, 能力...&gt;</code>
+            打开能力。Port、Trigger、Memory、Bus、Wire、Highest 不是组件。
+          </p>
+          <p>
+            <strong>A1. Module ⇔ 框架线程 ⇔ Trigger。</strong>
+            三者同在或同不在。
+          </p>
+          <ul>
+            <li>
+              有 Trigger，是因为 Module 持有一条
+              <strong>框架线程</strong>
+              ：
+              <code>wait</code>
+              把这条线程挂起，门铃 /
+              <code>notify</code>
+              叫醒，再
+              <code>run</code>
+              一拍。
+            </li>
+            <li>没有框架线程，就没有 Trigger。</li>
+            <li>
+              只有
+              <code>layer::Module</code>
+              可混
+              <code>enable_trigger</code>
+              、
+              <code>enable_thread</code>
+              。
+            </li>
+            <li>
+              <code>Application::spin()</code>
+              只给
+              <code>owns_thread()</code>
+              为真的直接子组件开线程，并在停机后 join。那条线程就是该 Module 的框架线程。
+            </li>
+            <li>每个 Module 都有框架线程。同线程上的后续计算是 Module 内的 Process，不是另一种 Trigger。</li>
+          </ul>
+          <p><strong>A2. 框架线程与自持线程不是同一种东西。</strong></p>
+          <ul>
+            <li>
+              <strong>框架线程</strong>
+              ：
+              <code>enable_thread</code>
+              声明、
+              <code>spin()</code>
+              创建、
+              <code>request_stop</code>
+              叫醒
+              <code>wait</code>
+              、
+              <code>spin()</code>
+              join。诊断 JSON
+              <code>capabilities</code>
+              含
+              <code>"thread"</code>
+              。
+            </li>
+            <li>
+              <strong>自持线程</strong>
+              ：Device（或用户代码）自己
+              <code>std::thread</code>
+              / SDK 回调。框架不创建、不调度、不 join。不混
+              <code>enable_thread</code>
+              ，JSON 不含
+              <code>"thread"</code>
+              。
+            </li>
+            <li>
+              「只有 Module 可以持有线程」精确含义：
+              <strong>只有 Module 的线程由框架创建和 join。</strong>
+              Device 可以有线程，框架看不见。
+            </li>
+          </ul>
+          <p>
+            <strong>
+              A3. 一个 Module 的
+              <code>run</code>
+              / 端口，全局至多一条内核线程在碰。
+            </strong>
+            框架循环和自持不得叠在同一个 Module 上。Device 的内部循环只允许
+            <code>send</code>
+            、写自己拿到的 Bus，或调自己的
+            <code>run()</code>
+            当一拍；禁止去调别的 Module 的
+            <code>run()</code>
+            。
+          </p>
+          <p>
+            <strong>
+              A4.
+              <code>run()</code>
+              永远是一拍。
+            </strong>
+            不循环、不
+            <code>wait</code>
+            、不
+            <code>join</code>
+            。循环在框架的
+            <code>spin()</code>
+            （
+            <code>wait</code>
+            →
+            <code>run</code>
+            ）或 Device 自己的内部线程里。
+          </p>
+          <p>
+            <strong>A5. Port 按 Topic 1-1。</strong>
+            同一 Application 内每个 Topic 恰好一对同种端口（
+            <code>OutPort</code>
+            /
+            <code>InPort</code>
+            或
+            <code>ResponsePort</code>
+            /
+            <code>RequestPort</code>
+            ），Type 相同。一对多 / 多对一用 Router 做
+            <code>get</code>
+            再
+            <code>send</code>
+            ，不把一条 Wire 接到多个 In。Process 无 Port，不进这张表。
+          </p>
+          <p>
+            <strong>A6. 无 Trigger 的组件，框架不驱动其持续运行。</strong>
+            Router / Initial / Device 的
+            <code>app.spin()</code>
+            都跳过。Router 要跑，必须由某条已存在的执行流同步调
+            <code>run()</code>
+            。Device 要跑，靠自持线程。Initial 只在
+            <code>init()</code>
+            跑一次。Process 要跑，由父
+            <code>Module::run()</code>
+            同步调用。
+          </p>
+          <h2 id="s1">定义：层级</h2>
+          <p>
+            链条：
+            <code>Highest</code>
+            （无实例）→ Application → Module | Device | Router | Initial。
+            <strong>Process 只挂 Module，与 Module 不平级。</strong>
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>层级</th>
+                  <th>是什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Application</td>
+                  <td>
+                    链顶。Global Memory、GlobalBus、PortBank（
+                    <code>enable_wire</code>
+                    ）。给子 Module 开框架线程。自己无 Trigger、无
+                    <code>enable_thread</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Module</td>
+                  <td>
+                    有 Port、有 Trigger、有框架线程。可有 Local Memory 与两种 Bus。计算单元。入口
+                    <code>run()</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Process</td>
+                  <td>
+                    Module 里的一段过程。无 Port、无 Trigger、无
+                    <code>enable_thread</code>
+                    。可用 Bus（沿
+                    <code>parent()</code>
+                    追溯）。由父
+                    <code>run()</code>
+                    同步调用。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Algorithm</td>
+                  <td>
+                    Process 的变体。模板参数列出端口类型，不接线、不进 PortBank。数据由父 Module
+                    <code>get</code>
+                    /
+                    <code>send</code>
+                    或函数参数喂入。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Initial</td>
+                  <td>
+                    一次性准备。无 Port、无 Trigger、无线程。只在
+                    <code>init()</code>
+                    跑一次。可 GlobalBus。
+                    <code>init_memory</code>
+                    只能写在本类型上。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Router</td>
+                  <td>
+                    端口合并 / 分发（DataFanout / DataSelector）。有 Port，无 Trigger，无线程。
+                    <code>spin_once()</code>
+                    =
+                    <code>run()</code>
+                    。持续跑须由 Module 同步调用。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Device</td>
+                  <td>
+                    可有 Port（可空）、Local Memory 与两种 Bus。无 Trigger，无
+                    <code>enable_thread</code>
+                    。框架不
+                    <code>spin</code>
+                    、不 join。设备循环可
+                    <code>send</code>
+                    / 写 Bus；
+                    <code>request_stop</code>
+                    里用户停 SDK 并 join。
+                    <code>spin_once</code>
+                    保持默认空。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="s2">定义：能力与执行</h2>
+          <ul>
+            <li>
+              <strong>能力</strong>
+              ：
+              <code>enable_port</code>
+              /
+              <code>enable_trigger</code>
+              /
+              <code>enable_thread</code>
+              /
+              <code>enable_memory</code>
+              /
+              <code>enable_bus</code>
+              /
+              <code>enable_wire</code>
+              。没打开的能力在该类型上不存在。
+            </li>
+            <li>
+              <strong>Trigger</strong>
+              ：Module 框架线程的停车位，不是通用事件总线。三种契约：Self / Input / Signal（Timer 派生
+              Self）。
+            </li>
+            <li>
+              <strong><code>enable_thread</code></strong>
+              ：声明「请
+              <code>spin()</code>
+              给我开一条内核线程」。不是「这个对象进程里存在某条线程」。
+            </li>
+            <li>
+              <strong>
+                <code>init()</code>
+                /
+                <code>init_tree()</code>
+              </strong>
+              ：一次性准备。构造只登记与
+              <code>install_ports</code>
+              。
+              <code>app.init()</code>
+              串行走整树（先本节点
+              <code>init()</code>
+              再子组件），走完才允许
+              <code>run</code>
+              /
+              <code>spin</code>
+              /
+              <code>spin_once</code>
+              。Create*Bus、参数初值、Device 自持线程都写在
+              <code>init()</code>
+              。
+            </li>
+            <li>
+              <strong><code>spin()</code></strong>
+              ：持续跑。App 上 = 给
+              <code>owns_thread</code>
+              子组件开线程；Module 上 =
+              <code>wait</code>
+              →
+              <code>run</code>
+              直到 stop。
+            </li>
+            <li>
+              <strong><code>spin_once()</code></strong>
+              ：一拍。App 按子表递归；Module / Router 等于
+              <code>run()</code>
+              ；Device / Initial / Process 默认空。
+            </li>
+            <li>
+              <strong><code>request_stop()</code></strong>
+              ：置停、叫醒
+              <code>wait</code>
+              、递归子组件。框架随后 join 的只是
+              <code>spin()</code>
+              开出来的线程。Device 必须在自己的 override 里 join 自持线程。
+            </li>
+          </ul>
+          <h2 id="s3">定义：数据</h2>
+          <ul>
+            <li>
+              <strong>Port / Wire</strong>
+              ：跨组件直连，1-1，无记忆。用户写 In/Out，实现是 Wire。只出现在 Application 的 Module / Router /
+              Device 上。
+            </li>
+            <li>
+              <strong>GlobalBus / LocalBus</strong>
+              ：有记忆的存储口。Create*Bus 写在
+              <code>init()</code>
+              ，按类型取指针或句柄。带初值的创建（
+              <code>init_memory</code>
+              ）只能在 Initial 上。Module / Device / Process / Initial 按各自能力使用。
+            </li>
+            <li>
+              <strong>Topic</strong>
+              ：编译期类型。C++20 规范写法是
+              <code>tact::Topic&lt;"Name"&gt;</code>
+              ：字符串字面量做成类型，两端写同一个名字就是同一个
+              Topic。热路径按类型访问。示例与新代码都用字符串 Topic。
+            </li>
+            <li>
+              <strong>参数</strong>
+              ：
+              <code>Parameter</code>
+              Module 维护的共享表。启动时把 YAML 展平成
+              <code>ParamTable</code>
+              ，整份配置只占一条
+              <code>GlobalBus&lt;ParamTable, Topic&lt;"ParamTopic"&gt;&gt;</code>
+              。表内键是点号路径字符串，例如
+              <code>source.amplitude</code>
+              。
+              <code>get(key)</code>
+              返回该键上变量的引用。
+            </li>
+          </ul>
+          <h2 id="s4">换手</h2>
+          <p>
+            Device 内部线程
+            <code>send</code>
+            → Wire 门铃 → 下游
+            <strong>Module + InputTrigger</strong>
+            的
+            <code>wait</code>
+            醒来 → 框架线程
+            <code>run</code>
+            。这是外星线程进入框架世界的唯一正规边界。
+          </p>
+          <p>
+            相机 ioctl 堵在
+            <code>run()</code>
+            里、由
+            <code>spin()</code>
+            开线程的，仍是
+            <strong>Module + SelfTrigger</strong>
+            ，不是 Device。
+          </p>
+          <a class="figure" href="diagram3.svg">
+            <img src="diagram3.svg" alt="公理与定义 · 结构示意图，点击放大" />
+          </a>
+          <h2 id="s5">已知例外</h2>
+          <ul>
+            <li>
+              <strong><code>TaskLoop</code></strong>
+              ：与
+              <code>Module::spin()</code>
+              重复的第二种开线程 API。本轮不删。
+            </li>
+            <li>
+              <strong>
+                <code>SelfTrigger</code>
+                的
+                <code>wait</code>
+                为空
+              </strong>
+              ：框架线程若
+              <code>run()</code>
+              不阻塞会空转。合法用法是
+              <code>run()</code>
+              内阻塞 IO，或改用 Device。
+            </li>
+          </ul>
+          <h2 id="s6">禁止</h2>
+          <ul>
+            <li>
+              Device / Router / Initial / Process / Application 混
+              <code>enable_thread</code>
+              或
+              <code>enable_trigger</code>
+              。
+            </li>
+            <li>
+              未
+              <code>Application::init()</code>
+              就
+              <code>run</code>
+              /
+              <code>spin</code>
+              /
+              <code>spin_once</code>
+              。
+            </li>
+            <li>
+              Module / Device 上调用
+              <code>init_memory</code>
+              （没有这个成员）。
+            </li>
+            <li>Process 混 Port（不接线、不进 PortBank）。Algorithm 的端口列表只是描述。</li>
+            <li>
+              自持的设备循环调用其它 Module 的
+              <code>run()</code>
+              。
+            </li>
+            <li>把 Process 做成 Application 子组件，与 Module 平级。</li>
+          </ul>
+        </article>
+        <footer>
+          <a href="Architecture.html">
+            <small>← 上一页</small>
+            总体架构
+          </a>
+          <a href="Layers.html">
+            <small>下一页 →</small>
+            组件层级与选型
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">公理</a>
+        <a class="h2" href="#s1">定义：层级</a>
+        <a class="h2" href="#s2">定义：能力与执行</a>
+        <a class="h2" href="#s3">定义：数据</a>
+        <a class="h2" href="#s4">换手</a>
+        <a class="h2" href="#s5">已知例外</a>
+        <a class="h2" href="#s6">禁止</a>
+      </aside>
+    </div>
+  </body>
+</html>

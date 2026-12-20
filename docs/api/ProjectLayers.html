@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>业务工程分层 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html" aria-current="page">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>业务工程分层</h1>
+        <article>
+          <p>
+            本文约束
+            <strong>使用 TacT 的业务工程</strong>
+            怎么分目录。组件层级仍以
+            <a href="Axioms.html">Axioms.md</a>
+            为准：Application、Module、Process、Device、Initial、Router 的能力包不变。
+          </p>
+          <p>TacT 只规定组件与数据路。业务代码再分成三层，避免算法、Topic 和装配混在同一目录。</p>
+          <h2 id="s0">三层</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>层</th>
+                  <th>职责</th>
+                  <th>接口</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Methods</td>
+                  <td>算法</td>
+                  <td>
+                    任意来源、任意形式。
+                    <code>cv::Mat</code>
+                    、自定义结构、普通函数、已有类方法都可以。不出现
+                    <code>tact::</code>
+                    、Topic、Port、Bus。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Modules</td>
+                  <td>TacT 组合与格式兼容</td>
+                  <td>
+                    Module / Process / Device。从 Port / Bus 取出载荷，转成 Methods 需要的输入；再把 Methods
+                    的输出装回 Topic 载荷。
+                  </td>
+                </tr>
+                <tr>
+                  <td>Application</td>
+                  <td>串联</td>
+                  <td>
+                    只装配 Modules（以及 Device / Initial），形成完整程序。不写算法，不直接调用 Methods。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <a class="figure" href="diagram14.svg">
+            <img src="diagram14.svg" alt="业务工程分层 · 结构示意图，点击放大" />
+          </a>
+          <p>
+            依赖只能自上而下：
+            <code>apps → modules → methods → Driver / tools</code>
+            。
+          </p>
+          <ul>
+            <li>
+              Methods 不得 include
+              <code>modules/</code>
+              或 TacT。
+            </li>
+            <li>Modules 可以 include Methods。</li>
+            <li>Application 只 include Modules / Device / Initial。</li>
+          </ul>
+          <h2 id="s1">Methods</h2>
+          <p>只负责计算。前后接口不受 TacT 约束，也不必为了进管线而改成统一载荷。</p>
+          <p>
+            允许：
+            <code>Solver::solve(Armor &amp;)</code>
+            、
+            <code>YOLO::infer(cv::Mat)</code>
+            、
+            <code>Tracker::track(std::list&lt;Armor&gt; &amp;, time_point)</code>
+            。
+          </p>
+          <p>
+            禁止：
+            <code>tact::</code>
+            、
+            <code>CREATE_GLOBAL_BUS</code>
+            、Topic 标签、
+            <code>InPort</code>
+            /
+            <code>OutPort</code>
+            。
+          </p>
+          <h2 id="s2">Modules</h2>
+          <p>负责把 Methods 接到 TacT 上。</p>
+          <ul>
+            <li>
+              声明端口和共享状态。Topic 用
+              <code>tact::Topic&lt;"Name"&gt;</code>
+              写在端口 / Bus 上，不必另建空结构体头文件。
+            </li>
+            <li>
+              在 Process / Module 的
+              <code>run</code>
+              里做格式转换：例如从
+              <code>ArmorFrame</code>
+              取出
+              <code>Armor</code>
+              列表，调用
+              <code>Solver::solve</code>
+              ，再写回帧并
+              <code>send</code>
+              。
+            </li>
+            <li>不把算法公式写进 Module；算法实现留在 Methods。</li>
+          </ul>
+          <h2 id="s3">Application</h2>
+          <p>
+            进程装配根。成员是下一层组件，
+            <code>init()</code>
+            /
+            <code>spin()</code>
+            驱动整棵树。开火判断、PnP、EKF 不写在 Application 里。
+          </p>
+          <h2 id="s4">与组件层级的关系</h2>
+          <p>
+            Methods
+            <strong>不是</strong>
+            TacT 组件。它不是 Plugin，不进
+            <code>init_tree</code>
+            。
+          </p>
+          <p>
+            <code>module/</code>
+            里的类型才是
+            <code>tact::Module</code>
+            /
+            <code>Process</code>
+            /
+            <code>Device</code>
+            。示例根目录只放
+            <code>main</code>
+            与
+            <code>application.hpp</code>
+            /
+            <code>application.cpp</code>
+            。
+          </p>
+        </article>
+        <footer>
+          <a href="Trigger.html">
+            <small>← 上一页</small>
+            触发机制
+          </a>
+          <a href="StructView.html">
+            <small>下一页 →</small>
+            StructView 绘图设计规范
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">三层</a>
+        <a class="h2" href="#s1">Methods</a>
+        <a class="h2" href="#s2">Modules</a>
+        <a class="h2" href="#s3">Application</a>
+        <a class="h2" href="#s4">与组件层级的关系</a>
+      </aside>
+    </div>
+  </body>
+</html>

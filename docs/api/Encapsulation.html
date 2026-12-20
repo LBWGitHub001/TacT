@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>装配一个应用 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html" aria-current="page">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>装配一个应用</h1>
+        <article>
+          <p>
+            以相机、检测和录制为例，先确定每个计算步骤由谁调用，再决定哪些数据需要跨线程传递。下面的类图展示对象归属。完整声明见
+            <a href="components.html">组件与装配</a>
+            。
+          </p>
+          <a class="figure" href="diagram5.svg">
+            <img src="diagram5.svg" alt="装配一个应用 · 结构示意图，点击放大" />
+          </a>
+          <h2 id="s0">1. 声明组件</h2>
+          <p>
+            在 Application
+            中依次放入相机、检测和录制模块。模块构造时接收父应用，登记各自的端口。相机向检测和录制分别输出一条线，两路可以独立消费。
+          </p>
+          <h2 id="s1">2. 绑定状态</h2>
+          <p>
+            在初始化阶段绑定共享的云台姿态和检测模块内部的状态机。共享初值应先于消费者准备好。检测模块把姿态传给解算过程，算法本身只接收业务数据。
+          </p>
+          <h2 id="s2">3. 验证一帧</h2>
+          <p>
+            先同步运行一次，确认检测和录制看到同一帧。再切换为连续运行，观察较慢的录制分支是否影响检测。停机时按
+            <a href="Thread.html">线程管理</a>
+            回收设备和框架线程。
+          </p>
+          <h2 id="s3">继续阅读</h2>
+          <ul>
+            <li><a href="../../examples/min_app/application.hpp">最小应用源码</a></li>
+            <li><a href="ports.html">端口与可靠交付</a></li>
+            <li><a href="Dataflow.html">数据流机制</a></li>
+          </ul>
+        </article>
+        <footer>
+          <a href="Layers.html">
+            <small>← 上一页</small>
+            组件层级与选型
+          </a>
+          <a href="Dataflow.html">
+            <small>下一页 →</small>
+            数据流机制
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">1. 声明组件</a>
+        <a class="h2" href="#s1">2. 绑定状态</a>
+        <a class="h2" href="#s2">3. 验证一帧</a>
+        <a class="h2" href="#s3">继续阅读</a>
+      </aside>
+    </div>
+  </body>
+</html>

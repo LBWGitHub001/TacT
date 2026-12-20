@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>路由与分支 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html" aria-current="page">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>路由与分支</h1>
+        <p class="intro">通过控制端口分发同一帧，或从多个输入中选择一路。</p>
+        <article>
+          <h2 id="s0">Router</h2>
+          <p>端口合并 / 分发。有 Port，无 Trigger、无 Bus、无框架线程。</p>
+          <ul>
+            <li>
+              现成实现：
+              <code>DataFanout</code>
+              、
+              <code>DataSelector</code>
+              。
+            </li>
+            <li>
+              A5：一对多 / 多对一在 Router 内部
+              <code>get</code>
+              再
+              <code>send</code>
+              ，不把一条 Wire 接到多个 In。
+            </li>
+            <li>
+              <code>spin_once()</code>
+              =
+              <code>run()</code>
+              。
+              <code>app.spin()</code>
+              仍跳过它（无
+              <code>enable_thread</code>
+              ）。
+            </li>
+            <li>
+              持续跑必须由某条
+              <strong>已经存在</strong>
+              的执行流同步调用（通常是某个 Module 的
+              <code>run()</code>
+              ）。
+            </li>
+          </ul>
+          <p>
+            选它：运行期切 mask / index 的分发与合并。需要读 Bus 再决定出口的，用 Module，不要硬塞成 Router。
+          </p>
+          <h2 id="s1">DataFanout</h2>
+          <p>
+            <code>DataFanout&lt;Parent, Type, InTopic, CtrlTopic, OutTopics...&gt;</code>
+            从一个输入获取共享句柄。
+            <code>FanoutControl::mask</code>
+            的第 i 位对应输出列表中从零开始的第 i 路。每路使用独立
+            Topic。没有控制值时选中全部输出；没有输入数据时直接返回。
+          </p>
+          <h2 id="s2">DataSelector</h2>
+          <p>
+            <code>DataSelector&lt;Parent, Type, OutTopic, CtrlTopic, InTopics...&gt;</code>
+            使用
+            <code>SelectorControl::index</code>
+            选择输入。没有控制值时选第 0 路。索引越界或所选输入没有数据时，本拍不发送。
+          </p>
+          <h2 id="s3">示例 · full_app</h2>
+          <pre><code><span class="hljs-keyword">using</span> ImageRoute = tact::DataFanout&lt;
+    Application, ImageFrame, tact::Topic&lt;<span class="hljs-string">"SwitchToRoute"</span>&gt;,
+    tact::Topic&lt;<span class="hljs-string">"RouteCtrl"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"SwitchToAim"</span>&gt;,
+    tact::Topic&lt;<span class="hljs-string">"SwitchToBuff"</span>&gt;, tact::Topic&lt;<span class="hljs-string">"SwitchToClient"</span>&gt;&gt;;
+</code></pre>
+          <p>写入控制值和图像后，在当前执行流调用路由器。控制端口本身不会为路由器创建执行线程。</p>
+          <h2 id="s4">源码位置</h2>
+          <div class="sources">
+            <a href="../../tact/component/router.hpp">tact/component/router.hpp</a>
+            <a href="../../tact/component/data_fanout.hpp">tact/component/data_fanout.hpp</a>
+            <a href="../../tact/component/data_selector.hpp">tact/component/data_selector.hpp</a>
+          </div>
+        </article>
+        <footer>
+          <a href="ports.html">
+            <small>← 上一页</small>
+            端口与可靠交付
+          </a>
+          <a href="memory.html">
+            <small>下一页 →</small>
+            总线与存储
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">Router</a>
+        <a class="h2" href="#s1">DataFanout</a>
+        <a class="h2" href="#s2">DataSelector</a>
+        <a class="h2" href="#s3">示例 · full_app</a>
+        <a class="h2" href="#s4">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>
