@@ -46,6 +46,7 @@ TEST(ServerApp, ViewShowsServerAndReliablePorts)
 {
   server_app::Application app;
   const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"role\": \"Server\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"server_app::EchoServer\""), std::string::npos);
   EXPECT_NE(view.find("DoubleRequest"), std::string::npos);
   EXPECT_NE(view.find("DoubleResponse"), std::string::npos);

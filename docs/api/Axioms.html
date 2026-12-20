@@ -247,16 +247,6 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>Algorithm</td>
-                  <td>
-                    Process 的变体。模板参数列出端口类型，不接线、不进 PortBank。数据由父 Module
-                    <code>get</code>
-                    /
-                    <code>send</code>
-                    或函数参数喂入。
-                  </td>
-                </tr>
-                <tr>
                   <td>Initial</td>
                   <td>
                     一次性准备。无 Port、无 Trigger、无线程。只在
@@ -479,7 +469,7 @@
               <code>init_memory</code>
               （没有这个成员）。
             </li>
-            <li>Process 混 Port（不接线、不进 PortBank）。Algorithm 的端口列表只是描述。</li>
+            <li>Process 混 Port（不接线、不进 PortBank）。</li>
             <li>
               自持的设备循环调用其它 Module 的
               <code>run()</code>

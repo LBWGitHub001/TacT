@@ -24,7 +24,7 @@ DetectionList DetectWork::apply(const ImageFrame & image, const Transform & tf)
 }
 
 Detect::Detect(DetectorModule & m)
-    : tact::Process<DetectorModule>(m), algo(m), process{nullptr, algo}
+    : tact::Process<DetectorModule>(m), process{nullptr, algo}
 {}
 
 void Detect::init()

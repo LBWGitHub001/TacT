@@ -1,0 +1,8 @@
+digraph struct_for_view {
+  rankdir=LR;
+  compound=true;
+  graph [fontname="DejaVu Sans", pad=0.2, nodesep=0.32, ranksep=0.48, dpi=72];
+  node [fontname="DejaVu Sans", fontsize=11, margin="0.16,0.12", shape=box, style="filled,rounded"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#2D60A6", fontcolor="#224C84", penwidth=1.5, arrowsize=0.75];
+  "0.4" [style="filled,diagonals", penwidth=1.8, label=<<B>DataFanout</B><BR ALIGN="LEFT"/>IN   FrameRouteMask<BR ALIGN="LEFT"/>IN   RawImage<BR ALIGN="LEFT"/>OUT   PreviewFrame<BR ALIGN="LEFT"/>OUT   RecordFrame<BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">port</FONT><BR ALIGN="LEFT"/>>, tooltip="tact::DataFanout · 0.4", color="#6444A1", fontcolor="#6444A1", fillcolor="#F2ECFF"];
+}

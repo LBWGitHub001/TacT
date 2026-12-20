@@ -4,6 +4,7 @@ add_library(
   application.hpp
   module/camera_module.cpp
   module/camera_module.hpp
+  module/detection.hpp
   module/detector_module.cpp
   module/detector_module.hpp
   module/recorder_module.cpp

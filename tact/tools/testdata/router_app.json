@@ -69,6 +69,7 @@
     {
       "id": "0.4",
       "layer": "Router",
+      "role": "DataFanout",
       "name": "tact::DataFanout<router_app::Application, router_app::Frame, tact::Topic<\"RawImageFrameRouteMaskPreviewFrameRecordFrame\">",
       "symbol": "N4tact10DataFanoutIN10router_app11ApplicationENS1_5FrameENS_5TopicIXtlNS_11FixedStringILm9EEEtlA9_cLc82ELc97ELc119ELc73ELc109ELc97ELc103ELc101EEEEEENS4_IXtlNS5_ILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc82ELc111ELc117ELc116ELc101ELc77ELc97ELc115ELc107EEEEEEJNS4_IXtlNS5_ILm13EEEtlA13_cLc80ELc114ELc101ELc118ELc105ELc101ELc119ELc70ELc114ELc97ELc109ELc101EEEEEENS4_IXtlNS5_ILm12EEEtlA12_cLc82ELc101ELc99ELc111ELc114ELc100ELc70ELc114ELc97ELc109ELc101EEEEEEEEE",
       "capabilities": ["port"],
@@ -86,6 +87,7 @@
     {
       "id": "0.5",
       "layer": "Router",
+      "role": "DataSelector",
       "name": "tact::DataSelector<router_app::Application, router_app::Frame, tact::Topic<\"SelectedFrameFrameSelectionPrimaryFrameBackupFrame\">",
       "symbol": "N4tact12DataSelectorIN10router_app11ApplicationENS1_5FrameENS_5TopicIXtlNS_11FixedStringILm14EEEtlA14_cLc83ELc101ELc108ELc101ELc99ELc116ELc101ELc100ELc70ELc114ELc97ELc109ELc101EEEEEENS4_IXtlNS5_ILm15EEEtlA15_cLc70ELc114ELc97ELc109ELc101ELc83ELc101ELc108ELc101ELc99ELc116ELc105ELc111ELc110EEEEEEJNS4_IXtlNS5_ILm13EEEtlA13_cLc80ELc114ELc105ELc109ELc97ELc114ELc121ELc70ELc114ELc97ELc109ELc101EEEEEENS4_IXtlNS5_ILm12EEEtlA12_cLc66ELc97ELc99ELc107ELc117ELc112ELc70ELc114ELc97ELc109ELc101EEEEEEEEE",
       "capabilities": ["port"],

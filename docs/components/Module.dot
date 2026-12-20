@@ -1,0 +1,11 @@
+digraph struct_for_view {
+  rankdir=LR;
+  compound=true;
+  graph [fontname="DejaVu Sans", pad=0.2, nodesep=0.32, ranksep=0.48, dpi=72];
+  node [fontname="DejaVu Sans", fontsize=11, margin="0.16,0.12", shape=box, style="filled,rounded"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#2D60A6", fontcolor="#224C84", penwidth=1.5, arrowsize=0.75];
+  subgraph cluster_0_0 {
+    graph [style="rounded,filled", color="#265EAD", fillcolor="#E4EEFF", penwidth=1.5, margin=14, labeljust=l, labelloc=t, label=<<FONT COLOR="#265EAD" POINT-SIZE="11">MODULE   </FONT><FONT COLOR="#265EAD" POINT-SIZE="15"><B>CameraModule</B></FONT>>];
+    "0.0" [label=<SelfTrigger<BR ALIGN="LEFT"/>OUT   RawImage<BR ALIGN="LEFT"/>OUT   RecordImage<BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">port · trigger · thread</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">bus.global</FONT><BR ALIGN="LEFT"/>>, tooltip="min_app::CameraModule", color="#265EAD", fontcolor="#265EAD", fillcolor="#FFFFFF"];
+  }
+}

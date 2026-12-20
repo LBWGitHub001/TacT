@@ -26,8 +26,6 @@ classDiagram
     enable_bus Local
     parent()
   }
-  class Algorithm
-  class IAlgorithm
   class Trigger
   class InPort
   class OutPort
@@ -44,9 +42,6 @@ classDiagram
   Module --> LocalMemory : Bank lazy
   Module --> Process : compose
   Process --> Module : parent
-  Process <|-- Algorithm
-  IAlgorithm <|-- Algorithm
-  Process --> IAlgorithm : call
   Module --> GlobalBus : ref
   Module --> LocalBus : ref
   GlobalBus <|-- GlobalMemory

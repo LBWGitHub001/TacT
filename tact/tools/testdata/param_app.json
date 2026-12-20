@@ -14,13 +14,14 @@
     {
       "id": "0.0",
       "layer": "Module",
+      "role": "Parameter",
       "name": "tact::Parameter<param_app::Application>",
       "symbol": "N4tact9ParameterIN9param_app11ApplicationEEE",
       "capabilities": ["port", "trigger", "thread", "memory.local", "bus.global", "bus.local"],
       "trigger": "SelfTrigger",
       "ports": [],
       "buses": [
-        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE"}
+        {"scope": "global", "type": "tact::ParamTable", "topic": "tact::Topic<\"ParamTopic\">", "symbol": "N4tact5TopicIXtlNS_11FixedStringILm11EEEtlA11_cLc80ELc97ELc114ELc97ELc109ELc84ELc111ELc112ELc105ELc99EEEEEE", "writes": true}
       ],
       "memories": [],
       "children": []

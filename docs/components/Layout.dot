@@ -1,0 +1,35 @@
+digraph struct_for_view {
+  rankdir=LR; newrank=true;
+  compound=true;
+  graph [fontname="DejaVu Sans", pad=0.2, nodesep=0.32, ranksep=0.48, dpi=72];
+  node [fontname="DejaVu Sans", fontsize=11, margin="0.16,0.12", shape=box, style="filled,rounded"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#2D60A6", fontcolor="#224C84", penwidth=1.5, arrowsize=0.75];
+  graph [labelloc=b, labeljust=l, fontsize=11, label=<<FONT COLOR="#265EAD">■  Module</FONT>     <FONT COLOR="#875514">■  Initial</FONT>     <FONT COLOR="#8B460B">■  Parameter</FONT>>];
+  subgraph cluster_0 {
+    graph [style="rounded,filled", color="#193956", fillcolor="#F1F5FA", penwidth=2.6, margin=24, labeljust=l, labelloc=t, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" COLOR="#B8CADA"><TR><TD ALIGN="LEFT"><FONT COLOR="#193956" POINT-SIZE="11">APPLICATION   </FONT><FONT COLOR="#193956" POINT-SIZE="21"><B>layout_demo</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><TABLE BORDER="0" CELLSPACING="6" CELLPADDING="8"><TR><TD COLOR="#8B460B" BGCOLOR="#FFE7C7" TOOLTIP="tact::Parameter&lt;param_app::Application&gt;"><FONT COLOR="#8B460B"><B>Parameter</B><BR/>WRITE G3 ParamTopic</FONT></TD><TD COLOR="#875514" BGCOLOR="#FFF3D6" TOOLTIP="full_app::RefereeSeed&lt;full_app::Application&gt;"><FONT COLOR="#875514"><B>Initial · RefereeSeed</B><BR/>WRITE G4 RefereeState</FONT></TD><TD BORDER="0" WIDTH="1"> </TD></TR></TABLE></TD></TR><TR><TD HEIGHT="32"></TD></TR><HR/><TR><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="1" COLOR="#91ABC3" CELLSPACING="0" CELLPADDING="9"><TR><TD BGCOLOR="#E0EFF1"><B>GlobalBus</B></TD><TD BGCOLOR="white"><FONT COLOR="#007368"><B>G1</B></FONT>  <B>ChassisState</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">ChassisState</FONT></TD><TD BGCOLOR="white"><FONT COLOR="#007368"><B>G2</B></FONT>  <B>GimbalPose</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">GimbalPose</FONT></TD><TD BGCOLOR="white"><FONT COLOR="#007368"><B>G3</B></FONT>  <B>ParamTopic</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">ParamTable</FONT></TD><TD BGCOLOR="white"><FONT COLOR="#007368"><B>G4</B></FONT>  <B>RefereeState</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">RefereeState</FONT></TD></TR></TABLE></TD></TR><HR/><TR><TD ALIGN="LEFT" HEIGHT="74" VALIGN="BOTTOM"><FONT COLOR="#526780" POINT-SIZE="11"><B>PLUGINS   /   DATA FLOW</B></FONT></TD></TR></TABLE>>];
+    subgraph cluster_0_memory { // bus-anchor
+      graph [label="GlobalBus", color="#91ABC3"]; // bus-anchor
+      "0:mem2" [label="G3", fillcolor="white"]; // bus-anchor
+    } // bus-anchor
+    {rank=same; "0.1"; "0:mem2";} // bus-anchor
+    subgraph cluster_0_1 {
+      graph [style="rounded,filled", color="#265EAD", fillcolor="#E4EEFF", penwidth=1.5, margin=14, labeljust=l, labelloc=t, label=<<FONT COLOR="#265EAD" POINT-SIZE="11">MODULE   </FONT><FONT COLOR="#265EAD" POINT-SIZE="15"><B>SourceModule</B></FONT>>];
+      "0.1" [label=<SelfTrigger<BR ALIGN="LEFT"/>OUT   RawSample<BR ALIGN="LEFT"/><FONT COLOR="#007368"><B>G3 ParamTopic</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">port · trigger · thread</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">bus.global</FONT><BR ALIGN="LEFT"/>>, tooltip="param_app::SourceModule", color="#265EAD", fontcolor="#265EAD", fillcolor="#FFFFFF"];
+    }
+    subgraph cluster_0_2 {
+      graph [style="rounded,filled", color="#265EAD", fillcolor="#E4EEFF", penwidth=1.5, margin=14, labeljust=l, labelloc=t, label=<<FONT COLOR="#265EAD" POINT-SIZE="11">MODULE   </FONT><FONT COLOR="#265EAD" POINT-SIZE="15"><B>FilterModule</B></FONT>>];
+      "0.2" [label=<InputTrigger<BR ALIGN="LEFT"/>IN   RawSample<BR ALIGN="LEFT"/>OUT   FilteredSample<BR ALIGN="LEFT"/><FONT COLOR="#007368"><B>G3 ParamTopic</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">port · trigger · thread</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">bus.global</FONT><BR ALIGN="LEFT"/>>, tooltip="param_app::FilterModule", color="#265EAD", fontcolor="#265EAD", fillcolor="#FFFFFF"];
+    }
+    subgraph cluster_0_3 {
+      graph [style="rounded,filled", color="#265EAD", fillcolor="#E4EEFF", penwidth=1.5, margin=14, labeljust=l, labelloc=t, label=<<FONT COLOR="#265EAD" POINT-SIZE="11">MODULE   </FONT><FONT COLOR="#265EAD" POINT-SIZE="15"><B>SinkModule</B></FONT>>];
+      "0.3" [label=<InputTrigger<BR ALIGN="LEFT"/>IN   FilteredSample<BR ALIGN="LEFT"/><FONT COLOR="#007368"><B>G3 ParamTopic</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">port · trigger · thread</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">bus.global</FONT><BR ALIGN="LEFT"/>>, tooltip="param_app::SinkModule", color="#265EAD", fontcolor="#265EAD", fillcolor="#FFFFFF"];
+    }
+  }
+  "0.2" -> "0.3" [ltail=cluster_0_2, lhead=cluster_0_3, label="FilteredSample"];
+  "0.1" -> "0.2" [ltail=cluster_0_1, lhead=cluster_0_2, label="RawSample"];
+  "0.1" -> "0:mem2" [style=dashed, constraint=false, ltail=cluster_0_1, color="#007368", fontcolor="#526786", dir=none, penwidth=1.2, fontsize=9, tooltip="GlobalBus ParamTopic"]; // bus-wire ["0", 2, "0.1"]
+  "0.2" -> "0:mem2" [style=dashed, constraint=false, ltail=cluster_0_2, color="#007368", fontcolor="#526786", dir=none, penwidth=1.2, fontsize=9, tooltip="GlobalBus ParamTopic"]; // bus-wire ["0", 2, "0.2"]
+  "0.3" -> "0:mem2" [style=dashed, constraint=false, ltail=cluster_0_3, color="#007368", fontcolor="#526786", dir=none, penwidth=1.2, fontsize=9, tooltip="GlobalBus ParamTopic"]; // bus-wire ["0", 2, "0.3"]
+  // bus-wire ["0", 2, "0.0", 0, 2]
+  // bus-wire ["0", 3, "0.9", 1, 2]
+}

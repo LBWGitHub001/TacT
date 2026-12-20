@@ -83,6 +83,8 @@ TEST(ParamApp, StructViewHasPortChain)
   Application app;
   app.init();
   const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"writes\": true"), std::string::npos);
+  EXPECT_NE(view.find("\"role\": \"Parameter\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"param_app::SourceModule\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"param_app::FilterModule\""), std::string::npos);
   EXPECT_NE(view.find("\"name\": \"param_app::SinkModule\""), std::string::npos);

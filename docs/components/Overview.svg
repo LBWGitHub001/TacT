@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="825" font-family="DejaVu Sans"><rect width="100%" height="100%" fill="#f4f7fb"/><text x="26" y="48" font-size="23" font-weight="bold" fill="#193956">TACT   /   StructView</text><text x="998" y="47" text-anchor="end" font-size="14" fill="#51667d">09 COMPONENTS</text><g transform="translate(24 76)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">01   Module</text><svg x="32.82799999999999" y="39.38799999999999" width="250.34400000000002" height="181.22400000000002" viewBox="0 0 231.8 167.8"><g id="Module-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 153.4)">
+<title>struct_for_view</title>
+
+<g id="Module-clust1" class="cluster">
+<title>cluster_0_0</title>
+<path fill="#e4eeff" stroke="#265ead" stroke-width="1.5" d="M12,-8C12,-8 191,-8 191,-8 197,-8 203,-14 203,-20 203,-20 203,-119 203,-119 203,-125 197,-131 191,-131 191,-131 12,-131 12,-131 6,-131 0,-125 0,-119 0,-119 0,-20 0,-20 0,-14 6,-8 12,-8"/>
+<text text-anchor="start" x="8" y="-116" font-family="DejaVu Sans" font-size="11.00" fill="#265ead">MODULE &#160;&#160;</text>
+<text text-anchor="start" x="68" y="-116" font-family="DejaVu Sans" font-weight="bold" font-size="15.00" fill="#265ead">CameraModule</text>
+</g>
+<!-- 0.0 -->
+<g id="Module-node1" class="node">
+<title>0.0</title>
+<g id="Module-a_node1"><a xlink:title="min_app::CameraModule">
+<path fill="#ffffff" stroke="#265ead" d="M155,-91.5C155,-91.5 47,-91.5 47,-91.5 41,-91.5 35,-85.5 35,-79.5 35,-79.5 35,-34.5 35,-34.5 35,-28.5 41,-22.5 47,-22.5 47,-22.5 155,-22.5 155,-22.5 161,-22.5 167,-28.5 167,-34.5 167,-34.5 167,-79.5 167,-79.5 167,-85.5 161,-91.5 155,-91.5"/>
+<text text-anchor="start" x="47" y="-74.7" font-family="DejaVu Sans" font-size="11.00" fill="#265ead">SelfTrigger</text>
+<text text-anchor="start" x="47" y="-63.7" font-family="DejaVu Sans" font-size="11.00" fill="#265ead">OUT &#160;&#160;RawImage</text>
+<text text-anchor="start" x="47" y="-52.7" font-family="DejaVu Sans" font-size="11.00" fill="#265ead">OUT &#160;&#160;RecordImage</text>
+<text text-anchor="start" x="47" y="-43.3" font-family="DejaVu Sans" font-size="9.00" fill="#536780">port · trigger · thread</text>
+<text text-anchor="start" x="47" y="-34.3" font-family="DejaVu Sans" font-size="9.00" fill="#536780">bus.global</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(354 76)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">02   Parameter</text><svg x="33.90799999999999" y="45.867999999999995" width="248.18400000000003" height="168.264" viewBox="0 0 229.8 155.8"><g id="Parameter-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 141.4)">
+<title>struct_for_view</title>
+
+<g id="Parameter-clust1" class="cluster">
+<title>cluster_0_0</title>
+<path fill="#ffe7c7" stroke="#8b460b" stroke-width="1.5" d="M20,-8C20,-8 181,-8 181,-8 187,-8 193,-14 193,-20 193,-20 193,-107 193,-107 193,-113 187,-119 181,-119 181,-119 20,-119 20,-119 14,-119 8,-113 8,-107 8,-107 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="start" x="16" y="-104" font-family="DejaVu Sans" font-weight="bold" font-size="15.00" fill="#8b460b">Parameter</text>
+</g>
+<!-- 0.0 -->
+<g id="Parameter-node1" class="node">
+<title>0.0</title>
+<g id="Parameter-a_node1"><a xlink:title="tact::Parameter&lt;param_app::Application&gt;">
+<polygon fill="#ffffff" stroke="#8b460b" points="179,-80 34,-80 34,-84 22,-84 22,-22 179,-22 179,-80"/>
+<polyline fill="none" stroke="#8b460b" points="22,-80 34,-80 "/>
+<text text-anchor="start" x="34" y="-63.2" font-family="DejaVu Sans" font-size="11.00" fill="#8b460b">SelfTrigger</text>
+<text text-anchor="start" x="34" y="-52.2" font-family="DejaVu Sans" font-size="11.00" fill="#8b460b">BUS global &#160;&#160;ParamTopic</text>
+<text text-anchor="start" x="34" y="-42.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">port · trigger · thread</text>
+<text text-anchor="start" x="34" y="-33.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">bus.global</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(684 76)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">03   Server</text><svg x="37.14799999999998" y="39.38799999999999" width="241.70400000000004" height="181.22400000000002" viewBox="0 0 223.8 167.8"><g id="Server-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 153.4)">
+<title>struct_for_view</title>
+
+<g id="Server-clust1" class="cluster">
+<title>cluster_0_0</title>
+<path fill="#ffe7ef" stroke="#a52648" stroke-width="1.5" d="M20,-8C20,-8 175,-8 175,-8 181,-8 187,-14 187,-20 187,-20 187,-119 187,-119 187,-125 181,-131 175,-131 175,-131 20,-131 20,-131 14,-131 8,-125 8,-119 8,-119 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="start" x="16" y="-116" font-family="DejaVu Sans" font-size="11.00" fill="#a52648">Server &#160;&#160;</text>
+<text text-anchor="start" x="64" y="-116" font-family="DejaVu Sans" font-weight="bold" font-size="15.00" fill="#a52648">EchoServer</text>
+</g>
+<!-- 0.0 -->
+<g id="Server-node1" class="node">
+<title>0.0</title>
+<g id="Server-a_node1"><a xlink:title="server_app::EchoServer">
+<polygon fill="#ffffff" stroke="#a52648" points="173,-91.5 22,-91.5 22,-87.5 18,-87.5 18,-83.5 22,-83.5 22,-30.5 18,-30.5 18,-26.5 22,-26.5 22,-22.5 173,-22.5 173,-91.5"/>
+<polyline fill="none" stroke="#a52648" points="22,-87.5 26,-87.5 26,-83.5 22,-83.5 "/>
+<polyline fill="none" stroke="#a52648" points="22,-30.5 26,-30.5 26,-26.5 22,-26.5 "/>
+<text text-anchor="start" x="34" y="-74.7" font-family="DejaVu Sans" font-size="11.00" fill="#a52648">InputTrigger</text>
+<text text-anchor="start" x="34" y="-63.7" font-family="DejaVu Sans" font-size="11.00" fill="#a52648">IN &#160;&#160;DoubleRequest</text>
+<text text-anchor="start" x="34" y="-52.7" font-family="DejaVu Sans" font-size="11.00" fill="#a52648">OUT &#160;&#160;DoubleResponse</text>
+<text text-anchor="start" x="34" y="-43.3" font-family="DejaVu Sans" font-size="9.00" fill="#536780">port · trigger · thread</text>
+<text text-anchor="start" x="34" y="-34.3" font-family="DejaVu Sans" font-size="9.00" fill="#536780">bus.global</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(24 322)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">04   DataSelector</text><svg x="66.30799999999999" y="70.168" width="183.38400000000001" height="119.664" viewBox="0 0 169.8 110.8"><g id="DataSelector-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 96.4)">
+<title>struct_for_view</title>
+
+<!-- 0.5 -->
+<g id="DataSelector-node1" class="node">
+<title>0.5</title>
+<g id="DataSelector-a_node1"><a xlink:title="tact::DataSelector · 0.5">
+<polygon fill="#e1e7ff" stroke="#4338a1" stroke-width="1.8" points="141,-82 0,-82 0,0 141,0 141,-82"/>
+<polyline fill="none" stroke="#4338a1" stroke-width="1.8" points="12,-82 0,-70 "/>
+<polyline fill="none" stroke="#4338a1" stroke-width="1.8" points="0,-12 12,0 "/>
+<polyline fill="none" stroke="#4338a1" stroke-width="1.8" points="129,0 141,-12 "/>
+<polyline fill="none" stroke="#4338a1" stroke-width="1.8" points="141,-70 129,-82 "/>
+<text text-anchor="start" x="12" y="-65.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#4338a1">DataSelector</text>
+<text text-anchor="start" x="12" y="-54.2" font-family="DejaVu Sans" font-size="11.00" fill="#4338a1">IN &#160;&#160;FrameSelection</text>
+<text text-anchor="start" x="12" y="-43.2" font-family="DejaVu Sans" font-size="11.00" fill="#4338a1">IN &#160;&#160;PrimaryFrame</text>
+<text text-anchor="start" x="12" y="-32.2" font-family="DejaVu Sans" font-size="11.00" fill="#4338a1">IN &#160;&#160;BackupFrame</text>
+<text text-anchor="start" x="12" y="-21.2" font-family="DejaVu Sans" font-size="11.00" fill="#4338a1">OUT &#160;&#160;SelectedFrame</text>
+<text text-anchor="start" x="12" y="-11.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">port</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(354 322)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">05   DataFanout</text><svg x="65.76799999999999" y="70.168" width="184.46400000000003" height="119.664" viewBox="0 0 170.8 110.8"><g id="DataFanout-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 96.4)">
+<title>struct_for_view</title>
+
+<!-- 0.4 -->
+<g id="DataFanout-node1" class="node">
+<title>0.4</title>
+<g id="DataFanout-a_node1"><a xlink:title="tact::DataFanout · 0.4">
+<polygon fill="#f2ecff" stroke="#6444a1" stroke-width="1.8" points="142,-82 0,-82 0,0 142,0 142,-82"/>
+<polyline fill="none" stroke="#6444a1" stroke-width="1.8" points="12,-82 0,-70 "/>
+<polyline fill="none" stroke="#6444a1" stroke-width="1.8" points="0,-12 12,0 "/>
+<polyline fill="none" stroke="#6444a1" stroke-width="1.8" points="130,0 142,-12 "/>
+<polyline fill="none" stroke="#6444a1" stroke-width="1.8" points="142,-70 130,-82 "/>
+<text text-anchor="start" x="12" y="-65.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#6444a1">DataFanout</text>
+<text text-anchor="start" x="12" y="-54.2" font-family="DejaVu Sans" font-size="11.00" fill="#6444a1">IN &#160;&#160;FrameRouteMask</text>
+<text text-anchor="start" x="12" y="-43.2" font-family="DejaVu Sans" font-size="11.00" fill="#6444a1">IN &#160;&#160;RawImage</text>
+<text text-anchor="start" x="12" y="-32.2" font-family="DejaVu Sans" font-size="11.00" fill="#6444a1">OUT &#160;&#160;PreviewFrame</text>
+<text text-anchor="start" x="12" y="-21.2" font-family="DejaVu Sans" font-size="11.00" fill="#6444a1">OUT &#160;&#160;RecordFrame</text>
+<text text-anchor="start" x="12" y="-11.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">port</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(684 322)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">06   Device</text><svg x="79.26799999999999" y="82.048" width="157.46400000000003" height="95.904" viewBox="0 0 145.8 88.8"><g id="Device-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 74.4)">
+<title>struct_for_view</title>
+
+<!-- 0.0 -->
+<g id="Device-node1" class="node">
+<title>0.0</title>
+<g id="Device-a_node1"><a xlink:title="device_app::CameraDevice">
+<path fill="#dcf5ee" stroke="#086959" d="M105,-60C105,-60 12,-60 12,-60 6,-60 0,-54 0,-48 0,-48 0,-12 0,-12 0,-6 6,0 12,0 12,0 105,0 105,0 111,0 117,-6 117,-12 117,-12 117,-48 117,-48 117,-54 111,-60 105,-60"/>
+<text text-anchor="start" x="12" y="-43.2" font-family="DejaVu Sans" font-size="11.00" fill="#086959">DEVICE</text>
+<text text-anchor="start" x="12" y="-32.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#086959">CameraDevice</text>
+<text text-anchor="start" x="12" y="-21.2" font-family="DejaVu Sans" font-size="11.00" fill="#086959">OUT &#160;&#160;RawImage</text>
+<text text-anchor="start" x="12" y="-11.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">port · bus.global</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(24 568)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">07   Initial</text><svg x="52.26799999999999" y="82.048" width="211.46400000000003" height="95.904" viewBox="0 0 195.8 88.8"><g id="Initial-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 74.4)">
+<title>struct_for_view</title>
+
+<!-- 0.0 -->
+<g id="Initial-node1" class="node">
+<title>0.0</title>
+<g id="Initial-a_node1"><a xlink:title="full_app::RefereeSeed&lt;full_app::Application&gt;">
+<path fill="#fff3d6" stroke="#875514" d="M155,-60C155,-60 12,-60 12,-60 6,-60 0,-54 0,-48 0,-48 0,-12 0,-12 0,-6 6,0 12,0 12,0 155,0 155,0 161,0 167,-6 167,-12 167,-12 167,-48 167,-48 167,-54 161,-60 155,-60"/>
+<text text-anchor="start" x="12" y="-43.2" font-family="DejaVu Sans" font-size="11.00" fill="#875514">INITIAL</text>
+<text text-anchor="start" x="12" y="-32.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#875514">RefereeSeed</text>
+<text text-anchor="start" x="12" y="-21.2" font-family="DejaVu Sans" font-size="11.00" fill="#875514">BUS global &#160;&#160;RefereeState</text>
+<text text-anchor="start" x="12" y="-11.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">bus.global</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(354 568)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">08   Process</text><svg x="56.587999999999994" y="82.048" width="202.824" height="95.904" viewBox="0 0 187.8 88.8"><g id="Process-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 74.4)">
+<title>struct_for_view</title>
+
+<!-- 0.1.0 -->
+<g id="Process-node1" class="node">
+<title>0.1.0</title>
+<g id="Process-a_node1"><a xlink:title="continue_app::SolverProcess">
+<path fill="#ffffff" stroke="#3667a4" d="M147,-60C147,-60 12,-60 12,-60 6,-60 0,-54 0,-48 0,-48 0,-12 0,-12 0,-6 6,0 12,0 12,0 147,0 147,0 153,0 159,-6 159,-12 159,-12 159,-48 159,-48 159,-54 153,-60 147,-60"/>
+<text text-anchor="start" x="12" y="-43.2" font-family="DejaVu Sans" font-size="11.00" fill="#3667a4">PROCESS</text>
+<text text-anchor="start" x="12" y="-32.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#3667a4">SolverProcess</text>
+<text text-anchor="start" x="12" y="-21.2" font-family="DejaVu Sans" font-size="11.00" fill="#3667a4">BUS global &#160;&#160;GimbalPose</text>
+<text text-anchor="start" x="12" y="-11.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">bus.global</text>
+</a>
+</g>
+</g>
+</g>
+</svg></g><g transform="translate(684 568)"><rect width="316" height="232" rx="10" fill="white" stroke="#d5dee8"/><text x="16" y="25" font-size="13" font-weight="bold" fill="#44566d">09   Application</text><svg x="16.087999999999994" y="18.86799999999998" width="283.824" height="222.26400000000004" viewBox="0 0 262.8 205.8"><g transform="translate(24 18) scale(.82)"><g id="Application-graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 191.4)">
+<title>struct_for_view</title>
+
+<g id="Application-clust1" class="cluster">
+<title>cluster_0</title>
+<path fill="#f1f5fa" stroke="#193956" stroke-width="2.6" d="M20,-8C20,-8 214,-8 214,-8 220,-8 226,-14 226,-20 226,-20 226,-157 226,-157 226,-163 220,-169 214,-169 214,-169 20,-169 20,-169 14,-169 8,-163 8,-157 8,-157 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="start" x="16" y="-149.2" font-family="DejaVu Sans" font-size="11.00" fill="#193956">APPLICATION &#160;&#160;</text>
+<text text-anchor="start" x="99" y="-149.2" font-family="DejaVu Sans" font-weight="bold" font-size="21.00" fill="#193956">min_app</text>
+</g>
+<!-- 0 -->
+<g id="Application-node1" class="node">
+<title>0</title>
+<g id="Application-a_node1"><a xlink:title="min_app::Application">
+<polygon fill="#ffffff" stroke="transparent" points="32,-73 32,-113 202,-113 202,-73 32,-73"/>
+<polygon fill="none" stroke="#91abc3" points="32,-73 32,-113 202,-113 202,-73 32,-73"/>
+<text text-anchor="start" x="42" y="-95.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#193956">Shared memory</text>
+<text text-anchor="start" x="42" y="-85.8" font-family="DejaVu Sans" font-size="9.00" fill="#536780">memory.global · bus.global · wire</text>
+<polygon fill="#f0f6fb" stroke="transparent" points="32,-32 32,-73 202,-73 202,-32 32,-32"/>
+<polygon fill="none" stroke="#91abc3" points="32,-32 32,-73 202,-73 202,-32 32,-32"/>
+<text text-anchor="start" x="80.5" y="-55.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00" fill="#193956">GimbalPose</text>
+<text text-anchor="start" x="63" y="-45" font-family="DejaVu Sans" font-size="10.00" fill="#506987">GlobalBus · Transform</text>
+</a>
+</g>
+</g>
+</g>
+</g></svg></g></svg>

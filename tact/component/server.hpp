@@ -84,6 +84,10 @@ class Server : public Module<
   /// @param req 已 take 的请求
   /// @return 写入 ResponsePort 的回复
   virtual Response serve(const Request & req) = 0;
+
+ private:
+  /// 诊断时保留 Server 角色，即使业务类改名也能识别。
+  const char * view_role() const override { return "Server"; }
 };
 
 }  // namespace tact

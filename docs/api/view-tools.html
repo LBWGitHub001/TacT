@@ -182,6 +182,15 @@ python3 tact/tools/view_struct.py view.json <span class="hljs-attr">--format</sp
                   <td>Application、Module、Process、Initial、Router 或 Device</td>
                 </tr>
                 <tr>
+                  <td><code>role</code></td>
+                  <td>可选字符串</td>
+                  <td>
+                    专用绘图角色。Module 可为 Parameter 或 Server，Router 可为 DataFanout 或
+                    DataSelector。Process 按层级显示。该字段不改变调度与接线。旧 JSON
+                    仅能从框架类型全名恢复角色；业务派生类需重新导出。未知角色按原层级绘制。
+                  </td>
+                </tr>
+                <tr>
                   <td>
                     <code>name</code>
                     /
@@ -272,6 +281,7 @@ python3 tact/tools/view_struct.py view.json <span class="hljs-attr">--format</sp
               列出访问节点。示例只能确定节点
               <code>0.2</code>
               访问了该存储，无法据此判断读写方向。
+              绘图时将 Process 的 GlobalBus 访问合并到所属 Module，同一槽位只接一次。Initial 和 Parameter 的 <code>buses</code> 项带有 <code>writes: true</code> 时，橙色箭头指向对应的 GlobalBus 槽位。LocalBus 仅在所属 Module 内列出槽位，不画接线。
             </li>
             <li>
               <strong>存储匹配</strong>

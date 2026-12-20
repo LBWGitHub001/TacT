@@ -59,6 +59,9 @@ class DataSelector : public Router<
   }
 
  private:
+  /// 诊断时保留 DataSelector 角色，即使业务类改名也能识别。
+  const char * view_role() const override { return "DataSelector"; }
+
   DataHandle<Type> pick() const
   {
     const SelectorControl * c = this->Port::template get<CtrlTopic>();

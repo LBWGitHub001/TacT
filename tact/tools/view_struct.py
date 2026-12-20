@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """把 ``struct_for_view`` JSON 画成 Graphviz。
 
-组件是 Application / Module / Process / Initial / Router / Device。
+组件保留六种层级，专用组件按 role 区分配色和标签。
 节点上写出激活的能力、Port、Bus 使用和本节点 Memory；Port 用实线，
-Bus 用虚线从 client 指到 host。Memory 不是一层组件。
+GlobalBus 横向分格，虚线接到模块外框。局部存储在所属组件中横排。
 
 不依赖第三方 Python 包。``--format png|svg|pdf`` 时调用系统里的 ``dot``。
 """
@@ -18,7 +18,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-# 每层采用一组边框和背景色，层级同时由文字表示。
+# 角色决定标题和配色，容器归属与连线始终使用原始层级。
 _PALETTE = {
     "Application": ("#193956", "#F1F5FA"),
     "Module": ("#265EAD", "#E4EEFF"),
@@ -26,7 +26,49 @@ _PALETTE = {
     "Initial": ("#875514", "#FFF3D6"),
     "Device": ("#086959", "#DCF5EE"),
     "Router": ("#6444A1", "#F2ECFF"),
+    "Parameter": ("#8B460B", "#FFE7C7"),
+    "Server": ("#A52648", "#FFE7EF"),
+    "DataFanout": ("#6444A1", "#F2ECFF"),
+    "DataSelector": ("#4338A1", "#E1E7FF"),
 }
+
+_ROLE_LAYER = {
+    "Parameter": "Module",
+    "Server": "Module",
+    "DataFanout": "Router",
+    "DataSelector": "Router",
+}
+
+
+def _view_role(node: Mapping[str, Any]) -> str:
+    """优先读取导出角色。旧数据只认框架类型全名，避免误判业务类名。"""
+    layer = str(node.get("layer", "?"))
+    role = node.get("role")
+    if role is None:
+        base = str(node.get("name", "")).partition("<")[0]
+        role = base.removeprefix("tact::") if base.startswith("tact::") else ""
+    if isinstance(role, str) and _ROLE_LAYER.get(role) == layer:
+        return role
+    return layer
+
+
+def _legend(root: Mapping[str, Any]) -> str:
+    """只列图中出现的角色，每行最多四项，图例不参与节点布局。"""
+    roles = set()
+
+    def collect(node: Mapping[str, Any]) -> None:
+        roles.add(_view_role(node))
+        for child in node.get("children") or []:
+            collect(child)
+
+    collect(root)
+    entries = [
+        f'<FONT COLOR="{color}">■  {role}</FONT>'
+        for role, (color, _) in _PALETTE.items()
+        if role in roles and role != "Application"
+    ]
+    rows = ["     ".join(entries[i : i + 4]) for i in range(0, len(entries), 4)]
+    return '<BR ALIGN="LEFT"/>'.join(rows)
 
 
 def extract_json(text: str) -> dict[str, Any]:
@@ -110,7 +152,8 @@ def _title(node: Mapping[str, Any]) -> str:
     name = str(node.get("name", "?"))
     if node.get("layer") == "Application":
         return name.rpartition("::")[0] if name.endswith("::Application") else name
-    short = _short_name(name)
+    # 模板内部可能有多个 Topic；标题只取最外层组件，主题逐项显示在端口行。
+    short = _short_name(name.partition("<")[0])
     # 泛型设备的驱动类型用于区分多个相同包装器。
     if short == "DriverDevice" and ", " in name:
         return short + " · " + _short_name(name.split(", ", 1)[1].rstrip(">"))
@@ -130,56 +173,81 @@ def _memory_key(host: str, item: Mapping[str, Any]) -> tuple[str, ...]:
 def _memory_table(
     node: Mapping[str, Any], heading: str, targets: dict[tuple[str, ...], str]
 ) -> str:
-    """同一宿主的 Memory 共用一个外框，每一行提供独立的 Graphviz 连接点。"""
+    """接口使用浅色底，同一宿主的存储在下方一行横排，分别保留连接点。"""
     host = str(node.get("id", "?"))
-    rows = [
-        '<TABLE BORDER="1" COLOR="#526E8D" CELLBORDER="0" CELLSPACING="0" CELLPADDING="10">',
-        f'<TR><TD BGCOLOR="#193956"><FONT COLOR="white">{heading}</FONT></TD></TR>',
-    ]
+    cells = []
     for index, memory in enumerate(node["memories"]):
         port = f"mem{index}"
         targets[_memory_key(host, memory)] = f"{_quote_id(host)}:{port}"
         topic = html.escape(_short_name(str(memory.get("topic", ""))))
         payload = html.escape(_short_name(str(memory.get("type", ""))))
-        scope = html.escape(str(memory.get("scope", "")).upper())
-        fill = "#FFFFFF" if index % 2 == 0 else "#EAF0F8"
-        rows.append(
-            f'<TR><TD PORT="{port}" ALIGN="LEFT" HEIGHT="54" BGCOLOR="{fill}">'
-            f'<B>{topic}</B><BR ALIGN="LEFT"/>'
-            f'<FONT COLOR="#506987" POINT-SIZE="10">{scope}   {payload}</FONT>'
-            '<BR ALIGN="LEFT"/></TD></TR>'
+        scope = "GlobalBus" if memory.get("scope") == "global" else "LocalBus"
+        cells.append(
+            f'<TD PORT="{port}" BGCOLOR="#F0F6FB"><B>{topic}</B><BR/>'
+            f'<FONT COLOR="#506987" POINT-SIZE="10">{scope} · {payload}</FONT></TD>'
         )
-    return "".join(rows) + "</TABLE>"
-
-
-def _memory_band(
-    lines: list[str],
-    root: Mapping[str, Any],
-    indent: str,
-    targets: dict[tuple[str, ...], str],
-) -> None:
-    """把共享存储布置在数据流上方，各存储与使用它的组件尽量对齐。"""
-    host = str(root["id"])
-    lines.append(f"{indent}subgraph {_cluster_name(host)}_memory {{")
-    lines.append(
-        f'{indent}  graph [label="SHARED MEMORY", labeljust=l, labelloc=b, '
-        'fontcolor="#193956", fontsize=13, style="rounded,filled", '
-        'fillcolor="#DFE9F3", color="#526E8D", margin=16, penwidth=1.5];'
+    return (
+        '<TABLE BORDER="0" COLOR="#91ABC3" CELLBORDER="1" CELLSPACING="0" CELLPADDING="9">'
+        f'<TR><TD COLSPAN="{len(cells)}" ALIGN="LEFT" BGCOLOR="#FFFFFF">{heading}</TD></TR>'
+        f"<TR>{''.join(cells)}</TR></TABLE>"
     )
 
-    for index, memory in enumerate(root["memories"]):
-        key = _memory_key(host, memory)
-        endpoint = _quote_id(f"{host}:mem{index}")
-        targets[key] = endpoint
-        topic = html.escape(_short_name(key[2]))
-        payload = html.escape(_short_name(key[3]))
-        scope = html.escape(key[1].upper())
-        lines.append(
-            f"{indent}  {endpoint} [label=<<B>{topic}</B><BR/>"
-            f'<FONT POINT-SIZE="10">{scope}   {payload}</FONT>>, '
-            'fillcolor="white", color="#526E8D", fontcolor="#193956"];'
+
+_HEADER_TABLE = (
+    '<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" COLOR="#B8CADA">'
+)
+
+
+def _application_header(
+    root: Mapping[str, Any], heading: str, setup: Sequence[Mapping[str, Any]]
+) -> str:
+    """把应用、初始化组件、全局总线放在固定表头，Port 排序只作用于下方计算区。"""
+    rows = [f'<TR><TD ALIGN="LEFT">{heading}</TD></TR>']
+    cards = []
+    for node in setup:
+        role = _view_role(node)
+        color, fill = _PALETTE[role]
+        name = _title(node)
+        label = role if name == role else f"{role} · {name}"
+        topics = [
+            html.escape(_short_name(bus["topic"])) for bus in node.get("buses", [])
+        ]
+        topics.extend(node.get("global_refs", []))
+        detail = "<BR/>" + " │ ".join(topics) if topics else ""
+        cards.append(
+            f'<TD COLOR="{color}" BGCOLOR="{fill}" TOOLTIP="{html.escape(str(node.get("name", "")))}">'
+            f'<FONT COLOR="{color}"><B>{html.escape(label)}</B>{detail}</FONT></TD>'
         )
-    lines.append(indent + "}")
+    if cards:
+        cards.append('<TD BORDER="0" WIDTH="1"> </TD>')
+        rows.append(
+            '<TR><TD ALIGN="LEFT"><TABLE BORDER="0" CELLSPACING="6" CELLPADDING="8"><TR>'
+            + "".join(cards)
+            + "</TR></TABLE></TD></TR>"
+        )
+    if root.get("writes"):
+        # 每次写入独占一条通道，槽位上方留出箭头空间。
+        gap = 14 + 9 * len(root["writes"])
+        rows[-1] += f'<TR><TD HEIGHT="{gap}"></TD></TR>'
+    memories = root.get("memories") or []
+    if memories:
+        cells = ['<TD BGCOLOR="#E0EFF1"><B>GlobalBus</B></TD>']
+        for i, memory in enumerate(memories, 1):
+            topic = html.escape(_short_name(memory["topic"]))
+            payload = html.escape(_short_name(memory.get("type", "")))
+            cells.append(
+                f'<TD BGCOLOR="white"><FONT COLOR="#007368"><B>G{i}</B></FONT>  '
+                f'<B>{topic}</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">{payload}</FONT></TD>'
+            )
+        rows.append(
+            '<TR><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="1" COLOR="#91ABC3" CELLSPACING="0" CELLPADDING="9"><TR>'
+            + "".join(cells)
+            + "</TR></TABLE></TD></TR>"
+        )
+    rows.append(
+        f'<TR><TD ALIGN="LEFT" HEIGHT="{30 + 11 * len(memories)}" VALIGN="BOTTOM"><FONT COLOR="#526780" POINT-SIZE="11"><B>PLUGINS   /   DATA FLOW</B></FONT></TD></TR>'
+    )
+    return _HEADER_TABLE + "<HR/>".join(rows) + "</TABLE>"
 
 
 def _emit_tree(
@@ -195,50 +263,73 @@ def _emit_tree(
     """
     children = node.get("children") or []
     layer = str(node.get("layer", "?"))
-    title = html.escape(_title(node))
     node_id = str(node.get("id", "?"))
-    color, fill = _PALETTE.get(layer, ("#40546A", "#FFFFFF"))
+    role = _view_role(node)
+    # Server 的业务类名区分不同服务，其余专用组件直接使用角色名。
+    title = html.escape(role if role != layer else _title(node))
+    badge = html.escape(layer.upper()) if role == layer else ""
+    if role == "Server" and _title(node) != role:
+        badge, title = role, html.escape(_title(node))
+    color, fill = _PALETTE.get(role, ("#40546A", "#FFFFFF"))
     app = layer == "Application"
     container = bool(children) or layer in ("Application", "Module")
     if container:
         size = 21 if app else 15
+        prefix = (
+            f'<FONT COLOR="{color}" POINT-SIZE="11">{badge}   </FONT>' if badge else ""
+        )
+        heading = (
+            f'{prefix}<FONT COLOR="{color}" POINT-SIZE="{size}"><B>{title}</B></FONT>'
+        )
+        if horizontal:
+            setup = [
+                child
+                for child in children
+                if _view_role(child) in ("Initial", "Parameter")
+            ]
+            heading = _application_header(node, heading, setup)
         lines.append(f"{indent}subgraph {_cluster_name(node_id)} {{")
         lines.append(
             f'{indent}  graph [style="rounded,filled", color="{color}", '
             f'fillcolor="{fill}", penwidth={2.6 if app else 1.5}, '
             f"margin={24 if app else 14}, labeljust=l, labelloc=t, "
-            f'label=<<FONT COLOR="{color}" POINT-SIZE="11">{html.escape(layer.upper())}'
-            f'   </FONT><FONT COLOR="{color}" POINT-SIZE="{size}"><B>{title}</B></FONT>>];'
+            f"label=<{heading}>];"
         )
     # 连接点是组件自身的接口；子过程仍是独立节点，可直接连接 Bus。
     inner = indent + "  " if container else indent
     if horizontal:
-        for child in children:
-            if child.get("layer") == "Initial":
+        if all(_view_role(child) in ("Initial", "Parameter") for child in children):
+            # Graphviz 忽略没有节点的容器，只有初始化组件的应用仍须显示表头。
+            lines.append(
+                f"{inner}{_quote_id(node_id)} [shape=point, width=0, style=invis];"
+            )
+        # 独立 DOT 使用编号接点，导出图片时将接点对齐到表头分格。
+        references = node.get("references", [])
+        if references:
+            start = len(lines)
+            lines.append(f"{inner}subgraph {_cluster_name(node_id)}_memory {{")
+            lines.append(f'{inner}  graph [label="GlobalBus", color="#91ABC3"];')
+            for i, memory in references:
+                endpoint = _quote_id(f"{node_id}:mem{i}")
+                targets[_memory_key(node_id, memory)] = endpoint
                 lines.append(
-                    inner
-                    + "subgraph cluster_init_"
-                    + _cluster_name(str(child["id"]))
-                    + ' {graph [style=invis, label="", margin=0];'
+                    f'{inner}  {endpoint} [label="G{i + 1}", fillcolor="white"];'
                 )
-                _emit_tree(lines, child, inner, targets)
-                lines.append(inner + "}")
-        _memory_band(lines, node, inner, targets)
-        # 一个共享存储只能与一列对齐，否则多个读者会被强行挤到同一列。
+            lines.append(inner + "}")
+            lines[start:] = [line + " // bus-anchor" for line in lines[start:]]
         aligned = set()
         for child in children:
-            cid = str(child["id"])
-            if child.get("layer") == "Initial":
-                mid = list(targets.values())[(len(targets) - 1) // 2]
-                lines.append(f"{inner}{{rank=same; {_quote_id(cid)}; {mid};}}")
+            if child["id"] in node["setup_ids"]:
                 continue
+            cid = str(child["id"])
             owners = {cid, *(str(n["id"]) for n in child.get("children", []))}
-            lines.append(
-                inner
-                + "{rank=same; "
-                + "; ".join(map(_quote_id, sorted(owners)))
-                + ";}"
-            )
+            if len(owners) > 1:
+                lines.append(
+                    inner
+                    + "{rank=same; "
+                    + "; ".join(map(_quote_id, sorted(owners)))
+                    + ";}"
+                )
             for edge in node.get("links", []):
                 if edge.get("kind") != "bus" or not owners.intersection(
                     edge.get("clients", [])
@@ -247,11 +338,15 @@ def _emit_tree(
                 mem = targets.get(_memory_key(str(edge.get("host", "?")), edge))
                 if mem and mem not in aligned:
                     aligned.add(mem)
-                    lines.append(f"{inner}{{rank=same; {_quote_id(cid)}; {mem};}}")
+                    lines.append(
+                        f"{inner}{{rank=same; {_quote_id(cid)}; {mem};}} // bus-anchor"
+                    )
     else:
         rows = []
         if not container:
-            rows.extend([html.escape(layer.upper()), f"<B>{title}</B>"])
+            if badge:
+                rows.append(badge)
+            rows.append(f"<B>{title}</B>")
         elif app:
             rows.append(
                 "<B>Shared memory</B>"
@@ -266,28 +361,51 @@ def _emit_tree(
             direction = html.escape(str(port.get("dir", "?")).upper())
             topic = html.escape(_short_name(str(port.get("topic", ""))))
             rows.append(f"{direction}   {topic}")
+        if node.get("global_refs"):
+            ids = node["global_refs"]
+            refs = "  │  ".join(
+                ids if len(ids) <= 2 else [ref.partition(" ")[0] for ref in ids]
+            )
+            rows.append(f'<FONT COLOR="#007368"><B>{refs}</B></FONT>')
         for item in node.get("buses") or []:
+            if item.get("scope") == "local":
+                continue
             topic = html.escape(_short_name(str(item.get("topic", ""))))
             scope = html.escape(str(item.get("scope", "")))
             rows.append(f"BUS {scope}   {topic}")
-        caps = list(map(str, node.get("capabilities") or []))
-        caption_color = "#D0E0F1" if node.get("memories") else "#536780"
+        # 能力只代表可创建槽位，实际存在的 LocalBus 由模块存储表统一展示。
+        caps = [
+            str(cap)
+            for cap in node.get("capabilities") or []
+            if cap not in ("bus.local", "memory.local")
+        ]
+        caption_color = "#536780"
         for offset in range(0, len(caps), 3):
             text = html.escape(" · ".join(caps[offset : offset + 3]))
             rows.append(f'<FONT POINT-SIZE="9" COLOR="{caption_color}">{text}</FONT>')
         label = '<BR ALIGN="LEFT"/>'.join(rows) + '<BR ALIGN="LEFT"/>'
         shape = ""
+        if layer == "Router":
+            shape = 'style="filled,diagonals", penwidth=1.8, '
+        elif role == "Parameter":
+            shape = "shape=tab, "
+        elif role == "Server":
+            shape = "shape=component, "
         if node.get("memories"):
             label = _memory_table(node, label, targets)
             shape = 'shape=plain, style="", '
         background = "#FFFFFF" if container else fill
-        tooltip = _escape_dot(str(node.get("name", "")))
+        name = str(node.get("name", ""))
+        # 旧导出器可能把多个模板主题串成一个字符串，不把它当成组件名。
+        if 'Topic<"' in name:
+            name = f"{name.partition('<')[0]} · {node_id}"
+        tooltip = _escape_dot(name)
         lines.append(
             f'{inner}{_quote_id(node_id)} [{shape}label=<{label}>, tooltip="{tooltip}", '
             f'color="{color}", fontcolor="{color}", fillcolor="{background}"];'
         )
     for child in children:
-        if horizontal and child.get("layer") == "Initial":
+        if horizontal and _view_role(child) in ("Initial", "Parameter"):
             continue
         _emit_tree(lines, child, inner, targets)
     if container:
@@ -300,7 +418,7 @@ def _emit_links(
     targets: Mapping[tuple[str, ...], str],
     horizontal: bool = False,
 ) -> None:
-    """Port 实线，Bus 虚线。``from``/``host`` 为 ``?`` 的边跳过。"""
+    """Port 实线，全局访问合并到模块外框，局部 Bus 仅列槽位。``from``/``host`` 为 ``?`` 的边跳过。"""
     links = root.get("links") or []
     ports = {
         (str(edge.get("from")), str(edge.get("to")))
@@ -347,6 +465,13 @@ def _emit_links(
             return f'color="{default_color}", fontcolor="{default_font}", '
         return ""
 
+    writers = {
+        (str(child["id"]), _memory_key(str(root["id"]), bus))
+        for child in root.get("children") or []
+        if _view_role(child) in ("Initial", "Parameter")
+        for bus in child.get("buses") or []
+        if bus.get("writes") is True
+    }
     for link in links:
         kind = str(link.get("kind", ""))
         if kind == "port":
@@ -380,6 +505,8 @@ def _emit_links(
                 )
                 continue
             scope = str(link.get("scope", ""))
+            if scope == "local":
+                continue
             kind_label = "GlobalBus" if scope == "global" else "LocalBus"
             topic = _short_name(str(link.get("topic", "")))
             edge_label = kind_label + " " + topic
@@ -389,7 +516,11 @@ def _emit_links(
             clients = link.get("clients") or []
             if not clients:
                 continue
-            if horizontal and endpoint and host == str(root["id"]):
+            if horizontal and host == str(root["id"]):
+                clients = [
+                    client for client in clients if client not in root["setup_ids"]
+                ]
+            if scope == "global" and host == str(root["id"]):
                 clients = list(
                     dict.fromkeys(
                         parent.get(str(client), str(client)) for client in clients
@@ -399,22 +530,111 @@ def _emit_links(
                 src = str(client)
                 if src == "?":
                     continue
+                if src == host and endpoint:
+                    continue
                 source, dest = _quote_id(src), endpoint or _quote_id(host)
                 options = ""
-                if horizontal and endpoint and host == str(root["id"]):
+                marker = ""
+                if scope == "global" and host == str(root["id"]):
                     # 虚线不影响数据流的左右排序，模块内的读者共用边界上的连接点。
                     options = "constraint=false, "
+                    if horizontal and endpoint:
+                        index = int(endpoint.rsplit(":mem", 1)[1].rstrip('"'))
+                        marker = " // bus-wire " + json.dumps([host, index, src])
                     if src in modules:
                         options += f"ltail={_cluster_name(src)}, "
+                if (src, _memory_key(host, link)) in writers:
+                    lines.append(
+                        f'  {source} -> {dest} [{options}color="#B45309", penwidth=1.6, tooltip="WRITE {_escape_dot(topic)}"];'
+                    )
+                    continue
                 edge_colors = _edge_colors(
-                    src, default_color="#758CA6", default_font="#526786"
+                    src,
+                    default_color="#007368" if scope == "global" else "#758CA6",
+                    default_font="#526786",
                 )
                 lines.append(
                     f"  {source} -> {dest} [style=dashed, {options}{edge_colors}"
-                    f'penwidth=1.2, fontsize=9, {attribute}="{_escape_dot(edge_label)}"];'
+                    f'dir=none, penwidth=1.2, fontsize=9, {attribute}="{_escape_dot(edge_label)}"];{marker}'
                 )
             continue
         sys.stderr.write(f"忽略未知 links.kind={kind}\n")
+
+
+def _banded_view(root: Mapping[str, Any]) -> dict[str, Any]:
+    """按完整存储键给全局访问编号，将全局接线聚合到模块。输入 JSON 保持不变。"""
+    host = str(root["id"])
+    memories = root.get("memories") or []
+    numbers = {_memory_key(host, m): i for i, m in enumerate(memories)}
+    setup_ids = {
+        n["id"] for n in root["children"] if _view_role(n) in ("Initial", "Parameter")
+    }
+    # 一个槽位每个模块只接一次。新旧导出分别可能只提供 buses 或 links。
+    clients = {i: set() for i in numbers.values()}
+    owners = {}
+
+    writes = []
+
+    def collect(node, owner):
+        """递归记录所属模块，并从过程卡片移走全局访问标记。"""
+        owners[node["id"]] = owner
+        buses = []
+        written = set()
+        for bus in node.get("buses") or []:
+            index = numbers.get(_memory_key(host, bus))
+            if index is None:
+                buses.append(bus)
+            else:
+                clients[index].add(owner)
+                if owner in setup_ids and bus.get("writes") is True:
+                    written.add(index)
+        return dict(
+            node,
+            written=written,
+            buses=buses,
+            children=[collect(c, owner) for c in node.get("children") or []],
+        )
+
+    children = [collect(n, n["id"]) for n in root["children"]]
+    links, missing = [], set()
+    for link in root.get("links", []):
+        index = numbers.get(_memory_key(host, link))
+        if link.get("kind") == "bus" and link.get("host") == host and index is not None:
+            clients[index].update(
+                owners[c] for c in link.get("clients", []) if c in owners
+            )
+        else:
+            links.append(link)
+    setup = [child for child in children if child["id"] in setup_ids]
+    # 按目标槽位从左到右排列写入者，避免两条写入线交换顺序。
+    setup.sort(key=lambda child: min(child["written"], default=len(memories)))
+    children = setup + [child for child in children if child["id"] not in setup_ids]
+    for card, child in enumerate(setup):
+        for index in sorted(child["written"]):
+            writes.append([host, index, child["id"], card, len(setup)])
+    for child in children:
+        child["global_refs"] = [
+            ("WRITE " if i in child["written"] else "")
+            + f"G{i + 1} {html.escape(_short_name(memories[i]['topic']))}"
+            for i, ids in clients.items()
+            if child["id"] in ids
+        ]
+    for i, ids in clients.items():
+        if ids - setup_ids:
+            missing.add(i)
+            links.append(
+                dict(
+                    memories[i], kind="bus", host=host, clients=sorted(ids - setup_ids)
+                )
+            )
+    return dict(
+        root,
+        children=children,
+        links=links,
+        setup_ids=setup_ids,
+        writes=writes,
+        references=[(i, memories[i]) for i in sorted(missing)],
+    )
 
 
 def to_dot(root: Mapping[str, Any], rankdir: str = "LR") -> str:
@@ -430,10 +650,19 @@ def to_dot(root: Mapping[str, Any], rankdir: str = "LR") -> str:
     horizontal = bool(
         rankdir == "LR"
         and root.get("layer") == "Application"
-        and root.get("memories")
         and root.get("children")
+        and (
+            root.get("memories")
+            or any(_view_role(n) in ("Initial", "Parameter") for n in root["children"])
+            or not any(
+                link.get("kind") == "bus" and link.get("host") == root["id"]
+                for link in root.get("links", [])
+            )
+        )
         and not root.get("ports")
     )
+    if horizontal:
+        root = _banded_view(root)
     lines: list[str] = [
         "digraph struct_for_view {",
         "  rankdir=LR; newrank=true;" if horizontal else f"  rankdir={rankdir};",
@@ -443,11 +672,116 @@ def to_dot(root: Mapping[str, Any], rankdir: str = "LR") -> str:
         '  edge [fontname="DejaVu Sans", fontsize=10, color="#2D60A6", fontcolor="#224C84", penwidth=1.5, arrowsize=0.75];',
     ]
     targets: dict[tuple[str, ...], str] = {}
+    legend = _legend(root)
+    if legend:
+        lines.append(
+            f"  graph [labelloc=b, labeljust=l, fontsize=11, label=<{legend}>];"
+        )
     _emit_tree(lines, root, "  ", targets, horizontal)
     _emit_links(lines, root, targets, horizontal)
+    if horizontal:
+        for write in root["writes"]:
+            lines.append("  // bus-wire " + json.dumps(write))
     lines.append("}")
     lines.append("")
     return "\n".join(lines)
+
+
+def _wire_layout(source: str, wires: list) -> str:
+    """在 dot 已排好的图上接线。坐标单位为点，原点在左下角。"""
+
+    def layout(fmt):
+        """从同一份输入取得表格绘制指令及可复用的固定布局。"""
+        return subprocess.check_output(
+            ["dot", "-T" + fmt], input=source.encode()
+        ).decode()
+
+    objects = {obj["name"]: obj for obj in json.loads(layout("json"))["objects"]}
+    header = objects[_cluster_name(wires[0][0])]["_ldraw_"]
+    start = next(i for i, op in enumerate(header) if op.get("text") == "GlobalBus")
+    cells = [op["points"] for op in header[start + 1 :] if op["op"] == "P"]
+    caption = next(op for op in header if "DATA FLOW" in op.get("text", ""))
+    caption_right = caption["pt"][0] + caption["width"] + 10
+    boxes = {
+        name: tuple(map(float, obj["bb"].split(",")))
+        for name, obj in objects.items()
+        if "bb" in obj
+    }
+    result = [layout("dot").rsplit("}", 1)[0]]
+    # 最后一块填充色是 GlobalBus 行标题，之前各块依次是初始化卡片。
+    cards = [op["points"] for op in header[:start] if op["op"] == "P"][:-1]
+    write_lane = 0
+    for k, (_, index, client, *setup) in enumerate(wires):
+        # 一格一条横向通道。下方模块从同列外侧引入，绕开上方组件。
+        cell = cells[index]
+        x = (cell[0][0] + cell[2][0]) / 2
+        if setup:
+            # 表头中的卡片和槽位均由 HTML 表格绘制，按实际边界连接。
+            card_index, count = setup
+            card = cards[-count + card_index]
+            sx = (card[0][0] + card[2][0]) / 2
+            sy = min(pt[1] for pt in card)
+            y = max(pt[1] for pt in cell)
+            lane = y + 16 + 9 * write_lane
+            write_lane += 1
+            pos = f"e,{x},{y} {sx},{sy} {sx},{sy} {sx},{lane} {sx},{lane} {sx},{lane} {x},{lane} {x},{lane} {x},{lane} {x},{y + 8} {x},{y + 8}"
+            result.append(
+                f'writer{k} [shape=point,width=0,style=invis,pos="{sx},{sy}!"];'
+            )
+            result.append(
+                f'write_slot{k} [shape=point,width=0,style=invis,pos="{x},{y}!"];'
+            )
+            result.append(
+                f'writer{k} -> write_slot{k} [color="#B45309",penwidth=1.6,tooltip="WRITE G{index + 1} · {_escape_dot(client)}",pos="{pos}"];'
+            )
+            continue
+        y = min(pt[1] for pt in cell)
+        lane = y - 16 - 11 * index
+        box = boxes.get(_cluster_name(client))
+        if not box:
+            node = objects[client]
+            cx, cy = map(float, node["pos"].split(","))
+            box = (
+                cx - 36 * float(node["width"]),
+                cy,
+                cx + 36 * float(node["width"]),
+                cy + 36 * float(node["height"]),
+            )
+        left, bottom, right, top = box
+        above = [
+            b for b in boxes.values() if b[1] >= top and b[0] < right and b[2] > left
+        ]
+        if above:
+            branch = min(left, *(b[0] for b in above)) - 7 - 4 * index
+            end = (
+                left,
+                top - 12 - min(55, top - bottom - 24) * (index + 1) / (len(cells) + 1),
+            )
+            points = [(x, y), (x, lane), (branch, lane), (branch, end[1]), end]
+        else:
+            branch = left + (right - left) * (index + 1) / (len(cells) + 1)
+            end = (branch, top)
+            points = [(x, y), (x, lane), (branch, lane), end]
+        # 先绕过数据流标题，再回到模块上方的接线位置。
+        if branch < caption_right:
+            bypass = caption_right + 5 * index
+            turn = caption["pt"][1] - 9 - 2 * index
+            points[2:3] = [(bypass, lane), (bypass, turn), (branch, turn)]
+        # nop2 按三次贝塞尔段读取路径。重合控制点保持直角折线。
+        path = [points[0]]
+        for idx, b in enumerate(points[1:]):
+            a = points[idx]
+            path.extend([a, b, b])
+        pos = " ".join(f"{u},{v}" for u, v in path)
+        color = "#007368"
+        for suffix, (u, v) in (("slot", (x, y)), ("tap", end)):
+            result.append(
+                f'gb{k}_{suffix} [shape=point,width=.065,label="",color="{color}",fillcolor="{color}",pos="{u},{v}!"];'
+            )
+        result.append(
+            f'gb{k}_slot -> gb{k}_tap [dir=none,color="{color}",style=dashed,penwidth=1.2,tooltip="GlobalBus G{index + 1} · {_escape_dot(client)}",pos="{pos}"];'
+        )
+    return "\n".join(result + ["}"])
 
 
 def render_dot(dot_source: str, output_path: str, image_format: str) -> None:
@@ -462,8 +796,46 @@ def render_dot(dot_source: str, output_path: str, image_format: str) -> None:
         FileNotFoundError: 找不到 ``dot``。
         subprocess.CalledProcessError: ``dot`` 失败。
     """
+    # 先测量计算区，再把横向总线与分隔线延伸到应用边界。DOT 单独使用时
+    # 保留自适应宽度，不要求生成 DOT 的机器已安装 Graphviz。
+    wires = []
+    body = []
+    for line in dot_source.splitlines():
+        if line.endswith(" // bus-anchor"):
+            continue
+        if " // bus-wire " in line and line.endswith("]"):
+            wires.append(json.loads(line.rsplit(" // bus-wire ", 1)[1]))
+        else:
+            body.append(line)
+    if wires:
+        dot_source = "\n".join(body)
+    bus_cell = '<TD BGCOLOR="white">'
+    if _HEADER_TABLE in dot_source and bus_cell in dot_source:
+        plain = subprocess.run(
+            ["dot", "-Tplain"],
+            input=dot_source.encode("utf-8"),
+            stdout=subprocess.PIPE,
+            check=True,
+        ).stdout
+        # plain 使用英寸，HTML 表格使用点。给应用边距和 GlobalBus 标题留白。
+        width = round(float(plain.splitlines()[0].split()[2]) * 72)
+        count = dot_source.count(bus_cell)
+        cell_width = max(1, (width - 160) // count)
+        dot_source = dot_source.replace(
+            bus_cell, f'<TD BGCOLOR="white" WIDTH="{cell_width}">'
+        )
+        # 留出初始组件的自然宽度，右侧空白由透明单元格吸收。
+        setup_count = dot_source.count('TOOLTIP="')
+        spacer = max(1, width - 108 - setup_count * 210)
+        dot_source = dot_source.replace(
+            '<TD BORDER="0" WIDTH="1">', f'<TD BORDER="0" WIDTH="{spacer}">', 1
+        )
+    engine = []
+    if wires:
+        dot_source = _wire_layout(dot_source, wires)
+        engine = ["-Knop2"]
     subprocess.run(
-        ["dot", "-T" + image_format, "-o", output_path],
+        ["dot", *engine, "-T" + image_format, "-o", output_path],
         input=dot_source.encode("utf-8"),
         check=True,
     )

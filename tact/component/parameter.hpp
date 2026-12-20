@@ -99,12 +99,16 @@ public:
     }
     CREATE_GLOBAL_BUS(table);
     table->put(Timestamp{0}, ParamTable::from_yaml(node));
+    this->template mark_global_write<ParamTable, Topic<"ParamTopic">>();
   }
 
   /// 消费外部改值请求。没有 OmniScope 时本拍为空。
   void run() override { apply_tune(); }
 
 private:
+  /// 诊断时保留 Parameter 角色，即使业务类改名也能识别。
+  const char * view_role() const override { return "Parameter"; }
+
   /// 把队列里带 `param` / `value` 的报文写进表，并发布新快照。
   void apply_tune()
   {

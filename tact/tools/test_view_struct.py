@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
-from view_struct import extract_json, to_dot
+from view_struct import extract_json, render_dot, to_dot
 
 _DIR = Path(__file__).resolve().parent
 _DATA = _DIR / "testdata"
@@ -52,7 +54,7 @@ class PortLineDotTest(unittest.TestCase):
 
 
 class MinAppDotTest(unittest.TestCase):
-    """min_app：Port 实线加上 GlobalBus / LocalBus 虚线。"""
+    """min_app：Port 实线、GlobalBus 虚线和 LocalBus 槽位。"""
 
     def setUp(self) -> None:
         self.dot = to_dot(_load("min_app.json"))
@@ -60,15 +62,15 @@ class MinAppDotTest(unittest.TestCase):
     def test_process_nested_in_detector_cluster(self) -> None:
         self.assertIn("cluster_0_1", self.dot)
         self.assertIn("Detect", self.dot)
-        self.assertIn("YoloDetect", self.dot)
+        self.assertNotIn("YoloDetect", self.dot)
         self.assertIn("port · trigger · thread", self.dot)
 
     def test_port_and_bus_edges(self) -> None:
         self.assertIn('label="RawImage"', self.dot)
-        self.assertIn("GlobalBus GimbalPose", self.dot)
-        self.assertIn("LocalBus DetectionState", self.dot)
-        self.assertIn('"0.1" -> "0:mem0"', self.dot)
-        self.assertIn('"0.1.0" -> "0.1":mem0', self.dot)
+        self.assertIn("G1 GimbalPose", self.dot)
+        self.assertEqual(self.dot.count("DetectionState"), 1)
+        self.assertIn("<B>GlobalBus</B>", self.dot)
+        self.assertNotIn('-> "0.1":mem0', self.dot)
 
     def test_process_fillcolor(self) -> None:
         self.assertIn('fillcolor="#FFFFFF"', self.dot)
@@ -87,7 +89,7 @@ class FanoutDotTest(unittest.TestCase):
         self.assertIn('label="DebugTarget"', self.dot)
 
     def test_camera_global_bus(self) -> None:
-        self.assertIn("GlobalBus ImageHistory", self.dot)
+        self.assertIn("G1 ImageHistory", self.dot)
         self.assertIn("TrackerState", self.dot)
 
 
@@ -99,10 +101,10 @@ class ParamAppDotTest(unittest.TestCase):
 
     def test_parameter_is_module(self) -> None:
         self.assertIn("<B>Parameter</B>", self.dot)
-        self.assertIn("tact::Parameter<param_app::Application>", self.dot)
+        self.assertIn("tact::Parameter&lt;param_app::Application&gt;", self.dot)
 
     def test_param_topic_bus(self) -> None:
-        self.assertIn("GlobalBus ParamTopic", self.dot)
+        self.assertIn("G1 ParamTopic", self.dot)
         self.assertIn("<B>ParamTopic</B>", self.dot)
 
 
@@ -128,10 +130,154 @@ class RouterAppDotTest(unittest.TestCase):
 
     def test_router_fillcolor_and_ports(self) -> None:
         self.assertIn('fillcolor="#F2ECFF"', self.dot)
-        self.assertIn("ROUTER", self.dot)
+        self.assertNotIn("ROUTER<BR", self.dot)
+        self.assertIn("<B>DataFanout</B>", self.dot)
+        self.assertIn("<B>DataSelector</B>", self.dot)
+        self.assertIn("<B>SourceModule</B>", self.dot)
+        self.assertNotIn("RawImageFrameRouteMask", self.dot)
         self.assertIn('label="PreviewFrame"', self.dot)
         self.assertIn('label="SelectedFrame"', self.dot)
         self.assertNotIn("style=dashed", self.dot)
+
+
+class ComponentRoleTest(unittest.TestCase):
+    """专用角色只影响显示，不能改变容器、层级和接线。"""
+
+    def test_derived_server_and_ordinary_module(self) -> None:
+        """业务子类无需以 Server 结尾，名字含 Server 的普通模块也不误判。"""
+        root = {
+            "id": "0",
+            "layer": "Application",
+            "children": [
+                {
+                    "id": "0.0",
+                    "layer": "Module",
+                    "role": "Server",
+                    "name": "demo::Echo",
+                },
+                {"id": "0.1", "layer": "Module", "name": "demo::ServerMonitor"},
+            ],
+            "links": [{"kind": "port", "from": "0.1", "to": "0.0", "topic": "Query"}],
+        }
+        for direction in ("LR", "TB"):
+            with self.subTest(direction=direction):
+                dot = to_dot(root, direction)
+                self.assertIn(">Server   </FONT>", dot)
+                self.assertNotIn("MODULE · SERVER", dot)
+                self.assertIn("<B>Echo</B>", dot)
+                self.assertIn('tooltip="demo::Echo"', dot)
+                self.assertIn('fillcolor="#FFE7EF"', dot)
+                self.assertIn('fillcolor="#E4EEFF"', dot)
+                self.assertIn("shape=component", dot)
+                self.assertIn('"0.1" -> "0.0"', dot)
+                self.assertIn("■  Server", dot)
+                self.assertNotIn("■  Parameter", dot)
+
+    def test_role_and_legacy_type(self) -> None:
+        """旧 JSON 可识别框架原型，未知或层级不匹配的角色安全回退。"""
+        node = {"id": "0", "layer": "Module", "name": "tact::Parameter<demo::App>"}
+        self.assertIn("shape=tab", to_dot(node))
+        self.assertNotIn("MODULE", to_dot(node))
+        self.assertIn("<B>Parameter</B>", to_dot(node))
+        for role in ("Unknown", "Initial"):
+            self.assertIn('fillcolor="#E4EEFF"', to_dot(dict(node, role=role)))
+        self.assertNotIn("shape=tab", to_dot(dict(node, name="demo::Parameter")))
+
+    def test_exported_specializations(self) -> None:
+        """实际导出的专用节点与兄弟节点使用不同的角色图例。"""
+        for fixture, roles in [
+            ("param_app.json", ("Module", "Parameter")),
+            ("router_app.json", ("DataFanout", "DataSelector")),
+            ("min_app.json", ("Process", "Module")),
+        ]:
+            dot = to_dot(_load(fixture))
+            for role in roles:
+                self.assertIn("■  " + role, dot)
+
+
+class ApplicationBandTest(unittest.TestCase):
+    """验证表头各行的顺序及客户端使用的编号。"""
+
+    def test_setup_and_global_bus_rows(self) -> None:
+        """初始化组件同排，两个不同的存储紧邻，之后才是主链。"""
+        root = _load("param_app.json")
+        root["children"].insert(0, {"id": "0.9", "layer": "Initial", "name": "Seed"})
+        root["memories"].append(
+            {"scope": "global", "type": "Pose", "topic": "GimbalPose"}
+        )
+        dot = to_dot(root)
+        header = next(line for line in dot.splitlines() if "<HR/>" in line)
+        app, setup, bus, flow = header.split("<HR/>")
+        self.assertIn("param_app", app)
+        self.assertIn("Initial · Seed", setup)
+        self.assertIn("<B>Parameter</B>", setup)
+        self.assertIn("GlobalBus", bus)
+        self.assertLess(bus.index("ParamTopic"), bus.index("GimbalPose"))
+        self.assertEqual(bus.count("<TR>"), 2)
+        self.assertIn("DATA FLOW", flow)
+        self.assertNotIn("cluster_0_9", dot)
+        self.assertNotIn('BGCOLOR="#193956"', dot)
+
+    @unittest.skipUnless(shutil.which("dot"), "需要 Graphviz")
+    def test_setup_writes(self) -> None:
+        """写入箭头只来自显式标记，同一槽位的普通绑定不产生箭头。"""
+        root = _load("param_app.json")
+        slot = dict(root["memories"][0], topic="InitialState")
+        root["memories"].append(slot)
+        root["children"].insert(
+            0,
+            {
+                "id": "0.9",
+                "name": "Seed",
+                "layer": "Initial",
+                "buses": [dict(slot, writes=True), root["memories"][0]],
+            },
+        )
+        dot = to_dot(root)
+        self.assertIn("WRITE G2 InitialState", dot)
+        self.assertIn("WRITE G1 ParamTopic", dot)
+        self.assertIn('tooltip="WRITE ParamTopic"', to_dot(root, "TB"))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "setup.svg"
+            render_dot(dot, str(path), "svg")
+            svg = path.read_text(encoding="utf-8")
+        self.assertIn("WRITE G2 · 0.9", svg)
+        self.assertIn("WRITE G1 · 0.0", svg)
+        self.assertNotIn("WRITE G1 · 0.9", svg)
+        del root["children"][1]["buses"][0]["writes"]
+        self.assertNotIn("WRITE G1", to_dot(root))
+
+    def test_module_bus_boundary(self) -> None:
+        """父子访问同一全局槽只画一条线，局部存储只显示一次。"""
+        root = _load("min_app.json")
+        module = root["children"][1]
+        process = module["children"][0]
+        process["buses"].append(root["memories"][0])
+        link = next(edge for edge in root["links"] if edge.get("scope") == "global")
+        link["clients"].append(process["id"])
+        for direction in ("LR", "TB"):
+            dot = to_dot(root, direction)
+            self.assertNotIn('"0.1.0" -> "0:mem0"', dot)
+            self.assertEqual(dot.count('ltail=cluster_0_1, color="#007368"'), 1)
+        dot = to_dot(root)
+        self.assertIn("LocalBus · FsmState", dot)
+        self.assertNotIn('BGCOLOR="#193956"', dot)
+
+    @unittest.skipUnless(shutil.which("dot"), "需要 Graphviz")
+    def test_process_only_global_access(self) -> None:
+        """只有过程访问时，导出图片依然接到所属模块。"""
+        root = _load("min_app.json")
+        module = root["children"][1]
+        module["buses"] = [bus for bus in module["buses"] if bus["scope"] != "global"]
+        link = next(edge for edge in root["links"] if edge.get("scope") == "global")
+        link["clients"] = ["0.1.0"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "view.svg"
+            render_dot(to_dot(root), str(path), "svg")
+            svg = path.read_text(encoding="utf-8")
+        self.assertIn("GlobalBus G1 · 0.1", svg)
+        self.assertNotIn("GlobalBus G1 · 0.1.0", svg)
+        self.assertNotIn("0:mem0", svg)
 
 
 class UnknownLayerFillTest(unittest.TestCase):

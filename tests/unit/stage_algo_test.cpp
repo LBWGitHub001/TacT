@@ -23,7 +23,7 @@ struct Stg : tact::Process<Mod>
   using Process::Process;
 };
 
-struct ConstAlgo : min_app::IAlgorithm
+struct ConstAlgo : min_app::IDetector
 {
   int value = 0;
 

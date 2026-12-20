@@ -23,7 +23,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 | 层 | 放什么 | 判定 |
 |----|--------|------|
 | core | 概念：Plugin / Layer / enable_*、Bus 接口、`imemory`、`memory_bank`、`IPort`、`check/`、Trigger 契约类、`data/` | 没有它框架不成立，换任何业务都不用改它 |
-| component | `Application` / `Module` / `Process` / `Algorithm`、`Initial`、`Parameter`、`Server`、`Router` / `DataFanout` / `DataSelector`、`Device`；`ParamTable` | 现成组件 |
+| component | `Application` / `Module` / `Process`、`Initial`、`Parameter`、`Server`、`Router` / `DataFanout` / `DataSelector`、`Device`；`ParamTable` | 现成组件 |
 | port | `InPort` / `OutPort`、`RequestPort` / `ResponsePort`、`PortBank`、`enable_wire` | 现成端口 |
 | memory | `GlobalMemory` / `LocalMemory`、`memory.hpp` | 现成存储 |
 | trigger | `Timer`、`InputTrigger<Topic>`；`impl/task_loop.hpp` | 现成触发器 |
@@ -37,7 +37,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 - [`tact/memory/global_memory.hpp`](../tact/memory/global_memory.hpp) 补定义，默认时间表容量 16；`LocalMemory` 同理。
 - `CreateGlobalBus` 的翻译单元必须见到 `tact/memory/memory.hpp`（`#include "tact/tact.hpp"` 已带上）。漏 include 时 `memory_bank` 会 static_assert 提示该路径。
 
-Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `SignalTrigger`）。带 `DriveTopic` 的 Trig 由 core 的 `enable_trigger` 听对应 InPort。`Timer`、`InputTrigger<Topic>` 与 `TaskLoop` 在 `tact/trigger/`。`Application` / `Module` / `Process` / `Algorithm` / `Device` 在 `tact/component/`；用户仍可用 `Plugin<...>` 自己拼一套。
+Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `SignalTrigger`）。带 `DriveTopic` 的 Trig 由 core 的 `enable_trigger` 听对应 InPort。`Timer`、`InputTrigger<Topic>` 与 `TaskLoop` 在 `tact/trigger/`。`Application` / `Module` / `Process` / `Device` 在 `tact/component/`；用户仍可用 `Plugin<...>` 自己拼一套。
 
 ## 术语
 
@@ -49,7 +49,7 @@ Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `SignalTrigger`）�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> *` | `GlobalMemory<Type, Topic>`（Bank 懒创建） | 坐标系、底盘等，有戳、查表 |
 | 模块内存储 | `LocalBus<Type, Topic> &` | `LocalMemory<Type, Topic>`（Bank 懒创建） | 状态机等，当前槽、不查时间 |
 
-`GlobalMemory : GlobalBus`，`LocalMemory : LocalBus`。槽不在访问口类型上。`IMemory` 只是存储设计基类，不是用户写的类型。`IAlgorithm` 是可替换算法的业务基类。`Algorithm` 是 Process 的变体，模板列出端口类型但不接线。
+`GlobalMemory : GlobalBus`，`LocalMemory : LocalBus`。槽不在访问口类型上。`IMemory` 只是存储设计基类，不是用户写的类型。算法由业务代码自行管理。TacT 的组件树止于 Process，算法对象不参与注册、调度或结构导出。
 
 下文若写「不是 ROS / DDS 总线」，指网络中间件，不是类型 `GlobalBus` / `LocalBus`。
 
@@ -79,8 +79,6 @@ flowchart TB
       LocA[enable_bus Local]
       subgraph procA [Process]
         ProcA[run]
-        AlgoA[Algorithm]
-        ProcA --> AlgoA
       end
       LBA[enable_memory Local]
       BusA -.-> GB
@@ -93,8 +91,6 @@ flowchart TB
       LocB[enable_bus Local]
       subgraph procB [Process]
         ProcB[run]
-        AlgoB[Algorithm]
-        ProcB --> AlgoB
       end
       LBB[enable_memory Local]
       BusB -.-> GB
@@ -105,8 +101,6 @@ flowchart TB
       TrigC[enable_trigger]
       subgraph procC [Process]
         ProcC[run]
-        AlgoC[Algorithm]
-        ProcC --> AlgoC
       end
     end
     modA -->|"Port Wire"| modB
@@ -124,9 +118,8 @@ flowchart TB
 | Initial | `Initial<Parent>`。无 Port、无 Trigger、无线程。只在 `init()` 跑一次。`init_memory` 创建带初值的 GlobalMemory。 |
 | Task | 即 `run` 及其内部 Process。状态机 idle / busy / shutdown 在 Trigger。框架线程只看 `enable_thread`。输入 / 信号用 `TaskLoop`。不是独立抽象类。 |
 | Process | `Process<Parent>`。Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。`parent()` 追溯。由父 `run()` 同步调用。 |
-| Algorithm | `Algorithm<Parent, Ports...>`。Process 的变体。模板列出端口类型，不 `enable_port`、不进 PortBank。 |
 
-不允许为了给某个算法喂数据，去改整条函数调用链。沿管线的数据从 Port 进来；坐标系经 Module 上的 GlobalBus 取，再作为值传给 Process / Algorithm；状态机由 Process 从 LocalBus 取。
+不允许为了给某个算法喂数据，去改整条函数调用链。沿管线的数据从 Port 进来；坐标系经 Module 上的 GlobalBus 取，再作为值传给 Process；状态机由 Process 从 LocalBus 取。
 
 ## 数据分层
 
@@ -142,10 +135,8 @@ flowchart LR
   subgraph application [Application]
     subgraph modA [ModuleA]
       ProcA[Process]
-      AlgoA[IAlgorithm]
       LBA["LocalMemory"]
       PrivA[PrivateData设计态]
-      ProcA --> AlgoA
       ProcA -->|"参数"| ProcA2[下一 Process]
       LBA -.->|"CreateLocalBus"| ProcA
       ProcA -.-> LBA
@@ -154,10 +145,8 @@ flowchart LR
     GB["GlobalMemory"]
     subgraph modB [ModuleB]
       ProcB[Process]
-      AlgoB[IAlgorithm]
       LBB["LocalMemory"]
       PrivB[PrivateData设计态]
-      ProcB --> AlgoB
       LBB -.->|"CreateLocalBus"| ProcB
       ProcB -.-> LBB
       ProcB -.->|"不进存储不必实现类型"| PrivB
@@ -165,8 +154,8 @@ flowchart LR
     modA -->|"Port Wire"| modB
     GBus[GlobalBus]
     GBus -.-> GB
-    ProcA -.-> GBus
-    ProcB -.-> GBus
+    modA -.-> GBus
+    modB -.-> GBus
   end
 ```
 

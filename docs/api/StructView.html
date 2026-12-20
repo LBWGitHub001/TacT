@@ -61,31 +61,50 @@
             。
           </p>
           <p>
-            <strong>从左向右追踪一帧数据，沿竖线查它依赖的状态，在容器内找负责处理的组件。</strong>
+            <strong>从左向右追踪一帧数据，按总线编号查它依赖的状态，在容器内找负责处理的组件。</strong>
             位置表达传输方向，边框色表达 Plugin
             类别，线色和线型共同表达通信方式。图中不推断执行顺序、线程调度或实时流量。
           </p>
-          <h2 id="s0">1. 先排数据流，再挂总线</h2>
+          <h2 id="s0">1. 应用分层与横向总线</h2>
+          <p>默认横向视图从上到下分为四行。只显示应用中实际存在的组件，空的初始化行或总线行自动省略。</p>
+          <ol>
+            <li>
+              <strong>App</strong>
+              显示应用名，外框包围整个应用。
+            </li>
+            <li>
+              <strong>Initial 与 Parameter</strong>
+              并排显示，标明各自访问的共享量。已写入的槽位标注
+              <code>WRITE</code>
+              ，橙色实线箭头指向对应的 GlobalBus 格子。Parameter 在运行期仍可更新参数。
+            </li>
+            <li>
+              <strong>GlobalBus</strong>
+              按
+              <code>| A | B | C | D |</code>
+              分格横排。每格显示图内编号、Topic 和载荷类型。
+            </li>
+            <li>
+              <strong>Plugin 与数据流</strong>
+              沿 Port 从左到右排布。模块的接口使用白底，LocalBus
+              在所属模块内部横排。绿色编号对应上方的全局总线。Process 的全局访问合并到所属 Module，保留原始
+              JSON 中的访问者信息。
+            </li>
+          </ol>
           <p>
-            以
-            <code>full_app</code>
-            为例。下图用成员名简写，展示列与分支的位置。控制线、Process 和其余总线在示意中省略，完整图须保留。
+            <a class="figure" href="../components/Layout.svg">
+              <img src="../components/Layout.svg" alt="同时含 Initial 和 Parameter 的组合示意" />
+            </a>
           </p>
-          <pre><code>Application · 切换与分发（局部）
-
- [G1 RefereeState]     [↗ G1 RefereeState]
-         ┆                       ┆
-    referee_seed                 ┆
-hik ─────────────────────→ camera_switch ──→ image_route ──→ aim_detector ──→ aim_tracker
-                                                 ├────────→ buff_detector ─→ buff_tracker
-                                                 └────────→ client
-
-Application · 指令汇合（局部）
-
-aim_tracker  ──→ cmd_route ──→ uart
-                    ↑
-buff_tracker ───────┘
-</code></pre>
+          <p>
+            上图是说明四行布局的组合示意，取材于
+            <code>param_app</code>
+            和
+            <code>full_app</code>
+            。下表展示
+            <code>full_app</code>
+            的主链与分支。
+          </p>
           <p>
             表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的
             Router 端口。
@@ -173,77 +192,116 @@ buff_tracker ───────┘
               从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
             </li>
             <li>
-              referee_seed 放在上方初始化区，竖接 RefereeState。uart
-              即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker
-              下方复用同号引用，避免跨图拉线。
+              referee_seed 在初始化区引用 RefereeState。uart
+              即使访问同一存储也留在最右列。全向检测与跟踪通过对应的 G 编号关联。
             </li>
           </ul>
-          <h2 id="s1">2. Plugin 的六种固定样式</h2>
+          <h2 id="s1">2. Plugin 层级与专用角色</h2>
           <p>
-            白底，正文统一用
-            <code>#172033</code>
-            。强调色用于 2 px
-            边框和标题左侧色条，浅底只铺标题区。每个标题都显示类别和实例名，颜色随类别固定。同类多实例以短名和稳定
-            ID 区分，例如
-            <code>usb0</code>
-            、
-            <code>usb1</code>
-            。没有成员名时用类型短名加节点 ID。
+            Parameter 直接显示角色名。Server 同时显示角色和业务类名，例如 Server ·
+            EchoServer。分发与选择分别显示 DataFanout 和 DataSelector。模块内部的同步过程统一显示为
+            Process，并保留具体类型名。图底部只列出当前图使用的组件样式，最外层 Application 单独标注。
+          </p>
+          <p>
+            <a class="figure" href="../components/Overview.svg">
+              <img src="../components/Overview.svg" alt="组件总览" />
+            </a>
+          </p>
+          <p><a href="../components/Components.drawio">可编辑的多页 draw.io 文件</a></p>
+          <p>
+            每个组件均提供同名 SVG 和 DOT 文件。九张组件图均取自示例应用，04 为
+            DataSelector。独立图省略父子组件和跨组件接线。
           </p>
           <div class="table">
             <table>
               <thead>
                 <tr>
-                  <th>Plugin</th>
+                  <th>类型</th>
                   <th>强调色</th>
                   <th>浅底</th>
-                  <th>轮廓与位置</th>
+                  <th>识别方式</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Application</td>
-                  <td><code>#334155</code></td>
-                  <td><code>#F1F5F9</code></td>
-                  <td>最外层直角框，标题下方留 GlobalMemory 区</td>
+                  <td style="color: rgb(25, 57, 86); background: rgb(241, 245, 250); font-weight: 700">
+                    Application
+                  </td>
+                  <td><code>#193956</code></td>
+                  <td><code>#F1F5FA</code></td>
+                  <td>最外层容器，包含各组件与共享存储</td>
                 </tr>
                 <tr>
-                  <td>Device</td>
-                  <td><code>#00796B</code></td>
-                  <td><code>#E0F5EF</code></td>
-                  <td>双竖边卡片，按端口放在采集端或消费端</td>
+                  <td style="color: rgb(38, 94, 173); background: rgb(228, 238, 255); font-weight: 700">
+                    Module
+                  </td>
+                  <td><code>#265EAD</code></td>
+                  <td><code>#E4EEFF</code></td>
+                  <td>普通计算模块，蓝色圆角容器</td>
                 </tr>
                 <tr>
-                  <td>Module</td>
-                  <td><code>#2454A6</code></td>
-                  <td><code>#EAF1FF</code></td>
-                  <td>圆角容器，左右边缘放 Port，内部放 Process 和局部存储</td>
+                  <td style="color: rgb(139, 70, 11); background: rgb(255, 231, 199); font-weight: 700">
+                    Parameter
+                  </td>
+                  <td><code>#8B460B</code></td>
+                  <td><code>#FFE7C7</code></td>
+                  <td>参数模块，橙色容器与标签页形接口</td>
                 </tr>
                 <tr>
-                  <td>Process</td>
-                  <td><code>#9D3568</code></td>
-                  <td><code>#FCEAF3</code></td>
-                  <td>Module 内的窄卡片，按登记顺序排列，不补画调用箭头</td>
+                  <td style="color: rgb(165, 38, 72); background: rgb(255, 231, 239); font-weight: 700">
+                    Server
+                  </td>
+                  <td><code>#A52648</code></td>
+                  <td><code>#FFE7EF</code></td>
+                  <td>请求应答模块，玫红色容器与组件形接口</td>
                 </tr>
                 <tr>
-                  <td>Router</td>
-                  <td><code>#7041A3</code></td>
-                  <td><code>#F2EAFC</code></td>
-                  <td>切角框，标题标明 Fanout 或 Selector，端口逐一展开</td>
+                  <td style="color: rgb(100, 68, 161); background: rgb(242, 236, 255); font-weight: 700">
+                    DataFanout
+                  </td>
+                  <td><code>#6444A1</code></td>
+                  <td><code>#F2ECFF</code></td>
+                  <td>分发路由器，标题标明 DataFanout</td>
                 </tr>
                 <tr>
-                  <td>Initial</td>
-                  <td><code>#945000</code></td>
-                  <td><code>#FFF2D8</code></td>
-                  <td>折角卡片，标注 init，仅占初始化区</td>
+                  <td style="color: rgb(67, 56, 161); background: rgb(225, 231, 255); font-weight: 700">
+                    DataSelector
+                  </td>
+                  <td><code>#4338A1</code></td>
+                  <td><code>#E1E7FF</code></td>
+                  <td>选择路由器，靛色切角框</td>
+                </tr>
+                <tr>
+                  <td style="color: rgb(8, 105, 89); background: rgb(220, 245, 238); font-weight: 700">
+                    Device
+                  </td>
+                  <td><code>#086959</code></td>
+                  <td><code>#DCF5EE</code></td>
+                  <td>设备，绿色卡片</td>
+                </tr>
+                <tr>
+                  <td style="color: rgb(135, 85, 20); background: rgb(255, 243, 214); font-weight: 700">
+                    Initial
+                  </td>
+                  <td><code>#875514</code></td>
+                  <td><code>#FFF3D6</code></td>
+                  <td>初始化组件，浅黄色卡片</td>
+                </tr>
+                <tr>
+                  <td style="color: rgb(54, 103, 164); background: rgb(255, 255, 255); font-weight: 700">
+                    Process
+                  </td>
+                  <td><code>#3667A4</code></td>
+                  <td><code>#FFFFFF</code></td>
+                  <td>模块内部的同步过程</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
             每个 Plugin ID 只出现一次。无子节点的 Module 保留标题和端口，无连接的 Plugin
-            放在所属容器的独立区。能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成 Plugin。Memory
-            用中性灰底标签，Bus 用线表示，二者共用存储编号。
+            放在所属容器的独立区。能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成
+            Plugin。LocalBus 只显示实际创建的槽位，隐藏通用的局部存储和访问能力标签。
           </p>
           <h2 id="s2">3. 连线字典</h2>
           <p>
@@ -283,14 +341,20 @@ buff_tracker ───────┘
                 <tr>
                   <td>GlobalBus</td>
                   <td><code>#007368</code></td>
-                  <td>长虚线 10/5，宽 2</td>
-                  <td>竖直，存储端空心方块，客户端圆点</td>
+                  <td>横向分格</td>
+                  <td>绿色虚线从槽位接至 Module 外框，同一模块对同一槽位只接一次</td>
+                </tr>
+                <tr>
+                  <td>初始化写入</td>
+                  <td><code>#B45309</code></td>
+                  <td>实线箭头</td>
+                  <td>Initial 或 Parameter 指向写入的 GlobalBus 槽位</td>
                 </tr>
                 <tr>
                   <td>LocalBus</td>
-                  <td><code>#975900</code></td>
-                  <td>圆点线 2/4，宽 2</td>
-                  <td>竖直，存储端空心圆，客户端圆点</td>
+                  <td><code>#758CA6</code></td>
+                  <td>浅色分格</td>
+                  <td>仅在所属 Module 内列出 Topic 与载荷类型，不画接线</td>
                 </tr>
               </tbody>
             </table>
@@ -301,11 +365,15 @@ buff_tracker ───────┘
             </li>
             <li>
               每条 Wire 对应一对端口，标出 Topic。相同端点间的不同 Topic 各占一轨。图像、检测结果和指令靠
-              Topic 或载荷名区分。参数表沿用 GlobalBus 线型。初始化若明确可标 init，不另造一条数据流。
+              Topic 或载荷名区分。
             </li>
             <li>
-              Bus 只表示绑定，默认无箭头。读写方向已确认时才加 R、W 或
-              RW。无法识别的连接显示灰色问号，在图下注明原因。
+              <code>Initial::init_memory</code>
+              和 Parameter 成功写入后，节点的
+              <code>buses</code>
+              项带有
+              <code>writes: true</code>
+              。旧数据或普通绑定缺少这一标记时，不推断写入方向。无法识别的连接显示灰色问号，在图下注明原因。
             </li>
           </ul>
           <h2 id="s3">4. 布局与避让</h2>
@@ -326,11 +394,9 @@ buff_tracker ───────┘
               和载荷。Global 放在 Application 顶部，Local 放在宿主内部底部。不同宿主的同名 Local 独立编号。
             </li>
             <li>
-              <strong>接竖线。</strong>
-              主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如
-              <code>↗ G1 RefereeState</code>
-              。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把
-              Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。
+              <strong>核对编号。</strong>
+              模块中使用 G1、G2 等编号对应本图的全局槽位。访问一至两项时同时标出
+              Topic，更多时横排编号。跨图比对请使用 Topic 与载荷类型。LocalBus 不标注具体访问者。
             </li>
             <li>
               <strong>消除遮挡。</strong>
@@ -363,7 +429,8 @@ buff_tracker ───────┘
                 <tr>
                   <td>fanout_app</td>
                   <td>
-                    逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState 的线型、作用域不同。
+                    逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageHistory 与 TrackerState
+                    的线型、作用域不同。
                   </td>
                 </tr>
                 <tr>
@@ -407,8 +474,8 @@ buff_tracker ───────┘
       </main>
       <aside>
         <h4>本页目录</h4>
-        <a class="h2" href="#s0">1. 先排数据流，再挂总线</a>
-        <a class="h2" href="#s1">2. Plugin 的六种固定样式</a>
+        <a class="h2" href="#s0">1. 应用分层与横向总线</a>
+        <a class="h2" href="#s1">2. Plugin 层级与专用角色</a>
         <a class="h2" href="#s2">3. 连线字典</a>
         <a class="h2" href="#s3">4. 布局与避让</a>
         <a class="h2" href="#s4">5. 出图验收</a>

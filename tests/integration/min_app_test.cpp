@@ -39,6 +39,8 @@ TEST(MinApp, InfoHasProcessAndDataflow)
   const std::string view = app.struct_for_view();
   EXPECT_NE(view.find("\"name\": \"min_app::CameraModule\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);
+  EXPECT_EQ(view.find("YoloDetect"), std::string::npos);
+  EXPECT_EQ(readable.find("YoloDetect"), std::string::npos);
   EXPECT_NE(view.find("RawImage"), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"port\""), std::string::npos);
   EXPECT_NE(view.find("\"kind\": \"bus\""), std::string::npos);

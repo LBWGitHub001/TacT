@@ -90,7 +90,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>Process / Algorithm</td>
+                  <td>Process</td>
                   <td>
                     两种
                     <code>enable_bus</code>
@@ -270,17 +270,13 @@
             <code>detect(*this)</code>
             ，Process 拿到 LocalBus 引用。Process 不声明 Port、不接线。
           </p>
-          <pre><code><span class="hljs-keyword">struct</span> <span class="hljs-title class_">IAlgorithm</span> {
+          <pre><code><span class="hljs-keyword">struct</span> <span class="hljs-title class_">IDetector</span> {
   <span class="hljs-function"><span class="hljs-keyword">virtual</span> DetectionList <span class="hljs-title">apply</span><span class="hljs-params">(<span class="hljs-type">const</span> ImageFrame &amp; image,
                               <span class="hljs-type">const</span> Transform &amp; tf,
                               <span class="hljs-type">const</span> FsmState * fsm)</span> </span>= <span class="hljs-number">0</span>;
 };
 
-<span class="hljs-keyword">struct</span> <span class="hljs-title class_">YoloDetect</span> : Algorithm&lt;
-                      DetectorModule,
-                      InPort&lt;ImageFrame, RawImage&gt;,
-                      OutPort&lt;DetectionList, ArmorObservations&gt;&gt;,
-                    IAlgorithm {
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">YoloDetect</span> final : IDetector {
   <span class="hljs-function">DetectionList <span class="hljs-title">apply</span><span class="hljs-params">(<span class="hljs-type">const</span> ImageFrame &amp; image,
                       <span class="hljs-type">const</span> Transform &amp; tf,
                       <span class="hljs-type">const</span> FsmState * fsm)</span> <span class="hljs-keyword">override</span></span>;
@@ -288,7 +284,7 @@
 
 <span class="hljs-keyword">struct</span> <span class="hljs-title class_">DetectWork</span> {
   LocalBus&lt;FsmState, DetectionState&gt; * fsm = <span class="hljs-literal">nullptr</span>;
-  IAlgorithm &amp; algo;
+  IDetector &amp; algo;
   <span class="hljs-function">DetectionList <span class="hljs-title">apply</span><span class="hljs-params">(<span class="hljs-type">const</span> ImageFrame &amp; image, <span class="hljs-type">const</span> Transform &amp; tf)</span> </span>{
     <span class="hljs-keyword">return</span> algo.<span class="hljs-built_in">apply</span>(image, tf, fsm-&gt;<span class="hljs-built_in">get</span>());
   }
@@ -369,7 +365,7 @@
             /
             <code>put()</code>
             ，再调
-            <code>IAlgorithm</code>
+            <code>IDetector</code>
             。算法不绑 Bus、不绑 Memory。
           </p>
           <p>
@@ -378,17 +374,12 @@
             <code>algo</code>
             交给 DetectWork。同一 Module 里多个 Process 可各自拿同一份 Local 的引用。
           </p>
-          <h3 id="s2">Process / Algorithm</h3>
+          <h3 id="s2">Process</h3>
           <pre><code><span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Parent&gt;
 <span class="hljs-keyword">class</span> <span class="hljs-title class_">Process</span> : <span class="hljs-keyword">public</span> Plugin&lt;Parent, layer::Process,
                  enable_bus&lt;Process&lt;Parent&gt;, Global&gt;,
                  enable_bus&lt;Process&lt;Parent&gt;, Local&gt;&gt; {
   <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">Process</span><span class="hljs-params">(Parent &amp; parent)</span></span>;
-};
-
-<span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Parent, <span class="hljs-keyword">typename</span>... Ports&gt;
-<span class="hljs-keyword">class</span> <span class="hljs-title class_">Algorithm</span> : <span class="hljs-keyword">public</span> Process&lt;Parent&gt; {
-  <span class="hljs-keyword">using</span> DescribedPorts = std::tuple&lt;Ports...&gt;;
 };
 </code></pre>
           <p>
@@ -398,13 +389,7 @@
             <code>process.Create*Bus()</code>
             经
             <code>parent()</code>
-            走到父组件。Algorithm 的
-            <code>Ports</code>
-            只
-            <code>static_assert</code>
-            是端口类型，不
-            <code>enable_port</code>
-            、不进 PortBank。
+            走到父组件。算法由业务代码自行管理，不参与 TacT 的组件注册和调度。
           </p>
           <h3 id="s3">Device</h3>
           <pre><code><span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Parent, <span class="hljs-keyword">typename</span>... Ports&gt;
@@ -594,10 +579,8 @@
               。
             </li>
             <li>
-              <strong>Process / Algorithm</strong>
-              ：Process 是 Module 内一段过程。Algorithm 用模板描述端口，不接线。可替换算法仍可由
-              <code>IAlgorithm</code>
-              派生。算法不绑 Bus。
+              <strong>Process</strong>
+              ：Process 是 Module 内一段过程。算法可由普通 C++ 函数或对象实现。
             </li>
           </ol>
           <h2 id="s6">源码位置</h2>
@@ -625,7 +608,7 @@
         <h4>本页目录</h4>
         <a class="h2" href="#s0">Application</a>
         <a class="h2" href="#s1">Module</a>
-        <a class="h3" href="#s2">Process / Algorithm</a>
+        <a class="h3" href="#s2">Process</a>
         <a class="h3" href="#s3">Device</a>
         <a class="h3" href="#s4">Initial</a>
         <a class="h3" href="#s5">契约</a>

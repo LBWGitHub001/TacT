@@ -1,9 +1,6 @@
 #ifndef TACT_COMPONENT_PROCESS_HPP
 #define TACT_COMPONENT_PROCESS_HPP
 
-#include <tuple>
-
-#include "tact/core/check/port_traits.hpp"
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/plugin.hpp"
 
@@ -39,22 +36,6 @@ class Process : public Plugin<
   explicit Process(Parent & parent) : Base(parent) {}
   Process(const Process &) = delete;
   Process & operator=(const Process &) = delete;
-};
-
-/// Process 的变体：用端口类型描述输入 / 输出，不接线、不进 PortBank。
-///
-/// 数据由父 Module `get` / `send` 或函数参数喂入。
-///
-/// @tparam Parent 父 Module
-/// @tparam Ports 描述用的 InPort / OutPort 列表
-template <typename Parent, typename... Ports>
-class Algorithm : public Process<Parent>
-{
-  static_assert((check_detail::is_port_v<Ports> && ... && true), "Algorithm 描述的必须是端口类型");
-
- public:
-  using DescribedPorts = std::tuple<Ports...>;
-  using Process<Parent>::Process;
 };
 
 }  // namespace tact

@@ -46,6 +46,7 @@ class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>
   {
     GlobalBus<Type, Topic> & bus = this->GlobalAccess::template CreateGlobalBus<Type, Topic>();
     bus.put(Timestamp{0}, std::move(value));
+    this->template mark_global_write<Type, Topic>();
     return bus;
   }
 };

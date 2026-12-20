@@ -1,0 +1,303 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="Module" name="Module">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#e4eeff;strokeColor=#265ead;strokeWidth=3;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="157.0" y="137.0" width="406.0" height="246.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#265ead;fontStyle=0;" value="MODULE">
+          <mxGeometry x="173.0" y="146.98" width="101.76" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=30;fontColor=#265ead;fontStyle=1;" value="CameraModule">
+          <mxGeometry x="293.0" y="139.7" width="256.8" height="34.5" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#265ead;strokeWidth=2;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="227.0" y="216.0" width="264.0" height="138.0" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#265ead;fontStyle=0;" value="SelfTrigger">
+          <mxGeometry x="251.0" y="229.58" width="176.56" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#265ead;fontStyle=0;" value="OUT   RawImage">
+          <mxGeometry x="251.0" y="251.58" width="221.44" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#265ead;fontStyle=0;" value="OUT   RecordImage">
+          <mxGeometry x="251.0" y="273.58" width="266.32" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="port · trigger · thread">
+          <mxGeometry x="251.0" y="296.02" width="293.52" height="20.7" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="bus.global">
+          <mxGeometry x="251.0" y="314.02" width="134.4" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Parameter" name="Parameter">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#ffe7c7;strokeColor=#8b460b;strokeWidth=3;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="175.0" y="149.0" width="370.0" height="222.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=30;fontColor=#8b460b;fontStyle=1;" value="Parameter">
+          <mxGeometry x="191.0" y="151.7" width="195.6" height="34.5" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#8b460b;strokeWidth=2;" value="">
+          <mxGeometry x="203.0" y="227.0" width="314.0" height="116.0" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#8b460b;strokeWidth=2;" value="">
+          <mxGeometry x="203.0" y="219.0" width="24" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#8b460b;fontStyle=0;" value="SelfTrigger">
+          <mxGeometry x="227.0" y="240.58" width="176.56" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#8b460b;fontStyle=0;" value="BUS global   ParamTopic">
+          <mxGeometry x="227.0" y="262.58" width="356.08" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="port · trigger · thread">
+          <mxGeometry x="227.0" y="285.02" width="293.52" height="20.7" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="bus.global">
+          <mxGeometry x="227.0" y="303.02" width="134.4" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Server" name="Server">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#ffe7ef;strokeColor=#a52648;strokeWidth=3;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="181.0" y="137.0" width="358.0" height="246.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#a52648;fontStyle=0;" value="Server">
+          <mxGeometry x="197.0" y="146.98" width="101.76" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=30;fontColor=#a52648;fontStyle=1;" value="EchoServer">
+          <mxGeometry x="293.0" y="139.7" width="216.0" height="34.5" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#a52648;strokeWidth=2;" value="">
+          <mxGeometry x="209.0" y="216.0" width="302.0" height="138.0" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#a52648;strokeWidth=2;" value="">
+          <mxGeometry x="201.0" y="224.0" width="16" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#a52648;strokeWidth=2;" value="">
+          <mxGeometry x="201.0" y="338.0" width="16" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#a52648;fontStyle=0;" value="InputTrigger">
+          <mxGeometry x="233.0" y="229.58" width="191.52" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#a52648;fontStyle=0;" value="IN   DoubleRequest">
+          <mxGeometry x="233.0" y="251.58" width="281.28" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#a52648;fontStyle=0;" value="OUT   DoubleResponse">
+          <mxGeometry x="233.0" y="273.58" width="311.2" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="port · trigger · thread">
+          <mxGeometry x="233.0" y="296.02" width="293.52" height="20.7" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="bus.global">
+          <mxGeometry x="233.0" y="314.02" width="134.4" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="DataSelector" name="DataSelector">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#e1e7ff;strokeColor=#4338a1;strokeWidth=3.6;rounded=0;" value="">
+          <mxGeometry x="219.0" y="178.0" width="282.0" height="164.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="shape=line;direction=east;rotation=-45;fillColor=none;strokeColor=#4338a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="219.0" y="178.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="shape=line;direction=east;rotation=45;fillColor=none;strokeColor=#4338a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="219.0" y="318.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="shape=line;direction=east;rotation=-45;fillColor=none;strokeColor=#4338a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="477.0" y="318.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="shape=line;direction=east;rotation=45;fillColor=none;strokeColor=#4338a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="477.0" y="178.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#4338a1;fontStyle=1;" value="DataSelector">
+          <mxGeometry x="243.0" y="191.58" width="191.52" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#4338a1;fontStyle=0;" value="IN   FrameSelection">
+          <mxGeometry x="243.0" y="213.58" width="296.24" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#4338a1;fontStyle=0;" value="IN   PrimaryFrame">
+          <mxGeometry x="243.0" y="235.58" width="266.32" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#4338a1;fontStyle=0;" value="IN   BackupFrame">
+          <mxGeometry x="243.0" y="257.58" width="251.36" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#4338a1;fontStyle=0;" value="OUT   SelectedFrame">
+          <mxGeometry x="243.0" y="279.58" width="296.24" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="port">
+          <mxGeometry x="243.0" y="302.02" width="60.96" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="DataFanout" name="DataFanout">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#f2ecff;strokeColor=#6444a1;strokeWidth=3.6;rounded=0;" value="">
+          <mxGeometry x="218.0" y="178.0" width="284.0" height="164.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="shape=line;direction=east;rotation=-45;fillColor=none;strokeColor=#6444a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="218.0" y="178.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="shape=line;direction=east;rotation=45;fillColor=none;strokeColor=#6444a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="218.0" y="318.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="shape=line;direction=east;rotation=-45;fillColor=none;strokeColor=#6444a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="478.0" y="318.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="shape=line;direction=east;rotation=45;fillColor=none;strokeColor=#6444a1;strokeWidth=3.6;" value="">
+          <mxGeometry x="478.0" y="178.0" width="24.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#6444a1;fontStyle=1;" value="DataFanout">
+          <mxGeometry x="242.0" y="191.58" width="161.6" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#6444a1;fontStyle=0;" value="IN   FrameRouteMask">
+          <mxGeometry x="242.0" y="213.58" width="296.24" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#6444a1;fontStyle=0;" value="IN   RawImage">
+          <mxGeometry x="242.0" y="235.58" width="206.48" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#6444a1;fontStyle=0;" value="OUT   PreviewFrame">
+          <mxGeometry x="242.0" y="257.58" width="281.28" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#6444a1;fontStyle=0;" value="OUT   RecordFrame">
+          <mxGeometry x="242.0" y="279.58" width="266.32" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="port">
+          <mxGeometry x="242.0" y="302.02" width="60.96" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Device" name="Device">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#dcf5ee;strokeColor=#086959;strokeWidth=2;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="243.0" y="200.0" width="234.0" height="120.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#086959;fontStyle=0;" value="DEVICE">
+          <mxGeometry x="267.0" y="213.58" width="101.76" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#086959;fontStyle=1;" value="CameraDevice">
+          <mxGeometry x="267.0" y="235.58" width="191.52" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#086959;fontStyle=0;" value="OUT   RawImage">
+          <mxGeometry x="267.0" y="257.58" width="221.44" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="port · bus.global">
+          <mxGeometry x="267.0" y="280.02" width="220.08" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Initial" name="Initial">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#fff3d6;strokeColor=#875514;strokeWidth=2;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="193.0" y="200.0" width="334.0" height="120.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#875514;fontStyle=0;" value="INITIAL">
+          <mxGeometry x="217.0" y="213.58" width="116.72" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#875514;fontStyle=1;" value="RefereeSeed">
+          <mxGeometry x="217.0" y="235.58" width="176.56" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#875514;fontStyle=0;" value="BUS global   RefereeState">
+          <mxGeometry x="217.0" y="257.58" width="386.0" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="bus.global">
+          <mxGeometry x="217.0" y="280.02" width="134.4" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Process" name="Process">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=#3667a4;strokeWidth=2;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="201.0" y="200.0" width="318.0" height="120.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#3667a4;fontStyle=0;" value="PROCESS">
+          <mxGeometry x="225.0" y="213.58" width="116.72" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#3667a4;fontStyle=1;" value="SolverProcess">
+          <mxGeometry x="225.0" y="235.58" width="206.48" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#3667a4;fontStyle=0;" value="BUS global   GimbalPose">
+          <mxGeometry x="225.0" y="257.58" width="356.08" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="bus.global">
+          <mxGeometry x="225.0" y="280.02" width="134.4" height="20.7" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="Application" name="Application">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="720" pageHeight="520" pageScale="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" style="fillColor=#f1f5fa;strokeColor=#193956;strokeWidth=5.2;rounded=1;arcSize=16;" value="">
+          <mxGeometry x="142.0" y="99.0" width="436.0" height="322.0" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#193956;fontStyle=0;" value="APPLICATION">
+          <mxGeometry x="158.0" y="118.58" width="176.56" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=42;fontColor=#193956;fontStyle=1;" value="min_app">
+          <mxGeometry x="324.0" y="100.38" width="211.92" height="48.3" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" style="fillColor=#ffffff;strokeColor=none;strokeWidth=2;rounded=0;" value="">
+          <mxGeometry x="190.0" y="211.0" width="340.0" height="80.0" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" style="fillColor=none;strokeColor=#91abc3;strokeWidth=2;rounded=0;" value="">
+          <mxGeometry x="190.0" y="211.0" width="340.0" height="80.0" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#193956;fontStyle=1;" value="Shared memory">
+          <mxGeometry x="210.0" y="226.58" width="206.48" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=18;fontColor=#536780;fontStyle=0;" value="memory.global · bus.global · wire">
+          <mxGeometry x="210.0" y="249.02" width="415.92" height="20.7" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" style="fillColor=#f0f6fb;strokeColor=none;strokeWidth=2;rounded=0;" value="">
+          <mxGeometry x="190.0" y="291.0" width="340.0" height="82.0" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" style="fillColor=none;strokeColor=#91abc3;strokeWidth=2;rounded=0;" value="">
+          <mxGeometry x="190.0" y="291.0" width="340.0" height="82.0" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=22;fontColor=#193956;fontStyle=1;" value="GimbalPose">
+          <mxGeometry x="287.0" y="306.58" width="161.6" height="25.3" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=DejaVu Sans;fontSize=20;fontColor=#506987;fontStyle=0;" value="GlobalBus · Transform">
+          <mxGeometry x="252.0" y="328.8" width="297.6" height="23.0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

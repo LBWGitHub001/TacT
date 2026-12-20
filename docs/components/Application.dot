@@ -1,0 +1,11 @@
+digraph struct_for_view {
+  rankdir=LR;
+  compound=true;
+  graph [fontname="DejaVu Sans", pad=0.2, nodesep=0.32, ranksep=0.48, dpi=72];
+  node [fontname="DejaVu Sans", fontsize=11, margin="0.16,0.12", shape=box, style="filled,rounded"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#2D60A6", fontcolor="#224C84", penwidth=1.5, arrowsize=0.75];
+  subgraph cluster_0 {
+    graph [style="rounded,filled", color="#193956", fillcolor="#F1F5FA", penwidth=2.6, margin=24, labeljust=l, labelloc=t, label=<<FONT COLOR="#193956" POINT-SIZE="11">APPLICATION   </FONT><FONT COLOR="#193956" POINT-SIZE="21"><B>min_app</B></FONT>>];
+    "0" [shape=plain, style="", label=<<TABLE BORDER="0" COLOR="#91ABC3" CELLBORDER="1" CELLSPACING="0" CELLPADDING="9"><TR><TD COLSPAN="1" ALIGN="LEFT" BGCOLOR="#FFFFFF"><B>Shared memory</B><BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">memory.global · bus.global · wire</FONT><BR ALIGN="LEFT"/></TD></TR><TR><TD PORT="mem0" BGCOLOR="#F0F6FB"><B>GimbalPose</B><BR/><FONT COLOR="#506987" POINT-SIZE="10">GlobalBus · Transform</FONT></TD></TR></TABLE>>, tooltip="min_app::Application", color="#193956", fontcolor="#193956", fillcolor="#FFFFFF"];
+  }
+}

@@ -64,6 +64,9 @@ class DataFanout : public Router<
   }
 
  private:
+  /// 诊断时保留 DataFanout 角色，即使业务类改名也能识别。
+  const char * view_role() const override { return "DataFanout"; }
+
   template <std::size_t I, typename Topic>
   void send_bit(std::uint64_t mask, const DataHandle<Type> & handle)
   {

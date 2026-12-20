@@ -69,6 +69,7 @@ struct BusUse
   const std::type_info * type = nullptr;
   const std::type_info * topic = nullptr;
   const IPlugin * node = nullptr;
+  bool writes = false;  ///< 初始化时已成功写入该槽。
 };
 
 /// 某组件 Bank 里已创建的 Memory 槽，不是用户 API。
@@ -364,6 +365,10 @@ class IPlugin
   /// 层级标签，供 `struct_info` / `struct_for_view` 打印。Plugin 按 Layer 覆盖。
   virtual const char * layer_name() const { return "Plugin"; }
 
+  /// 结构图中的专用角色，由组件基类提供，业务派生类沿用。
+  /// @return 静态角色名；空指针表示直接使用层级名，不影响调度或能力判断。
+  virtual const char * view_role() const { return nullptr; }
+
   /// Trigger 名。仅 Module 覆盖；其它层为空串。
   virtual const char * trigger_name() const { return ""; }
 
@@ -387,6 +392,21 @@ class IPlugin
   virtual void collect_memories(std::vector<plugin_detail::MemoryInfo> & out) const
   {
     (void)out;
+  }
+
+  /// 在初始化写入成功后标记已绑定的全局槽，避免把只读访问误画成写入。
+  /// @tparam Type 载荷类型
+  /// @tparam Topic 写入的主题
+  template <typename Type, typename Topic>
+  void mark_global_write()
+  {
+    for (auto & used : bus_uses_) {
+      if (used.scope == plugin_detail::kBusGlobal && *used.type == typeid(Type) &&
+          *used.topic == typeid(Topic)) {
+        used.writes = true;
+        return;
+      }
+    }
   }
 
   /// 登记本节点调用过 Create*Bus。按 `(scope, topic)` 去重。
@@ -604,6 +624,12 @@ class IPlugin
     text += "\"layer\": ";
     text += plugin_detail::json_quote(layer_name());
     text += ",\n";
+    if (const char * role = view_role()) {
+      text += pad1;
+      text += "\"role\": ";
+      text += plugin_detail::json_quote(role);
+      text += ",\n";
+    }
     text += pad1;
     text += "\"name\": ";
     text += plugin_detail::json_quote(plugin_detail::type_label(typeid(*this), true));
@@ -729,7 +755,8 @@ class IPlugin
     }
     text += '\n';
     for (std::size_t i = 0; i < buses.size(); ++i) {
-      append_json_slot_object(text, pad2, buses[i].scope, buses[i].type, buses[i].topic);
+      append_json_slot_object(
+        text, pad2, buses[i].scope, buses[i].type, buses[i].topic, buses[i].writes);
       if (i + 1 < buses.size()) {
         text += ',';
       }
@@ -765,13 +792,14 @@ class IPlugin
     text += ']';
   }
 
-  /// 写一条 `{scope, type, topic, symbol}`。
+  /// 输出槽位信息，仅在确认初始化写入时追加 writes 字段。
   static void append_json_slot_object(
     std::string & text,
     const std::string & pad2,
     const char * scope,
     const std::type_info * type,
-    const std::type_info * topic)
+    const std::type_info * topic,
+    bool writes = false)
   {
     text += pad2;
     text += "{\"scope\": ";
@@ -785,6 +813,9 @@ class IPlugin
     text += ", \"symbol\": ";
     text += plugin_detail::json_quote(
       topic != nullptr ? plugin_detail::type_label(*topic, false) : "?");
+    if (writes) {
+      text += ", \"writes\": true";
+    }
     text += '}';
   }
 

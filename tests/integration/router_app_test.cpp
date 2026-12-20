@@ -37,6 +37,8 @@ TEST(RouterApp, FanoutAndSelectorAreRoutersWithoutThread)
 
   router_app::Application app;
   const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"role\": \"DataFanout\""), std::string::npos);
+  EXPECT_NE(view.find("\"role\": \"DataSelector\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Router\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Module\""), std::string::npos);
 }

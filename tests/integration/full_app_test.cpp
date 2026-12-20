@@ -422,6 +422,7 @@ TEST(FullApp, StructViewHasNewLayers)
   Application app;
   app.init();
   const std::string view = app.struct_for_view();
+  EXPECT_NE(view.find("\"writes\": true"), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Initial\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Device\""), std::string::npos);
   EXPECT_NE(view.find("\"layer\": \"Process\""), std::string::npos);

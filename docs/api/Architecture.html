@@ -174,8 +174,6 @@
                     <code>Module</code>
                     /
                     <code>Process</code>
-                    /
-                    <code>Algorithm</code>
                     、
                     <code>Initial</code>
                     、
@@ -329,8 +327,6 @@
             /
             <code>Process</code>
             /
-            <code>Algorithm</code>
-            /
             <code>Device</code>
             在
             <code>tact/component/</code>
@@ -389,10 +385,7 @@
             。槽不在访问口类型上。
             <code>IMemory</code>
             只是存储设计基类，不是用户写的类型。
-            <code>IAlgorithm</code>
-            是可替换算法的业务基类。
-            <code>Algorithm</code>
-            是 Process 的变体，模板列出端口类型但不接线。
+            算法由业务代码自行管理。TacT 的组件树止于 Process，算法对象不参与注册、调度或结构导出。
           </p>
           <p>
             下文若写「不是 ROS / DDS 总线」，指网络中间件，不是类型
@@ -608,21 +601,12 @@
                     同步调用。
                   </td>
                 </tr>
-                <tr>
-                  <td>Algorithm</td>
-                  <td>
-                    <code>Algorithm&lt;Parent, Ports...&gt;</code>
-                    。Process 的变体。模板列出端口类型，不
-                    <code>enable_port</code>
-                    、不进 PortBank。
-                  </td>
-                </tr>
               </tbody>
             </table>
           </div>
           <p>
             不允许为了给某个算法喂数据，去改整条函数调用链。沿管线的数据从 Port 进来；坐标系经 Module 上的
-            GlobalBus 取，再作为值传给 Process / Algorithm；状态机由 Process 从 LocalBus 取。
+            GlobalBus 取，再作为值传给 Process；状态机由 Process 从 LocalBus 取。
           </p>
           <h2 id="s5">数据分层</h2>
           <pre><code>Port / Wire              1-1 直连。用户写 InPort/OutPort，实现是 Wire。不保留历史，慢消费者可能跳帧

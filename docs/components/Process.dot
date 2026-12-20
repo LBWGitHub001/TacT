@@ -1,0 +1,8 @@
+digraph struct_for_view {
+  rankdir=LR;
+  compound=true;
+  graph [fontname="DejaVu Sans", pad=0.2, nodesep=0.32, ranksep=0.48, dpi=72];
+  node [fontname="DejaVu Sans", fontsize=11, margin="0.16,0.12", shape=box, style="filled,rounded"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#2D60A6", fontcolor="#224C84", penwidth=1.5, arrowsize=0.75];
+  "0.1.0" [label=<PROCESS<BR ALIGN="LEFT"/><B>SolverProcess</B><BR ALIGN="LEFT"/>BUS global   GimbalPose<BR ALIGN="LEFT"/><FONT POINT-SIZE="9" COLOR="#536780">bus.global</FONT><BR ALIGN="LEFT"/>>, tooltip="continue_app::SolverProcess", color="#3667A4", fontcolor="#3667A4", fillcolor="#FFFFFF"];
+}
