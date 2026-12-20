@@ -52,7 +52,7 @@ python3 tact/tools/test_view_struct.py
 | `TACT_BUILD_EXAMPLES` | ON | 最小应用 `min_app` |
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
 | `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
-| `TACT_WITH_YAML` | ON | 预设 `ParaServer`，需要 yaml-cpp（`tact::yaml`） |
+| `TACT_WITH_YAML` | ON | 预设 `Parameter`，需要 yaml-cpp（`tact::yaml`） |
 | `TACT_SANITIZER` | 空 | GCC / Clang 可选 `address`（ASan）或 `thread`（TSan） |
 
 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。
@@ -72,7 +72,7 @@ done
 ```
 tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口
 tact/core/        概念：IPort、Bus、Plugin、类型检查
-tact/component/   Application / Module / Process / Algorithm、Initial、Parameter / ParaServer、Server、DataFanout / DataSelector、Device
+tact/component/   Application / Module / Process / Algorithm、Initial、Parameter、Server、DataFanout / DataSelector、Device
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
@@ -80,7 +80,7 @@ examples/min_app/      相机 → 检测 / 录制 → 瞄准
 examples/port_line/ 计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/ Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
 examples/continue_app/ Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
-examples/param_app/    ParaServer 把 YAML 装进 GlobalBus，调用端只拿 ReadOnly
+examples/param_app/    Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
 examples/router_app/   DataFanout / DataSelector，控制线运行期切 mask / index
 examples/device_app/   Device 自持线程相机 → InputTrigger Sink
 tests/unit/         端口、存储、插件、触发、spin
@@ -90,7 +90,7 @@ docs/               设计约束；工程分层见 docs/ProjectLayers.md
 tact/tools/         struct_for_view → Graphviz
 ```
 
-依赖只能自上而下：业务 → component / memory / trigger / port → core。component 可以 include `tact/port/`，其余现成实现互不 include。业务也可以直接依赖 core。用户写 `#include "tact/tact.hpp"` 即可。`CreateGlobalBus` 必须见到 `tact/memory/memory.hpp`。`ParaServer` 只在链接 `tact::yaml` 时进入总头。流水线用 `send` / `get`；可靠交付用 `ResponsePort::deliver` / `RequestPort::take`。
+依赖只能自上而下：业务 → component / memory / trigger / port → core。component 可以 include `tact/port/`，其余现成实现互不 include。业务也可以直接依赖 core。用户写 `#include "tact/tact.hpp"` 即可。`CreateGlobalBus` 必须见到 `tact/memory/memory.hpp`。`Parameter` 只在链接 `tact::yaml` 时进入总头。流水线用 `send` / `get`；可靠交付用 `ResponsePort::deliver` / `RequestPort::take`。
 
 ## 最小应用
 
@@ -135,46 +135,45 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-`tact::Parameter<App>` 是 Initial 的一种：`publish<P, Topic>(value)` 把初值写入 `GlobalBus<P, Topic>`。`tact::ParaServer<App>` 再从 Parameter 派生，读 YAML 后按 key `publish`。其他 Module 只拿只读句柄，热路径读的是 Bus 里那一份，不再查字符串。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `ParaServer` 和 `param_app`；`Parameter` 仍在。
+`tact::Parameter<App>` 是唯一的参数 Module：启动时读 YAML，展平成 `ParamTable`，写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。其他 Module 只拿只读句柄，按点号键取值。YAML 增删键不必改 Topic、结构体或 `publish` 声明。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `Parameter` 和 `param_app`。
 
 ```cpp
-struct Server : tact::ParaServer<App> {
-  explicit Server(App & app) : ParaServer(app) {}
-  void init() override {
-    load_file("configs/standard.yaml");
-    publish<SourceParams, SourceCfg>("source");  // init_memory + put
-  }
+struct Application : tact::Application<> {
+  tact::Parameter<Application> parameter;  // 声明在消费者之前
+  SourceModule source;
+  Application() : parameter(*this, "configs/standard.yaml"), source(*this) {}
 };
 
 struct SourceModule : tact::Module<App, tact::SelfTrigger> {
-  using Bus = tact::GlobalBus<SourceParams, SourceCfg>;
+  using Bus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
   explicit SourceModule(App & app) : Module(app) {}
-  void init() override {
-    CREATE_GLOBAL_BUS(parameter_);
+  void init() override { CREATE_GLOBAL_BUS(parameter_); }
+  Bus::ReadOnly parameter_;
+  void run() override {
+    const double amplitude = parameter_.value().get<double>("source.amplitude");
   }
-  Bus::ReadOnly parameter_;   // 热路径 parameter_.value().amplitude
 };
 ```
 
-- `Parameter` / `ParaServer` 是 Initial，建议声明在消费者之前，init 先填后绑。不是 Module，不占线程。`init_memory` 只能在 Initial 上。
-- 调用端是 `GlobalBus<P, Topic>::ReadOnly`。`latest()` 没有 put 过返回空，`value()` 返回 `const P &`，尚未 put 抛 `logic_error`。没有 `put`。
-- key 缺失或类型不对，`publish` 抛 `std::runtime_error`。`P` 的字段形状由示例侧的 `YAML::convert<P>` 决定。
-- 改 YAML 不重编，但要重启进程；改 `P` 的字段要重编用到它的 Module。
-- 这是编译期类型约束：拿着完整 `GlobalBus &` 的人仍可写。`ParaServer` 不占线程。
+- `Parameter` 是 Module，`Timer<50>`，建议声明在消费者之前，init 先填后绑。
+- 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get<T>("a.b")`。
+- 键缺失或类型不对，`get` 抛 `std::runtime_error`。
+- 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 `get`。
+- 嵌套 map 展成点号键。序列保持为一个键上的 `vector<double>`。
 
-`examples/param_app` 是 `Server → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
+`examples/param_app` 是 `Parameter → Source → Filter → Sink`。`Source` 读幅值、频率、偏置，`Filter` 读 `ekf.r_yaw`，`Sink` 读半径、编号和 `retry`。默认构造走内嵌 YAML；`./param_app examples/param_app/configs/standard.yaml` 从文件载入。
 
 `examples/continue_app` 演示 Process 只挂 Module：`Camera → Detector → Uart`。`SolverProcess` 与 `AimerProcess` 是 `DetectorModule` 的成员，没有 Port、没有 Trigger、没有框架线程。`detector.run()` 里 `detect → solver → aimer` 再 `send`，中间数据是函数参数，本帧指令在检测线程回到 `wait` 前就已写入串口槽。`Solver` 还用帧时间戳从 `GlobalBus` 里取同一时刻的云台姿态。`app.spin()` 只给三个 Module 开线程。
 
 ## OmniScope 在线调参
 
-`ParaServer` 从 YAML 发布初值，`LiveParameters` 注册允许修改的结构体成员，`OmniScopeParameters` 在应用运行时消费 SDK 的 JSON 命令。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取 YAML。
+`Parameter` 从 YAML 发布参数表，运行期消费 OmniScope 的 JSON 改值并写回同一条总线。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取 YAML。
 
 ```bash
 git clone --depth 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope
 cmake -S . -B build -DTACT_WITH_OMNISCOPE=ON -DTACT_VIEW_STRUCT=OFF
-cmake --build build --target omniscope_params live_parameters_test -j4
-ctest --test-dir build -R 'LiveParametersTest|live_parameters_test|omniscope_params_e2e' --output-on-failure
+cmake --build build --target omniscope_params -j4
+ctest --test-dir build -R 'omniscope_params_e2e' --output-on-failure
 ```
 
 `third_party/OmniScope/` 是本地独立仓库，TacT 会忽略这个目录。构建需要 OmniScope C++ SDK 的依赖及 Python 3（启用测试时）。业务程序链接 `tact::omniscope`，可参考示例的装配顺序。
@@ -195,7 +194,7 @@ cd third_party/OmniScope
 ./host/start.sh
 ```
 
-在门户里打开 `tact-param-demo` 的 Watch，点击 **热调参**，填写组 `gain`、字段 `value`、类型 **数值**，再提交 0 到 10 的整数。在线设备需要由此 Host 注册为队首。Watch 显示总线写入值和版本，第一个终端打印 `applied=...` 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。
+在门户里打开 `tact-param-demo` 的 Watch，按键名 `gain` 提交新值。在线设备需要由此 Host 注册为队首。第一个终端打印 `applied=...` 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。
 
 远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope 副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。
 
@@ -204,7 +203,7 @@ cd third_party/OmniScope
 使用已在目标上注册的 OmniScope `RobotClient.send_json` 发出以下负载。每条请求使用唯一的字符串 ID。
 
 ```json
-{"cmd":"tact.param.set","request_id":"demo-1","group":"gain","field":"value","value":4}
+{"param":"gain","value":4,"request_id":"demo-1"}
 ```
 
-SDK 日志中的 `tact.param.result` 回显请求 ID 和结果。成功时带实际写入值和组内版本号，代表总线已更新。示例的 `applied=` 输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道，应用只注册允许在线修改的字段。运行期保持每条参数总线只有该适配器写入。
+SDK 日志中的 `tact.param.result` 回显请求 ID 和结果。成功时带实际写入值，代表总线已更新。示例的 `applied=` 输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道。运行期只有 `Parameter` 写这条参数总线。

@@ -97,9 +97,8 @@ Module 里的一段过程。无 Port、无 Trigger、无 `enable_thread`。
 - 只挂 Application。
 - 只在 `init()` 跑一次。`run` / `spin` / `spin_once` 保持默认空；`app.spin()` 跳过。
 - 可 GlobalBus。**`init_memory` 只能写在本类型上**：建槽并写入初值。Module 只能 `CreateGlobalBus`，不能指定初值。
-- 现成实现：`Parameter`（`publish` 写入初值）。`ParaServer` 是带 YAML 的 Parameter。
 
-选它：参数、默认模式、不好收进某一个 Module 的共享初值。建议声明在消费者前面，init 先填后绑。
+选它：默认模式、不好收进某一个 Module 的共享初值。建议声明在消费者前面，init 先填后绑。YAML 参数由 `Parameter` Module 维护。
 
 ## Router
 

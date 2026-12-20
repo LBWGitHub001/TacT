@@ -14,7 +14,7 @@ Trigger 是 **Module 框架线程的停车位**：`wait` 挂起这条线程，�
 
 - 每个 Module（自触发 / 输入 / 信号）混了 `enable_thread`：`Application::spin()` 开一条会等待的内核线程。
 - **Process 不占新线程、也没有 Trigger**：由父 `Module::run()` 同步调用。
-- Router / ParaServer / Device 无 Trigger，也无 `enable_thread`。Device 的持续运行靠自持线程。
+- Router / Initial / Device 无 Trigger，也无 `enable_thread`。Device 的持续运行靠自持线程。
 
 触发一旦成立，**立刻**进入 `run`，不等调度器排队。不要做成 ROS executor，不要按名字注册 callback。
 

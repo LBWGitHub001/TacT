@@ -73,7 +73,7 @@ class Application : public Plugin<Highest, layer::Application,
 
 - 打开 `enable_memory<Global>`：第一次 `CreateGlobalBus` 时 Bank 懒创建槽（坐标系、底盘状态等，一份量一个实例）
 - 打开 `enable_wire`（`tact/port/`）：本实例一份 PortBank，带 Port 的子组件构造时把端口登记进来
-- `Server` 是现成 Module：`RequestPort` + `ResponsePort`，用户只写 `serve`。`Parameter` 是 Initial 组件（不是 Module），管参数初值；`ParaServer` 是带 YAML 的 Parameter，不是请求-应答
+- `Server` 是现成 Module：`RequestPort` + `ResponsePort`，用户只写 `serve`。`Parameter` 是现成 Module：启动时把 YAML 装进一张 `ParamTable`，运行期按键改值
 - `DataFanout` / `DataSelector` 是 Router 组件：端口分发 / 合并，不占线程
 - `Device` 有 Port、Bus、Memory，无 Trigger；框架不 `spin`、不 join
 - 各 Module / Initial / Router / Device 构造都收 `*this`
@@ -251,15 +251,11 @@ class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>
   template <typename Type, typename Topic>
   GlobalBus<Type, Topic> & init_memory(Type value);
 };
-
-template <typename Parent>
-class Parameter : public Initial<Parent> {
-  template <typename Type, typename Topic>
-  GlobalBus<Type, Topic> & publish(Type value);
-};
 ```
 
-无 Port、无 Trigger、无线程。只挂 Application，只在 `init()` 跑一次。`init_memory` 建槽并 `put(Timestamp{0}, value)`。`Parameter` 是它的一种：`publish` 写入初值。`ParaServer` 再从 Parameter 派生：`load_*` 再按 key `publish`。
+无 Port、无 Trigger、无线程。只挂 Application，只在 `init()` 跑一次。`init_memory` 建槽并 `put(Timestamp{0}, value)`。
+
+`Parameter` 是 Module：`init()` 读 YAML，展平为 `ParamTable`，写入 `GlobalBus<ParamTable, ParamTopic>`。消费者只拿 `ReadOnly`，按点号键 `get`。YAML 增键不必改 Topic 或结构体声明。
 
 ### 契约
 
