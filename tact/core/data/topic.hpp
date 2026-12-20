@@ -1,0 +1,43 @@
+#ifndef TACT_CORE_DATA_TOPIC_HPP
+#define TACT_CORE_DATA_TOPIC_HPP
+
+#include <cstddef>
+
+namespace tact
+{
+
+/// C++20 结构类型字符串，用作 Topic 的编译期名字。
+///
+/// @tparam N 含结尾 `\0` 的长度
+template <std::size_t N>
+struct FixedString
+{
+  char value[N]{};
+
+  /// @param text 字符串字面量
+  constexpr FixedString(const char (&text)[N])
+  {
+    for (std::size_t i = 0; i < N; ++i) {
+      value[i] = text[i];
+    }
+  }
+
+  constexpr bool operator==(const FixedString &) const = default;
+};
+
+template <std::size_t N>
+FixedString(const char (&)[N]) -> FixedString<N>;
+
+/// 用字符串做成的 Topic。`Topic<"HikToSwitch">` 与空标签类型一样，是编译期身份。
+///
+/// 同一条线两端写同一个字符串，得到同一个类型。不同字符串是不同 Topic。
+///
+/// @tparam Name Topic 名字
+template <FixedString Name>
+struct Topic
+{
+};
+
+}  // namespace tact
+
+#endif  // TACT_CORE_DATA_TOPIC_HPP

@@ -9,6 +9,7 @@
 
 #include "tact/core/check/check_application.hpp"
 #include "tact/core/data/timestamp.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/memory/memory.hpp"
 #include "tact/port/ports.hpp"
 #include "tact/trigger/timer.hpp"
