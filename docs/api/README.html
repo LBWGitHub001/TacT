@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>快速开始 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html" aria-current="page">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>快速开始</h1>
+        <article>
+          <p><strong>Topics Are Compile-time Types.</strong></p>
+          <p>
+            RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic
+            名字查找。命名空间
+            <code>tact</code>
+            。Topic 规范写法是
+            <code>tact::Topic&lt;"Name"&gt;</code>
+            ：字符串字面量做成编译期类型，同一条线两端写同一个名字。
+          </p>
+          <p>
+            公理与定义见
+            <a href="Axioms.html">docs/Axioms.md</a>
+            。装配单位都是组件：
+            <code>Application</code>
+            →
+            <code>Module</code>
+            |
+            <code>Device</code>
+            |
+            <code>Router</code>
+            |
+            <code>Initial</code>
+            ；
+            <strong>Process 只挂 Module，与 Module 不平级。</strong>
+            数据走三条路：
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>路</th>
+                  <th>用户写的类型</th>
+                  <th>用途</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>直连</td>
+                  <td>
+                    <code>InPort</code>
+                    /
+                    <code>OutPort</code>
+                  </td>
+                  <td>Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆</td>
+                </tr>
+                <tr>
+                  <td>跨 Module 存储</td>
+                  <td><code>GlobalBus&lt;Type, Topic&gt; *</code></td>
+                  <td>
+                    坐标系、底盘等。带时间戳，
+                    <code>at(t)</code>
+                    精确匹配
+                  </td>
+                </tr>
+                <tr>
+                  <td>模块内存储</td>
+                  <td><code>LocalBus&lt;Type, Topic&gt; *</code></td>
+                  <td>状态机等。只保留当前值</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            从
+            <a href="Encapsulation.html">最小应用</a>
+            开始，先跑通一帧，再按需选择
+            <a href="Dataflow.html">数据通信</a>
+            、
+            <a href="Trigger.html">触发机制</a>
+            和
+            <a href="Thread.html">线程管理</a>
+            。本地直接打开
+            <code>docs/api/index.html</code>
+            可离线浏览和搜索全部文档。
+          </p>
+          <p>
+            设计约束见
+            <a href="Axioms.html">docs/Axioms.md</a>
+            、
+            <a href="Layers.html">docs/Layers.md</a>
+            、
+            <a href="Architecture.html">docs/Architecture.md</a>
+            、
+            <a href="Dataflow.html">docs/Dataflow.md</a>
+            、
+            <a href="Trigger.html">docs/Trigger.md</a>
+            、
+            <a href="Encapsulation.html">docs/Encapsulation.md</a>
+            、
+            <a href="Thread.html">docs/Thread.md</a>
+            。使用 TacT 的业务工程按
+            <a href="ProjectLayers.html">docs/ProjectLayers.md</a>
+            分成 Methods / Modules / Application。
+          </p>
+          <h2 id="s0">依赖</h2>
+          <ul>
+            <li>CMake 3.16 或更高</li>
+            <li>C++20 编译器</li>
+            <li>线程库</li>
+            <li>配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用）</li>
+            <li>
+              可选：yaml-cpp（
+              <code>TACT_WITH_YAML</code>
+              ，系统没有则 FetchContent 0.8.0）
+            </li>
+          </ul>
+          <h2 id="s1">构建与测试</h2>
+          <p>
+            本仓库是独立 CMake 工程
+            <code>tact</code>
+            ，不是给别的工程
+            <code>add_subdirectory</code>
+            的子模块。
+          </p>
+          <pre><code>cmake <span class="hljs-attr">-S</span> . <span class="hljs-attr">-B</span> build <span class="hljs-attr">-DCMAKE_BUILD_TYPE</span>=Debug
+cmake <span class="hljs-attr">--build</span> build
+ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">--output-on-failure</span>
+./build/examples/min_app/min_app
+xdg-open build/struct/min_app.png
+</code></pre>
+          <p>
+            示例打印
+            <code>frame=0 recorded=0 detections=2</code>
+            ，并以 0 退出。编译示例时把结构图写到
+            <code>build/struct/</code>
+            （Port 实线，Bus 虚线；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure
+            不导出图片。关掉：
+            <code>-DTACT_VIEW_STRUCT=OFF</code>
+            。
+          </p>
+          <p>可选开关：</p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>选项</th>
+                  <th>默认</th>
+                  <th>作用</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>TACT_BUILD_EXAMPLES</code></td>
+                  <td>ON</td>
+                  <td>
+                    最小应用
+                    <code>min_app</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>TACT_BUILD_TESTS</code></td>
+                  <td>ON</td>
+                  <td>GoogleTest 与契约编译失败用例</td>
+                </tr>
+                <tr>
+                  <td><code>TACT_VIEW_STRUCT</code></td>
+                  <td>ON</td>
+                  <td>
+                    编译时写出
+                    <code>build/struct/*.png</code>
+                    与
+                    <code>*.pdf</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>TACT_WITH_YAML</code></td>
+                  <td>ON</td>
+                  <td>
+                    预设
+                    <code>Parameter</code>
+                    ，需要 yaml-cpp（
+                    <code>tact::yaml</code>
+                    ）
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>TACT_SANITIZER</code></td>
+                  <td>空</td>
+                  <td>
+                    GCC / Clang 可选
+                    <code>address</code>
+                    （ASan）或
+                    <code>thread</code>
+                    （TSan）
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。</p>
+          <pre><code><span class="hljs-keyword">for</span> san <span class="hljs-keyword">in</span> address thread; <span class="hljs-keyword">do</span>
+  cmake <span class="hljs-attr">-S</span> . <span class="hljs-attr">-B</span> <span class="hljs-string">"build-<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">-DTACT_SANITIZER</span>=<span class="hljs-string">"<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">-DTACT_VIEW_STRUCT</span>=OFF
+  cmake <span class="hljs-attr">--build</span> <span class="hljs-string">"build-<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">--target</span> concurrency_test <span class="hljs-attr">-j4</span>
+  ctest <span class="hljs-attr">--test-dir</span> <span class="hljs-string">"build-<span class="hljs-variable">$san</span>"</span> <span class="hljs-attr">-R</span> <span class="hljs-string">'^concurrency_test$'</span> <span class="hljs-attr">--output-on-failure</span>
+<span class="hljs-keyword">done</span>
+</code></pre>
+          <p>
+            契约用例在
+            <code>ctest</code>
+            里跑，不在配置阶段
+            <code>try_compile</code>
+            。CLion 打开本目录即可。
+          </p>
+          <h2 id="s2">目录</h2>
+          <pre><code>tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口
+tact/core/        概念：IPort、Bus、Plugin、类型检查
+tact/component/   Application / Module / Process / Algorithm、Initial、Parameter、Server、DataFanout / DataSelector、Device
+tact/port/        InPort / OutPort、RequestPort / ResponsePort
+tact/memory/      GlobalMemory / LocalMemory
+tact/trigger/     Timer、InputTrigger、TaskLoop
+examples/&lt;app&gt;/main.cpp          入口
+examples/&lt;app&gt;/application.hpp   装配根，只组合 module/
+examples/&lt;app&gt;/module/           Module / Process / Device 与载荷类型
+examples/min_app/                相机 → 检测 / 录制 → 瞄准
+examples/port_line/              计时源 → 低通 → 卷积打印（纯 Port）
+examples/fanout_app/             Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
+examples/continue_app/           Detector 内 Solver / Aimer 两个 Process，同线程 detect → solve → aim
+examples/param_app/              Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
+examples/router_app/             DataFanout / DataSelector，控制线运行期切 mask / index
+examples/device_app/             Device 自持线程相机 → InputTrigger Sink
+tests/unit/         端口、存储、插件、触发、spin
+tests/integration/  最小应用，含线程版 TaskLoop
+tests/compile_fail/ 违反契约时必须编译失败
+docs/               设计约束；工程分层见 docs/ProjectLayers.md
+tact/tools/         struct_for_view → Graphviz
+</code></pre>
+          <h2 id="s3">最小应用</h2>
+          <p>
+            <code>examples/min_app</code>
+            把一条管线装进
+            <code>Application</code>
+            。用户 Module 钉死 Parent 为该 App，声明在
+            <code>.hpp</code>
+            、
+            <code>run</code>
+            / 构造在
+            <code>.cpp</code>
+            ：
+          </p>
+          <ul>
+            <li>
+              <code>CameraModule</code>
+              ：自触发，同一帧分别
+              <code>send</code>
+              到
+              <code>Topic&lt;"CamToDet"&gt;</code>
+              和
+              <code>Topic&lt;"CamToRec"&gt;</code>
+            </li>
+            <li>
+              <code>DetectorModule</code>
+              ：输入触发。
+              <code>GlobalBus</code>
+              取云台角，
+              <code>LocalBus</code>
+              推进状态机，算法不绑存储
+            </li>
+            <li>
+              <code>RecorderModule</code>
+              ：输入触发，收录制路
+            </li>
+            <li>
+              <code>AimModule</code>
+              ：输入触发，收检测结果
+            </li>
+          </ul>
+          <p>
+            同一 Port Topic 必须恰好一个
+            <code>OutPort</code>
+            和一个
+            <code>InPort</code>
+            。派生 App 里写
+            <code>static_assert(check_application&lt;模块...&gt;())</code>
+            ，否则编译失败。运行时端口登记到
+            <strong>该 Application</strong>
+            的 PortBank，两个 App 实例互不抢 Topic。两路下游是两个 Topic、两次
+            <code>send</code>
+            。
+          </p>
+          <p>
+            <code>main</code>
+            里先
+            <code>app.init()</code>
+            ，再
+            <code>app.spin_once()</code>
+            按构造顺序跑 camera → detector / recorder → aim，不必手写四个
+            <code>run()</code>
+            。
+          </p>
+          <p>
+            <code>examples/port_line</code>
+            是无 Memory 的纯 Port 链：
+            <code>Timer</code>
+            源发正弦样点 → 低通 → 卷积核 FIR，打印到屏幕。mixin 调用必须写
+            <code>this-&gt;Trigger::period()</code>
+            /
+            <code>this-&gt;Port::send</code>
+            。
+            <code>main</code>
+            里
+            <code>app.spin()</code>
+            ，超时后
+            <code>request_stop()</code>
+            。
+          </p>
+          <p>
+            <code>examples/fanout_app</code>
+            以
+            <code>auto_aim_/src/sentry_debug.cpp</code>
+            为原型，演示一对多：
+            <code>TrackerModule</code>
+            声明三个
+            <code>OutPort</code>
+            （
+            <code>TrackToPlan</code>
+            /
+            <code>TrackToInfo</code>
+            /
+            <code>TrackToDebug</code>
+            ，
+            <code>Type</code>
+            同为
+            <code>TargetFrame</code>
+            ），
+            <code>run()</code>
+            里显式
+            <code>send</code>
+            三次。三路消费者触发方式不同：
+            <code>PlannerModule</code>
+            是
+            <code>Timer</code>
+            周期轮询最新目标，
+            <code>InfoPublisherModule</code>
+            与
+            <code>DebugPlotModule</code>
+            是输入触发，后者可配置每帧耗时。槽只留最新一份，慢分支来不及处理的帧被覆盖，不会拖累主链。
+          </p>
+          <p>
+            <code>examples/router_app</code>
+            用现成
+            <code>DataFanout</code>
+            /
+            <code>DataSelector</code>
+            （
+            <code>layer::Router</code>
+            ，不占线程）：控制 Module 每拍
+            <code>send</code>
+            mask / index，
+            <code>spin_once</code>
+            里切出口和入口。合并 / 分发是 Router 内部
+            <code>get</code>
+            再
+            <code>send</code>
+            ，不是一条 Wire 接到多个 In。
+          </p>
+          <p>
+            <code>examples/device_app</code>
+            用
+            <code>Device</code>
+            ：相机自持
+            <code>std::thread</code>
+            里
+            <code>send</code>
+            ，框架不给它开线程。下游 Sink 是
+            <code>InputTrigger</code>
+            Module，
+            <code>app.spin()</code>
+            只拉起 Sink。
+            <code>request_stop</code>
+            时 Device 自己 join 内部线程。
+          </p>
+          <h2 id="s4">参数配置</h2>
+          <p>
+            开启 YAML
+            支持后，把参数组件放在消费者之前。参数表按点号分隔的键组织。需要运行时调参的模块应在每拍开始时读取快照。详见
+            <a href="parameters.html">参数与在线更新</a>
+            。
+          </p>
+          <p>
+            <code>examples/param_app</code>
+            是
+            <code>Parameter → Source → Filter → Sink</code>
+            。
+            <code>Source</code>
+            读幅值、频率、偏置，
+            <code>Filter</code>
+            读
+            <code>ekf.r_yaw</code>
+            ，
+            <code>Sink</code>
+            读半径、编号和
+            <code>retry</code>
+            。默认构造走内嵌 YAML；
+            <code>./param_app examples/param_app/configs/standard.yaml</code>
+            从文件载入。
+          </p>
+          <p>
+            <code>examples/continue_app</code>
+            演示 Process 只挂 Module：
+            <code>Camera → Detector → Uart</code>
+            。
+            <code>SolverProcess</code>
+            与
+            <code>AimerProcess</code>
+            是
+            <code>DetectorModule</code>
+            的成员，没有 Port、没有 Trigger、没有框架线程。
+            <code>detector.run()</code>
+            里
+            <code>detect → solver → aimer</code>
+            再
+            <code>send</code>
+            ，中间数据是函数参数，本帧指令在检测线程回到
+            <code>wait</code>
+            前就已写入串口槽。
+            <code>Solver</code>
+            还用帧时间戳从
+            <code>GlobalBus</code>
+            里取同一时刻的云台姿态。
+            <code>app.spin()</code>
+            只给三个 Module 开线程。
+          </p>
+          <h2 id="s5">OmniScope 在线调参</h2>
+          <p>
+            <code>Parameter</code>
+            从 YAML 发布参数表，运行期消费 OmniScope 的 JSON
+            改值并写回同一条总线。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取
+            YAML。
+          </p>
+          <pre><code>git <span class="hljs-built_in">clone</span> <span class="hljs-attr">--depth</span> 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope
+cmake <span class="hljs-attr">-S</span> . <span class="hljs-attr">-B</span> build <span class="hljs-attr">-DTACT_WITH_OMNISCOPE</span>=ON <span class="hljs-attr">-DTACT_VIEW_STRUCT</span>=OFF
+cmake <span class="hljs-attr">--build</span> build <span class="hljs-attr">--target</span> omniscope_params <span class="hljs-attr">-j4</span>
+ctest <span class="hljs-attr">--test-dir</span> build <span class="hljs-attr">-R</span> <span class="hljs-string">'omniscope_params_e2e'</span> <span class="hljs-attr">--output-on-failure</span>
+</code></pre>
+          <p>
+            <code>third_party/OmniScope/</code>
+            是本地独立仓库，TacT 会忽略这个目录。构建需要 OmniScope C++ SDK 的依赖及 Python
+            3（启用测试时）。业务程序链接
+            <code>tact::omniscope</code>
+            ，可参考示例的装配顺序。
+          </p>
+          <h3 id="s6">用 Watch 验证热调参</h3>
+          <p>在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。</p>
+          <pre><code><span class="hljs-built_in">printf</span> <span class="hljs-string">'gain: 1\n'</span> &gt; build/omniscope-demo.yaml
+./build/omniscope_params build/omniscope-demo.yaml 15000
+</code></pre>
+          <p>
+            在第二个终端启动包含热调参面板的 OmniScope 本地副本。若改过前端源码，先运行
+            <code>./host/ui/build.sh</code>
+            。
+          </p>
+          <pre><code><span class="hljs-built_in">cd</span> third_party/OmniScope
+./host/start.sh
+</code></pre>
+          <p>
+            在门户里打开
+            <code>tact-param-demo</code>
+            的 Watch，按键名
+            <code>gain</code>
+            提交新值。在线设备需要由此 Host 注册为队首。第一个终端打印
+            <code>applied=...</code>
+            时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。
+          </p>
+          <p>
+            远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope
+            副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。
+          </p>
+        </article>
+        <footer>
+          <a href="index.html">
+            <small>← 上一页</small>
+            TACT 文档
+          </a>
+          <a href="Architecture.html">
+            <small>下一页 →</small>
+            总体架构
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">依赖</a>
+        <a class="h2" href="#s1">构建与测试</a>
+        <a class="h2" href="#s2">目录</a>
+        <a class="h2" href="#s3">最小应用</a>
+        <a class="h2" href="#s4">参数配置</a>
+        <a class="h2" href="#s5">OmniScope 在线调参</a>
+        <a class="h3" href="#s6">用 Watch 验证热调参</a>
+      </aside>
+    </div>
+  </body>
+</html>

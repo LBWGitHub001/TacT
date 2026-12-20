@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>类型与能力索引 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html" aria-current="page">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>类型与能力索引</h1>
+        <p class="intro">按名称查询核心类型、实现细节和生命周期方法。</p>
+        <article>
+          <h2 id="s0">类型与职责</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>角色</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="components.html">Application</a></td>
+                  <td>应用根节点，持有接线表和全局存储。</td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Initial</a></td>
+                  <td>初始化共享状态。</td>
+                </tr>
+                <tr>
+                  <td><a href="ports.html">Topic</a></td>
+                  <td>
+                    编译期标签。规范写法
+                    <code>tact::Topic&lt;"Name"&gt;</code>
+                    。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">IPlugin</a></td>
+                  <td>
+                    组件基类。用户虚函数：
+                    <code>init</code>
+                    （一次性）、
+                    <code>run</code>
+                    （一拍）、
+                    <code>spin_once</code>
+                    /
+                    <code>spin</code>
+                    （生命周期）、
+                    <code>request_stop</code>
+                    。
+                    <code>init_tree</code>
+                    非虚，链顶
+                    <code>Application::init()</code>
+                    调用。诊断：
+                    <code>struct_info</code>
+                    （可读）、
+                    <code>struct_symbol</code>
+                    （mangled）、
+                    <code>struct_for_view</code>
+                    （可视化 JSON）。
+                    <code>info</code>
+                    已弃用。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Highest</a></td>
+                  <td>链顶哨兵。不是组件，没有实例。Application 的 ParentType。</td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Plugin</a></td>
+                  <td>
+                    <code>Plugin&lt;Parent, Layer, Mixins...&gt;</code>
+                    。聚合 IPlugin 与各 enable_*。
+                    <code>parent()</code>
+                    /
+                    <code>highest()</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">enable_memory</a></td>
+                  <td>
+                    <code>enable_memory&lt;Global&gt;</code>
+                    →
+                    <code>memory&lt;Type, Topic&gt;()</code>
+                    ；
+                    <code>enable_memory&lt;Local&gt;</code>
+                    →
+                    <code>local&lt;Type, Topic&gt;()</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">enable_bus</a></td>
+                  <td>
+                    <code>CreateGlobalBus</code>
+                    /
+                    <code>CreateLocalBus</code>
+                    成员。沿
+                    <code>parent()</code>
+                    追溯到对应 Memory。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">enable_wire</a></td>
+                  <td>Application 的接线能力。持有本实例 PortBank。不是第四层组件。</td>
+                </tr>
+                <tr>
+                  <td><a href="ports.html">PortBank</a></td>
+                  <td>按 Topic 登记唯一 Out / In。用户不写这个类型。两个 Application 各有一份。</td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Module</a></td>
+                  <td>
+                    <code>Module&lt;Parent, Trig, Ports...&gt;</code>
+                    。以无参
+                    <code>run</code>
+                    为契约。构造时把端口登记到
+                    <code>highest()</code>
+                    的 PortBank。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="ports.html">IPort</a></td>
+                  <td>
+                    直连概念。只有 Type / Topic。无锁、无槽。现成实现在
+                    <code>tact/port/</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="ports.html">Port</a></td>
+                  <td>
+                    流水线
+                    <code>InPort</code>
+                    /
+                    <code>OutPort</code>
+                    （
+                    <code>send</code>
+                    /
+                    <code>get</code>
+                    ，覆盖最新）；可靠
+                    <code>RequestPort</code>
+                    /
+                    <code>ResponsePort</code>
+                    （
+                    <code>take</code>
+                    /
+                    <code>deliver</code>
+                    ，槽深 1）。同一 Topic 两端必须同种。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="ports.html">Server</a></td>
+                  <td>
+                    现成 Module。
+                    <code>RequestPort</code>
+                    收请求，
+                    <code>serve</code>
+                    后
+                    <code>ResponsePort</code>
+                    deliver 回复。与 Parameter 不同（请求-应答 vs 参数表）。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="parameters.html">Parameter</a></td>
+                  <td>
+                    现成 Module。启动时把 YAML 展平为
+                    <code>ParamTable</code>
+                    写入唯一一条
+                    <code>GlobalBus&lt;ParamTable, Topic&lt;"ParamTopic"&gt;&gt;</code>
+                    。
+                    <code>get(key)</code>
+                    返回该键上变量的引用；运行期可按键改已有值。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="router.html">Router</a></td>
+                  <td>
+                    现成组件基类，
+                    <code>layer::Router</code>
+                    。有 Port，无 Trigger、无线程。
+                    <code>DataFanout</code>
+                    分发，
+                    <code>DataSelector</code>
+                    合并。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Device</a></td>
+                  <td>
+                    现成组件基类，
+                    <code>layer::Device</code>
+                    。Port（可空）+ Local Memory + 两种 Bus。无 Trigger、无
+                    <code>enable_thread</code>
+                    。框架不开线程。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="ports.html">Wire</a></td>
+                  <td>
+                    Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明
+                    <code>Wire&lt;Id&gt;</code>
+                    。根在 Application 的 PortBank，不是进程级表。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">check_application</a></td>
+                  <td>
+                    编译期从带
+                    <code>PortsTuple</code>
+                    的组件（Module / Router / Device）收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里
+                    <code>static_assert</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">run</a></td>
+                  <td>
+                    一拍计算。IPlugin 虚函数，默认空；用户 Module::run() 覆盖。无 Port 参数。不要叫 main。
+                  </td>
+                </tr>
+                <tr>
+                  <td>init / init_tree</td>
+                  <td>
+                    一次性准备。
+                    <code>init()</code>
+                    虚、默认空。
+                    <code>init_tree()</code>
+                    先本节点再子树；链顶
+                    <code>Application::init()</code>
+                    走完后才允许 run / spin。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">spin_once</a></td>
+                  <td>
+                    Application：按登记顺序对每个子组件调
+                    <code>spin_once</code>
+                    。Module / Router：只调
+                    <code>run()</code>
+                    ，不自动跑 Process。Device / Initial / Process：默认空。未 init 抛
+                    <code>logic_error</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">spin</a></td>
+                  <td>
+                    Application：给混了
+                    <code>enable_thread</code>
+                    的直接子组件各开一条线程跑
+                    <code>spin()</code>
+                    ，阻塞到
+                    <code>request_stop</code>
+                    。Module：
+                    <code>wait</code>
+                    →
+                    <code>run</code>
+                    循环（同 TaskLoop）。Initial / Router / Device / Process 不占框架线程。见
+                    <a href="Thread.html">Thread.md</a>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">struct_info</a></td>
+                  <td>多行字符串：App/Module/Process 树 + 链顶 Port 数据流。类型名 demangle，方便人读。</td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">struct_symbol</a></td>
+                  <td>
+                    同结构，类型名用
+                    <code>typeid().name()</code>
+                    原串（如
+                    <code>N9port_line14GenerateModuleE</code>
+                    ）。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="view-tools.html">struct_for_view</a></td>
+                  <td>
+                    JSON：节点
+                    <code>id</code>
+                    /
+                    <code>layer</code>
+                    /
+                    <code>name</code>
+                    /
+                    <code>symbol</code>
+                    /
+                    <code>capabilities</code>
+                    /
+                    <code>trigger</code>
+                    /
+                    <code>ports</code>
+                    /
+                    <code>buses</code>
+                    /
+                    <code>memories</code>
+                    /
+                    <code>children</code>
+                    。链顶
+                    <code>links</code>
+                    ：
+                    <code>kind=port</code>
+                    为 1-1 实线，
+                    <code>kind=bus</code>
+                    为 host 与 clients。消费方
+                    <a href="../../tact/tools/view_struct.py"><code>tact/tools/view_struct.py</code></a>
+                    。编译时写到
+                    <code>build/struct/</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="lifecycle.html">info</a></td>
+                  <td>
+                    已弃用，等价
+                    <code>struct_info</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">ITrigger</a></td>
+                  <td>
+                    触发设计基类。热路径无虚函数。
+                    <code>wait</code>
+                    /
+                    <code>request_stop</code>
+                    在组件上。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">enable_trigger</a></td>
+                  <td>
+                    <code>enable_trigger&lt;Derived, Trig&gt;</code>
+                    。Trig 带
+                    <code>DriveTopic</code>
+                    时
+                    <code>wait</code>
+                    转到
+                    <code>wait_for_input&lt;DriveTopic&gt;</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">TaskLoop</a></td>
+                  <td>
+                    Input / Signal 的内核循环：
+                    <code>wait</code>
+                    →
+                    <code>run</code>
+                    ，直到
+                    <code>request_stop</code>
+                    。SelfTrigger 不要用。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">SelfTrigger</a></td>
+                  <td>自触发。框架不管 wait；相机/串口自己循环。</td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">Timer</a></td>
+                  <td>
+                    <code>Timer&lt;Count, Period=milli&gt;</code>
+                    ，SelfTrigger 派生。
+                    <code>Period</code>
+                    可以是 ratio 或 chrono duration。
+                    <code>Timer&lt;2&gt;</code>
+                    /
+                    <code>Timer&lt;2, milliseconds&gt;</code>
+                    为 2ms，
+                    <code>Timer&lt;1, ratio&lt;1&gt;&gt;</code>
+                    /
+                    <code>Timer&lt;1, seconds&gt;</code>
+                    为 1s。用户
+                    <code>run()</code>
+                    必须写
+                    <code>this-&gt;Trigger::period()</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">InputTrigger</a></td>
+                  <td>
+                    预设。
+                    <code>InputTrigger&lt;Topic&gt;</code>
+                    ，
+                    <code>DriveTopic = Topic</code>
+                    。
+                    <code>wait</code>
+                    听该入端（
+                    <code>InPort</code>
+                    或
+                    <code>RequestPort</code>
+                    ）的 generation。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="triggers.html">SignalTrigger</a></td>
+                  <td>
+                    信号触发。Module 公开
+                    <code>notify()</code>
+                    ；
+                    <code>wait</code>
+                    可跨线程被叫醒。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">IMemory</a></td>
+                  <td>存储设计基类。热路径无虚函数。不是用户写的成员类型。</td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">GlobalBus</a></td>
+                  <td>
+                    <code>GlobalBus&lt;Type, Topic&gt; *</code>
+                    。跨模块访问口。与对应 GlobalMemory 是同一对象。
+                    <code>put(t,h)</code>
+                    /
+                    <code>at(t)</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">LocalBus</a></td>
+                  <td>
+                    <code>LocalBus&lt;Type, Topic&gt; *</code>
+                    。模块内访问口。与对应 LocalMemory 是同一对象。
+                    <code>put(h)</code>
+                    /
+                    <code>get()</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">GlobalMemory</a></td>
+                  <td>
+                    <code>GlobalMemory&lt;Type, Topic&gt;</code>
+                    。Bank 懒创建。继承 GlobalBus。用户不写这个类型。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">LocalMemory</a></td>
+                  <td>
+                    <code>LocalMemory&lt;Type, Topic&gt;</code>
+                    。Bank 懒创建。继承 LocalBus。用户不写这个类型。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">Channel</a></td>
+                  <td>某一份 GlobalMemory 内部的时间表，不是用户 API，也不是 Port。</td>
+                </tr>
+                <tr>
+                  <td><a href="memory.html">DataHandle</a></td>
+                  <td>
+                    类内成员与存储共享量用的只读句柄。零拷贝指 move 进槽或共享
+                    <code>shared_ptr</code>
+                    ，不拷
+                    <code>T</code>
+                    。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Process</a></td>
+                  <td>
+                    <code>Process&lt;Parent&gt;</code>
+                    。无 Port、无 Trigger、无线程。
+                    <code>parent()</code>
+                    追溯。由父 Module
+                    <code>run()</code>
+                    同步调用。
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="components.html">Algorithm</a></td>
+                  <td>
+                    <code>Algorithm&lt;Parent, Ports...&gt;</code>
+                    。Process 的变体。端口列表只描述，不接线。
+                  </td>
+                </tr>
+                <tr>
+                  <td>IAlgorithm</td>
+                  <td>可替换算法的业务基类。派生类不绑 Bus / Memory。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="s1">源码位置</h2>
+          <div class="sources"><a href="../../tact/tact.hpp">tact/tact.hpp</a></div>
+        </article>
+        <footer>
+          <a href="view-tools.html">
+            <small>← 上一页</small>
+            StructView 与绘图工具
+          </a>
+          <span></span>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">类型与职责</a>
+        <a class="h2" href="#s1">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>

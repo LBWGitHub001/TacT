@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>参数与在线更新 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html" aria-current="page">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>参数与在线更新</h1>
+        <p class="intro">加载 YAML 参数表、读取快照并验证 OmniScope 更新。</p>
+        <article>
+          <h2 id="s0">Parameter</h2>
+          <p>
+            <code>tact::Parameter&lt;App&gt;</code>
+            是唯一的参数 Module：启动时读 YAML，展平成
+            <code>ParamTable</code>
+            ，写入唯一一条
+            <code>GlobalBus&lt;ParamTable, Topic&lt;"ParamTopic"&gt;&gt;</code>
+            。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake
+            目标
+            <code>tact::yaml</code>
+            （
+            <code>TACT_WITH_YAML=ON</code>
+            ，默认开）。框架本体不依赖 yaml-cpp，关掉后没有
+            <code>Parameter</code>
+            和
+            <code>param_app</code>
+            。
+          </p>
+          <h2 id="s1">ParamTable 与 ParameterValue</h2>
+          <p>
+            每拍读取一次当前参数表。使用
+            <code>get</code>
+            返回的引用时保留对应快照的有效期。在线更新后，需要重新读取总线才能获得新值。
+          </p>
+          <pre><code><span class="hljs-type">const</span> ParamTable &amp; params = parameter_.<span class="hljs-built_in">value</span>();
+<span class="hljs-type">const</span> tact::ParameterValue &amp; amplitude = params.<span class="hljs-built_in">get</span>(<span class="hljs-string">"source.amplitude"</span>);
+<span class="hljs-type">double</span> a = std::<span class="hljs-built_in">get</span>&lt;<span class="hljs-type">double</span>&gt;(amplitude);
+
+ParamTable local = params;          <span class="hljs-comment">// 需要改时先拿到非 const 表</span>
+local.<span class="hljs-built_in">get</span>(<span class="hljs-string">"source.amplitude"</span>) = <span class="hljs-number">2.0</span>;
+local.<span class="hljs-built_in">set</span>(<span class="hljs-string">"source.amplitude"</span>, <span class="hljs-number">2.0</span>); <span class="hljs-comment">// 改已有键，类型必须与建表时相同，并增加 generation</span>
+</code></pre>
+          <ul>
+            <li>
+              <p>
+                <code>Parameter</code>
+                是 Module，
+                <code>Timer&lt;50&gt;</code>
+                ，建议声明在消费者之前，init 先填后绑。
+              </p>
+            </li>
+            <li>
+              <p>
+                调用端是
+                <code>GlobalBus&lt;ParamTable, Topic&lt;"ParamTopic"&gt;&gt;::ReadOnly</code>
+                。
+                <code>value()</code>
+                返回当前表，再
+                <code>get("a.b")</code>
+                。
+              </p>
+            </li>
+            <li>
+              <p>
+                键缺失时
+                <code>get</code>
+                抛
+                <code>std::runtime_error</code>
+                。
+                <code>ParameterValue</code>
+                是
+                <code>variant&lt;bool, int, double, string, vector&lt;double&gt;&gt;</code>
+                ，读出具体类型用
+                <code>std::get&lt;T&gt;</code>
+                。
+              </p>
+            </li>
+            <li>
+              <p>
+                只读句柄上的
+                <code>get</code>
+                返回
+                <code>const ParameterValue &amp;</code>
+                。非 const 的
+                <code>ParamTable</code>
+                上，
+                <code>get</code>
+                返回可写引用，外界可以改这个变量。
+              </p>
+            </li>
+            <li>
+              <p>
+                运行期改值由
+                <code>Parameter</code>
+                写回总线。
+              </p>
+            </li>
+            <li>
+              <p>
+                改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行
+                <code>get</code>
+                。
+              </p>
+            </li>
+            <li>
+              <p>
+                嵌套 map 展成点号键，如
+                <code>ekf.outpost.radius</code>
+                。序列保持为一个键上的
+                <code>vector&lt;double&gt;</code>
+                。角度按 YAML 原单位存放。
+              </p>
+            </li>
+          </ul>
+          <h2 id="s2">ParamTable::set</h2>
+          <p>
+            <code>void set(const std::string&amp; key, ParameterValue value)</code>
+            只能更新已有键。键不存在或值类型发生变化时抛出
+            <code>std::runtime_error</code>
+            。成功写入后
+            <code>generation()</code>
+            增加一次。直接修改可写引用不会增加计数。可用
+            <code>contains(key)</code>
+            预先检查键是否存在。
+          </p>
+          <h2 id="s3">OmniScope JSON 命令</h2>
+          <p>
+            使用已在目标上注册的 OmniScope
+            <code>RobotClient.send_json</code>
+            发出以下负载。每条请求使用唯一的字符串 ID。
+          </p>
+          <pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"param"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"gain"</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"value"</span><span class="hljs-punctuation">:</span><span class="hljs-number">4</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"request_id"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"demo-1"</span><span class="hljs-punctuation">}</span>
+</code></pre>
+          <p>
+            SDK 日志中的
+            <code>tact.param.result</code>
+            回显请求 ID 和结果。成功时带实际写入值，代表总线已更新。示例的
+            <code>applied=</code>
+            输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道。运行期只有
+            <code>Parameter</code>
+            写这条参数总线。
+          </p>
+          <h2 id="s4">源码位置</h2>
+          <div class="sources">
+            <a href="../../tact/component/parameter.hpp">tact/component/parameter.hpp</a>
+            <a href="../../tact/component/param_table.hpp">tact/component/param_table.hpp</a>
+          </div>
+        </article>
+        <footer>
+          <a href="triggers.html">
+            <small>← 上一页</small>
+            触发器
+          </a>
+          <a href="view-tools.html">
+            <small>下一页 →</small>
+            StructView 与绘图工具
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">Parameter</a>
+        <a class="h2" href="#s1">ParamTable 与 ParameterValue</a>
+        <a class="h2" href="#s2">ParamTable::set</a>
+        <a class="h2" href="#s3">OmniScope JSON 命令</a>
+        <a class="h2" href="#s4">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>

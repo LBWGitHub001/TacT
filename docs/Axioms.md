@@ -1,14 +1,8 @@
 # 公理与定义
 
-系统梳理从本文开始。什么是什么、什么允许、什么禁止，只在这里立。其它文档只讲机制，不另立一套定义。
+[文档首页](api/index.html) · [API 参考](api/index.html#api) · [类型与能力索引](api/symbols.html)
 
-- 六种层级的特点：[Layers.md](Layers.md)
-- 分层、目录、能力包：[Architecture.md](Architecture.md)
-- Port / Wire / Bus / Memory：[Dataflow.md](Dataflow.md)
-- Module 上 `wait` → `run`：[Trigger.md](Trigger.md)
-- 谁创建、谁 join 内核线程：[Thread.md](Thread.md)
-- 怎么装进 Application：[Encapsulation.md](Encapsulation.md)
-- 业务工程目录：[ProjectLayers.md](ProjectLayers.md)
+以下规则用于判断组件归属、线程边界与通信方式。具体选型见 [组件层级](Layers.md)，线程的创建和回收见 [线程管理](Thread.md)。
 
 ## 公理
 

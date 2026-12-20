@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>触发器 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html" aria-current="page">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　API 参考
+        </div>
+        <h1>触发器</h1>
+        <p class="intro">选择等待条件，控制每个 Module 启动下一拍的时机。</p>
+        <article>
+          <h2 id="s0">ITrigger</h2>
+          <p>以下声明只展示调用关系，完整定义见本页源码链接。</p>
+          <pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">ITrigger</span> {
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">wait</span><span class="hljs-params">()</span></span>;           <span class="hljs-comment">// Self：空操作</span>
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">request_stop</span><span class="hljs-params">()</span></span>;   <span class="hljs-comment">// 置 stop，派生类可叫醒 wait</span>
+};
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SelfTrigger</span> : <span class="hljs-keyword">public</span> ITrigger {};
+<span class="hljs-keyword">template</span> &lt;<span class="hljs-type">intmax_t</span> Count, <span class="hljs-keyword">typename</span> Period = std::milli&gt;
+<span class="hljs-keyword">class</span> Timer : <span class="hljs-keyword">public</span> SelfTrigger {            <span class="hljs-comment">// Timer&lt;2&gt; = 2ms；也可 Timer&lt;2, milliseconds&gt;</span>
+  <span class="hljs-type">static</span> <span class="hljs-keyword">constexpr</span> duration <span class="hljs-built_in">period</span>();         <span class="hljs-comment">// 用户 run() 必须写 this-&gt;Trigger::period()</span>
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">wait</span><span class="hljs-params">()</span></span>;
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">request_stop</span><span class="hljs-params">()</span></span>;
+};
+<span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Topic&gt;
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">InputTrigger</span> : <span class="hljs-keyword">public</span> ITrigger {        <span class="hljs-comment">// tact/trigger；DriveTopic = Topic</span>
+  <span class="hljs-keyword">using</span> DriveTopic = Topic;
+};
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">SignalTrigger</span> : <span class="hljs-keyword">public</span> ITrigger {
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">wait</span><span class="hljs-params">()</span></span>;     <span class="hljs-comment">// 阻塞到 notify 或 request_stop</span>
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">notify</span><span class="hljs-params">()</span></span>;   <span class="hljs-comment">// 可跨线程</span>
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">request_stop</span><span class="hljs-params">()</span></span>;
+};
+</code></pre>
+          <h3 id="s1">自触发器</h3>
+          <p>
+            SelfTrigger Module 仍有框架线程，
+            <code>wait</code>
+            为空。合法用法：
+            <code>run()</code>
+            里阻塞 IO（
+            <code>ioctl</code>
+            、串口读），由
+            <code>spin()</code>
+            开的那条线程卡住。外界不能靠 Trigger 叫醒它；停机走 shutdown。
+          </p>
+          <p>
+            SDK / 回调自带线程的源头写成 Device：无 Trigger，内部线程
+            <code>send</code>
+            ，下游 Module 用
+            <code>InputTrigger</code>
+            换手。见
+            <a href="Axioms.html">Axioms.md</a>
+            。
+          </p>
+          <h3 id="s2">计时器 Timer</h3>
+          <p>
+            <code>Timer</code>
+            公开继承
+            <code>SelfTrigger</code>
+            ，再经
+            <code>enable_trigger</code>
+            混进 Module。没有单独的 Timer 成员。
+            <code>spin()</code>
+            调的是继承来的
+            <code>wait()</code>
+            ；用户
+            <code>run()</code>
+            里不要再 sleep。
+          </p>
+          <p>
+            <strong>规范（必须）：</strong>
+            mixin 上来的函数必须用
+            <code>this-&gt;来源::函数</code>
+            标清来源。
+            <code>this-&gt;period()</code>
+            能编过，但看不出是 Trigger 的 API。不要省略限定，不要再放 Timer / Port 成员。类模板里先
+            <code>using typename Base::Trigger</code>
+            /
+            <code>using typename Base::Port</code>
+            。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>来源</th>
+                  <th>写法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Trigger（含 Timer）</td>
+                  <td>
+                    <code>this-&gt;Trigger::period()</code>
+                    /
+                    <code>this-&gt;Trigger::wait()</code>
+                    /
+                    <code>this-&gt;Trigger::notify()</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Port</td>
+                  <td>
+                    <code>this-&gt;Port::get&lt;Topic&gt;()</code>
+                    /
+                    <code>this-&gt;Port::send&lt;Topic&gt;()</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>GlobalBus</td>
+                  <td>
+                    <code>CREATE_GLOBAL_BUS(slot)</code>
+                    /
+                    <code>this-&gt;GlobalAccess::CreateGlobalBus&lt;Type, Topic&gt;()</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>LocalBus</td>
+                  <td>
+                    <code>CREATE_LOCAL_BUS(slot)</code>
+                    /
+                    <code>this-&gt;LocalAccess::CreateLocalBus&lt;Type, Topic&gt;()</code>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code><span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">GenerateModule::run</span><span class="hljs-params">()</span> </span>{
+  <span class="hljs-type">const</span> <span class="hljs-type">float</span> dt = std::chrono::<span class="hljs-built_in">duration</span>&lt;<span class="hljs-type">float</span>&gt;(<span class="hljs-keyword">this</span>-&gt;Trigger::<span class="hljs-built_in">period</span>()).<span class="hljs-built_in">count</span>();
+  <span class="hljs-keyword">this</span>-&gt;Port::<span class="hljs-built_in">send</span>&lt;GenToLpf&gt;(sample);
+}
+</code></pre>
+          <p>
+            完整契约见
+            <a href="components.html">组件与装配</a>
+            。
+          </p>
+          <h3 id="s3">输入触发</h3>
+          <p>
+            现成实现：
+            <code>InputTrigger&lt;Topic&gt;</code>
+            （
+            <code>tact/trigger/input_trigger.hpp</code>
+            ）。core 看到
+            <code>DriveTopic</code>
+            后，
+            <code>wait</code>
+            转到
+            <code>wait_for_input&lt;Topic&gt;()</code>
+            ，只听该 InPort 的
+            <code>generation</code>
+            （不是等齐所有 InPort）。可以另有只
+            <code>get</code>
+            的 InPort。
+            <code>run</code>
+            无 Port 参数。其它依赖经 GlobalBus 或 LocalBus。线程 idle 时对 Module
+            <code>wait()</code>
+            ；DriveTopic 更新 → 立刻 busy /
+            <code>run</code>
+            。内核循环用
+            <code>TaskLoop</code>
+            。
+          </p>
+          <h3 id="s4">信号触发</h3>
+          <p>
+            自定义何时触发。等待的 Module
+            <strong>公开继承</strong>
+            <code>SignalTrigger</code>
+            （经
+            <code>enable_trigger</code>
+            ），
+            <code>notify()</code>
+            就在 Module 上。
+          </p>
+          <p>
+            外界必须持有该 Module 引用：
+            <code>foo.notify()</code>
+            。没有引用就唤不醒。不按名字广播。
+            <code>notify</code>
+            <strong>不带载荷</strong>
+            ；状态经 GlobalBus 或 LocalBus。可从其它线程调用（唤醒 idle 上的
+            <code>wait</code>
+            ）。同一边沿要叫醒多个 Module：调用方挨个
+            <code>notify()</code>
+            。Reset 无 Bus 成员，仍收父 App。
+          </p>
+          <pre><code><span class="hljs-keyword">struct</span> <span class="hljs-title class_">ResetModule</span> : Module&lt;Application, SignalTrigger&gt; {
+  <span class="hljs-function"><span class="hljs-keyword">explicit</span> <span class="hljs-title">ResetModule</span><span class="hljs-params">(Application &amp; parent)</span></span>;
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">run</span><span class="hljs-params">()</span> <span class="hljs-keyword">override</span></span>;
+};
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Application</span> : tact::Application&lt;&gt; {
+  ResetModule reset;
+  <span class="hljs-built_in">Application</span>();
+  <span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">on_key</span><span class="hljs-params">()</span> </span>{ reset.<span class="hljs-built_in">notify</span>(); }
+};
+</code></pre>
+          <h2 id="s5">源码位置</h2>
+          <div class="sources">
+            <a href="../../tact/trigger/timer.hpp">tact/trigger/timer.hpp</a>
+            <a href="../../tact/trigger/input_trigger.hpp">tact/trigger/input_trigger.hpp</a>
+            <a href="../../tact/core/plugin/enable_trigger.hpp">tact/core/plugin/enable_trigger.hpp</a>
+          </div>
+        </article>
+        <footer>
+          <a href="memory.html">
+            <small>← 上一页</small>
+            总线与存储
+          </a>
+          <a href="parameters.html">
+            <small>下一页 →</small>
+            参数与在线更新
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">ITrigger</a>
+        <a class="h3" href="#s1">自触发器</a>
+        <a class="h3" href="#s2">计时器 Timer</a>
+        <a class="h3" href="#s3">输入触发</a>
+        <a class="h3" href="#s4">信号触发</a>
+        <a class="h2" href="#s5">源码位置</a>
+      </aside>
+    </div>
+  </body>
+</html>

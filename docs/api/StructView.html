@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StructView 绘图设计规范 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html" aria-current="page">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>StructView 绘图设计规范</h1>
+        <article>
+          <p>
+            本文说明静态结构图的目标样式与验收标准。现有绘图器尚未实现全部样式。导出方法、JSON
+            字段和命令行参数见
+            <a href="view-tools.html">StructView API 参考</a>
+            。
+          </p>
+          <p>
+            <strong>从左向右追踪一帧数据，沿竖线查它依赖的状态，在容器内找负责处理的组件。</strong>
+            位置表达传输方向，边框色表达 Plugin
+            类别，线色和线型共同表达通信方式。图中不推断执行顺序、线程调度或实时流量。
+          </p>
+          <h2 id="s0">1. 先排数据流，再挂总线</h2>
+          <p>
+            以
+            <code>full_app</code>
+            为例。下图用成员名简写，展示列与分支的位置。控制线、Process 和其余总线在示意中省略，完整图须保留。
+          </p>
+          <pre><code>Application · 切换与分发（局部）
+
+ [G1 RefereeLatest]     [↗ G1 RefereeLatest]
+         ┆                       ┆
+    referee_seed                 ┆
+hik ─────────────────────→ camera_switch ──→ image_route ──→ aim_detector ──→ aim_tracker
+                                                 ├────────→ buff_detector ─→ buff_tracker
+                                                 └────────→ client
+
+Application · 指令汇合（局部）
+
+aim_tracker  ──→ cmd_route ──→ uart
+                    ↑
+buff_tracker ───────┘
+</code></pre>
+          <p>
+            表中列号表示横向位置，列名概括主链的处理阶段。两路全向检测在第 2 列即可开始。每条分支使用独立的
+            Router 端口。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>泳道</th>
+                  <th>1 采集</th>
+                  <th>2 切换</th>
+                  <th>3 分发</th>
+                  <th>4 检测或消费</th>
+                  <th>5 跟踪</th>
+                  <th>6 选择</th>
+                  <th>7 输出</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>自瞄</td>
+                  <td>hik</td>
+                  <td>camera_switch</td>
+                  <td>image_route</td>
+                  <td>aim_detector</td>
+                  <td>aim_tracker</td>
+                  <td>cmd_route</td>
+                  <td>uart</td>
+                </tr>
+                <tr>
+                  <td>能量机关</td>
+                  <td></td>
+                  <td></td>
+                  <td>同上</td>
+                  <td>buff_detector</td>
+                  <td>buff_tracker</td>
+                  <td>同上</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>客户端</td>
+                  <td></td>
+                  <td></td>
+                  <td>同上</td>
+                  <td>client</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>全向 0</td>
+                  <td>usb0</td>
+                  <td>omni_det0</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>全向 1</td>
+                  <td>usb1</td>
+                  <td>omni_det1</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>
+              “同上”共用一个 Router。分发端按目的泳道从上到下排出口，选择端按来源顺序排入口。
+              <code>SwitchToClient</code>
+              在 client 终止，不能续接选择器。
+            </li>
+            <li>
+              <code>RouteCtrl</code>
+              从 camera_switch 到 image_route，与
+              <code>SwitchToRoute</code>
+              平行分轨。
+              <code>CmdSelCtrl</code>
+              从 camera_switch 沿主链上方直达 cmd_route。不得穿过检测框。
+            </li>
+            <li>
+              referee_seed 放在上方初始化区，竖接 RefereeLatest。uart
+              即使访问同一存储也留在最右列。两路全向检测各自竖接对应的 Omni 存储，在 aim_tracker
+              下方复用同号引用，避免跨图拉线。
+            </li>
+          </ul>
+          <h2 id="s1">2. Plugin 的六种固定样式</h2>
+          <p>
+            白底，正文统一用
+            <code>#172033</code>
+            。强调色用于 2 px
+            边框和标题左侧色条，浅底只铺标题区。每个标题都显示类别和实例名，颜色随类别固定。同类多实例以短名和稳定
+            ID 区分，例如
+            <code>usb0</code>
+            、
+            <code>usb1</code>
+            。没有成员名时用类型短名加节点 ID。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Plugin</th>
+                  <th>强调色</th>
+                  <th>浅底</th>
+                  <th>轮廓与位置</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Application</td>
+                  <td><code>#334155</code></td>
+                  <td><code>#F1F5F9</code></td>
+                  <td>最外层直角框，标题下方留 GlobalMemory 区</td>
+                </tr>
+                <tr>
+                  <td>Device</td>
+                  <td><code>#00796B</code></td>
+                  <td><code>#E0F5EF</code></td>
+                  <td>双竖边卡片，按端口放在采集端或消费端</td>
+                </tr>
+                <tr>
+                  <td>Module</td>
+                  <td><code>#2454A6</code></td>
+                  <td><code>#EAF1FF</code></td>
+                  <td>圆角容器，左右边缘放 Port，内部放 Process 和局部存储</td>
+                </tr>
+                <tr>
+                  <td>Process</td>
+                  <td><code>#9D3568</code></td>
+                  <td><code>#FCEAF3</code></td>
+                  <td>Module 内的窄卡片，按登记顺序排列，不补画调用箭头</td>
+                </tr>
+                <tr>
+                  <td>Router</td>
+                  <td><code>#7041A3</code></td>
+                  <td><code>#F2EAFC</code></td>
+                  <td>切角框，标题标明 Fanout 或 Selector，端口逐一展开</td>
+                </tr>
+                <tr>
+                  <td>Initial</td>
+                  <td><code>#945000</code></td>
+                  <td><code>#FFF2D8</code></td>
+                  <td>折角卡片，标注 init，仅占初始化区</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            每个 Plugin ID 只出现一次。无子节点的 Module 保留标题和端口，无连接的 Plugin
+            放在所属容器的独立区。能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成 Plugin。Memory
+            用中性灰底标签，Bus 用线表示，二者共用存储编号。
+          </p>
+          <h2 id="s2">3. 连线字典</h2>
+          <p>
+            线宽与节距按 100%
+            显示的像素计。节距从实段开始，数字依次表示着色和留白长度。图例须画真实线样，长度至少 64
+            px，并配文字和端点。
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>关系</th>
+                  <th>线色</th>
+                  <th>线型 / 宽度</th>
+                  <th>方向与端点</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>普通 Port</td>
+                  <td><code>#155BC0</code></td>
+                  <td>实线 2</td>
+                  <td>水平，实心三角指向接收端</td>
+                </tr>
+                <tr>
+                  <td>可靠交付 Port</td>
+                  <td><code>#A13B24</code></td>
+                  <td>双实线，各 1.5，中隙 2</td>
+                  <td>水平，双线共用一个实心箭头</td>
+                </tr>
+                <tr>
+                  <td>路由控制 Port</td>
+                  <td><code>#8A3DA5</code></td>
+                  <td>点划线 8/3/2/3，宽 2</td>
+                  <td>水平，空心三角指向控制入口</td>
+                </tr>
+                <tr>
+                  <td>GlobalBus</td>
+                  <td><code>#007368</code></td>
+                  <td>长虚线 10/5，宽 2</td>
+                  <td>竖直，存储端空心方块，客户端圆点</td>
+                </tr>
+                <tr>
+                  <td>LocalBus</td>
+                  <td><code>#975900</code></td>
+                  <td>圆点线 2/4，宽 2</td>
+                  <td>竖直，存储端空心圆，客户端圆点</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>
+              箭头沿实际传输方向。交付方式不明确时用单实线，图例标注“Port，交付方式未细分”。可靠交付与控制同时成立时，用双线加“控制”标签。
+            </li>
+            <li>
+              每条 Wire 对应一对端口，标出 Topic。相同端点间的不同 Topic 各占一轨。图像、检测结果和指令靠
+              Topic 或载荷名区分。参数表沿用 GlobalBus 线型。初始化若明确可标 init，不另造一条数据流。
+            </li>
+            <li>
+              Bus 只表示绑定，默认无箭头。读写方向已确认时才加 R、W 或
+              RW。无法识别的连接显示灰色问号，在图下注明原因。
+            </li>
+          </ul>
+          <h2 id="s3">4. 布局与避让</h2>
+          <ol>
+            <li>
+              <strong>定列。</strong>
+              仅用 Port
+              关系排左右顺序。每个节点放在最远前驱的下一列，平行分支共享列。环路先收成一组，组内按主路径展开，回边走底部独立水平通道，保留真实箭头。相同条件按节点
+              ID 排序。
+            </li>
+            <li>
+              <strong>定行。</strong>
+              主链居中，分支上下展开，汇合点对齐分支中线。短支路在末端停下。端口从右出、从左入，跨行只在列间短距离竖折。交叉处留白断开，禁止用连接点表示交叉。
+            </li>
+            <li>
+              <strong>定存储。</strong>
+              同名 Topic 若载荷、作用域或宿主不同，必须分开显示。每份存储只有一个主标签，写编号、Topic
+              和载荷。Global 放在 Application 顶部，Local 放在宿主内部底部。不同宿主的同名 Local 独立编号。
+            </li>
+            <li>
+              <strong>接竖线。</strong>
+              主标签对齐首个客户端所在列，其他列用同号空心引用标签，例如
+              <code>↗ G1 RefereeLatest</code>
+              。同列能避开节点时共用竖干，各接点用实心圆。否则分轨。跨容器只在边界预留口穿过，线落到实际登记的客户端，不能把
+              Process 的访问转记到 Module。缺少唯一匹配时标“待定位”。
+            </li>
+            <li>
+              <strong>消除遮挡。</strong>
+              先交换同列分支顺序，再分配独立线轨，最后扩大列距或画布。总线不参与定列。不得为了竖直对齐而把共享存储的上下游堆在同一列。
+            </li>
+          </ol>
+          <p>
+            采用 8 px 网格。画布边距 32，容器内边距 16，节点最小宽度 160，列间净距至少 96，泳道净距至少
+            48，平行线中心距至少 12。标题 16 px，正文 14 px，线标至少 12 px。Topic
+            放在线段中部的白底标签内，与折点、箭头至少相隔 8
+            px。长模板名按参数换行，短名冲突时恢复必要的命名空间。空间不足时扩大画布，保留字号。图例置于底部，分列展示组件和连线。
+          </p>
+          <h2 id="s4">5. 出图验收</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>样例</th>
+                  <th>检查方法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>full_app</td>
+                  <td>
+                    对照装配树逐个核对六类 Plugin；沿自瞄和能量机关两路均能追到
+                    uart；两条控制线可独立追踪；两个 USB 实例不合并。
+                  </td>
+                </tr>
+                <tr>
+                  <td>fanout_app</td>
+                  <td>
+                    逐条数 Tracker 的三路输出，确认三条独立 Wire；ImageByTime 与 TrackFsm 的线型、作用域不同。
+                  </td>
+                </tr>
+                <tr>
+                  <td>min_app</td>
+                  <td>DetectFsm 保留在检测模块内，GimbalFrame 位于全局区；Process 没有虚构 Port。</td>
+                </tr>
+                <tr>
+                  <td>同名存储与共享客户端</td>
+                  <td>
+                    同 Topic 的 Pose 和 Velocity 各接对应存储；两个串联 Module 访问同一存储后仍左右排列。
+                  </td>
+                </tr>
+                <tr>
+                  <td>导出与灰度</td>
+                  <td>
+                    对照输入逐项核对 Plugin ID、Port 边和存储客户端集合。100%
+                    下无线穿字、无标签裁切；去色后仍能靠标题、轮廓、线型和端点识别关系。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            组件归属见
+            <a href="Layers.html">层级说明</a>
+            ，通信约束见
+            <a href="Dataflow.html">数据流机制</a>
+            。
+          </p>
+        </article>
+        <footer>
+          <a href="ProjectLayers.html">
+            <small>← 上一页</small>
+            业务工程分层
+          </a>
+          <a href="components.html">
+            <small>下一页 →</small>
+            组件与装配
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">1. 先排数据流，再挂总线</a>
+        <a class="h2" href="#s1">2. Plugin 的六种固定样式</a>
+        <a class="h2" href="#s2">3. 连线字典</a>
+        <a class="h2" href="#s3">4. 布局与避让</a>
+        <a class="h2" href="#s4">5. 出图验收</a>
+      </aside>
+    </div>
+  </body>
+</html>

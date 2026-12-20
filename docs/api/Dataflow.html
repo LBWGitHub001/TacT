@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>数据流机制 · TACT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="README.html">快速开始</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html" aria-current="page">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TACT</a>
+          　/　使用指南
+        </div>
+        <h1>数据流机制</h1>
+        <article>
+          <p>
+            一帧图像要送到下游，使用 Port。检测要查询拍摄时刻的云台姿态，使用
+            GlobalBus。跟踪器只需要记住上一拍的内部状态，使用 LocalBus。
+          </p>
+          <h2 id="s0">总图</h2>
+          <p>
+            实线是直连（Port，实现是 Wire），边上的名字是 Port 的 Topic。虚线是 GlobalBus，与 GlobalMemory
+            同一对象。一条实线只进一个下游，不在图上分叉。
+          </p>
+          <a class="figure" href="diagram6.svg">
+            <img src="diagram6.svg" alt="数据流机制 · 结构示意图，点击放大" />
+          </a>
+          <ul>
+            <li>
+              实线：相同 Topic 的一个
+              <code>OutPort&lt;T, Topic&gt;</code>
+              与一个
+              <code>InPort&lt;T, Topic&gt;</code>
+              配成 Wire（1-1）。
+              <code>check_application</code>
+              编译期校验；运行时登记到该 Application 的 PortBank。用户不写
+              <code>connect()</code>
+              、不写 Wire。
+            </li>
+            <li>
+              相机既给检测又给录制：两个 Topic（
+              <code>CamToDet</code>
+              、
+              <code>CamToRec</code>
+              ），两次显式
+              <code>send</code>
+              ，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
+            </li>
+            <li>
+              有 GlobalBus 能力的组件在
+              <code>init()</code>
+              里
+              <code>CREATE_GLOBAL_BUS(slot)</code>
+              ，指针绑到那份 GlobalMemory；带时间戳，读时查表。
+            </li>
+            <li>
+              LocalBus：
+              <code>init()</code>
+              里
+              <code>CREATE_LOCAL_BUS(slot)</code>
+              ；当前槽，不查时间。
+            </li>
+          </ul>
+          <h2 id="s1">直连与分支</h2>
+          <p>
+            单条 Wire 只连接一对端口。普通流水线只保留最新值，慢消费者可能跳帧。若发送方必须等待接收确认，使用
+            <a href="ports.html">可靠交付</a>
+            。分发时可以共享同一份载荷，但每条输出仍需要独立的 Topic。
+          </p>
+          <a class="figure" href="diagram7.svg">
+            <img src="diagram7.svg" alt="数据流机制 · 结构示意图，点击放大" />
+          </a>
+          <a class="figure" href="diagram8.svg">
+            <img src="diagram8.svg" alt="数据流机制 · 结构示意图，点击放大" />
+          </a>
+          <p>
+            运行时切换数据路径见
+            <a href="router.html">路由与分支</a>
+            。
+          </p>
+          <h2 id="s2">跨模块共享</h2>
+          <p>
+            用帧的时间戳查找对应姿态。精确匹配失败时，由业务决定跳过本帧还是采用其他策略。写入共享状态不会触发下游计算。
+          </p>
+          <a class="figure" href="diagram9.svg">
+            <img src="diagram9.svg" alt="数据流机制 · 结构示意图，点击放大" />
+          </a>
+          <h2 id="s3">模块内状态</h2>
+          <p>
+            同一模块中的多个过程可以共享一个当前值。只有单个过程需要的数据直接放在该过程的成员中。局部存储没有历史记录，也不提供跨线程同步。
+          </p>
+          <a class="figure" href="diagram10.svg">
+            <img src="diagram10.svg" alt="数据流机制 · 结构示意图，点击放大" />
+          </a>
+          <h2 id="s4">如何选择</h2>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>场景</th>
+                  <th>机制</th>
+                  <th>未及时读取的影响</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>连续图像</td>
+                  <td>普通 Port</td>
+                  <td>新帧覆盖旧帧</td>
+                </tr>
+                <tr>
+                  <td>需要确认的请求</td>
+                  <td>可靠交付 Port</td>
+                  <td>发送方等待确认</td>
+                </tr>
+                <tr>
+                  <td>按拍摄时刻查姿态</td>
+                  <td>GlobalBus</td>
+                  <td>样本淘汰后查询为空</td>
+                </tr>
+                <tr>
+                  <td>跟踪状态机</td>
+                  <td>LocalBus</td>
+                  <td>只能取得当前值</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            存储权限、时间戳和句柄生命周期见
+            <a href="memory.html">总线与存储</a>
+            。
+          </p>
+        </article>
+        <footer>
+          <a href="Encapsulation.html">
+            <small>← 上一页</small>
+            装配一个应用
+          </a>
+          <a href="Thread.html">
+            <small>下一页 →</small>
+            线程持有与停机
+          </a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#s0">总图</a>
+        <a class="h2" href="#s1">直连与分支</a>
+        <a class="h2" href="#s2">跨模块共享</a>
+        <a class="h2" href="#s3">模块内状态</a>
+        <a class="h2" href="#s4">如何选择</a>
+      </aside>
+    </div>
+  </body>
+</html>
