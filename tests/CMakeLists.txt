@@ -65,6 +65,9 @@ target_link_libraries(continue_app_test PRIVATE continue_app_lib)
 tact_gtest(full_app_test integration/full_app_test.cpp)
 target_link_libraries(full_app_test PRIVATE full_app_headers)
 
+tact_gtest(full_app_str_test integration/full_app_str_test.cpp)
+target_link_libraries(full_app_str_test PRIVATE full_app_str_headers)
+
 tact_gtest(router_app_test integration/router_app_test.cpp)
 target_link_libraries(router_app_test PRIVATE router_app_lib)
 

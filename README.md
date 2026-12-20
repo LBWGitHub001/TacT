@@ -86,6 +86,7 @@ examples/continue_app/           Detector 内 Solver / Aimer 两个 Process，�
 examples/param_app/              Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
 examples/router_app/             DataFanout / DataSelector，控制线运行期切 mask / index
 examples/device_app/             Device 自持线程相机 → InputTrigger Sink
+examples/full_app_str/           与 full_app 同构，Topic 写成 `tact::Topic<"Name">`
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
