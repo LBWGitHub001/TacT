@@ -3,6 +3,9 @@
 
 #include "tact/core/plugin/plugin.hpp"
 #include "tact/port/enable_wire.hpp"
+#ifdef TACT_RUNTIME
+#include "tact/component/exiter.hpp"
+#endif
 
 namespace tact
 {
@@ -41,7 +44,29 @@ class Application : public Plugin<
 
   /// 给混了 `enable_thread` 的直接子组件各开一条线程跑 `spin()`，阻塞到
   /// `request_stop` 再 join。Initial、Router、Device、Process 不开框架线程。
-  void spin() override { this->spin_threaded_children(); }
+  ///
+  /// 定义 `TACT_RUNTIME` 时先挂 SIGINT / SIGTERM，离开 `spin` 再回收监听线程。
+  /// 结构图导出不要定义该宏，以免改进程信号掩码。
+  void spin() override
+  {
+#ifdef TACT_RUNTIME
+    exiter_.listen(*this);
+    try {
+      this->spin_threaded_children();
+    } catch (...) {
+      exiter_.join();
+      throw;
+    }
+    exiter_.join();
+#else
+    this->spin_threaded_children();
+#endif
+  }
+
+#ifdef TACT_RUNTIME
+ private:
+  Exiter exiter_;
+#endif
 };
 
 }  // namespace tact

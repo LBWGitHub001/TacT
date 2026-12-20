@@ -71,12 +71,25 @@ target_link_libraries(router_app_test PRIVATE router_app_lib)
 tact_gtest(device_app_test integration/device_app_test.cpp)
 target_link_libraries(device_app_test PRIVATE device_app_lib)
 
+tact_gtest(config_path_test unit/config_path_test.cpp)
+
+if(UNIX)
+  add_executable(exiter_test unit/exiter_test.cpp)
+  target_link_libraries(exiter_test PRIVATE tact::tact)
+  target_compile_definitions(exiter_test PRIVATE TACT_RUNTIME=1)
+  add_test(NAME exiter COMMAND exiter_test)
+  set_tests_properties(exiter PROPERTIES TIMEOUT 10)
+endif()
+
 if(TARGET tact::yaml)
   tact_gtest(param_test unit/param_test.cpp)
   target_link_libraries(param_test PRIVATE tact::yaml)
   target_compile_definitions(
     param_test PRIVATE
     PARAM_TEST_YAML="${CMAKE_CURRENT_SOURCE_DIR}/data/params_test.yaml")
+
+  tact_gtest(param_table_test unit/param_table_test.cpp)
+  target_link_libraries(param_table_test PRIVATE tact::yaml)
 
   if(TARGET param_app_lib)
     tact_gtest(param_app_test integration/param_app_test.cpp)
