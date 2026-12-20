@@ -233,7 +233,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 
 | 类型 | 角色 |
 |------|------|
-| Topic | 标签。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。 |
+| Topic | 编译期标签。规范写法 `tact::Topic<"Name">`。Port 上表示谁连谁；GlobalBus / LocalBus 上表示哪一份存储。两套不要混用。 |
 | IPlugin | 组件基类。用户虚函数：`init`（一次性）、`run`（一拍）、`spin_once` / `spin`（生命周期）、`request_stop`。`init_tree` 非虚，链顶 `Application::init()` 调用。诊断：`struct_info`（可读）、`struct_symbol`（mangled）、`struct_for_view`（可视化 JSON）。`info` 已弃用。子表、层级标签、端口收集不是 public。Port/Memory/Trigger 热路径仍无虚函数。 |
 | Highest | 链顶哨兵。不是组件，没有实例。Application 的 ParentType。 |
 | Plugin | `Plugin<Parent, Layer, Mixins...>`。聚合 IPlugin 与各 enable_*。`parent()` / `highest()`。 |
@@ -245,7 +245,7 @@ GlobalMemory / LocalMemory 不是每帧数据流都要经过的控制器。每�
 | IPort | 直连概念。只有 Type / Topic。无锁、无槽。现成实现在 `tact/port/`。 |
 | Port | 流水线 `InPort` / `OutPort`（`send` / `get`，覆盖最新）；可靠 `RequestPort` / `ResponsePort`（`take` / `deliver`，槽深 1）。同一 Topic 两端必须同种。 |
 | Server | 现成 Module。`RequestPort` 收请求，`serve` 后 `ResponsePort` deliver 回复。与 Parameter 不同（请求-应答 vs 参数表）。 |
-| Parameter | 现成 Module。启动时把 YAML 展平为 `ParamTable` 写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。`get(key)` 返回该键上变量的引用；运行期可按键改已有值。 |
+| Parameter | 现成 Module。启动时把 YAML 展平为 `ParamTable` 写入唯一一条 `GlobalBus<ParamTable, Topic<"ParamTopic">>`。`get(key)` 返回该键上变量的引用；运行期可按键改已有值。 |
 | Router | 现成组件基类，`layer::Router`。有 Port，无 Trigger、无线程。`DataFanout` 分发，`DataSelector` 合并。 |
 | Device | 现成组件基类，`layer::Device`。Port（可空）+ Local Memory + 两种 Bus。无 Trigger、无 `enable_thread`。框架不开线程。 |
 | Wire | Port 按 Topic 配对后的实现边。用户 API 看不见，也不声明 `Wire<Id>`。根在 Application 的 PortBank，不是进程级表。 |

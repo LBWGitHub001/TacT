@@ -255,7 +255,7 @@ class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>
 
 无 Port、无 Trigger、无线程。只挂 Application，只在 `init()` 跑一次。`init_memory` 建槽并 `put(Timestamp{0}, value)`。
 
-`Parameter` 是 Module：`init()` 读 YAML，展平为 `ParamTable`，写入 `GlobalBus<ParamTable, ParamTopic>`。消费者在自己的 `init()` 里绑 `ReadOnly`，再 `get("a.b")` 得到 `const tact::ParameterValue &` 并保存；`run()` 用 `std::get<T>` 取出具体类型。非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。`set` 改已有键并增加代数。YAML 增键不必改 Topic 或结构体声明。
+`Parameter` 是 Module：`init()` 读 YAML，展平为 `ParamTable`，写入 `GlobalBus<ParamTable, tact::Topic<"ParamTopic">>`。消费者在自己的 `init()` 里绑 `ReadOnly`，再 `get("a.b")` 得到 `const tact::ParameterValue &` 并保存；`run()` 用 `std::get<T>` 取出具体类型。非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。`set` 改已有键并增加代数。YAML 增键不必改 Topic 或结构体声明。
 
 ### 契约
 

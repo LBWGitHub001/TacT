@@ -5,7 +5,7 @@
 三条路：
 
 - **直连**：用户写 `InPort` / `OutPort`（流水线）或 `RequestPort` / `ResponsePort`（可靠交付）。Application 按 Topic 接成 **Wire**（用户不写 Wire）。一条线 1-1。core 只有 `IPort`。
-- **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> *`。访问 App 的 `enable_memory<Global>`。`init()` 里 `host.CreateGlobalBus<Type, Topic>()`，Bank 懒创建 `GlobalMemory`。`GlobalMemory : GlobalBus`，同一对象。有记忆，查时间可能有损失。带初值只能用 Initial 的 `init_memory`。参数表也走这条路：`Parameter` 写入 `GlobalBus<ParamTable, ParamTopic>`，读者 `value().get("a.b")` 拿到该键上的引用。
+- **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> *`。访问 App 的 `enable_memory<Global>`。`init()` 里 `host.CreateGlobalBus<Type, Topic>()`，Bank 懒创建 `GlobalMemory`。`GlobalMemory : GlobalBus`，同一对象。有记忆，查时间可能有损失。带初值只能用 Initial 的 `init_memory`。参数表也走这条路：`Parameter` 写入 `GlobalBus<ParamTable, Topic<"ParamTopic">>`，读者 `value().get("a.b")` 拿到该键上的引用。
 - **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> *`。访问 Module 的 `enable_memory<Local>`。`init()` 里 `host.CreateLocalBus<Type, Topic>()`，Bank 懒创建 `LocalMemory`。`LocalMemory : LocalBus`。Local **也是 Bus**，作用域不同。
 
 没有 GlobalBus 能力的组件不能碰 GlobalMemory。只有 Global 能力的 App 没有 `CreateLocalBus`。Module / Device 默认可两种 Bus。Process 之间没有 Port。
@@ -63,12 +63,12 @@ flowchart TB
 不存历史、不进 GlobalMemory / LocalMemory、不查时间、没有 RingBuffer。也没有 `put(t)` / `at(t)`。`IPort` 本身无槽。槽在现成 `OutPort` / `ResponsePort` 上；配对后入端指向同一槽，那条实现边叫 Wire。
 
 - `Type`：线上走的载荷（`ImageFrame`、`DetectionList`）。
-- `Topic`：这条 1-1 线是谁连谁（`CamToDet`）。不是 GlobalBus / LocalBus 上的 Topic，也不是 ROS 那种可多订的名字。
+- `Topic`：这条 1-1 线是谁连谁（`CamToDet`）。不是 GlobalBus / LocalBus 上的 Topic，也不是 ROS 那种可多订的名字。规范写法是 `tact::Topic<"CamToDet">`。
 
 ```cpp
-struct CamToDet {};
-struct CamToRec {};
-struct DetToAim {};
+using CamToDet = tact::Topic<"CamToDet">;
+using CamToRec = tact::Topic<"CamToRec">;
+using DetToAim = tact::Topic<"DetToAim">;
 
 template <typename Type, typename Topic>
 class IPort {
@@ -257,12 +257,12 @@ class IMemory {
   // 设计基类。Buffer 在 GlobalMemory / LocalMemory 里
 };
 
-struct GimbalFrame {};   // GlobalBus 的 Topic：坐标系
-struct ChassisState {};  // GlobalBus 的 Topic：底盘状态
-struct DetectFsm {};     // LocalBus 的 Topic：检测状态机
+using GimbalFrame = tact::Topic<"GimbalFrame">;    // GlobalBus：坐标系
+using ChassisState = tact::Topic<"ChassisState">;  // GlobalBus：底盘状态
+using DetectFsm = tact::Topic<"DetectFsm">;        // LocalBus：检测状态机
 ```
 
-Topic 是空标签类型。`name` 若要给日志，可写在 Topic 上，不参与热路径。同一种 `Type`、两份存储，必须是两个 Topic、两个实例。
+Topic 是编译期类型。推荐直接写 `tact::Topic<"Name">`，不必再为每个 Topic 建空结构体。同一种 `Type`、两份存储，必须是两个 Topic、两个实例。热路径不按字符串查找。
 
 ### 所有权与构造
 

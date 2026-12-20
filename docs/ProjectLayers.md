@@ -41,7 +41,7 @@ flowchart TB
 
 负责把 Methods 接到 TacT 上。
 
-- 声明 Topic、端口、GSM。
+- 声明端口、GSM。Topic 用 `tact::Topic<"Name">` 写在端口 / Bus 上，不必另建空结构体头文件。
 - 在 Process / Module 的 `run` 里做格式转换：例如从 `ArmorFrame` 取出 `Armor` 列表，调用 `Solver::solve`，再写回帧并 `send`。
 - 不把算法公式写进 Module；算法实现留在 Methods。
 

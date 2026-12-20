@@ -2,7 +2,7 @@
 
 **Topics Are Compile-time Types.**
 
-RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。
+RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。Topic 规范写法是 `tact::Topic<"Name">`：字符串字面量做成编译期类型，同一条线两端写同一个名字。
 
 公理与定义见 [docs/Axioms.md](docs/Axioms.md)。装配单位都是组件：`Application` → `Module` | `Device` | `Router` | `Initial`；**Process 只挂 Module，与 Module 不平级。** 数据走三条路：
 
@@ -78,7 +78,7 @@ tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
 examples/<app>/main.cpp          入口
 examples/<app>/application.hpp   装配根，只组合 module/
-examples/<app>/module/           Module / Process / Device 与 Topic
+examples/<app>/module/           Module / Process / Device 与载荷类型
 examples/min_app/                相机 → 检测 / 录制 → 瞄准
 examples/port_line/              计时源 → 低通 → 卷积打印（纯 Port）
 examples/fanout_app/             Tracker 同一份目标扇出：规划 / 目标信息 / debug 三路
@@ -86,7 +86,6 @@ examples/continue_app/           Detector 内 Solver / Aimer 两个 Process，�
 examples/param_app/              Parameter 把 YAML 装进一张表，调用端只拿 ReadOnly
 examples/router_app/             DataFanout / DataSelector，控制线运行期切 mask / index
 examples/device_app/             Device 自持线程相机 → InputTrigger Sink
-examples/full_app_str/           与 full_app 同构，Topic 写成 `tact::Topic<"Name">`
 tests/unit/         端口、存储、插件、触发、spin
 tests/integration/  最小应用，含线程版 TaskLoop
 tests/compile_fail/ 违反契约时必须编译失败
@@ -100,7 +99,7 @@ tact/tools/         struct_for_view → Graphviz
 
 `examples/min_app` 把一条管线装进 `Application`。用户 Module 钉死 Parent 为该 App，声明在 `.hpp`、`run` / 构造在 `.cpp`：
 
-- `CameraModule`：自触发，同一帧分别 `send` 到 `CamToDet` 和 `CamToRec`
+- `CameraModule`：自触发，同一帧分别 `send` 到 `Topic<"CamToDet">` 和 `Topic<"CamToRec">`
 - `DetectorModule`：输入触发。`GlobalBus` 取云台角，`LocalBus` 推进状态机，算法不绑存储
 - `RecorderModule`：输入触发，收录制路
 - `AimModule`：输入触发，收检测结果
@@ -128,7 +127,7 @@ tact/tools/         struct_for_view → Graphviz
 | `GlobalBus<T, Topic>::ReadWrite` | 读写 | 只能移动 |
 
 ```cpp
-auto & bus = this->GlobalAccess::CreateGlobalBus<Pose, PoseByTime>();
+auto & bus = this->GlobalAccess::CreateGlobalBus<Pose, tact::Topic<"PoseByTime">>();
 PoseBus::WriteOnly writer(bus);      // 只写
 PoseBus::ReadOnly  reader(bus);      // 只读
 PoseBus::ReadOnly  down = rw;        // ReadWrite 可降级成 ReadOnly
@@ -139,7 +138,7 @@ void consume(PoseBus::ReadOnly r);   // 形参收 ReadOnly，传完整 bus 也�
 
 ## 参数
 
-`tact::Parameter<App>` 是唯一的参数 Module：启动时读 YAML，展平成 `ParamTable`，写入唯一一条 `GlobalBus<ParamTable, ParamTopic>`。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `Parameter` 和 `param_app`。
+`tact::Parameter<App>` 是唯一的参数 Module：启动时读 YAML，展平成 `ParamTable`，写入唯一一条 `GlobalBus<ParamTable, Topic<"ParamTopic">>`。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake 目标 `tact::yaml`（`TACT_WITH_YAML=ON`，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 `Parameter` 和 `param_app`。
 
 ```cpp
 struct Application : tact::Application<> {
@@ -149,7 +148,7 @@ struct Application : tact::Application<> {
 };
 
 struct SourceModule : tact::Module<App, tact::SelfTrigger> {
-  using Bus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
+  using Bus = tact::GlobalBus<tact::ParamTable, tact::Topic<"ParamTopic">>;
   explicit SourceModule(App & app) : Module(app) {}
   void init() override {
     CREATE_GLOBAL_BUS(parameter_);
@@ -176,7 +175,7 @@ local.set("source.amplitude", 2.0); // 改已有键，类型必须与建表时�
 ```
 
 - `Parameter` 是 Module，`Timer<50>`，建议声明在消费者之前，init 先填后绑。
-- 调用端是 `GlobalBus<ParamTable, ParamTopic>::ReadOnly`。`value()` 返回当前表，再 `get("a.b")`。
+- 调用端是 `GlobalBus<ParamTable, Topic<"ParamTopic">>::ReadOnly`。`value()` 返回当前表，再 `get("a.b")`。
 - 键缺失时 `get` 抛 `std::runtime_error`。`ParameterValue` 是 `variant<bool, int, double, string, vector<double>>`，读出具体类型用 `std::get<T>`。
 - 只读句柄上的 `get` 返回 `const ParameterValue &`。非 const 的 `ParamTable` 上，`get` 返回可写引用，外界可以改这个变量。
 - 业务 Module 在 `init()` 里 `CREATE_GLOBAL_BUS`，再 `get` 出本模块用到的 `ParameterValue` 引用并保存。`run()` 只使用这些已初始化的引用。
