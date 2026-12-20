@@ -219,7 +219,7 @@ sequenceDiagram
 
 ### 接线（Wire）
 
-用户不写 `connect()`，也不声明 `Wire`。Application 持有全部带 Port 的子组件，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<带 PortsTuple 的组件...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++17 不能反射成员，无法把组件列表塞进 `Application<>` 模板参数。
+用户不写 `connect()`，也不声明 `Wire`。Application 持有全部带 Port 的子组件，并打开 `enable_wire`（本实例一份 PortBank）。`check_application<带 PortsTuple 的组件...>()` 编译期从类型列表收齐端口、校验 Topic 1-1 且 Type 相同；须在派生 App 里 `static_assert`。C++20 不能反射成员，无法把组件列表塞进 `Application<>` 模板参数。
 
 运行时：Module / Router / Device 构造在 `parent_` 就绪后把 In/Out 登记到**该 Application** 的 PortBank。两端齐了就接上。根在 Application，不是进程级静态表。Port 不走构造参数。裸 `InPort`/`OutPort`（不经 Module / Router / Device）不接线。
 

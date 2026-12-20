@@ -10,7 +10,7 @@ file(WRITE "${WORKDIR}/CMakeLists.txt"
   "project(compile_fail LANGUAGES CXX)\n"
   "add_executable(t \"${SOURCE_FILE}\")\n"
   "target_include_directories(t PRIVATE \"${INCLUDE_DIR}\")\n"
-  "target_compile_features(t PRIVATE cxx_std_17)\n")
+  "target_compile_features(t PRIVATE cxx_std_20)\n")
 
 set(_cfg_args -S "${WORKDIR}" -B "${WORKDIR}/build")
 if(DEFINED GENERATOR AND NOT GENERATOR STREQUAL "")

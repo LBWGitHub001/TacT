@@ -2,7 +2,7 @@
 
 **Topics Are Compile-time Types.**
 
-RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。
+RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。
 
 公理与定义见 [docs/Axioms.md](docs/Axioms.md)。装配单位都是组件：`Application` → `Module` | `Device` | `Router` | `Initial`；**Process 只挂 Module，与 Module 不平级。** 数据走三条路：
 
@@ -19,7 +19,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++17。热�
 ## 依赖
 
 - CMake 3.16 或更高
-- C++17 编译器
+- C++20 编译器
 - 线程库
 - 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用）
 - 可选：yaml-cpp（`TACT_WITH_YAML`，系统没有则 FetchContent 0.8.0）
