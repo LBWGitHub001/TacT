@@ -1,4 +1,6 @@
-# 工程分层：Methods / Modules / Application
+# 业务工程分层
+
+[文档首页](api/index.html) · [API 参考](api/index.html#api) · [组件与装配](api/components.html)
 
 本文约束**使用 TacT 的业务工程**怎么分目录。组件层级仍以 [Axioms.md](Axioms.md) 为准：Application、Module、Process、Device、Initial、Router 的能力包不变。
 
@@ -41,7 +43,7 @@ flowchart TB
 
 负责把 Methods 接到 TacT 上。
 
-- 声明端口、GSM。Topic 用 `tact::Topic<"Name">` 写在端口 / Bus 上，不必另建空结构体头文件。
+- 声明端口和共享状态。Topic 用 `tact::Topic<"Name">` 写在端口 / Bus 上，不必另建空结构体头文件。
 - 在 Process / Module 的 `run` 里做格式转换：例如从 `ArmorFrame` 取出 `Armor` 列表，调用 `Solver::solve`，再写回帧并 `send`。
 - 不把算法公式写进 Module；算法实现留在 Methods。
 

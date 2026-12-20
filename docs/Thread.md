@@ -1,4 +1,6 @@
-# 线程持有
+# 线程持有与停机
+
+[文档首页](api/index.html) · [API 参考](api/index.html#api) · [生命周期与线程](api/lifecycle.html)
 
 本文约束谁创建、谁 join 内核线程。公理见 [Axioms.md](Axioms.md)。层级特点见 [Layers.md](Layers.md)。分层见 [Architecture.md](Architecture.md)。何时调用 `run` 见 [Trigger.md](Trigger.md)。装配见 [Encapsulation.md](Encapsulation.md)。
 
@@ -19,27 +21,16 @@
 
 编译期钉死：只有 `layer::Module` 允许混 `enable_thread` 或 `enable_trigger`。给 Device / Router / Initial / App / Process 混入会 static_assert「只有 Module 可以持有线程」或「只有 Module 可以持有 Trigger」。
 
-「只有 Module 可以持有线程」精确含义：**只有 Module 的线程由框架创建和 join。** Device 可以有自持线程，不进 `owns_thread()`，JSON 不含 `"thread"`。
+## 启动与停止
 
-用户不调用 `owns_thread()`。诊断 JSON `struct_for_view` 的 `capabilities` 在混了 `enable_thread` 时含 `"thread"`。
+先串行完成组件初始化。同步测试时按登记顺序执行一拍；持续运行时，每个 Module 有自己的等待循环。Router 和 Process 由已有执行流调用。
 
-## spin / spin_once / 停机
-
-- 必须先 `app.init()`：串行走整树（含 Process / Initial / Device）。未 init 则 `run` / `spin` / `spin_once` 抛 `logic_error`。
-- `app.spin_once()`：按子表对每个子组件 `spin_once()`。Module 与 Router 都覆盖为 `run()`。Device / Initial / Process 用默认空实现；父 Module 不自动递归 Process。
-- `app.spin()`：只给直接子组件中 `owns_thread()` 为真的开线程，跑该组件的 `spin()`（`wait` → `run`，同 TaskLoop）。无 `enable_thread` 的组件不会被拉起。
-- Router 要持续工作：由某个带 `enable_thread` 的 Module 在 `run()` 里同步调用 `router.run()`。
-- Process 要跑：由父 `Module::run()` 同步调用。
-- Device 要持续工作：靠自持线程 `send`；下游用 Module + `InputTrigger` 换手。
-- `request_stop()` 置停、叫醒触发器和所有 Module 端口上的等待、递归子组件，然后 `spin()` join 框架线程。Device 必须在自己的 `request_stop` 里停 SDK 并 join 自持线程。
+停止请求会唤醒等待中的模块。设备必须自行停止 SDK 并回收私有线程。等所有停止调用和运行线程都返回后，再销毁组件。
 
 ## 与 Port 的关系
 
 Sink 等 Module 可以听数据门铃并占框架线程。DataSelector / DataFanout 做端口合并 / 分发，不占线程。Device 从自持线程 `send`，不占框架线程。控制线是普通 `InPort`，不是 Router 上的 `InputTrigger`。
 
-## 并发读取与销毁顺序
+## 并发读取
 
-- `InPort::handle()` 返回独立的共享句柄。需要跨线程传递或跨多次读取保存载荷时，持有该句柄，或持有 `GlobalBus::at(t)` 返回的句柄。
-- `InPort::get()` 和 `GlobalBus::latest()/value()` 为每个读线程保留一份载荷。其他线程覆盖槽位或淘汰样本不会使本次读取失效。同一线程再次调用同一对象的这些裸指针或引用接口时，上一份保护会被替换。线程退出或对象销毁后不得继续使用返回值。
-- 保护槽按对象分配，首次读取可能分配内存。槽数随并发读者峰值增长，退出线程的槽可复用，旧载荷可能保留到复用或对象销毁。
-- 同一个 Application 接受多个停机请求，只有第一次请求递归调用子组件。等停机调用和 `spin()` 所在线程都返回，再销毁端口及组件。框架不支持在其他线程仍访问端口时直接销毁端口。
+跨线程或跨多次读取保留载荷时，应持有独立的共享句柄。同一线程再次读取同一对象时，先前裸指针或引用的保护可能被替换。具体有效期见 [总线与存储](api/memory.html)。
