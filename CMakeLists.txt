@@ -1,5 +1,16 @@
 cmake_minimum_required(VERSION 3.16)
-project(tact VERSION 0.1.0 LANGUAGES CXX)
+project(tact VERSION 2.0.0 LANGUAGES CXX)
+
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/tact/version.hpp" TACT_VERSION_HPP)
+string(REGEX MATCH "major = ([0-9]+)" _ "${TACT_VERSION_HPP}")
+set(TACT_HDR_MAJOR "${CMAKE_MATCH_1}")
+string(REGEX MATCH "minor = ([0-9]+)" _ "${TACT_VERSION_HPP}")
+set(TACT_HDR_MINOR "${CMAKE_MATCH_1}")
+string(REGEX MATCH "patch = ([0-9]+)" _ "${TACT_VERSION_HPP}")
+set(TACT_HDR_PATCH "${CMAKE_MATCH_1}")
+if(NOT "${PROJECT_VERSION}" STREQUAL "${TACT_HDR_MAJOR}.${TACT_HDR_MINOR}.${TACT_HDR_PATCH}")
+  message(FATAL_ERROR "CMake 项目版本 ${PROJECT_VERSION} 与 tact/version.hpp 不一致")
+endif()
 
 option(TACT_BUILD_EXAMPLES "Build example applications" ON)
 option(TACT_BUILD_TESTS "Build unit, integration, and compile-fail tests" ON)

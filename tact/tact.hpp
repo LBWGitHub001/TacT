@@ -4,9 +4,10 @@
 /// 用户侧一次收齐：组件、端口、存储、触发器。
 ///
 /// core / component / memory / trigger 内部不要 include 本文件。
-/// 仍可按目录细拆 include。`CreateGlobalBus` 已带上 `memory.hpp`。
-/// `Parameter` / `ParamTable` 只在链接 `tact::yaml`（`TACT_WITH_YAML`）时带上。
+/// 仍可按目录细拆 include。
+/// `Parameter` / `ParamTable` / `ParamReader` 只在链接 `tact::yaml` 时带上。
 
+#include "tact/version.hpp"
 #include "tact/core/check/check_application.hpp"
 #include "tact/core/data/timestamp.hpp"
 #include "tact/core/data/topic.hpp"

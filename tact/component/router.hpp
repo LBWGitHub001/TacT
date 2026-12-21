@@ -29,6 +29,11 @@ class Router : public Plugin<Parent, layer::Router, enable_port<Ports...>>
  public:
   using Port = enable_port<Ports...>;
   using PortsTuple = typename Port::PortsTuple;
+  using Port::deliver;
+  using Port::get;
+  using Port::handle;
+  using Port::send;
+  using Port::take;
 
   /// @param parent 直接上层
   explicit Router(Parent & parent) : Base(parent)

@@ -16,9 +16,8 @@ namespace tact
 
 /// Module 层组件：Port + Trigger + 模块 Memory + GlobalBus + LocalBus。
 ///
-/// 仍是 Plugin。构造收上层。run 无 Port 参数。调用 mixin 函数必须写
-/// `this->Trigger::` / `this->Port::`；Bus 用 `CREATE_GLOBAL_BUS` / `CREATE_LOCAL_BUS`。
-/// 一律混入 `enable_thread`。Module 内过程是 Process，由 `run()` 同步调用。
+/// 仍是 Plugin。构造收上层。run 无 Port 参数。普通业务类可直接 `get` / `send` /
+/// `InitBus`。一律混入 `enable_thread`。Module 内过程是 Process，由 `run()` 同步调用。
 ///
 /// @tparam Parent 上层组件（通常是 Application）
 /// @tparam Trig 契约 Trigger，或带 DriveTopic 的预设（如 InputTrigger<Topic>）
@@ -32,7 +31,8 @@ class Module : public Plugin<
                  enable_memory<Local>,
                  enable_bus<Module<Parent, Trig, Ports...>, Global>,
                  enable_bus<Module<Parent, Trig, Ports...>, Local>,
-                 enable_thread>
+                 enable_thread>,
+               public enable_bus_init<Module<Parent, Trig, Ports...>>
 {
   static_assert(check_detail::module_pack_ok<Trig, Ports...>(), "Module 契约不满足");
 
@@ -50,14 +50,18 @@ class Module : public Plugin<
   /// 本 Module 的 Trigger。`wait` / `period` / `notify` 必须写 `this->Trigger::`。
   using Trigger = Trig;
   using TriggerType = Trigger;
-  /// 端口 mixin。`get` / `send` 必须写 `this->Port::`。
   using Port = enable_port<Ports...>;
   using PortsTuple = typename Port::PortsTuple;
   using TriggerBase = enable_trigger<Module<Parent, Trig, Ports...>, Trig>;
-  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Module<Parent, Trig, Ports...>, Global>;
-  /// LocalBus 能力。`init()` 里 `CREATE_LOCAL_BUS(slot)`，或 `this->LocalAccess::CreateLocalBus`。
   using LocalAccess = enable_bus<Module<Parent, Trig, Ports...>, Local>;
+  using Port::deliver;
+  using Port::get;
+  using Port::handle;
+  using Port::send;
+  using Port::take;
+  using enable_bus_init<Module<Parent, Trig, Ports...>>::InitBus;
+  using enable_bus_init<Module<Parent, Trig, Ports...>>::initParam;
 
   /// @param parent 直接上层
   explicit Module(Parent & parent) : Base(parent)

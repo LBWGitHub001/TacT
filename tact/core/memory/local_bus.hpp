@@ -6,6 +6,7 @@
 
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/memory/imemory.hpp"
+#include "tact/core/plugin/scope.hpp"
 
 namespace tact
 {
@@ -63,6 +64,7 @@ class LocalBus : public IMemory<Type, Topic>
    public:
     using payload_type = Type;
     using topic_type = Topic;
+    using scope_type = Local;
 
     ReadOnly() = default;
     /// @param bus 被读取的 Bus；句柄不延长其生命周期
@@ -86,6 +88,10 @@ class LocalBus : public IMemory<Type, Topic>
   class WriteOnly
   {
    public:
+    using payload_type = Type;
+    using topic_type = Topic;
+    using scope_type = Local;
+
     WriteOnly() = default;
     /// @param bus 被写入的 Bus；句柄不延长其生命周期
     WriteOnly(LocalBus & bus) : bus_(&bus) {}
@@ -114,6 +120,10 @@ class LocalBus : public IMemory<Type, Topic>
   class ReadWrite
   {
    public:
+    using payload_type = Type;
+    using topic_type = Topic;
+    using scope_type = Local;
+
     ReadWrite() = default;
     /// @param bus 被读写的 Bus；句柄不延长其生命周期
     ReadWrite(LocalBus & bus) : bus_(&bus) {}

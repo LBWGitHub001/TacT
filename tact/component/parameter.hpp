@@ -37,9 +37,9 @@ class Parameter : public Module<Parent, Timer<50>>
 public:
   using Base = Module<Parent, Timer<50>>;
   using typename Base::GlobalAccess;
-  using TableBus = GlobalBus<ParamTable, Topic<"ParamTopic">>;
+  using TableHandle = typename GlobalBus<ParamTable, Topic<"ParamTopic">>::ReadWrite;
 
-  TableBus * table = nullptr;
+  TableHandle table;
 
   /// @param parent 装配根
   /// @param source 配置文件路径，或带换行的 YAML 文本
@@ -56,8 +56,8 @@ public:
     } else {
       node = YAML::LoadFile(source_);
     }
-    CREATE_GLOBAL_BUS(table);
-    table->put(Timestamp{0}, ParamTable::from_yaml(node));
+    this->InitBus(table);
+    table.put(Timestamp{0}, ParamTable::from_yaml(node));
     this->template mark_global_write<ParamTable, Topic<"ParamTopic">>();
   }
 
@@ -68,9 +68,9 @@ public:
   /// @throws std::runtime_error 键不存在或类型改变
   void set(const std::string & key, ParameterValue value)
   {
-    ParamTable next = table->value();
+    ParamTable next = table.value();
     next.set(key, std::move(value));
-    table->put(Timestamp{++seq_}, std::move(next));
+    table.put(Timestamp{++seq_}, std::move(next));
   }
 
 private:

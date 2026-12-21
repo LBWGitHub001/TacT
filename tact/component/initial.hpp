@@ -19,13 +19,15 @@ namespace tact
 ///
 /// @tparam Parent 上层（通常是 Application）
 template <typename Parent>
-class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>, Global>>
+class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>, Global>>,
+                public enable_bus_init<Initial<Parent>>
 {
   using Base = Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>, Global>>;
 
  public:
-  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Initial<Parent>, Global>;
+  using enable_bus_init<Initial<Parent>>::InitBus;
+  using enable_bus_init<Initial<Parent>>::initParam;
 
   /// @param parent 装配根
   explicit Initial(Parent & parent) : Base(parent) {}

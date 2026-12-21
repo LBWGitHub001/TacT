@@ -1,6 +1,7 @@
 #ifndef TACT_TRIGGER_INPUT_TRIGGER_HPP
 #define TACT_TRIGGER_INPUT_TRIGGER_HPP
 
+#include "tact/core/data/topic.hpp"
 #include "tact/core/trigger/triggers.hpp"
 
 namespace tact
@@ -19,10 +20,20 @@ class InputTrigger : public ITrigger
   using DriveTopic = Topic;
 };
 
+/// 公共输入触发。`Listen<"RawFrame">` 等待同名 InPort。
+template <FixedString Name>
+using Listen = InputTrigger<Topic<Name>>;
+
 template <typename Topic>
 struct input_trigger_impl
 {
   using type = InputTrigger<Topic>;
+};
+
+template <FixedString Name>
+struct input_trigger_impl<Topic<Name>>
+{
+  using type = Listen<Name>;
 };
 
 }  // namespace tact

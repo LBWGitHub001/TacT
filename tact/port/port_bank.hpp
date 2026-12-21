@@ -11,16 +11,16 @@ namespace tact
 {
 
 template <typename Type, typename Topic>
-class OutPort;
+class TypedOutPort;
 
 template <typename Type, typename Topic>
-class InPort;
+class TypedInPort;
 
 template <typename Type, typename Topic>
-class ResponsePort;
+class TypedResponsePort;
 
 template <typename Type, typename Topic>
-class RequestPort;
+class TypedRequestPort;
 
 /// 挂在 Application 实例上的接线表。按 Topic 把唯一出端与唯一入端配成 Wire。
 ///
@@ -30,13 +30,13 @@ class RequestPort;
 class PortBank
 {
   template <typename Type, typename Topic>
-  friend class OutPort;
+  friend class TypedOutPort;
   template <typename Type, typename Topic>
-  friend class InPort;
+  friend class TypedInPort;
   template <typename Type, typename Topic>
-  friend class ResponsePort;
+  friend class TypedResponsePort;
   template <typename Type, typename Topic>
-  friend class RequestPort;
+  friend class TypedRequestPort;
 
  public:
   PortBank(const PortBank &) = delete;
@@ -65,53 +65,53 @@ class PortBank
   };
 
   template <typename Type, typename Topic>
-  void register_out(OutPort<Type, Topic> & out)
+  void register_out(TypedOutPort<Type, Topic> & out)
   {
-    register_out_impl<Type, Topic, Kind::Stream, InPort<Type, Topic>>(
+    register_out_impl<Type, Topic, Kind::Stream, TypedInPort<Type, Topic>>(
       out, "同一 Topic 只能有一个 OutPort");
   }
 
   template <typename Type, typename Topic>
-  void register_out(ResponsePort<Type, Topic> & out)
+  void register_out(TypedResponsePort<Type, Topic> & out)
   {
-    register_out_impl<Type, Topic, Kind::Reliable, RequestPort<Type, Topic>>(
+    register_out_impl<Type, Topic, Kind::Reliable, TypedRequestPort<Type, Topic>>(
       out, "同一 Topic 只能有一个 ResponsePort");
   }
 
   template <typename Type, typename Topic>
-  void register_in(InPort<Type, Topic> & in)
+  void register_in(TypedInPort<Type, Topic> & in)
   {
-    register_in_impl<Type, Topic, Kind::Stream, OutPort<Type, Topic>>(
+    register_in_impl<Type, Topic, Kind::Stream, TypedOutPort<Type, Topic>>(
       in, "同一 Topic 只能有一个 InPort");
   }
 
   template <typename Type, typename Topic>
-  void register_in(RequestPort<Type, Topic> & in)
+  void register_in(TypedRequestPort<Type, Topic> & in)
   {
-    register_in_impl<Type, Topic, Kind::Reliable, ResponsePort<Type, Topic>>(
+    register_in_impl<Type, Topic, Kind::Reliable, TypedResponsePort<Type, Topic>>(
       in, "同一 Topic 只能有一个 RequestPort");
   }
 
   template <typename Type, typename Topic>
-  void unregister_out(OutPort<Type, Topic> & out)
+  void unregister_out(TypedOutPort<Type, Topic> & out)
   {
-    unregister_out_impl<Type, Topic, InPort<Type, Topic>>(out);
+    unregister_out_impl<Type, Topic, TypedInPort<Type, Topic>>(out);
   }
 
   template <typename Type, typename Topic>
-  void unregister_out(ResponsePort<Type, Topic> & out)
+  void unregister_out(TypedResponsePort<Type, Topic> & out)
   {
-    unregister_out_impl<Type, Topic, RequestPort<Type, Topic>>(out);
+    unregister_out_impl<Type, Topic, TypedRequestPort<Type, Topic>>(out);
   }
 
   template <typename Type, typename Topic>
-  void unregister_in(InPort<Type, Topic> & in)
+  void unregister_in(TypedInPort<Type, Topic> & in)
   {
     unregister_in_impl(in);
   }
 
   template <typename Type, typename Topic>
-  void unregister_in(RequestPort<Type, Topic> & in)
+  void unregister_in(TypedRequestPort<Type, Topic> & in)
   {
     unregister_in_impl(in);
   }

@@ -9,6 +9,7 @@
 
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/core/port/iport.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -16,29 +17,29 @@ namespace tact
 {
 
 template <typename Type, typename Topic>
-class RequestPort;
+class TypedRequestPort;
 
 template <typename... Ports>
 class enable_port;
 
-/// 可靠输出端。对应流水线 OutPort。槽深 1，`deliver` 等到对端 `take`。
+/// 可靠输出端实现。公共别名是 `ResponsePort<Type, "Name">`。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
 template <typename Type, typename Topic>
-class ResponsePort : public IPort<Type, Topic>
+class TypedResponsePort : public IPort<Type, Topic>
 {
   template <typename T, typename TopicT>
-  friend class RequestPort;
+  friend class TypedRequestPort;
   template <typename... Ports>
   friend class enable_port;
 
  public:
-  ResponsePort() = default;
-  ResponsePort(const ResponsePort &) = delete;
-  ResponsePort & operator=(const ResponsePort &) = delete;
+  TypedResponsePort() = default;
+  TypedResponsePort(const TypedResponsePort &) = delete;
+  TypedResponsePort & operator=(const TypedResponsePort &) = delete;
 
-  ~ResponsePort()
+  ~TypedResponsePort()
   {
     if (bank_ != nullptr) {
       bank_->unregister_out(*this);
@@ -137,14 +138,18 @@ namespace check_detail
 {
 
 template <typename Type, typename Topic>
-struct IsOutPort<ResponsePort<Type, Topic>> : std::true_type
+struct IsOutPort<TypedResponsePort<Type, Topic>> : std::true_type
 {};
 
 template <typename Type, typename Topic>
-struct IsReliablePort<ResponsePort<Type, Topic>> : std::true_type
+struct IsReliablePort<TypedResponsePort<Type, Topic>> : std::true_type
 {};
 
 }  // namespace check_detail
+
+template <typename Type, FixedString Name>
+using ResponsePort = TypedResponsePort<Type, Topic<Name>>;
+
 }  // namespace tact
 
 #endif  // TACT_PORT_RESPONSE_PORT_HPP

@@ -81,6 +81,9 @@ class SignalTrigger : public ITrigger
   bool notified_ = false;
 };
 
+/// 公共信号触发别名。
+using Signal = SignalTrigger;
+
 }  // namespace tact
 
 #endif  // TACT_CORE_TRIGGER_TRIGGERS_HPP

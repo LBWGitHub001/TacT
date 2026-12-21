@@ -4,6 +4,7 @@
 #include <type_traits>
 
 #include "tact/component/module.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/core/trigger/triggers.hpp"
 #include "tact/port/request_port.hpp"
 #include "tact/port/response_port.hpp"
@@ -21,51 +22,44 @@ template <typename Impl>
 struct has_trigger_type<Impl, std::void_t<typename Impl::type>> : std::true_type
 {};
 
-template <typename Topic, typename = void>
+template <typename TopicTag, typename = void>
 struct trigger_or_self
 {
   using type = SelfTrigger;
 };
 
-template <typename Topic>
-struct trigger_or_self<Topic, std::void_t<typename server_trigger_impl<Topic>::type>>
+template <typename TopicTag>
+struct trigger_or_self<TopicTag, std::void_t<typename server_trigger_impl<TopicTag>::type>>
 {
-  using type = typename server_trigger_impl<Topic>::type;
+  using type = typename server_trigger_impl<TopicTag>::type;
 };
 
 }  // namespace server_detail
 
 /// 请求-应答组件。听 RequestPort，自动 `serve`，把结果 deliver 到 ResponsePort。
 ///
-/// 仍是 Module。`app.spin()` 会给它开线程。用户只写 `serve`。
 /// 翻译单元须见到 `tact/trigger/input_trigger.hpp`（`tact/tact.hpp` 已带上）。
-///
-/// @tparam Parent 上层（通常是 Application）
-/// @tparam Request 请求载荷
-/// @tparam ReqTopic 请求线 Topic
-/// @tparam Response 回复载荷
-/// @tparam RespTopic 回复线 Topic
 template <
   typename Parent,
   typename Request,
-  typename ReqTopic,
+  FixedString ReqName,
   typename Response,
-  typename RespTopic>
+  FixedString RespName>
 class Server : public Module<
                  Parent,
-                 typename server_detail::trigger_or_self<ReqTopic>::type,
-                 RequestPort<Request, ReqTopic>,
-                 ResponsePort<Response, RespTopic>>
+                 typename server_detail::trigger_or_self<Topic<ReqName>>::type,
+                 RequestPort<Request, ReqName>,
+                 ResponsePort<Response, RespName>>
 {
   static_assert(
-    server_detail::has_trigger_type<server_trigger_impl<ReqTopic>>::value,
+    server_detail::has_trigger_type<server_trigger_impl<Topic<ReqName>>>::value,
     "缺 Trigger 实现：请 include tact/trigger/input_trigger.hpp");
 
   using Base = Module<
     Parent,
-    typename server_detail::trigger_or_self<ReqTopic>::type,
-    RequestPort<Request, ReqTopic>,
-    ResponsePort<Response, RespTopic>>;
+    typename server_detail::trigger_or_self<Topic<ReqName>>::type,
+    RequestPort<Request, ReqName>,
+    ResponsePort<Response, RespName>>;
 
  public:
   using typename Base::Port;
@@ -73,20 +67,16 @@ class Server : public Module<
 
   void run() final
   {
-    const Request * req = this->Port::template take<ReqTopic>();
+    const Request * req = this->template take<ReqName>();
     if (req == nullptr) {
       return;
     }
-    this->Port::template deliver<RespTopic>(serve(*req));
+    this->template deliver<RespName>(serve(*req));
   }
 
-  /// 处理一次请求。
-  /// @param req 已 take 的请求
-  /// @return 写入 ResponsePort 的回复
   virtual Response serve(const Request & req) = 0;
 
  private:
-  /// 诊断时保留 Server 角色，即使业务类改名也能识别。
   const char * view_role() const override { return "Server"; }
 };
 

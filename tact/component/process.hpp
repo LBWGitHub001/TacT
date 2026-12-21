@@ -18,7 +18,8 @@ class Process : public Plugin<
                   Parent,
                   layer::Process,
                   enable_bus<Process<Parent>, Global>,
-                  enable_bus<Process<Parent>, Local>>
+                  enable_bus<Process<Parent>, Local>>,
+                public enable_bus_init<Process<Parent>>
 {
   using Base = Plugin<
     Parent,
@@ -27,10 +28,10 @@ class Process : public Plugin<
     enable_bus<Process<Parent>, Local>>;
 
  public:
-  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Process<Parent>, Global>;
-  /// LocalBus 能力。`init()` 里 `CREATE_LOCAL_BUS(slot)`，或 `this->LocalAccess::CreateLocalBus`。
   using LocalAccess = enable_bus<Process<Parent>, Local>;
+  using enable_bus_init<Process<Parent>>::InitBus;
+  using enable_bus_init<Process<Parent>>::initParam;
 
   /// @param parent 父 Module
   explicit Process(Parent & parent) : Base(parent) {}

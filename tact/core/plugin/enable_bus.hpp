@@ -204,12 +204,68 @@ class enable_bus<Derived, Local> : public bus_capability<Local>
   }
 };
 
+/// 按句柄作用域调用 Global/Local bind。混入 Module、Device、Process、Initial。
+template <typename Derived>
+class enable_bus_init
+{
+ public:
+  template <typename Type, typename Topic>
+  void InitBus(GlobalBus<Type, Topic> *& slot)
+  {
+    static_assert(
+      std::is_base_of_v<bus_capability<Global>, Derived>,
+      "InitBus 全局指针需要 GlobalBus 能力");
+    static_cast<Derived &>(*this).GlobalAccess::bind(slot);
+  }
+
+  template <typename Type, typename Topic>
+  void InitBus(LocalBus<Type, Topic> *& slot)
+  {
+    static_assert(
+      std::is_base_of_v<bus_capability<Local>, Derived>,
+      "InitBus 局部指针需要 LocalBus 能力");
+    static_cast<Derived &>(*this).LocalAccess::bind(slot);
+  }
+
+  /// 绑定一个总线句柄。按 `scope_type` 选择全局或局部槽。
+  template <typename Handle>
+  void InitBus(Handle & slot)
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (std::is_same_v<typename Handle::scope_type, Global>) {
+      static_assert(
+        std::is_base_of_v<bus_capability<Global>, Derived>,
+        "InitBus 全局句柄需要 GlobalBus 能力");
+      self.GlobalAccess::bind(slot);
+    } else if constexpr (std::is_same_v<typename Handle::scope_type, Local>) {
+      static_assert(
+        std::is_base_of_v<bus_capability<Local>, Derived>,
+        "InitBus 局部句柄需要 LocalBus 能力");
+      self.LocalAccess::bind(slot);
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Handle>,
+        "InitBus 需要 GlobalRead/Write/RW 或 LocalRead/Write/RW");
+    }
+  }
+
+  /// 混合绑定多个全局或局部句柄。
+  template <typename First, typename Second, typename... Rest>
+  void InitBus(First & first, Second & second, Rest &... rest)
+  {
+    InitBus(first);
+    InitBus(second, rest...);
+  }
+
+  /// 把参数读取器绑到当前应用的 ParamTable。
+  /// @param reader `ParamReader`，须已包含 YAML 参数头
+  template <typename Reader>
+  void initParam(Reader & reader)
+  {
+    InitBus(reader.table);
+  }
+};
+
 }  // namespace tact
-
-/// `init()` 里把成员指针 / ReadOnly 绑到 GlobalBus。展开为 `this->GlobalAccess::bind(slot)`。
-#define CREATE_GLOBAL_BUS(slot) (this->GlobalAccess::bind(slot))
-
-/// `init()` 里把成员指针 / ReadOnly 绑到 LocalBus。展开为 `this->LocalAccess::bind(slot)`。
-#define CREATE_LOCAL_BUS(slot) (this->LocalAccess::bind(slot))
 
 #endif  // TACT_CORE_PLUGIN_ENABLE_BUS_HPP

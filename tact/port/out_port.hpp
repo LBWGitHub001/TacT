@@ -9,6 +9,7 @@
 
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/core/port/iport.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -16,30 +17,30 @@ namespace tact
 {
 
 template <typename Type, typename Topic>
-class InPort;
+class TypedInPort;
 
 template <typename... Ports>
 class enable_port;
 
-/// 流水线输出端。持有当前槽。覆盖最新，不等待对端。
+/// 流水线输出端实现。公共别名是 `OutPort<Type, "Name">`。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
 template <typename Type, typename Topic>
-class OutPort : public IPort<Type, Topic>
+class TypedOutPort : public IPort<Type, Topic>
 {
   template <typename T, typename TopicT>
-  friend class InPort;
+  friend class TypedInPort;
   template <typename... Ports>
   friend class enable_port;
 
  public:
-  OutPort() = default;
-  OutPort(const OutPort &) = delete;
-  OutPort & operator=(const OutPort &) = delete;
+  TypedOutPort() = default;
+  TypedOutPort(const TypedOutPort &) = delete;
+  TypedOutPort & operator=(const TypedOutPort &) = delete;
 
   /// 从本实例的接线表注销，避免悬空 In 还指着已销毁的槽。
-  ~OutPort()
+  ~TypedOutPort()
   {
     if (bank_ != nullptr) {
       bank_->unregister_out(*this);
@@ -132,14 +133,18 @@ namespace check_detail
 {
 
 template <typename Type, typename Topic>
-struct IsOutPort<OutPort<Type, Topic>> : std::true_type
+struct IsOutPort<TypedOutPort<Type, Topic>> : std::true_type
 {};
 
 template <typename Type, typename Topic>
-struct IsStreamPort<OutPort<Type, Topic>> : std::true_type
+struct IsStreamPort<TypedOutPort<Type, Topic>> : std::true_type
 {};
 
 }  // namespace check_detail
+
+template <typename Type, FixedString Name>
+using OutPort = TypedOutPort<Type, Topic<Name>>;
+
 }  // namespace tact
 
 #endif  // TACT_PORT_OUT_PORT_HPP

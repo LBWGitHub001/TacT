@@ -30,7 +30,8 @@ class Device : public Plugin<
                  enable_port<Ports...>,
                  enable_memory<Local>,
                  enable_bus<Device<Parent, Ports...>, Global>,
-                 enable_bus<Device<Parent, Ports...>, Local>>
+                 enable_bus<Device<Parent, Ports...>, Local>>,
+               public enable_bus_init<Device<Parent, Ports...>>
 {
   static_assert((check_detail::is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
   static_assert(check_detail::ports_unique<Ports...>(), "同一组件内 Topic 不能重复");
@@ -46,10 +47,15 @@ class Device : public Plugin<
  public:
   using Port = enable_port<Ports...>;
   using PortsTuple = typename Port::PortsTuple;
-  /// GlobalBus 能力。`init()` 里 `CREATE_GLOBAL_BUS(slot)`，或 `this->GlobalAccess::CreateGlobalBus`。
   using GlobalAccess = enable_bus<Device<Parent, Ports...>, Global>;
-  /// LocalBus 能力。`init()` 里 `CREATE_LOCAL_BUS(slot)`，或 `this->LocalAccess::CreateLocalBus`。
   using LocalAccess = enable_bus<Device<Parent, Ports...>, Local>;
+  using Port::deliver;
+  using Port::get;
+  using Port::handle;
+  using Port::send;
+  using Port::take;
+  using enable_bus_init<Device<Parent, Ports...>>::InitBus;
+  using enable_bus_init<Device<Parent, Ports...>>::initParam;
 
   /// @param parent 直接上层
   explicit Device(Parent & parent) : Base(parent)

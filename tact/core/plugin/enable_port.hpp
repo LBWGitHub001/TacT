@@ -10,6 +10,7 @@
 
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/core/plugin/iplugin.hpp"
 
 namespace tact
@@ -81,9 +82,7 @@ class enable_port : public port_capability, public Ports...
  public:
   using PortsTuple = std::tuple<Ports...>;
 
-  /// 按 Topic 写入对应 OutPort（覆盖）。
-  /// @tparam Topic 输出标签
-  /// @param value 载荷
+  /// 按 Topic 类型写入对应 OutPort（覆盖）。内部与泛型组件使用。
   template <typename Topic, typename Value>
   void send(Value && value)
   {
@@ -93,9 +92,14 @@ class enable_port : public port_capability, public Ports...
     static_cast<Port &>(*this).send(std::forward<Value>(value));
   }
 
-  /// 按 Topic 读对应 InPort（不 ack）。
-  /// @tparam Topic 输入标签
-  /// @return 当前载荷；未到达为空
+  /// 按编译期名字写入对应 OutPort（覆盖）。
+  template <FixedString Name, typename Value>
+  void send(Value && value)
+  {
+    send<Topic<Name>>(std::forward<Value>(value));
+  }
+
+  /// 按 Topic 类型读对应 InPort（不 ack）。
   template <typename Topic>
   const auto * get() const
   {
@@ -105,9 +109,14 @@ class enable_port : public port_capability, public Ports...
     return static_cast<const Port &>(*this).get();
   }
 
-  /// 按 Topic 取 InPort 句柄，供零拷贝转发。
-  /// @tparam Topic 输入标签
-  /// @return 当前句柄；未到达为空
+  /// 按编译期名字读对应 InPort（不 ack）。
+  template <FixedString Name>
+  const auto * get() const
+  {
+    return get<Topic<Name>>();
+  }
+
+  /// 按 Topic 类型取 InPort 句柄，供零拷贝转发。
   template <typename Topic>
   auto handle() const
   {
@@ -117,9 +126,14 @@ class enable_port : public port_capability, public Ports...
     return static_cast<const Port &>(*this).handle();
   }
 
-  /// 按 Topic 可靠写入对应 ResponsePort。等到对端 take。
-  /// @tparam Topic 输出标签
-  /// @param value 载荷
+  /// 按编译期名字取 InPort 句柄。
+  template <FixedString Name>
+  auto handle() const
+  {
+    return handle<Topic<Name>>();
+  }
+
+  /// 按 Topic 类型可靠写入对应 ResponsePort。
   template <typename Topic, typename Value>
   void deliver(Value && value)
   {
@@ -129,9 +143,14 @@ class enable_port : public port_capability, public Ports...
     static_cast<Port &>(*this).deliver(std::forward<Value>(value));
   }
 
-  /// 按 Topic 可靠读取对应 RequestPort，并确认交付。
-  /// @tparam Topic 输入标签
-  /// @return 当前载荷；未到达为空
+  /// 按编译期名字可靠写入对应 ResponsePort。
+  template <FixedString Name, typename Value>
+  void deliver(Value && value)
+  {
+    deliver<Topic<Name>>(std::forward<Value>(value));
+  }
+
+  /// 按 Topic 类型可靠读取对应 RequestPort，并确认交付。
   template <typename Topic>
   const auto * take()
   {
@@ -139,6 +158,13 @@ class enable_port : public port_capability, public Ports...
       Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
     static_assert(!std::is_void_v<Port>, "take 未声明的 Topic");
     return static_cast<Port &>(*this).take();
+  }
+
+  /// 按编译期名字可靠读取对应 RequestPort。
+  template <FixedString Name>
+  const auto * take()
+  {
+    return take<Topic<Name>>();
   }
 
  protected:
@@ -151,6 +177,12 @@ class enable_port : public port_capability, public Ports...
       Topic, enable_port_detail::FindKind::AnyIn, Ports...>::type;
     static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的入端");
     return static_cast<const Port &>(*this).generation();
+  }
+
+  template <FixedString Name>
+  std::uint64_t port_generation() const
+  {
+    return port_generation<Topic<Name>>();
   }
 
   /// 把本组件的端口登记到 Application 的 PortBank。
@@ -179,6 +211,12 @@ class enable_port : public port_capability, public Ports...
     auto & in = static_cast<Port &>(*this);
     in.wait_until(last_input_generation_);
     last_input_generation_ = in.generation();
+  }
+
+  template <FixedString Name>
+  void wait_for_input()
+  {
+    wait_for_input<Topic<Name>>();
   }
 
   /// 叫醒各端口上正在 wait_until 的线程。

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "tact/core/data/topic.hpp"
+#include "tact/core/memory/bus.hpp"
 
 namespace tact
 {
@@ -98,6 +99,17 @@ public:
   /// @throws std::runtime_error 键不存在
   const ParameterValue & at(const std::string & key) const { return get(key); }
 
+  /// 按值读取。类型必须与建表时相同，不会把 double 转成 int。
+  template <typename T>
+  T get_as(const std::string & key) const
+  {
+    const ParameterValue & stored = get(key);
+    if (!std::holds_alternative<T>(stored)) {
+      throw std::runtime_error("参数类型错误: " + key);
+    }
+    return std::get<T>(stored);
+  }
+
   /// @return 成功 `set` 的次数。组装侧用它判断要不要写回算法对象。
   std::uint64_t generation() const { return generation_; }
 
@@ -173,6 +185,36 @@ private:
     if (node.IsScalar()) {
       out[prefix] = parse_scalar(node);
     }
+  }
+};
+
+/// 只读参数读取器。`initParam(params)` 绑定当前应用的参数表。
+///
+/// `value()` 返回的引用有效到下一次覆盖该总线最新槽，或本读取器销毁。
+/// `get` 按值拷贝，不受后续 `Parameter::set` 影响。
+class ParamReader
+{
+ public:
+  GlobalBus<ParamTable, ParamTopic>::ReadOnly table;
+
+  /// 当前参数快照。尚未发布或未绑定则抛异常。
+  const ParamTable & value() const { return table.value(); }
+
+  template <typename T>
+  T get(const std::string & key) const
+  {
+    return value().get_as<T>(key);
+  }
+
+  /// 仅当键缺失时使用默认值。未绑定、类型错误仍抛异常。
+  template <typename T>
+  T get_or(const std::string & key, T fallback) const
+  {
+    const ParamTable & snapshot = value();
+    if (!snapshot.contains(key)) {
+      return fallback;
+    }
+    return snapshot.get_as<T>(key);
   }
 };
 

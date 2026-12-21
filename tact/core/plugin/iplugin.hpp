@@ -106,6 +106,17 @@ inline std::string pretty_topic_label(std::string label)
   if (start == std::string::npos) {
     return label;
   }
+  // Apple Clang：`tact::Topic<tact::FixedString<14ul>{"TrackedTarget"}>`
+  const auto brace_quote = label.find("{\"", start);
+  if (brace_quote != std::string::npos) {
+    const auto quote_end = label.find("\"}", brace_quote + 2);
+    if (quote_end != std::string::npos) {
+      const std::string name = label.substr(brace_quote + 2, quote_end - brace_quote - 2);
+      if (!name.empty()) {
+        return label.substr(0, start) + "tact::Topic<\"" + name + "\">";
+      }
+    }
+  }
   const auto chars_at = label.find("{char [", start);
   if (chars_at == std::string::npos) {
     return label;

@@ -8,6 +8,7 @@
 
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/port/port_bank.hpp"
 #include "tact/port/response_port.hpp"
 
@@ -17,23 +18,23 @@ namespace tact
 template <typename... Ports>
 class enable_port;
 
-/// 可靠输入端。对应流水线 InPort。`take` 拷句柄并确认交付。
+/// 可靠输入端实现。公共别名是 `RequestPort<Type, "Name">`。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 谁连谁
 template <typename Type, typename Topic>
-class RequestPort : public IPort<Type, Topic>
+class TypedRequestPort : public IPort<Type, Topic>
 {
   friend class PortBank;
   template <typename... Ports>
   friend class enable_port;
 
  public:
-  RequestPort() = default;
-  RequestPort(const RequestPort &) = delete;
-  RequestPort & operator=(const RequestPort &) = delete;
+  TypedRequestPort() = default;
+  TypedRequestPort(const TypedRequestPort &) = delete;
+  TypedRequestPort & operator=(const TypedRequestPort &) = delete;
 
-  ~RequestPort()
+  ~TypedRequestPort()
   {
     if (bank_ != nullptr) {
       bank_->unregister_in(*this);
@@ -46,7 +47,7 @@ class RequestPort : public IPort<Type, Topic>
   /// @return 当前载荷；尚未到达或未配对为空
   const Type * take()
   {
-    ResponsePort<Type, Topic> * out = nullptr;
+    TypedResponsePort<Type, Topic> * out = nullptr;
     {
       std::lock_guard<std::mutex> lock(mu_);
       out = out_;
@@ -64,7 +65,7 @@ class RequestPort : public IPort<Type, Topic>
 
   std::uint64_t generation() const
   {
-    ResponsePort<Type, Topic> * out = nullptr;
+    TypedResponsePort<Type, Topic> * out = nullptr;
     {
       std::lock_guard<std::mutex> lock(mu_);
       out = out_;
@@ -87,7 +88,7 @@ class RequestPort : public IPort<Type, Topic>
     bank_ = &bank;
   }
 
-  void attach(ResponsePort<Type, Topic> * out)
+  void attach(TypedResponsePort<Type, Topic> * out)
   {
     {
       std::lock_guard<std::mutex> lock(mu_);
@@ -98,7 +99,7 @@ class RequestPort : public IPort<Type, Topic>
 
   void wait_until(std::uint64_t last)
   {
-    ResponsePort<Type, Topic> * out = nullptr;
+    TypedResponsePort<Type, Topic> * out = nullptr;
     {
       std::unique_lock<std::mutex> lock(mu_);
       cv_.wait(lock, [&] { return stop_ || out_ != nullptr; });
@@ -114,7 +115,7 @@ class RequestPort : public IPort<Type, Topic>
 
   void stop_wait()
   {
-    ResponsePort<Type, Topic> * out = nullptr;
+    TypedResponsePort<Type, Topic> * out = nullptr;
     {
       std::lock_guard<std::mutex> lock(mu_);
       stop_ = true;
@@ -128,7 +129,7 @@ class RequestPort : public IPort<Type, Topic>
 
  private:
   PortBank * bank_ = nullptr;
-  ResponsePort<Type, Topic> * out_ = nullptr;
+  TypedResponsePort<Type, Topic> * out_ = nullptr;
   mutable DataHandle<Type> last_handle_;
   mutable std::mutex mu_;
   std::condition_variable cv_;
@@ -139,14 +140,18 @@ namespace check_detail
 {
 
 template <typename Type, typename Topic>
-struct IsInPort<RequestPort<Type, Topic>> : std::true_type
+struct IsInPort<TypedRequestPort<Type, Topic>> : std::true_type
 {};
 
 template <typename Type, typename Topic>
-struct IsReliablePort<RequestPort<Type, Topic>> : std::true_type
+struct IsReliablePort<TypedRequestPort<Type, Topic>> : std::true_type
 {};
 
 }  // namespace check_detail
+
+template <typename Type, FixedString Name>
+using RequestPort = TypedRequestPort<Type, Topic<Name>>;
+
 }  // namespace tact
 
 #endif  // TACT_PORT_REQUEST_PORT_HPP
