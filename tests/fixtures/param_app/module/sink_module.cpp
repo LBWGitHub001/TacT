@@ -14,7 +14,7 @@ SinkModule::SinkModule(Application & parent) : Base(parent) {}
 
 void SinkModule::init()
 {
-  CREATE_GLOBAL_BUS(parameter_);
+  InitBus(parameter_);
   const tact::ParamTable & params = parameter_.value();
   name_ = &params.get("name");
   enabled_ = &params.get("enabled");
@@ -25,7 +25,7 @@ void SinkModule::init()
 
 void SinkModule::run()
 {
-  const Sample * in = this->Port::get<tact::Topic<"FilteredSample">>();
+  const Sample * in = get<"FilteredSample">();
   if (in == nullptr) {
     return;
   }

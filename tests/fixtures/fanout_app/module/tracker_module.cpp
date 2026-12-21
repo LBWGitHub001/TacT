@@ -10,7 +10,7 @@ TrackerModule::TrackerModule(Application & parent) : Base(parent) {}
 
 void TrackerModule::init()
 {
-  CREATE_LOCAL_BUS(fsm_);
+  InitBus(fsm_);
 }
 
 TrackFsmState TrackerModule::step(TrackFsmState s, bool has_armor)
@@ -57,7 +57,7 @@ TrackState TrackerModule::state() const
 
 void TrackerModule::run()
 {
-  const Detection * det = this->Port::get<tact::Topic<"ArmorObservations">>();
+  const Detection * det = get<"ArmorObservations">();
   if (det == nullptr || det->frame_id == last_id_) {
     return;
   }
@@ -85,9 +85,9 @@ void TrackerModule::run()
 
   const auto frame_id = out.frame_id;
   tact::DataHandle<TargetFrame> h(std::move(out));
-  this->Port::send<tact::Topic<"TrackedTarget">>(h);
-  this->Port::send<tact::Topic<"TelemetryTarget">>(h);
-  this->Port::send<tact::Topic<"DebugTarget">>(h);
+  send<"TrackedTarget">(h);
+  send<"TelemetryTarget">(h);
+  send<"DebugTarget">(h);
   sent_ids.push(frame_id);
 }
 

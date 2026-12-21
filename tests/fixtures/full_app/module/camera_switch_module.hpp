@@ -58,17 +58,17 @@ inline std::size_t cmd_index_for(Route route)
 /// @tparam App 上层 App 层组件（须有 `image_route`）
 template <typename App>
 struct CameraSwitchModule
-    : tact::Module<App, tact::InputTrigger<tact::Topic<"RawImage">>,
-                   tact::InPort<ImageFrame, tact::Topic<"RawImage">>,
-                   tact::OutPort<ImageFrame, tact::Topic<"RoutableImage">>,
-                   tact::OutPort<tact::FanoutControl, tact::Topic<"ImageRouteMask">>,
-                   tact::OutPort<tact::SelectorControl, tact::Topic<"CommandSelection">>>
+    : tact::Module<App, tact::Listen<"RawImage">,
+                   tact::InPort<ImageFrame, "RawImage">,
+                   tact::OutPort<ImageFrame, "RoutableImage">,
+                   tact::OutPort<tact::FanoutControl, "ImageRouteMask">,
+                   tact::OutPort<tact::SelectorControl, "CommandSelection">>
 {
-  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"RawImage">>,
-                            tact::InPort<ImageFrame, tact::Topic<"RawImage">>,
-                            tact::OutPort<ImageFrame, tact::Topic<"RoutableImage">>,
-                            tact::OutPort<tact::FanoutControl, tact::Topic<"ImageRouteMask">>,
-                            tact::OutPort<tact::SelectorControl, tact::Topic<"CommandSelection">>>;
+  using Base = tact::Module<App, tact::Listen<"RawImage">,
+                            tact::InPort<ImageFrame, "RawImage">,
+                            tact::OutPort<ImageFrame, "RoutableImage">,
+                            tact::OutPort<tact::FanoutControl, "ImageRouteMask">,
+                            tact::OutPort<tact::SelectorControl, "CommandSelection">>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
@@ -83,7 +83,7 @@ struct CameraSwitchModule
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(referee);
+    this->InitBus(referee);
   }
 
   void run() override;

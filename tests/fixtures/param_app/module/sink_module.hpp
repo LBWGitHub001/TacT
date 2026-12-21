@@ -12,11 +12,11 @@ namespace param_app
 struct Application;
 
 /// 链尾：打印滤波结果，并在第一帧带上 `init()` 里取出的参数。
-struct SinkModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"FilteredSample">>,
-                                 tact::InPort<Sample, tact::Topic<"FilteredSample">>>
+struct SinkModule : tact::Module<Application, tact::Listen<"FilteredSample">,
+                                 tact::InPort<Sample, "FilteredSample">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"FilteredSample">>,
-                            tact::InPort<Sample, tact::Topic<"FilteredSample">>>;
+  using Base = tact::Module<Application, tact::Listen<"FilteredSample">,
+                            tact::InPort<Sample, "FilteredSample">>;
   using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
 
   /// @param parent 装配根

@@ -36,51 +36,51 @@ struct Host : tact::Application<>
 struct Ctrl : tact::Module<
                 Host,
                 tact::SelfTrigger,
-                tact::OutPort<tact::FanoutControl, FanCtrl>,
-                tact::OutPort<tact::SelectorControl, SelCtrl>>
+                tact::OutPort<tact::FanoutControl, "FanCtrl">,
+                tact::OutPort<tact::SelectorControl, "SelCtrl">>
 {
   using Module::Module;
   std::uint64_t mask = ~std::uint64_t{0};
   std::size_t index = 0;
   void run() override
   {
-    this->Port::template send<FanCtrl>(tact::FanoutControl{mask});
-    this->Port::template send<SelCtrl>(tact::SelectorControl{index});
+    send<"FanCtrl">(tact::FanoutControl{mask});
+    send<"SelCtrl">(tact::SelectorControl{index});
   }
 };
 
-struct CamSrc : tact::Module<Host, tact::SelfTrigger, tact::OutPort<Frame, Cam>>
+struct CamSrc : tact::Module<Host, tact::SelfTrigger, tact::OutPort<Frame, "Cam">>
 {
   using Module::Module;
   int id = 0;
-  void run() override { this->Port::template send<Cam>(Frame{id}); }
+  void run() override { send<"Cam">(Frame{id}); }
 };
 
-struct SrcA : tact::Module<Host, tact::SelfTrigger, tact::OutPort<Frame, InA>>
+struct SrcA : tact::Module<Host, tact::SelfTrigger, tact::OutPort<Frame, "InA">>
 {
   using Module::Module;
   int id = 7;
-  void run() override { this->Port::template send<InA>(Frame{id}); }
+  void run() override { send<"InA">(Frame{id}); }
 };
 
-struct SrcB : tact::Module<Host, tact::SelfTrigger, tact::OutPort<Frame, InB>>
+struct SrcB : tact::Module<Host, tact::SelfTrigger, tact::OutPort<Frame, "InB">>
 {
   using Module::Module;
   int id = 8;
-  void run() override { this->Port::template send<InB>(Frame{id}); }
+  void run() override { send<"InB">(Frame{id}); }
 };
 
-using Fan = tact::DataFanout<Host, Frame, Cam, FanCtrl, ToA, ToB>;
-using Sel = tact::DataSelector<Host, Frame, Picked, SelCtrl, InA, InB>;
+using Fan = tact::DataFanout<Host, Frame, "Cam", "FanCtrl", "ToA", "ToB">;
+using Sel = tact::DataSelector<Host, Frame, "Picked", "SelCtrl", "InA", "InB">;
 
-struct SinkA : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, ToA>>
+struct SinkA : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, "ToA">>
 {
   using Module::Module;
   int count = 0;
   int last = -1;
   void run() override
   {
-    const Frame * f = this->Port::template get<ToA>();
+    const Frame * f = get<"ToA">();
     if (f == nullptr || f->id == last) {
       return;
     }
@@ -89,14 +89,14 @@ struct SinkA : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, ToA>>
   }
 };
 
-struct SinkB : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, ToB>>
+struct SinkB : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, "ToB">>
 {
   using Module::Module;
   int count = 0;
   int last = -1;
   void run() override
   {
-    const Frame * f = this->Port::template get<ToB>();
+    const Frame * f = get<"ToB">();
     if (f == nullptr || f->id == last) {
       return;
     }
@@ -105,14 +105,14 @@ struct SinkB : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, ToB>>
   }
 };
 
-struct SinkP : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, Picked>>
+struct SinkP : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, "Picked">>
 {
   using Module::Module;
   int count = 0;
   int last = -1;
   void run() override
   {
-    const Frame * f = this->Port::template get<Picked>();
+    const Frame * f = get<"Picked">();
     if (f == nullptr || f->id == last) {
       return;
     }
@@ -134,7 +134,7 @@ TEST(Router, FanoutDefaultAllAndMask)
 {
   Host app;
   Ctrl ctrl(app);
-  tact::InPort<tact::SelectorControl, SelCtrl> unused_selector;
+  tact::InPort<tact::SelectorControl, "SelCtrl"> unused_selector;
   unused_selector.bind(app);
   CamSrc cam(app);
   Fan fan(app);
@@ -162,7 +162,7 @@ TEST(Router, SelectorDefaultZeroAndIndex)
 {
   Host app;
   Ctrl ctrl(app);
-  tact::InPort<tact::FanoutControl, FanCtrl> unused_fanout;
+  tact::InPort<tact::FanoutControl, "FanCtrl"> unused_fanout;
   unused_fanout.bind(app);
   SrcA sa(app);
   SrcB sb(app);
@@ -185,7 +185,7 @@ TEST(Router, SelectorOutOfRangeSendsNothing)
 {
   Host app;
   Ctrl ctrl(app);
-  tact::InPort<tact::FanoutControl, FanCtrl> unused_fanout;
+  tact::InPort<tact::FanoutControl, "FanCtrl"> unused_fanout;
   unused_fanout.bind(app);
   SrcA sa(app);
   SrcB sb(app);
@@ -202,8 +202,8 @@ TEST(Router, EmptyControlSlotDefaults)
 {
   Host app;
   // 控制线已接好，但未发布控制值，验证两个路由器的默认行为。
-  tact::OutPort<tact::FanoutControl, FanCtrl> fan_control;
-  tact::OutPort<tact::SelectorControl, SelCtrl> selector_control;
+  tact::OutPort<tact::FanoutControl, "FanCtrl"> fan_control;
+  tact::OutPort<tact::SelectorControl, "SelCtrl"> selector_control;
   fan_control.bind(app);
   selector_control.bind(app);
   CamSrc cam(app);

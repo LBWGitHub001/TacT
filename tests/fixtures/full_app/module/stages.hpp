@@ -140,7 +140,7 @@ struct AimTrackStage : tact::Process<Parent>
 
   void init() override
   {
-    CREATE_LOCAL_BUS(process.fsm);
+    this->InitBus(process.fsm);
   }
 };
 
@@ -215,7 +215,7 @@ struct BuffTrackStage : tact::Process<Parent>
 
   void init() override
   {
-    CREATE_LOCAL_BUS(process.fsm);
+    this->InitBus(process.fsm);
   }
 };
 

@@ -29,20 +29,20 @@ Detect::Detect(DetectorModule & m)
 
 void Detect::init()
 {
-  CREATE_LOCAL_BUS(process.fsm);
+  InitBus(process.fsm);
 }
 
 DetectorModule::DetectorModule(Application & app) : Base(app), detect(*this) {}
 
 void DetectorModule::init()
 {
-  CREATE_GLOBAL_BUS(gimbal);
-  CREATE_LOCAL_BUS(fsm);
+  InitBus(gimbal);
+  InitBus(fsm);
 }
 
 void DetectorModule::run()
 {
-  const ImageFrame * image = this->Port::get<tact::Topic<"RawImage">>();
+  const ImageFrame * image = get<"RawImage">();
   if (image == nullptr) {
     return;
   }
@@ -51,7 +51,7 @@ void DetectorModule::run()
   if (tf_h) {
     tf = *tf_h->get();
   }
-  this->Port::send<tact::Topic<"ArmorObservations">>(detect.process.apply(*image, tf));
+  send<"ArmorObservations">(detect.process.apply(*image, tf));
 }
 
 }  // namespace min_app

@@ -14,13 +14,13 @@ struct Payload
 struct FakeApp : tact::Application<>
 {};
 
-struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<Payload, AtoB>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() { send<AtoB>(Payload{4}); }
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger<AtoB>, tact::InPort<Payload, AtoB>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<AtoB>, tact::TypedInPort<Payload, AtoB>>
 {
   using Module::Module;
   void run() {}
@@ -38,7 +38,7 @@ TEST(Module, SendReachesGet)
 
 TEST(Module, SignalNotify)
 {
-  struct Reset : tact::Module<FakeApp, tact::SignalTrigger>
+  struct Reset : tact::Module<FakeApp, tact::Signal>
   {
     using Module::Module;
     void run() {}

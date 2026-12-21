@@ -17,23 +17,23 @@ struct TopicB {};
 struct FakeApp : tact::Application<>
 {};
 
-struct OutA : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicA>>
+struct OutA : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<int, TopicA>>
 {
   using Module::Module;
 };
 
-struct InA : tact::Module<FakeApp, tact::InputTrigger<TopicA>, tact::InPort<int, TopicA>>
+struct InA : tact::Module<FakeApp, tact::InputTrigger<TopicA>, tact::TypedInPort<int, TopicA>>
 {
   using Module::Module;
   void run() {}
 };
 
-struct OutB : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicB>>
+struct OutB : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<int, TopicB>>
 {
   using Module::Module;
 };
 
-struct InB : tact::Module<FakeApp, tact::InputTrigger<TopicB>, tact::InPort<int, TopicB>>
+struct InB : tact::Module<FakeApp, tact::InputTrigger<TopicB>, tact::TypedInPort<int, TopicB>>
 {
   using Module::Module;
   void run() {}
@@ -142,8 +142,8 @@ TEST(Port, TwoApplicationsDoNotShareWires)
 
 TEST(Port, NakedPortsDoNotBind)
 {
-  tact::OutPort<int, TopicA> out;
-  tact::InPort<int, TopicA> in;
+  tact::TypedOutPort<int, TopicA> out;
+  tact::TypedInPort<int, TopicA> in;
   out.send(7);
   EXPECT_EQ(in.get(), nullptr);
 }
@@ -175,7 +175,7 @@ TEST(Port, SameTopicDifferentTypeThrows)
   struct OutDouble : tact::Module<
                        FakeApp,
                        tact::SelfTrigger,
-                       tact::OutPort<double, TopicA>>
+                       tact::TypedOutPort<double, TopicA>>
   {
     using Module::Module;
   };
@@ -185,12 +185,12 @@ TEST(Port, SameTopicDifferentTypeThrows)
   EXPECT_THROW((OutDouble{app}), std::logic_error);
 }
 
-struct RespA : tact::Module<FakeApp, tact::SelfTrigger, tact::ResponsePort<int, TopicA>>
+struct RespA : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedResponsePort<int, TopicA>>
 {
   using Module::Module;
 };
 
-struct ReqA : tact::Module<FakeApp, tact::InputTrigger<TopicA>, tact::RequestPort<int, TopicA>>
+struct ReqA : tact::Module<FakeApp, tact::InputTrigger<TopicA>, tact::TypedRequestPort<int, TopicA>>
 {
   using Module::Module;
   void run() {}
@@ -277,7 +277,7 @@ TEST(Port, MixStreamOutWithRequestThrows)
   FakeApp app;
   OutA out(app);
   EXPECT_THROW(
-    (tact::Module<FakeApp, tact::SelfTrigger, tact::RequestPort<int, TopicA>>(app)),
+    (tact::Module<FakeApp, tact::SelfTrigger, tact::TypedRequestPort<int, TopicA>>(app)),
     std::logic_error);
 }
 

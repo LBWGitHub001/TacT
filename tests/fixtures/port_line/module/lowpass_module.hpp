@@ -10,13 +10,13 @@ namespace port_line
 struct Application;
 
 /// 一阶 IIR 低通。上一拍输出存在成员里，不走 LocalBus。
-struct LowPassModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"SineSample">>,
-                                    tact::InPort<Sample, tact::Topic<"SineSample">>,
-                                    tact::OutPort<Sample, tact::Topic<"LowPassSample">>>
+struct LowPassModule : tact::Module<Application, tact::Listen<"SineSample">,
+                                    tact::InPort<Sample, "SineSample">,
+                                    tact::OutPort<Sample, "LowPassSample">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"SineSample">>,
-                            tact::InPort<Sample, tact::Topic<"SineSample">>,
-                            tact::OutPort<Sample, tact::Topic<"LowPassSample">>>;
+  using Base = tact::Module<Application, tact::Listen<"SineSample">,
+                            tact::InPort<Sample, "SineSample">,
+                            tact::OutPort<Sample, "LowPassSample">>;
 
   /// @param parent 装配根
   explicit LowPassModule(Application & parent);

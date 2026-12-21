@@ -16,11 +16,11 @@ struct Application;
 
 /// 假串口出口，输入触发：有自己的线程，模拟串口发送。指令已经在检测线程上算完，
 /// 这里只负责记下来。按 seq 去重。
-struct UartSinkModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"AimCommand">>,
-                                     tact::InPort<Command, tact::Topic<"AimCommand">>>
+struct UartSinkModule : tact::Module<Application, tact::Listen<"AimCommand">,
+                                     tact::InPort<Command, "AimCommand">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"AimCommand">>,
-                            tact::InPort<Command, tact::Topic<"AimCommand">>>;
+  using Base = tact::Module<Application, tact::Listen<"AimCommand">,
+                            tact::InPort<Command, "AimCommand">>;
 
   /// @param parent 装配根
   explicit UartSinkModule(Application & parent);

@@ -7,7 +7,7 @@ struct Out
 struct Ctrl
 {};
 
-struct S : tact::DataSelector<App, int, Out, Ctrl>
+struct S : tact::DataSelector<App, int, "Out", "Ctrl">
 {
   using DataSelector::DataSelector;
 };

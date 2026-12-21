@@ -21,9 +21,9 @@ template <typename App, typename InTopic, typename ResultTopic, int Source>
 struct OmniDetModule : tact::Module<
                          App,
                          tact::InputTrigger<InTopic>,
-                         tact::InPort<ImageFrame, InTopic>>
+                         tact::TypedInPort<ImageFrame, InTopic>>
 {
-  using Base = tact::Module<App, tact::InputTrigger<InTopic>, tact::InPort<ImageFrame, InTopic>>;
+  using Base = tact::Module<App, tact::InputTrigger<InTopic>, tact::TypedInPort<ImageFrame, InTopic>>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
@@ -36,7 +36,7 @@ struct OmniDetModule : tact::Module<
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(result);
+    this->InitBus(result);
   }
 
   void run() override

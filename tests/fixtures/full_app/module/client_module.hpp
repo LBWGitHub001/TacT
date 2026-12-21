@@ -15,11 +15,11 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct ClientModule : tact::Module<App, tact::InputTrigger<tact::Topic<"PreviewImage">>,
-                                   tact::InPort<ImageFrame, tact::Topic<"PreviewImage">>>
+struct ClientModule : tact::Module<App, tact::Listen<"PreviewImage">,
+                                   tact::InPort<ImageFrame, "PreviewImage">>
 {
-  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"PreviewImage">>,
-                            tact::InPort<ImageFrame, tact::Topic<"PreviewImage">>>;
+  using Base = tact::Module<App, tact::Listen<"PreviewImage">,
+                            tact::InPort<ImageFrame, "PreviewImage">>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
@@ -34,12 +34,12 @@ struct ClientModule : tact::Module<App, tact::InputTrigger<tact::Topic<"PreviewI
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(target_info);
+    this->InitBus(target_info);
   }
 
   void run() override
   {
-    const ImageFrame * image = this->Port::template get<tact::Topic<"PreviewImage">>();
+    const ImageFrame * image = this->template get<"PreviewImage">();
     if (image == nullptr) {
       return;
     }

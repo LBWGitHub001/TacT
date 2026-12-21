@@ -8,8 +8,8 @@ struct Dummy : tact::Application<>
 struct Bad : tact::Module<
                Dummy,
                tact::SelfTrigger,
-               tact::OutPort<int, Topic>,
-               tact::InPort<int, Topic>>
+               tact::TypedOutPort<int, Topic>,
+               tact::TypedInPort<int, Topic>>
 {};
 
 int main()

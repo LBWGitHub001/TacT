@@ -21,7 +21,7 @@ namespace full_app
 ///
 /// - RefereeSeed：裁判模式初值 Idle
 /// - Device 相机：SDK 风格自持线程，框架不 spin
-/// - Module `Uart`：`InputTrigger<tact::Topic<"SelectedCommand">>` 听指令；同一拍收上行、发下行
+/// - Module `Uart`：`tact::Listen<"SelectedCommand">` 听指令；同一拍收上行、发下行
 /// - Module `CameraSwitch`：读裁判 Bus 的模式标志，送 Fanout / Selector 控制线
 /// - Router `image_route`：按 mask 把图像分到自瞄 / 能量机关 / 自定义客户端
 /// - Router `cmd_route`：按 index 把自瞄 / 能量机关指令合成一路给 UART
@@ -33,12 +33,10 @@ namespace full_app
 /// 全向：UsbCamera → OmniDet → GlobalBus；AimTracker 内 DecideProcess 取最新值
 struct Application : tact::Application<>
 {
-  using ImageRoute = tact::DataFanout<Application, ImageFrame, tact::Topic<"RoutableImage">,
-                                      tact::Topic<"ImageRouteMask">, tact::Topic<"AimImage">,
-                                      tact::Topic<"BuffImage">, tact::Topic<"PreviewImage">>;
-  using CmdRoute = tact::DataSelector<Application, Command, tact::Topic<"SelectedCommand">,
-                                      tact::Topic<"CommandSelection">, tact::Topic<"AimCommand">,
-                                      tact::Topic<"BuffCommand">>;
+  using ImageRoute = tact::DataFanout<Application, ImageFrame, "RoutableImage", "ImageRouteMask",
+                                      "AimImage", "BuffImage", "PreviewImage">;
+  using CmdRoute = tact::DataSelector<Application, Command, "SelectedCommand", "CommandSelection",
+                                      "AimCommand", "BuffCommand">;
 
   FakeClock clock;
 
@@ -98,7 +96,7 @@ static_assert(
 template <typename App>
 void CameraSwitchModule<App>::run()
 {
-  const ImageFrame * frame = this->Port::template get<tact::Topic<"RawImage">>();
+  const ImageFrame * frame = this->template get<"RawImage">();
   if (frame == nullptr) {
     return;
   }
@@ -118,11 +116,11 @@ void CameraSwitchModule<App>::run()
       break;
   }
   last_route.store(static_cast<int>(route));
-  this->Port::template send<tact::Topic<"ImageRouteMask">>(tact::FanoutControl{mask_for(route)});
-  this->Port::template send<tact::Topic<"CommandSelection">>(
+  this->template send<"ImageRouteMask">(tact::FanoutControl{mask_for(route)});
+  this->template send<"CommandSelection">(
       tact::SelectorControl{cmd_index_for(route)});
-  this->Port::template send<tact::Topic<"RoutableImage">>(
-      this->Port::template handle<tact::Topic<"RawImage">>());
+  this->template send<"RoutableImage">(
+      this->template handle<"RawImage">());
   this->parent().image_route.run();
 }
 

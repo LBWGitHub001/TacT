@@ -16,12 +16,12 @@ struct Application;
 ///
 /// 本拍先 `take` 上一份回复，再 `deliver` 下一次请求。`deliver` 等到 Server `take`。
 struct CallerModule : tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
-                                   tact::ResponsePort<Query, tact::Topic<"DoubleRequest">>,
-                                   tact::RequestPort<Reply, tact::Topic<"DoubleResponse">>>
+                                   tact::ResponsePort<Query, "DoubleRequest">,
+                                   tact::RequestPort<Reply, "DoubleResponse">>
 {
   using Base = tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
-                            tact::ResponsePort<Query, tact::Topic<"DoubleRequest">>,
-                            tact::RequestPort<Reply, tact::Topic<"DoubleResponse">>>;
+                            tact::ResponsePort<Query, "DoubleRequest">,
+                            tact::RequestPort<Reply, "DoubleResponse">>;
 
   std::atomic<int> last_n{-1};
   std::atomic<int> last_value{-1};

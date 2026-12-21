@@ -11,7 +11,7 @@ ConvolveModule::ConvolveModule(Application & parent) : Base(parent) {}
 
 void ConvolveModule::run()
 {
-  const Sample * in = this->Port::get<tact::Topic<"LowPassSample">>();
+  const Sample * in = get<"LowPassSample">();
   if (in == nullptr) {
     return;
   }

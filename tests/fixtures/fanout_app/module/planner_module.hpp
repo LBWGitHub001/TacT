@@ -17,12 +17,12 @@ struct Application;
 ///
 /// 这是“轮询最新值”型消费者：InPort 只当槽读，不当门铃听。
 struct PlannerModule : tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
-                                    tact::InPort<TargetFrame, tact::Topic<"TrackedTarget">>,
-                                    tact::OutPort<Command, tact::Topic<"AimCommand">>>
+                                    tact::InPort<TargetFrame, "TrackedTarget">,
+                                    tact::OutPort<Command, "AimCommand">>
 {
   using Base = tact::Module<Application, tact::Timer<10, std::chrono::milliseconds>,
-                            tact::InPort<TargetFrame, tact::Topic<"TrackedTarget">>,
-                            tact::OutPort<Command, tact::Topic<"AimCommand">>>;
+                            tact::InPort<TargetFrame, "TrackedTarget">,
+                            tact::OutPort<Command, "AimCommand">>;
 
   /// @param parent 装配根
   explicit PlannerModule(Application & parent);

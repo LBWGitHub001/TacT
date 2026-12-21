@@ -10,8 +10,8 @@ struct App : tact::Application<> {};
 
 TEST(Concurrency, SharedInputHandles) {
   App app;
-  tact::OutPort<int, Topic> out;
-  tact::InPort<int, Topic> in;
+  tact::TypedOutPort<int, Topic> out;
+  tact::TypedInPort<int, Topic> in;
   out.bind(app);
   in.bind(app);
   out.send(0);
@@ -37,8 +37,8 @@ TEST(Concurrency, SharedInputHandles) {
 
 TEST(Concurrency, InputPointerSurvivesOtherReader) {
   App app;
-  tact::OutPort<int, Topic> out;
-  tact::InPort<int, Topic> in;
+  tact::TypedOutPort<int, Topic> out;
+  tact::TypedInPort<int, Topic> in;
   out.bind(app);
   in.bind(app);
   out.send(1);
@@ -68,7 +68,7 @@ TEST(Concurrency, GlobalReadSurvivesOverwriteAndEviction) {
   EXPECT_EQ(memory.value(), 3);
 }
 
-struct Source : tact::Device<App, tact::OutPort<int, Topic>> {
+struct Source : tact::Device<App, tact::TypedOutPort<int, Topic>> {
   using Device::Device;
   std::atomic<int> stops{0};
 
@@ -80,7 +80,7 @@ struct Source : tact::Device<App, tact::OutPort<int, Topic>> {
 };
 
 struct Sink
-    : tact::Module<App, tact::InputTrigger<Topic>, tact::InPort<int, Topic>> {
+    : tact::Module<App, tact::InputTrigger<Topic>, tact::TypedInPort<int, Topic>> {
   using Module::Module;
   void run() override { ADD_FAILURE() << "空输入不应触发计算"; }
 };
@@ -139,8 +139,8 @@ TEST(Concurrency, ConcurrentStopInvokesDeviceOnce) {
 TEST(Concurrency, ReliableSenderStopsBeforePortDestruction) {
   for (int i = 0; i < 100; ++i) {
     App app;
-    tact::ResponsePort<int, Topic> out;
-    tact::RequestPort<int, Topic> in;
+    tact::TypedResponsePort<int, Topic> out;
+    tact::TypedRequestPort<int, Topic> in;
     out.bind(app);
     in.bind(app);
     std::thread sender([&] { out.deliver(42); });

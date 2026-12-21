@@ -8,12 +8,12 @@ struct Topic
 struct Dummy : tact::Application<>
 {};
 
-struct StreamOut : tact::Module<Dummy, tact::SelfTrigger, tact::OutPort<int, Topic>>
+struct StreamOut : tact::Module<Dummy, tact::SelfTrigger, tact::TypedOutPort<int, Topic>>
 {
   using Module::Module;
 };
 
-struct ReliableIn : tact::Module<Dummy, tact::SelfTrigger, tact::RequestPort<int, Topic>>
+struct ReliableIn : tact::Module<Dummy, tact::SelfTrigger, tact::TypedRequestPort<int, Topic>>
 {
   using Module::Module;
 };

@@ -13,10 +13,10 @@ template <typename Topic>
 struct SinkModule : tact::Module<
                       Application,
                       tact::InputTrigger<Topic>,
-                      tact::InPort<Frame, Topic>>
+                      tact::TypedInPort<Frame, Topic>>
 {
   using Base =
-    tact::Module<Application, tact::InputTrigger<Topic>, tact::InPort<Frame, Topic>>;
+    tact::Module<Application, tact::InputTrigger<Topic>, tact::TypedInPort<Frame, Topic>>;
   using typename Base::Port;
 
   int last_id = -1;

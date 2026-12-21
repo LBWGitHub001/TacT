@@ -17,17 +17,17 @@ struct Application;
 ///
 /// 框架不做隐式扇出：一对多就是三个 OutPort、三个 Topic、三次显式 send。按帧号去重。
 struct TrackerModule
-    : tact::Module<Application, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
-                   tact::InPort<Detection, tact::Topic<"ArmorObservations">>,
-                   tact::OutPort<TargetFrame, tact::Topic<"TrackedTarget">>,
-                   tact::OutPort<TargetFrame, tact::Topic<"TelemetryTarget">>,
-                   tact::OutPort<TargetFrame, tact::Topic<"DebugTarget">>>
+    : tact::Module<Application, tact::Listen<"ArmorObservations">,
+                   tact::InPort<Detection, "ArmorObservations">,
+                   tact::OutPort<TargetFrame, "TrackedTarget">,
+                   tact::OutPort<TargetFrame, "TelemetryTarget">,
+                   tact::OutPort<TargetFrame, "DebugTarget">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
-                            tact::InPort<Detection, tact::Topic<"ArmorObservations">>,
-                            tact::OutPort<TargetFrame, tact::Topic<"TrackedTarget">>,
-                            tact::OutPort<TargetFrame, tact::Topic<"TelemetryTarget">>,
-                            tact::OutPort<TargetFrame, tact::Topic<"DebugTarget">>>;
+  using Base = tact::Module<Application, tact::Listen<"ArmorObservations">,
+                            tact::InPort<Detection, "ArmorObservations">,
+                            tact::OutPort<TargetFrame, "TrackedTarget">,
+                            tact::OutPort<TargetFrame, "TelemetryTarget">,
+                            tact::OutPort<TargetFrame, "DebugTarget">>;
 
   /// @param parent 装配根
   explicit TrackerModule(Application & parent);

@@ -10,11 +10,11 @@ namespace min_app
 struct Application;
 
 /// 检测结果的 1-1 下游，让 Application 端口表闭合。
-struct AimModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
-                                tact::InPort<DetectionList, tact::Topic<"ArmorObservations">>>
+struct AimModule : tact::Module<Application, tact::Listen<"ArmorObservations">,
+                                tact::InPort<DetectionList, "ArmorObservations">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
-                            tact::InPort<DetectionList, tact::Topic<"ArmorObservations">>>;
+  using Base = tact::Module<Application, tact::Listen<"ArmorObservations">,
+                            tact::InPort<DetectionList, "ArmorObservations">>;
 
   /// @param parent 装配根
   explicit AimModule(Application & parent);

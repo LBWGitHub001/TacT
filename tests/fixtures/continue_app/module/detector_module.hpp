@@ -15,13 +15,13 @@ namespace continue_app
 struct Application;
 
 /// 假检测，输入触发。同线程上接 Solver / Aimer 两个 Process，再 send 给串口。
-struct DetectorModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
-                                     tact::InPort<Frame, tact::Topic<"RawImage">>,
-                                     tact::OutPort<Command, tact::Topic<"AimCommand">>>
+struct DetectorModule : tact::Module<Application, tact::Listen<"RawImage">,
+                                     tact::InPort<Frame, "RawImage">,
+                                     tact::OutPort<Command, "AimCommand">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
-                            tact::InPort<Frame, tact::Topic<"RawImage">>,
-                            tact::OutPort<Command, tact::Topic<"AimCommand">>>;
+  using Base = tact::Module<Application, tact::Listen<"RawImage">,
+                            tact::InPort<Frame, "RawImage">,
+                            tact::OutPort<Command, "AimCommand">>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);

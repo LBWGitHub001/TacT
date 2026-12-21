@@ -11,7 +11,7 @@ CallerModule::CallerModule(Application & parent) : Base(parent) {}
 
 void CallerModule::run()
 {
-  if (const Reply * reply = this->Port::template take<tact::Topic<"DoubleResponse">>())
+  if (const Reply * reply = take<"DoubleResponse">())
   {
     last_n.store(reply->n);
     last_value.store(reply->value);
@@ -19,7 +19,7 @@ void CallerModule::run()
     std::printf("n=%d value=%d\n", reply->n, reply->value);
   }
   if (sent < kQueryCount) {
-    this->Port::template deliver<tact::Topic<"DoubleRequest">>(Query{sent});
+    deliver<"DoubleRequest">(Query{sent});
     ++sent;
   }
 }

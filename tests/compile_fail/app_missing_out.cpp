@@ -7,7 +7,7 @@ struct Topic {};
 struct Dummy : tact::Application<>
 {};
 
-struct OnlyIn : tact::Module<Dummy, tact::InputTrigger<Topic>, tact::InPort<int, Topic>>
+struct OnlyIn : tact::Module<Dummy, tact::InputTrigger<Topic>, tact::TypedInPort<int, Topic>>
 {};
 
 static_assert(tact::check_application<OnlyIn>());

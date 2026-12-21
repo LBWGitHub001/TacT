@@ -19,13 +19,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct AimTrackerModule : tact::Module<App, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
-                                       tact::InPort<ArmorList, tact::Topic<"ArmorObservations">>,
-                                       tact::OutPort<Command, tact::Topic<"AimCommand">>>
+struct AimTrackerModule : tact::Module<App, tact::Listen<"ArmorObservations">,
+                                       tact::InPort<ArmorList, "ArmorObservations">,
+                                       tact::OutPort<Command, "AimCommand">>
 {
-  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"ArmorObservations">>,
-                            tact::InPort<ArmorList, tact::Topic<"ArmorObservations">>,
-                            tact::OutPort<Command, tact::Topic<"AimCommand">>>;
+  using Base = tact::Module<App, tact::Listen<"ArmorObservations">,
+                            tact::InPort<ArmorList, "ArmorObservations">,
+                            tact::OutPort<Command, "AimCommand">>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
@@ -51,17 +51,17 @@ struct AimTrackerModule : tact::Module<App, tact::InputTrigger<tact::Topic<"Armo
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(gimbal);
-    CREATE_GLOBAL_BUS(omni0);
-    CREATE_GLOBAL_BUS(omni1);
-    CREATE_GLOBAL_BUS(target_info);
-    CREATE_GLOBAL_BUS(referee);
-    CREATE_LOCAL_BUS(fsm);
+    this->InitBus(gimbal);
+    this->InitBus(omni0);
+    this->InitBus(omni1);
+    this->InitBus(target_info);
+    this->InitBus(referee);
+    this->InitBus(fsm);
   }
 
   void run() override
   {
-    const ArmorList * armors = this->Port::template get<tact::Topic<"ArmorObservations">>();
+    const ArmorList * armors = this->template get<"ArmorObservations">();
     if (armors == nullptr) {
       return;
     }
@@ -96,7 +96,7 @@ struct AimTrackerModule : tact::Module<App, tact::InputTrigger<tact::Topic<"Armo
     if (mode == Mode::AutoAim) {
       Command c = plan.process.apply(out);
       c.seq = ++seq_;
-      this->Port::template send<tact::Topic<"AimCommand">>(std::move(c));
+      this->template send<"AimCommand">(std::move(c));
       this->parent().cmd_route.run();
       aim_cmds.fetch_add(1);
     } else {

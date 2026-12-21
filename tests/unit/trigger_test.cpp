@@ -23,18 +23,18 @@ struct Payload
 struct FakeApp : tact::Application<>
 {};
 
-struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<Payload, TopicIn>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<Payload, TopicIn>>
 {
   using Module::Module;
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicIn>, tact::InPort<Payload, TopicIn>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicIn>, tact::TypedInPort<Payload, TopicIn>>
 {
   using Module::Module;
   void run() {}
 };
 
-struct Sig : tact::Module<FakeApp, tact::SignalTrigger>
+struct Sig : tact::Module<FakeApp, tact::Signal>
 {
   using Module::Module;
   void run() {}
@@ -75,15 +75,15 @@ TEST(Trigger, InputWaitAfterSendReturnsImmediately)
 
 TEST(Trigger, DriveTopicIgnoresOtherInPort)
 {
-  struct AuxSrc : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicAux>>
+  struct AuxSrc : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<int, TopicAux>>
   {
     using Module::Module;
   };
   struct DualDst : tact::Module<
                      FakeApp,
                      tact::InputTrigger<TopicIn>,
-                     tact::InPort<Payload, TopicIn>,
-                     tact::InPort<int, TopicAux>>
+                     tact::TypedInPort<Payload, TopicIn>,
+                     tact::TypedInPort<int, TopicAux>>
   {
     using Module::Module;
     void run() {}
@@ -204,13 +204,13 @@ TEST(Trigger, TimerSpinDeliversToInput)
   struct Src : tact::Module<
                  FakeApp,
                  tact::Timer<5>,
-                 tact::OutPort<int, TopicTick>>
+                 tact::TypedOutPort<int, TopicTick>>
   {
     using Module::Module;
     int n = 0;
     void run() override { this->Port::template send<TopicTick>(int{++n}); }
   };
-  struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicTick>, tact::InPort<int, TopicTick>>
+  struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicTick>, tact::TypedInPort<int, TopicTick>>
   {
     using Module::Module;
     std::atomic<int> runs{0};

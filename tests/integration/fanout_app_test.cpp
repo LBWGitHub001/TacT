@@ -51,12 +51,12 @@ int count_of(const std::string & text, const std::string & needle)
 using TrackerPorts = fanout_app::TrackerModule::PortsTuple;
 static_assert(std::tuple_size_v<TrackerPorts> == 4, "一个 In 加三个 Out");
 static_assert(std::is_same_v<std::tuple_element_t<1, TrackerPorts>,
-                             tact::OutPort<fanout_app::TargetFrame, tact::Topic<"TrackedTarget">>>);
+                             tact::OutPort<fanout_app::TargetFrame, "TrackedTarget">>);
 static_assert(
     std::is_same_v<std::tuple_element_t<2, TrackerPorts>,
-                   tact::OutPort<fanout_app::TargetFrame, tact::Topic<"TelemetryTarget">>>);
+                   tact::OutPort<fanout_app::TargetFrame, "TelemetryTarget">>);
 static_assert(std::is_same_v<std::tuple_element_t<3, TrackerPorts>,
-                             tact::OutPort<fanout_app::TargetFrame, tact::Topic<"DebugTarget">>>);
+                             tact::OutPort<fanout_app::TargetFrame, "DebugTarget">>);
 
 TEST(FanoutApp, SameFrameReachesAllThreeBranches)
 {

@@ -18,13 +18,13 @@ struct TopicSpin {};
 struct FakeApp : tact::Application<>
 {};
 
-struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicSpin>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<int, TopicSpin>>
 {
   using Module::Module;
   void run() override { this->Port::template send<TopicSpin>(1); }
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicSpin>, tact::InPort<int, TopicSpin>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicSpin>, tact::TypedInPort<int, TopicSpin>>
 {
   using Module::Module;
   std::atomic<int> runs{0};

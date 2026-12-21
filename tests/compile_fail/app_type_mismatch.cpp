@@ -7,10 +7,10 @@ struct Topic {};
 struct Dummy : tact::Application<>
 {};
 
-struct Src : tact::Module<Dummy, tact::SelfTrigger, tact::OutPort<int, Topic>>
+struct Src : tact::Module<Dummy, tact::SelfTrigger, tact::TypedOutPort<int, Topic>>
 {};
 
-struct Dst : tact::Module<Dummy, tact::InputTrigger<Topic>, tact::InPort<double, Topic>>
+struct Dst : tact::Module<Dummy, tact::InputTrigger<Topic>, tact::TypedInPort<double, Topic>>
 {};
 
 static_assert(tact::check_application<Src, Dst>());

@@ -11,12 +11,12 @@ struct Application;
 
 /// 自触发相机。两路下游用两个 Topic，各 send 一次。
 struct CameraModule : tact::Module<Application, tact::SelfTrigger,
-                                   tact::OutPort<ImageFrame, tact::Topic<"RawImage">>,
-                                   tact::OutPort<ImageFrame, tact::Topic<"RecordImage">>>
+                                   tact::OutPort<ImageFrame, "RawImage">,
+                                   tact::OutPort<ImageFrame, "RecordImage">>
 {
   using Base = tact::Module<Application, tact::SelfTrigger,
-                            tact::OutPort<ImageFrame, tact::Topic<"RawImage">>,
-                            tact::OutPort<ImageFrame, tact::Topic<"RecordImage">>>;
+                            tact::OutPort<ImageFrame, "RawImage">,
+                            tact::OutPort<ImageFrame, "RecordImage">>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);

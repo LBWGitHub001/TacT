@@ -29,7 +29,7 @@ struct Consumer : tact::Module<App, tact::SelfTrigger>
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(bus_);
+    InitBus(bus_);
   }
 
   void run() override { ++runs; }

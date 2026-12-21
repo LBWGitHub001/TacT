@@ -36,13 +36,13 @@ struct Detect : tact::Process<DetectorModule>
 };
 
 /// Module 层检测组件。`init()` 里 Create*Bus，run 把值交给 Process。
-struct DetectorModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
-                                     tact::InPort<ImageFrame, tact::Topic<"RawImage">>,
-                                     tact::OutPort<DetectionList, tact::Topic<"ArmorObservations">>>
+struct DetectorModule : tact::Module<Application, tact::Listen<"RawImage">,
+                                     tact::InPort<ImageFrame, "RawImage">,
+                                     tact::OutPort<DetectionList, "ArmorObservations">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
-                            tact::InPort<ImageFrame, tact::Topic<"RawImage">>,
-                            tact::OutPort<DetectionList, tact::Topic<"ArmorObservations">>>;
+  using Base = tact::Module<Application, tact::Listen<"RawImage">,
+                            tact::InPort<ImageFrame, "RawImage">,
+                            tact::OutPort<DetectionList, "ArmorObservations">>;
 
   tact::GlobalBus<Transform, tact::Topic<"GimbalPose">> * gimbal = nullptr;
   tact::LocalBus<FsmState, tact::Topic<"DetectionState">> * fsm = nullptr;

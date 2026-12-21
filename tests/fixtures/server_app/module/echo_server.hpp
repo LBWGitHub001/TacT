@@ -12,8 +12,7 @@ struct Application;
 /// 现成 Server：听 DoubleRequest，把 n 加倍后从 DoubleResponse 交回。
 ///
 /// 用户只写 `serve`。`run` 由框架 take / deliver。
-struct EchoServer : tact::Server<Application, Query, tact::Topic<"DoubleRequest">, Reply,
-                                 tact::Topic<"DoubleResponse">>
+struct EchoServer : tact::Server<Application, Query, "DoubleRequest", Reply, "DoubleResponse">
 {
   using Server::Server;
 

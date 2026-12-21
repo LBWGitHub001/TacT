@@ -7,7 +7,7 @@ struct In
 struct Ctrl
 {};
 
-struct F : tact::DataFanout<App, int, In, Ctrl>
+struct F : tact::DataFanout<App, int, "In", "Ctrl">
 {
   using DataFanout::DataFanout;
 };

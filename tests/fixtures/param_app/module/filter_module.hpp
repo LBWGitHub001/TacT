@@ -10,13 +10,13 @@ namespace param_app
 struct Application;
 
 /// 一阶：`y += r_yaw * (x - y)`。`r_yaw` 在 `init()` 里从参数表取出。
-struct FilterModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"RawSample">>,
-                                   tact::InPort<Sample, tact::Topic<"RawSample">>,
-                                   tact::OutPort<Sample, tact::Topic<"FilteredSample">>>
+struct FilterModule : tact::Module<Application, tact::Listen<"RawSample">,
+                                   tact::InPort<Sample, "RawSample">,
+                                   tact::OutPort<Sample, "FilteredSample">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"RawSample">>,
-                            tact::InPort<Sample, tact::Topic<"RawSample">>,
-                            tact::OutPort<Sample, tact::Topic<"FilteredSample">>>;
+  using Base = tact::Module<Application, tact::Listen<"RawSample">,
+                            tact::InPort<Sample, "RawSample">,
+                            tact::OutPort<Sample, "FilteredSample">>;
   using ParamBus = tact::GlobalBus<tact::ParamTable, tact::ParamTopic>;
 
   /// @param parent 装配根

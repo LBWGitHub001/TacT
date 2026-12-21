@@ -5,7 +5,7 @@ struct T {};
 struct Dummy : tact::Application<>
 {};
 
-struct Bad : tact::Module<Dummy, int, tact::OutPort<int, T>>
+struct Bad : tact::Module<Dummy, int, tact::TypedOutPort<int, T>>
 {};
 
 int main()

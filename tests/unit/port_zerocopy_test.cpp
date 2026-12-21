@@ -73,62 +73,62 @@ struct MoveOnly
 struct Host : tact::Application<>
 {};
 
-struct CamSrc : tact::Module<Host, tact::SelfTrigger, tact::OutPort<BigImage, Cam>>
+struct CamSrc : tact::Module<Host, tact::SelfTrigger, tact::OutPort<BigImage, "Cam">>
 {
   using Module::Module;
 };
 
-struct FanCtrlSrc : tact::Module<Host, tact::SelfTrigger, tact::OutPort<tact::FanoutControl, FanCtrl>>
+struct FanCtrlSrc : tact::Module<Host, tact::SelfTrigger, tact::OutPort<tact::FanoutControl, "FanCtrl">>
 {
   using Module::Module;
 };
 
-using Fan = tact::DataFanout<Host, BigImage, Cam, FanCtrl, ToA, ToB>;
+using Fan = tact::DataFanout<Host, BigImage, "Cam", "FanCtrl", "ToA", "ToB">;
 
-struct SinkA : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, ToA>>
+struct SinkA : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, "ToA">>
 {
   using Module::Module;
 };
 
-struct SinkB : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, ToB>>
+struct SinkB : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, "ToB">>
 {
   using Module::Module;
 };
 
-struct DirectIn : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, Cam>>
+struct DirectIn : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, "Cam">>
 {
   using Module::Module;
 };
 
-struct Src0 : tact::Module<Host, tact::SelfTrigger, tact::OutPort<BigImage, In0>>
+struct Src0 : tact::Module<Host, tact::SelfTrigger, tact::OutPort<BigImage, "In0">>
 {
   using Module::Module;
 };
 
-struct Src1 : tact::Module<Host, tact::SelfTrigger, tact::OutPort<BigImage, In1>>
+struct Src1 : tact::Module<Host, tact::SelfTrigger, tact::OutPort<BigImage, "In1">>
 {
   using Module::Module;
 };
 
 struct SelCtrlSrc
-  : tact::Module<Host, tact::SelfTrigger, tact::OutPort<tact::SelectorControl, SelCtrl>>
+  : tact::Module<Host, tact::SelfTrigger, tact::OutPort<tact::SelectorControl, "SelCtrl">>
 {
   using Module::Module;
 };
 
-using Sel = tact::DataSelector<Host, BigImage, Picked, SelCtrl, In0, In1>;
+using Sel = tact::DataSelector<Host, BigImage, "Picked", "SelCtrl", "In0", "In1">;
 
-struct SinkP : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, Picked>>
+struct SinkP : tact::Module<Host, tact::SelfTrigger, tact::InPort<BigImage, "Picked">>
 {
   using Module::Module;
 };
 
-struct MoveOut : tact::Module<Host, tact::SelfTrigger, tact::OutPort<MoveOnly, MoveTopic>>
+struct MoveOut : tact::Module<Host, tact::SelfTrigger, tact::TypedOutPort<MoveOnly, MoveTopic>>
 {
   using Module::Module;
 };
 
-struct MoveIn : tact::Module<Host, tact::SelfTrigger, tact::InPort<MoveOnly, MoveTopic>>
+struct MoveIn : tact::Module<Host, tact::SelfTrigger, tact::TypedInPort<MoveOnly, MoveTopic>>
 {
   using Module::Module;
 };
@@ -151,9 +151,9 @@ TEST(PortZeroCopy, MoveSendKeepsPixelAddress)
 
   BigImage img = make_image(1);
   const std::byte * addr = img.pixels.get();
-  src.send<Cam>(std::move(img));
+  src.send<"Cam">(std::move(img));
 
-  const BigImage * got = in.get<Cam>();
+  const BigImage * got = in.get<"Cam">();
   ASSERT_NE(got, nullptr);
   EXPECT_EQ(got->id, 1);
   EXPECT_EQ(got->pixels.get(), addr);
@@ -170,12 +170,12 @@ TEST(PortZeroCopy, HandleSendKeepsPixelAddress)
 
   BigImage img = make_image(2);
   const std::byte * addr = img.pixels.get();
-  src.send<Cam>(tact::DataHandle<BigImage>(std::move(img)));
+  src.send<"Cam">(tact::DataHandle<BigImage>(std::move(img)));
 
-  const BigImage * got = in.get<Cam>();
+  const BigImage * got = in.get<"Cam">();
   ASSERT_NE(got, nullptr);
   EXPECT_EQ(got->pixels.get(), addr);
-  EXPECT_EQ(in.handle<Cam>().get()->pixels.get(), addr);
+  EXPECT_EQ(in.handle<"Cam">().get()->pixels.get(), addr);
   EXPECT_EQ(BigImage::copies.load(), 0);
 }
 
@@ -192,12 +192,12 @@ TEST(PortZeroCopy, FanoutSharesOneBuffer)
 
   BigImage img = make_image(3);
   const std::byte * addr = img.pixels.get();
-  src.send<Cam>(std::move(img));
-  ctrl.send<FanCtrl>(tact::FanoutControl{~std::uint64_t{0}});
+  src.send<"Cam">(std::move(img));
+  ctrl.send<"FanCtrl">(tact::FanoutControl{~std::uint64_t{0}});
   fan.run();
 
-  const BigImage * fa = a.get<ToA>();
-  const BigImage * fb = b.get<ToB>();
+  const BigImage * fa = a.get<"ToA">();
+  const BigImage * fb = b.get<"ToB">();
   ASSERT_NE(fa, nullptr);
   ASSERT_NE(fb, nullptr);
   EXPECT_EQ(fa->pixels.get(), addr);
@@ -221,12 +221,12 @@ TEST(PortZeroCopy, SelectorForwardsChosenBuffer)
   BigImage img1 = make_image(11);
   const std::byte * addr0 = img0.pixels.get();
   const std::byte * addr1 = img1.pixels.get();
-  s0.send<In0>(std::move(img0));
-  s1.send<In1>(std::move(img1));
-  ctrl.send<SelCtrl>(tact::SelectorControl{1});
+  s0.send<"In0">(std::move(img0));
+  s1.send<"In1">(std::move(img1));
+  ctrl.send<"SelCtrl">(tact::SelectorControl{1});
   sel.run();
 
-  const BigImage * got = p.get<Picked>();
+  const BigImage * got = p.get<"Picked">();
   ASSERT_NE(got, nullptr);
   EXPECT_EQ(got->id, 11);
   EXPECT_EQ(got->pixels.get(), addr1);
@@ -268,12 +268,12 @@ TEST(PortZeroCopy, LvalueSendCopiesAndChangesAddress)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
-  static_cast<tact::OutPort<BigImage, Cam> &>(src).send(img);
+  static_cast<tact::OutPort<BigImage, "Cam"> &>(src).send(img);
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic pop
 #endif
 
-  const BigImage * got = in.get<Cam>();
+  const BigImage * got = in.get<"Cam">();
   ASSERT_NE(got, nullptr);
   EXPECT_GE(BigImage::copies.load(), 1);
   EXPECT_NE(got->pixels.get(), addr);

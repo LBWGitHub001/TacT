@@ -11,7 +11,7 @@ DetectorModule::DetectorModule(Application & parent) : Base(parent) {}
 
 void DetectorModule::run()
 {
-  const ImageFrame * image = this->Port::get<tact::Topic<"RawImage">>();
+  const ImageFrame * image = get<"RawImage">();
   if (image == nullptr || image->id == last_id_) {
     return;
   }
@@ -26,7 +26,7 @@ void DetectorModule::run()
     out.pitch = 0.1;
     out.distance = 3.0;
   }
-  this->Port::send<tact::Topic<"ArmorObservations">>(std::move(out));
+  send<"ArmorObservations">(std::move(out));
 }
 
 }  // namespace fanout_app

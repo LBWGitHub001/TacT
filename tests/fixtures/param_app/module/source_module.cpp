@@ -19,7 +19,7 @@ SourceModule::SourceModule(Application & parent) : Base(parent) {}
 
 void SourceModule::init()
 {
-  CREATE_GLOBAL_BUS(parameter_);
+  InitBus(parameter_);
   const tact::ParamTable & params = parameter_.value();
   amplitude_ = &params.get("source.amplitude");
   hertz_ = &params.get("source.hertz");
@@ -35,7 +35,7 @@ void SourceModule::run()
              std::get<double>(*amplitude_) *
                std::sin(2.0 * kPi * std::get<double>(*hertz_) * static_cast<double>(n) * dt);
   ++n;
-  this->Port::send<tact::Topic<"RawSample">>(std::move(sample));
+  send<"RawSample">(std::move(sample));
 }
 
 }  // namespace param_app

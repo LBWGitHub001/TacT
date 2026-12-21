@@ -6,7 +6,7 @@ struct Topic {};
 struct Dummy : tact::Application<>
 {};
 
-struct OnlyOut : tact::Module<Dummy, tact::SelfTrigger, tact::OutPort<int, Topic>>
+struct OnlyOut : tact::Module<Dummy, tact::SelfTrigger, tact::TypedOutPort<int, Topic>>
 {};
 
 static_assert(tact::check_application<OnlyOut>());

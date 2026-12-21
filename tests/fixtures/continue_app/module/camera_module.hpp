@@ -15,10 +15,10 @@ struct Application;
 /// 周期相机（2ms）。每帧先把云台姿态按帧号写进 GlobalBus，再 send 图像，
 /// 保证下游 `at(帧号)` 一定能对上。`run()` 里不 sleep，节拍由 Timer 给。
 struct CameraModule : tact::Module<Application, tact::Timer<2, std::chrono::milliseconds>,
-                                   tact::OutPort<Frame, tact::Topic<"RawImage">>>
+                                   tact::OutPort<Frame, "RawImage">>
 {
   using Base = tact::Module<Application, tact::Timer<2, std::chrono::milliseconds>,
-                            tact::OutPort<Frame, tact::Topic<"RawImage">>>;
+                            tact::OutPort<Frame, "RawImage">>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);

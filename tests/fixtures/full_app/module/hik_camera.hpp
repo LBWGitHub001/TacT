@@ -19,9 +19,9 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct HikCamera : tact::Device<App, tact::OutPort<ImageFrame, tact::Topic<"RawImage">>>
+struct HikCamera : tact::Device<App, tact::OutPort<ImageFrame, "RawImage">>
 {
-  using Base = tact::Device<App, tact::OutPort<ImageFrame, tact::Topic<"RawImage">>>;
+  using Base = tact::Device<App, tact::OutPort<ImageFrame, "RawImage">>;
   using typename Base::Port;
 
   std::atomic<int> next_id{0};
@@ -77,7 +77,7 @@ struct HikCamera : tact::Device<App, tact::OutPort<ImageFrame, tact::Topic<"RawI
     frame.scene_rune = scene_rune.load();
     frame.scene_yaw = scene_yaw.load();
     frame.scene_pitch = scene_pitch.load();
-    this->Port::template send<tact::Topic<"RawImage">>(std::move(frame));
+    this->template send<"RawImage">(std::move(frame));
   }
 
   void loop()

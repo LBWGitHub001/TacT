@@ -11,7 +11,7 @@ DetectorModule::DetectorModule(Application & parent)
 
 void DetectorModule::run()
 {
-  const Frame * frame = this->Port::get<tact::Topic<"RawImage">>();
+  const Frame * frame = get<"RawImage">();
   if (frame == nullptr || frame->id == last_id_) {
     return;
   }
@@ -29,7 +29,7 @@ void DetectorModule::run()
   }
   const Solved solved = solver.apply(obs);
   Command cmd = aimer.apply(solved);
-  this->Port::send<tact::Topic<"AimCommand">>(std::move(cmd));
+  send<"AimCommand">(std::move(cmd));
   last_frame.store(frame->id);
 }
 

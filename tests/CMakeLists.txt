@@ -28,6 +28,7 @@ function(tact_gtest name)
   endif()
 endfunction()
 
+tact_gtest(api_v2_test unit/api_v2_test.cpp)
 tact_gtest(port_test unit/port_test.cpp)
 tact_gtest(binding_test unit/binding_test.cpp)
 tact_gtest(concurrency_test unit/concurrency_test.cpp)

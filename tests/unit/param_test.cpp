@@ -45,7 +45,7 @@ struct Reader : tact::Module<Host, tact::SelfTrigger>
 
   explicit Reader(Host & host) : Module(host) {}
 
-  void init() override { CREATE_GLOBAL_BUS(parameter_); }
+  void init() override { InitBus(parameter_); }
 
   Bus::ReadOnly parameter_;
 };

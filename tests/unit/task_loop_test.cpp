@@ -15,12 +15,12 @@ struct TopicLoop {};
 struct FakeApp : tact::Application<>
 {};
 
-struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::OutPort<int, TopicLoop>>
+struct Src : tact::Module<FakeApp, tact::SelfTrigger, tact::TypedOutPort<int, TopicLoop>>
 {
   using Module::Module;
 };
 
-struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicLoop>, tact::InPort<int, TopicLoop>>
+struct Dst : tact::Module<FakeApp, tact::InputTrigger<TopicLoop>, tact::TypedInPort<int, TopicLoop>>
 {
   using Module::Module;
 

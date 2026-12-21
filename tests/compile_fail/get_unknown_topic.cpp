@@ -6,7 +6,7 @@ struct U {};
 struct Dummy : tact::Application<>
 {};
 
-struct M : tact::Module<Dummy, tact::SelfTrigger, tact::InPort<int, T>>
+struct M : tact::Module<Dummy, tact::SelfTrigger, tact::TypedInPort<int, T>>
 {
   using Module::Module;
   void foo() { (void)get<U>(); }

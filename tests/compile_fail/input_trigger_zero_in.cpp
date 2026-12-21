@@ -7,7 +7,7 @@ struct Other {};
 struct Dummy : tact::Application<>
 {};
 
-struct Bad : tact::Module<Dummy, tact::InputTrigger<Missing>, tact::InPort<int, Other>>
+struct Bad : tact::Module<Dummy, tact::InputTrigger<Missing>, tact::TypedInPort<int, Other>>
 {};
 
 int main()

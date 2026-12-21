@@ -13,7 +13,7 @@
 namespace full_app
 {
 
-/// 串口。Module：`InputTrigger<tact::Topic<"SelectedCommand">>`
+/// 串口。Module：`tact::Listen<"SelectedCommand">`
 /// 听指令门铃；同一拍里收上行、发下行。
 ///
 /// 收发一体，只有这一条框架线程碰「库」（这里是假队列）。不要再起自持线程。
@@ -25,11 +25,11 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct Uart : tact::Module<App, tact::InputTrigger<tact::Topic<"SelectedCommand">>,
-                           tact::InPort<Command, tact::Topic<"SelectedCommand">>>
+struct Uart : tact::Module<App, tact::Listen<"SelectedCommand">,
+                           tact::InPort<Command, "SelectedCommand">>
 {
-  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"SelectedCommand">>,
-                            tact::InPort<Command, tact::Topic<"SelectedCommand">>>;
+  using Base = tact::Module<App, tact::Listen<"SelectedCommand">,
+                            tact::InPort<Command, "SelectedCommand">>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
 
@@ -47,9 +47,9 @@ struct Uart : tact::Module<App, tact::InputTrigger<tact::Topic<"SelectedCommand"
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(gimbal);
-    CREATE_GLOBAL_BUS(chassis);
-    CREATE_GLOBAL_BUS(referee);
+    this->InitBus(gimbal);
+    this->InitBus(chassis);
+    this->InitBus(referee);
   }
 
   /// 挂上假时钟后，run() 会按时钟提前下发 IMU。须在 `spin()` 前调用。
@@ -158,7 +158,7 @@ struct Uart : tact::Module<App, tact::InputTrigger<tact::Topic<"SelectedCommand"
       }
     }
 
-    const Command * cmd = this->Port::template get<tact::Topic<"SelectedCommand">>();
+    const Command * cmd = this->template get<"SelectedCommand">();
     if (cmd != nullptr && cmd->seq != last_seq_) {
       last_seq_ = cmd->seq;
       std::lock_guard<std::mutex> lock(mu_);

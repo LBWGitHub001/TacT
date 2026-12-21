@@ -18,9 +18,9 @@ namespace full_app
 /// @tparam OutTopic 本路输出 Topic
 /// @tparam Source 相机编号（0 / 1）
 template <typename App, typename OutTopic, int Source>
-struct UsbCamera : tact::Device<App, tact::OutPort<ImageFrame, OutTopic>>
+struct UsbCamera : tact::Device<App, tact::TypedOutPort<ImageFrame, OutTopic>>
 {
-  using Base = tact::Device<App, tact::OutPort<ImageFrame, OutTopic>>;
+  using Base = tact::Device<App, tact::TypedOutPort<ImageFrame, OutTopic>>;
   using typename Base::Port;
 
   std::atomic<int> next_id{0};

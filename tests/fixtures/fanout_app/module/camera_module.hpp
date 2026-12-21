@@ -15,10 +15,10 @@ struct Application;
 /// 周期相机（2ms）。图像走 Port 给检测，同时按帧号放进 GlobalBus 给 Debug 取回原图。
 /// `run()` 里不 sleep，节拍由 Timer 给。
 struct CameraModule : tact::Module<Application, tact::Timer<2, std::chrono::milliseconds>,
-                                   tact::OutPort<ImageFrame, tact::Topic<"RawImage">>>
+                                   tact::OutPort<ImageFrame, "RawImage">>
 {
   using Base = tact::Module<Application, tact::Timer<2, std::chrono::milliseconds>,
-                            tact::OutPort<ImageFrame, tact::Topic<"RawImage">>>;
+                            tact::OutPort<ImageFrame, "RawImage">>;
 
   /// @param parent 装配根
   explicit CameraModule(Application & parent);

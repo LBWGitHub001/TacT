@@ -20,7 +20,7 @@ struct Frame
 struct Host : tact::Application<>
 {};
 
-struct CamDev : tact::Device<Host, tact::OutPort<Frame, Cam>>
+struct CamDev : tact::Device<Host, tact::TypedOutPort<Frame, Cam>>
 {
   using Device::Device;
   int runs = 0;
@@ -30,7 +30,7 @@ struct CamDev : tact::Device<Host, tact::OutPort<Frame, Cam>>
   void run() override { ++runs; }
 };
 
-struct Sink : tact::Module<Host, tact::InputTrigger<Cam>, tact::InPort<Frame, Cam>>
+struct Sink : tact::Module<Host, tact::InputTrigger<Cam>, tact::TypedInPort<Frame, Cam>>
 {
   using Module::Module;
   int last = -1;
@@ -50,7 +50,7 @@ struct Sink : tact::Module<Host, tact::InputTrigger<Cam>, tact::InPort<Frame, Ca
 TEST(Device, LayerHasPortWithoutTriggerOrThread)
 {
   static_assert(std::is_same_v<typename CamDev::LayerType, tact::layer::Device>, "");
-  static_assert(std::is_base_of_v<tact::enable_port<tact::OutPort<Frame, Cam>>, CamDev>, "");
+  static_assert(std::is_base_of_v<tact::enable_port<tact::TypedOutPort<Frame, Cam>>, CamDev>, "");
   static_assert(!std::is_base_of_v<tact::enable_thread, CamDev>, "");
   static_assert(!std::is_base_of_v<tact::thread_capability, CamDev>, "");
   static_assert(!std::is_base_of_v<tact::trigger_capability, CamDev>, "");
@@ -86,9 +86,9 @@ struct Gimbal
 struct Fsm
 {};
 
-struct CamDevWithBus : tact::Device<Host, tact::OutPort<Frame, Cam>>
+struct CamDevWithBus : tact::Device<Host, tact::TypedOutPort<Frame, Cam>>
 {
-  using Base = tact::Device<Host, tact::OutPort<Frame, Cam>>;
+  using Base = tact::Device<Host, tact::TypedOutPort<Frame, Cam>>;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
 
@@ -99,8 +99,8 @@ struct CamDevWithBus : tact::Device<Host, tact::OutPort<Frame, Cam>>
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(gimbal);
-    CREATE_LOCAL_BUS(fsm);
+    InitBus(gimbal);
+    InitBus(fsm);
   }
 };
 
@@ -134,7 +134,7 @@ struct BusOnlyDev : tact::Device<Host>
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(gimbal);
+    InitBus(gimbal);
   }
 };
 

@@ -18,13 +18,13 @@ namespace full_app
 ///
 /// @tparam App 上层 App 层组件
 template <typename App>
-struct BuffTrackerModule : tact::Module<App, tact::InputTrigger<tact::Topic<"BuffObservations">>,
-                                        tact::InPort<RuneObs, tact::Topic<"BuffObservations">>,
-                                        tact::OutPort<Command, tact::Topic<"BuffCommand">>>
+struct BuffTrackerModule : tact::Module<App, tact::Listen<"BuffObservations">,
+                                        tact::InPort<RuneObs, "BuffObservations">,
+                                        tact::OutPort<Command, "BuffCommand">>
 {
-  using Base = tact::Module<App, tact::InputTrigger<tact::Topic<"BuffObservations">>,
-                            tact::InPort<RuneObs, tact::Topic<"BuffObservations">>,
-                            tact::OutPort<Command, tact::Topic<"BuffCommand">>>;
+  using Base = tact::Module<App, tact::Listen<"BuffObservations">,
+                            tact::InPort<RuneObs, "BuffObservations">,
+                            tact::OutPort<Command, "BuffCommand">>;
   using typename Base::Port;
   using typename Base::GlobalAccess;
   using typename Base::LocalAccess;
@@ -45,14 +45,14 @@ struct BuffTrackerModule : tact::Module<App, tact::InputTrigger<tact::Topic<"Buf
 
   void init() override
   {
-    CREATE_GLOBAL_BUS(gimbal);
-    CREATE_GLOBAL_BUS(referee);
-    CREATE_LOCAL_BUS(fsm);
+    this->InitBus(gimbal);
+    this->InitBus(referee);
+    this->InitBus(fsm);
   }
 
   void run() override
   {
-    const RuneObs * obs = this->Port::template get<tact::Topic<"BuffObservations">>();
+    const RuneObs * obs = this->template get<"BuffObservations">();
     if (obs == nullptr) {
       return;
     }
@@ -74,7 +74,7 @@ struct BuffTrackerModule : tact::Module<App, tact::InputTrigger<tact::Topic<"Buf
     if (mode == Mode::SmallBuff || mode == Mode::BigBuff) {
       Command c = plan.process.apply(out);
       c.seq = ++seq_;
-      this->Port::template send<tact::Topic<"BuffCommand">>(std::move(c));
+      this->template send<"BuffCommand">(std::move(c));
       this->parent().cmd_route.run();
       buff_cmds.fetch_add(1);
     } else {

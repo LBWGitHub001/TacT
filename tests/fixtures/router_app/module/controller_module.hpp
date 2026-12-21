@@ -15,12 +15,12 @@ struct Application;
 /// 持有线程的控制 Module。每拍 send 当前 mask / index（当作时钟）。
 struct ControllerModule
     : tact::Module<Application, tact::SelfTrigger,
-                   tact::OutPort<tact::FanoutControl, tact::Topic<"FrameRouteMask">>,
-                   tact::OutPort<tact::SelectorControl, tact::Topic<"FrameSelection">>>
+                   tact::OutPort<tact::FanoutControl, "FrameRouteMask">,
+                   tact::OutPort<tact::SelectorControl, "FrameSelection">>
 {
   using Base = tact::Module<Application, tact::SelfTrigger,
-                            tact::OutPort<tact::FanoutControl, tact::Topic<"FrameRouteMask">>,
-                            tact::OutPort<tact::SelectorControl, tact::Topic<"FrameSelection">>>;
+                            tact::OutPort<tact::FanoutControl, "FrameRouteMask">,
+                            tact::OutPort<tact::SelectorControl, "FrameSelection">>;
 
   std::atomic<std::uint64_t> mask{~std::uint64_t{0}};
   std::atomic<std::size_t> index{0};
@@ -29,8 +29,8 @@ struct ControllerModule
 
   void run() override
   {
-    this->Port::template send<tact::Topic<"FrameRouteMask">>(tact::FanoutControl{mask.load()});
-    this->Port::template send<tact::Topic<"FrameSelection">>(tact::SelectorControl{index.load()});
+    send<"FrameRouteMask">(tact::FanoutControl{mask.load()});
+    send<"FrameSelection">(tact::SelectorControl{index.load()});
   }
 };
 

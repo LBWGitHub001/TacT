@@ -10,7 +10,7 @@ PlannerModule::PlannerModule(Application & parent) : Base(parent) {}
 void PlannerModule::run()
 {
   runs.fetch_add(1);
-  const TargetFrame * target = this->Port::get<tact::Topic<"TrackedTarget">>();
+  const TargetFrame * target = get<"TrackedTarget">();
   if (target == nullptr) {
     return;
   }
@@ -27,7 +27,7 @@ void PlannerModule::run()
   cmd.yaw = target->valid ? target->yaw : 0.0;
   cmd.pitch = target->valid ? target->pitch : 0.0;
   cmd.seq = ++seq_;
-  this->Port::send<tact::Topic<"AimCommand">>(std::move(cmd));
+  send<"AimCommand">(std::move(cmd));
   planned.fetch_add(1);
 }
 

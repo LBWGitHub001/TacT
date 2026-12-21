@@ -16,11 +16,11 @@ struct Application;
 ///
 /// 慢不会拖累主链：Tracker 的 tact::Topic<"DebugTarget"> 槽只留最新一份，来不及处理的帧被覆盖，
 /// 所以本模块看到的 frame_id 会跳号，`skipped` 记下漏掉的帧数。
-struct DebugPlotModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"DebugTarget">>,
-                                      tact::InPort<TargetFrame, tact::Topic<"DebugTarget">>>
+struct DebugPlotModule : tact::Module<Application, tact::Listen<"DebugTarget">,
+                                      tact::InPort<TargetFrame, "DebugTarget">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"DebugTarget">>,
-                            tact::InPort<TargetFrame, tact::Topic<"DebugTarget">>>;
+  using Base = tact::Module<Application, tact::Listen<"DebugTarget">,
+                            tact::InPort<TargetFrame, "DebugTarget">>;
 
   /// @param parent 装配根
   explicit DebugPlotModule(Application & parent);

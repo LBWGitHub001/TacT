@@ -19,7 +19,7 @@ struct Resp
 struct App : tact::Application<>
 {};
 
-struct Echo : tact::Server<App, int, Req, int, Resp>
+struct Echo : tact::Server<App, int, "Req", int, "Resp">
 {
   using Server::Server;
   int serve(const int & x) override { return x + 10; }
@@ -28,8 +28,8 @@ struct Echo : tact::Server<App, int, Req, int, Resp>
 struct Caller : tact::Module<
                   App,
                   tact::Timer<1>,
-                  tact::ResponsePort<int, Req>,
-                  tact::RequestPort<int, Resp>>
+                  tact::ResponsePort<int, "Req">,
+                  tact::RequestPort<int, "Resp">>
 {
   using Module::Module;
   std::atomic<int> last{-1};
@@ -37,11 +37,11 @@ struct Caller : tact::Module<
 
   void run() override
   {
-    if (const int * r = this->Port::take<Resp>()) {
+    if (const int * r = take<"Resp">()) {
       last = *r;
     }
     if (sent < 3) {
-      this->Port::deliver<Req>(int{sent});
+      deliver<"Req">(int{sent});
       ++sent;
     }
   }
@@ -68,14 +68,14 @@ TEST(Server, StopUnblocksDeliver)
 {
   App app;
   Echo server(app);
-  struct Sender : tact::Module<App, tact::SelfTrigger, tact::ResponsePort<int, Req>>
+  struct Sender : tact::Module<App, tact::SelfTrigger, tact::ResponsePort<int, "Req">>
   {
     using Module::Module;
   };
   Sender sender(app);
   std::atomic<bool> returned{false};
   std::thread th([&] {
-    sender.deliver<Req>(1);
+    sender.deliver<"Req">(1);
     returned.store(true);
   });
   std::this_thread::sleep_for(std::chrono::milliseconds(30));

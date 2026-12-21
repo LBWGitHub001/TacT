@@ -12,13 +12,13 @@ namespace fanout_app
 struct Application;
 
 /// 假检测：按场景描述直接给出装甲板，不跑模型。按帧号去重，重复 run 不重发。
-struct DetectorModule : tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
-                                     tact::InPort<ImageFrame, tact::Topic<"RawImage">>,
-                                     tact::OutPort<Detection, tact::Topic<"ArmorObservations">>>
+struct DetectorModule : tact::Module<Application, tact::Listen<"RawImage">,
+                                     tact::InPort<ImageFrame, "RawImage">,
+                                     tact::OutPort<Detection, "ArmorObservations">>
 {
-  using Base = tact::Module<Application, tact::InputTrigger<tact::Topic<"RawImage">>,
-                            tact::InPort<ImageFrame, tact::Topic<"RawImage">>,
-                            tact::OutPort<Detection, tact::Topic<"ArmorObservations">>>;
+  using Base = tact::Module<Application, tact::Listen<"RawImage">,
+                            tact::InPort<ImageFrame, "RawImage">,
+                            tact::OutPort<Detection, "ArmorObservations">>;
 
   /// @param parent 装配根
   explicit DetectorModule(Application & parent);

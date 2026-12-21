@@ -13,12 +13,12 @@ DebugPlotModule::DebugPlotModule(Application & parent) : Base(parent) {}
 
 void DebugPlotModule::init()
 {
-  CREATE_GLOBAL_BUS(images_);
+  InitBus(images_);
 }
 
 void DebugPlotModule::run()
 {
-  const TargetFrame * target = this->Port::get<tact::Topic<"DebugTarget">>();
+  const TargetFrame * target = get<"DebugTarget">();
   if (target == nullptr || target->frame_id == last_id_) {
     return;
   }

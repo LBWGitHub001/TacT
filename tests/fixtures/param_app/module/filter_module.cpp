@@ -11,13 +11,13 @@ FilterModule::FilterModule(Application & parent) : Base(parent) {}
 
 void FilterModule::init()
 {
-  CREATE_GLOBAL_BUS(parameter_);
+  InitBus(parameter_);
   r_yaw_ = &parameter_.value().get("ekf.r_yaw");
 }
 
 void FilterModule::run()
 {
-  const Sample * in = this->Port::get<tact::Topic<"RawSample">>();
+  const Sample * in = get<"RawSample">();
   if (in == nullptr) {
     return;
   }
@@ -27,7 +27,7 @@ void FilterModule::run()
   out.n = in->n;
   out.x = last;
   ++runs;
-  this->Port::send<tact::Topic<"FilteredSample">>(std::move(out));
+  send<"FilteredSample">(std::move(out));
 }
 
 }  // namespace param_app
