@@ -63,7 +63,7 @@ struct StereoSource : tact::Module<Host, tact::Timer<1000>,
 };
 
 /// 让两个设备并发发布帧号，配对后再处理。
-using Application = tact::System<LeftCamera, RightCamera, Stereo, StereoSource>;
+using Application = tact::Application<LeftCamera, RightCamera, Stereo, StereoSource>;
 
 } // namespace lesson_27_stereo
 

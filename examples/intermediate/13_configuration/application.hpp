@@ -47,9 +47,10 @@ struct Tracker : tact::Module<Host, tact::Listen<"Exposure">,
 };
 
 /// 两个模块读取同一张表的不同子键。
-struct Application : tact::System<tact::Parameter<Host>, Camera, Tracker>
+using AppBase = tact::Application<tact::Parameter<Host>, Camera, Tracker>;
+struct Application : AppBase
 {
-  Application() : System(tact::componentArgs<tact::Parameter<Host>>(
+  Application() : AppBase(tact::componentArgs<tact::Parameter<Host>>(
     "camera:\n  exposure: 8\ntracker:\n  threshold: 4\n")) {}
 };
 

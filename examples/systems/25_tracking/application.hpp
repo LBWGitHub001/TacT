@@ -92,7 +92,7 @@ struct Replay : tact::Module<Host, tact::Timer<333>,
 };
 
 /// 用局部状态记录连续命中，模拟丢失后的复位。
-using Application = tact::System<Camera, Detector, Tracker, Replay>;
+using Application = tact::Application<Camera, Detector, Tracker, Replay>;
 
 } // namespace lesson_25_tracking
 

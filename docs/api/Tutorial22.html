@@ -158,9 +158,10 @@
 };
 
 <span class="hljs-comment">/// 参数快照发布后再发送版本号，唤醒读者。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;tact::Parameter&lt;Host&gt;, Update, Monitor&gt;
+<span class="hljs-keyword">using</span> AppBase = tact::Application&lt;tact::Parameter&lt;Host&gt;, Update, Monitor&gt;;
+<span class="hljs-keyword">struct</span> Application : AppBase
 {
-  Application() : System(tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(
+  Application() : AppBase(tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(
     <span class="hljs-string">&quot;gain: 3\n&quot;</span>)) {}
 };
 

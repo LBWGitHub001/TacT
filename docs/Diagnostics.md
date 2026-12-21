@@ -10,7 +10,7 @@ TacT 2.0 的诊断目标是让使用者能回答三个问题：**哪个组件出
 
 在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。
 
-在 System 声明的组件中用 static constexpr bool initial_event = true 声明启动事件。此声明只影响编译期分析，init 必须真的发送。SDK 回调可在相应模块设置 external_event_source = true，此时 app.startup_unverified() 返回 true。外部事件是否到达仍需验证。
+在 Application 声明的组件中用 static constexpr bool initial_event = true 声明启动事件。此声明只影响编译期分析，init 必须真的发送。SDK 回调可在相应模块设置 external_event_source = true，此时 app.startup_unverified() 返回 true。外部事件是否到达仍需验证。
 
 在 app.init() 前配置 app.diagnostics，运行中不要修改策略。OFF 关闭可选告警，DEBUG 输出到标准错误流，STRICT 默认将运行与启动告警升级为异常。escalate 非空时只升级列出的编号。suppress 优先，模块自身可豁免 W1004 和 W2002。W1001 是编译器的弃用提示，受编译选项控制。
 
@@ -57,11 +57,11 @@ app.spin();
 
 编译期只分析声明中确实可见的事实。C++20 不能通用地枚举任意类的普通成员，也不能用模板推断任意函数体是否阻塞。设计上应让装配、检查和结构图共用同一份组件描述，按实例区分同类型组件。保留手工成员装配时，在启动阶段对照实际组件树，漏检的部分必须标为“未验证”。
 
-System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。旧接口 check_application 只检查传入的组件列表。
+Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。旧接口 check_application 只检查传入的组件列表。
 
 ### 组件依赖和事件等待
 
-System 对缺失依赖、重复类型、循环依赖和未声明的 getComponent 访问给出编译期提示。构造参数不匹配时查 TACT-E3009。Depends 决定装配次序，Listen 决定模块何时运行。反馈消息可以有首帧，直接组件依赖必须无环。
+Application 对缺失依赖、重复类型、循环依赖和未声明的 getComponent 访问给出编译期提示。构造参数不匹配时查 TACT-E3009。Depends 约束构造次序，端口关系提供排序偏好，Listen 决定模块何时运行。反馈消息可以有首帧，直接组件依赖必须无环。
 
 ## 如何读一条诊断
 

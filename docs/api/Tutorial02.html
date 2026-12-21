@@ -79,7 +79,7 @@
           <ol>
             <li>在 Source 声明 OutPort，在 Receiver 声明 InPort。两端使用相同的 int 和 RawSample。</li>
             <li>
-              Source 发送 7。Receiver 先检查 get 返回的指针，再把值复制到 result。尝试从 System 的类型列表中去掉 Receiver，重新编译并查找 TACT-E1002。
+              注意 <code>Application&lt;Receiver, Source&gt;</code> 把接收端写在前面。框架解析 RawSample 的端口方向，仍先构造 Source。Source 发送 7。Receiver 先检查 get 返回的指针，再把值复制到 result。尝试从 Application 的类型列表中去掉 Receiver，重新编译并查找 TACT-E1002。
             </li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
@@ -137,8 +137,8 @@
   }
 };
 
-<span class="hljs-comment">/// 用同一载荷和 Topic 配对两个端口。</span>
-<span class="hljs-keyword">using</span> Application = tact::System&lt;Source, Receiver&gt;;
+<span class="hljs-comment">/// 刻意先写接收端。框架按 RawSample 的流向先构造 Source。</span>
+<span class="hljs-keyword">using</span> Application = tact::Application&lt;Receiver, Source&gt;;
 
 } <span class="hljs-comment">// namespace lesson_02_ports</span>
 

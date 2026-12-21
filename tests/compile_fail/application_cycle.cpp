@@ -1,4 +1,4 @@
-#include "tact/component/system.hpp"
+#include "tact/component/application.hpp"
 #include "tact/component/module.hpp"
 #include "tact/trigger/input_trigger.hpp"
 
@@ -19,7 +19,7 @@ struct B : tact::Module<
                tact::OutPort<int, "B">>
 {};
 
-struct BrokenSystem : tact::System<A, B>
+struct BrokenApplication : tact::Application<A, B>
 {};
 
 int main() {}

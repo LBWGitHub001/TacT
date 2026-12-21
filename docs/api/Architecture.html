@@ -58,7 +58,7 @@
         </div>
         <h1>总体架构</h1>
         <article>
-          <p>在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。2.0 核心机制的设计目标和检查边界见<a href="Diagnostics.html">诊断与错误码</a>。</p>
+          <p>在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。2.0 核心机制的设计目标和检查边界见<a href="Diagnostics.html">诊断与错误码</a>。</p>
           <p>
             TACT：
             <strong>Topics Are Compile-time Types.</strong>
@@ -503,7 +503,7 @@
                     <code>spin</code>
                     /
                     <code>struct_info</code>
-                    在 IPlugin 上。应用根继承 <code>tact::System&lt;直接子组件...&gt;</code>
+                    在 IPlugin 上。应用根使用 <code>tact::Application&lt;直接子组件...&gt;</code>
                     。见
                     <a href="Encapsulation.html">Encapsulation.md</a>
                     。

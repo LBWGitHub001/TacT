@@ -46,7 +46,7 @@ struct Aim : tact::Module<Host, tact::Listen<"FrameTime">,
 };
 
 /// 使用采集时间查询对应姿态。
-using Application = tact::System<Imu, Aim>;
+using Application = tact::Application<Imu, Aim>;
 
 } // namespace lesson_11_timestamp
 

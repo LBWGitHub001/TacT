@@ -14,7 +14,7 @@ cmake --build build --target lesson_01_hello
 
 第 01 课展示自动构造，第 24 课展示 `Depends<Camera>`，第 35 课展示派生 App。调用 `app.getComponent<T>()` 可取得当前应用的组件引用。
 
-普通课程在 `application.hpp` 中通过 `tact::System<...>` 声明全部直接组件，`main.cpp` 演示调度并校验结果。第 12、13、22 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
+普通课程在 `application.hpp` 中通过 `tact::Application<...>` 声明全部直接组件，`main.cpp` 演示调度并校验结果。第 12、13、22 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
 
 ## 基础入门
 

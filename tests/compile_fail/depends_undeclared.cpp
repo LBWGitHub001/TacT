@@ -6,4 +6,4 @@ struct B : tact::Module<Host, tact::Timer<1>>
   using Module::Module;
   void run() override { (void)getComponent<A>(); }
 };
-int main() { tact::System<A, B> app; }
+int main() { tact::Application<A, B> app; }

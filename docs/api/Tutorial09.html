@@ -144,7 +144,7 @@
 };
 
 <span class="hljs-comment">/// 一个模块写入姿态，另一个模块只读访问。</span>
-<span class="hljs-keyword">using</span> Application = tact::System&lt;Imu, Aim&gt;;
+<span class="hljs-keyword">using</span> Application = tact::Application&lt;Imu, Aim&gt;;
 
 } <span class="hljs-comment">// namespace lesson_09_global_bus</span>
 
@@ -162,7 +162,7 @@ yaw=16
 yaw=23
 yaw=24</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>交换 System 中两个类型的顺序，确认 Aim 仍会等到 PoseReady 才读取姿态。</p>
+          <p>交换 Application 中两个类型的顺序，确认 Aim 仍会等到 PoseReady 才读取姿态。</p>
           <h2 id="debug">排错提示</h2>
           <p>创建总线不会自动产生样本。首次写入前 latest 可能返回空指针。</p>
         </article>

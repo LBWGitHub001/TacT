@@ -48,7 +48,7 @@ struct Client : tact::Module<Host, tact::Timer<50>, tact::ResponsePort<int, "Exp
 };
 
 /// 通过可靠端口回传相机实际采用的曝光值。
-using Application = tact::System<Client, ExposureServer>;
+using Application = tact::Application<Client, ExposureServer>;
 
 } // namespace lesson_17_service
 

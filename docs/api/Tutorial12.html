@@ -78,7 +78,7 @@
             />
           </a>
           <ol>
-            <li>找到 componentArgs 传入的 YAML 字符串。System 将宿主和配置一并传给 Parameter 的构造函数，再创建 Gain。</li>
+            <li>找到 componentArgs 传入的 YAML 字符串。Application 将宿主和配置一并传给 Parameter 的构造函数，再创建 Gain。</li>
             <li>在 init 中调用 initParam(params)，在 run 中用 params.get&lt;int&gt;(&quot;gain&quot;) 读出增益。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
@@ -130,9 +130,10 @@
 };
 
 <span class="hljs-comment">/// 从内嵌配置取出整数增益。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;tact::Parameter&lt;Host&gt;, Gain&gt;
+<span class="hljs-keyword">using</span> AppBase = tact::Application&lt;tact::Parameter&lt;Host&gt;, Gain&gt;;
+<span class="hljs-keyword">struct</span> Application : AppBase
 {
-  Application() : System(tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(
+  Application() : AppBase(tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(
     <span class="hljs-string">&quot;gain: 3\n&quot;</span>)) {}
 };
 

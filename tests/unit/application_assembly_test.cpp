@@ -17,9 +17,9 @@ struct Boot : tact::Initial<Host>
   using Initial::Initial;
 };
 
-TEST(System, MissingPortlessComponentPreventsInitialization)
+TEST(ApplicationAssembly, MissingPortlessComponentPreventsInitialization)
 {
-  tact::ManualSystem<Driver, Boot> app;
+  tact::ManualApplication<Driver, Boot> app;
   Driver driver(app);
   try {
     app.init();
@@ -33,9 +33,9 @@ TEST(System, MissingPortlessComponentPreventsInitialization)
   EXPECT_EQ(driver.starts, 1);
 }
 
-TEST(System, UndeclaredChildAndDuplicateAreRejected)
+TEST(ApplicationAssembly, UndeclaredChildAndDuplicateAreRejected)
 {
-  tact::ManualSystem<Driver> app;
+  tact::ManualApplication<Driver> app;
   Driver first(app);
   {
     Boot extra(app);
@@ -48,9 +48,9 @@ TEST(System, UndeclaredChildAndDuplicateAreRejected)
   EXPECT_NO_THROW(app.init());
 }
 
-TEST(System, MultiplicityAndOrderAreLocalToEachInstance)
+TEST(ApplicationAssembly, MultiplicityAndOrderAreLocalToEachInstance)
 {
-  tact::ManualSystem<Driver, Driver, Boot> a, b;
+  tact::ManualApplication<Driver, Driver, Boot> a, b;
   Boot boot_a(a), boot_b(b);
   Driver first(a), second(a), other(b);
   EXPECT_NO_THROW(a.init());
@@ -59,9 +59,9 @@ TEST(System, MultiplicityAndOrderAreLocalToEachInstance)
   EXPECT_NO_THROW(b.init());
 }
 
-TEST(System, RechecksAssemblyBeforeStartingThreads)
+TEST(ApplicationAssembly, RechecksAssemblyBeforeStartingThreads)
 {
-  tact::ManualSystem<Driver> app;
+  tact::ManualApplication<Driver> app;
   {
     Driver worker(app);
     app.init();
@@ -87,9 +87,9 @@ struct Client : tact::Module<Host, tact::Timer<100>, tact::Depends<Middle, Drive
   void init() override { ready = getComponent<Middle>().started; }
 };
 
-TEST(System, AutomaticDependencyOrderAndIsolation)
+TEST(ApplicationAssembly, AutomaticDependencyOrderAndIsolation)
 {
-  using App = tact::System<Client, Middle, Driver>;
+  using App = tact::Application<Client, Middle, Driver>;
   App a, b;
   a.init();
   EXPECT_TRUE(a.getComponent<Client>().ready);
@@ -109,11 +109,11 @@ struct Configured : tact::Initial<Host>
   std::string text;
 };
 
-TEST(System, DerivedAppAndTypedArguments)
+TEST(ApplicationAssembly, DerivedAppAndTypedArguments)
 {
-  struct App : tact::System<Driver, Configured>
+  struct App : tact::Application<Driver, Configured>
   {
-    App() : System(tact::componentArgs<Configured>(42, "gain")) {}
+    App() : Application(tact::componentArgs<Configured>(42, "gain")) {}
     int application_state = 3;
   };
   App app;
@@ -127,7 +127,7 @@ TEST(System, DerivedAppAndTypedArguments)
 
 namespace
 {
-TEST(System, ConstructionAndDestructionRespectDependencies)
+TEST(ApplicationAssembly, ConstructionAndDestructionRespectDependencies)
 {
   struct TraceHost : tact::Application<>
   {
@@ -149,9 +149,77 @@ TEST(System, ConstructionAndDestructionRespectDependencies)
   };
   std::string trace;
   {
-    tact::System<User, Owner> app(tact::componentArgs<Owner>(&trace));
+    tact::Application<User, Owner> app(tact::componentArgs<Owner>(&trace));
     EXPECT_EQ(trace, "OU");
   }
   EXPECT_EQ(trace, "OUuo");
+}
+}  // namespace
+
+namespace
+{
+struct Trace : tact::Application<>
+{
+  std::string events;
+};
+
+struct Producer : tact::Module<Trace, tact::Timer<1>, tact::OutPort<int, "Start">>
+{
+  explicit Producer(Trace & host) : Module(host) { host.events += "P"; }
+  void init() override { parent().events += "p"; }
+};
+
+struct Relay : tact::Module<Trace, tact::Listen<"Start">, tact::InPort<int, "Start">,
+                            tact::OutPort<int, "End">>
+{
+  explicit Relay(Trace & host) : Module(host) { host.events += "R"; }
+  void init() override { parent().events += "r"; }
+};
+
+struct Sink : tact::Module<Trace, tact::Timer<1>, tact::InPort<int, "End">>
+{
+  explicit Sink(Trace & host) : Module(host) { host.events += "S"; }
+  void init() override { parent().events += "s"; }
+};
+
+TEST(ApplicationAssembly, ReversedInputListUsesDataflowEvenForPolledPorts)
+{
+  tact::Application<Sink, Relay, Producer> app;
+  EXPECT_EQ(app.events, "PRS");
+  app.init();
+  EXPECT_EQ(app.events, "PRSprs");
+}
+
+TEST(ApplicationAssembly, ExplicitLifetimeDependencyOverridesPortPreference)
+{
+  struct Source : tact::Module<Trace, tact::Timer<1>, tact::OutPort<int, "End">,
+                               tact::Depends<Sink>>
+  {
+    explicit Source(Trace & host) : Module(host) { host.events += "P"; }
+  };
+  tact::Application<Source, Sink> app;
+  EXPECT_EQ(app.events, "SP");
+  app.init();
+  EXPECT_EQ(&app.getComponent<Source>().getComponent<Sink>(), &app.getComponent<Sink>());
+}
+
+TEST(ApplicationAssembly, FeedbackWithTimerDoesNotFormConstructionCycle)
+{
+  struct Tick : tact::Module<Trace, tact::Timer<1>, tact::OutPort<int, "Start">,
+                             tact::InPort<int, "End">>
+  {
+    explicit Tick(Trace & host) : Module(host) { host.events += "T"; }
+  };
+  tact::Application<Tick, Relay> app;
+  EXPECT_EQ(app.events, "TR");
+  EXPECT_NO_THROW(app.init());
+}
+
+TEST(ApplicationAssembly, LegacyMixinRootStillWorks)
+{
+  struct Options { int limit = 5; };
+  tact::Application<Options> root;
+  EXPECT_EQ(root.limit, 5);
+  EXPECT_NO_THROW(root.init());
 }
 }  // namespace

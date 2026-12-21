@@ -12,7 +12,15 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
 在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。
 
-System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
+Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
+
+### Application 怎样排序
+
+例如 `Application<Sink, Relay, Source>` 中，Source 发布 A，Relay 读取 A 并发布 B，Sink 读取 B。即使 Sink 最先写入类型列表，构造与初始化仍按 Source → Relay → Sink 执行。由 Timer 主动读取的输入也参与排序。
+
+每一步先排除 Depends 尚未满足的组件。在其余组件中，优先选取所有输入生产者都已构造的第一个组件。如果数据反馈使所有候选都有尚未构造的上游，则选取首个满足 Depends 的候选。没有这样的候选表示显式依赖成环，编译失败。检查首个唤醒事件的 E6001 仍独立执行。
+
+构造次序不控制工作线程的运行先后。框架无法从函数体推断 SDK 回调、总线读写和参数初始化之间的业务约束。需要保证某组件先初始化时，用 Depends 明确表达。组件之间的 getComponent 引用在全部构造后绑定，最早在 init 中使用。
 
 ## 组件
 
@@ -118,7 +126,7 @@ flowchart TB
 
 | 层 | 职责 |
 |----|------|
-| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Device / Router / Initial，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`init()` 串行走整树。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。应用根继承 `tact::System<直接子组件...>`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Device / Router / Initial，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`init()` 串行走整树。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。应用根使用 `tact::Application<直接子组件...>`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。一律混 `enable_thread`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()`；Bus 绑定用 `CREATE_GLOBAL_BUS(slot)`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | Module 框架线程的停车位。`enable_trigger<Derived, Trig>` 只存在于 Module。契约：自触发、输入、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)、[Axioms.md](Axioms.md)。 |
 | enable_thread | 声明框架线程。只有 Module 可混入。`Application::spin()` 只给带此能力的直接子组件开线程并 join。见 [Thread.md](Thread.md)。 |

@@ -44,7 +44,7 @@ struct PulseSource : tact::Module<Host, tact::Timer<500>,
 };
 
 /// 把两个外部脉冲合成一个唤醒事件。
-using Application = tact::System<Capture, PulseSource>;
+using Application = tact::Application<Capture, PulseSource>;
 
 } // namespace lesson_20_custom_trigger
 

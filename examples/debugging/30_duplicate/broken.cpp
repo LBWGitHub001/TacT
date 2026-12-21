@@ -6,7 +6,7 @@ namespace lesson_30_duplicate
 /// Archive 仍听 BackupFrame，日志里可能还有 [TACT-E1001]。先把第二个生产者改回 BackupFrame。
 using Duplicate =
     tact::Module<Host, tact::SelfTrigger, tact::OutPort<int, "MainFrame">>;
-struct BrokenApplication : tact::System<Primary, Duplicate, Preview, Archive>
+struct BrokenApplication : tact::Application<Primary, Duplicate, Preview, Archive>
 {};
 }  // namespace lesson_30_duplicate
 

@@ -83,10 +83,10 @@ tests/                   单元、集成、编译失败测试及私有夹具
 
 ## 声明系统
 
-[第 24 课](docs/api/Tutorial24.html)用 `tact::System<Camera, Fusion, Imu>` 声明完整装配。System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
+[第 24 课](docs/api/Tutorial24.html)用 `tact::Application<Camera, Fusion, Imu>` 声明完整装配。Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
 
 ```cpp
-using App = tact::System<Camera, Fusion, Imu>;
+using App = tact::Application<Camera, Fusion, Imu>;
 
 int main()
 {

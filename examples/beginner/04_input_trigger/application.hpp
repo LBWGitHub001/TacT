@@ -36,7 +36,7 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawSample">,
 };
 
 /// 让接收线程等待新样本。
-using Application = tact::System<Source, Receiver>;
+using Application = tact::Application<Source, Receiver>;
 
 } // namespace lesson_04_input_trigger
 

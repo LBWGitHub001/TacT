@@ -152,9 +152,10 @@
 };
 
 <span class="hljs-comment">/// 两个模块读取同一张表的不同子键。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;tact::Parameter&lt;Host&gt;, Camera, Tracker&gt;
+<span class="hljs-keyword">using</span> AppBase = tact::Application&lt;tact::Parameter&lt;Host&gt;, Camera, Tracker&gt;;
+<span class="hljs-keyword">struct</span> Application : AppBase
 {
-  Application() : System(tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(
+  Application() : AppBase(tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(
     <span class="hljs-string">&quot;camera:\n  exposure: 8\ntracker:\n  threshold: 4\n&quot;</span>)) {}
 };
 

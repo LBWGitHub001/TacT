@@ -154,7 +154,7 @@ struct Replay : tact::Module<Host, tact::Timer<250>,
 };
 
 /// 组合设备、初始化、同步过程、两级总线与下行指令。
-using Application = tact::System<Home, Camera, Detector, UartSink, Replay>;
+using Application = tact::Application<Home, Camera, Detector, UartSink, Replay>;
 
 } // namespace lesson_28_auto_aim
 

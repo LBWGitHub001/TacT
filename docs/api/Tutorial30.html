@@ -185,7 +185,7 @@
 };
 
 <span class="hljs-comment">/// 为两个输出分配独立的语义 Topic。</span>
-<span class="hljs-keyword">using</span> Application = tact::System&lt;Primary, Backup, Preview, Archive&gt;;
+<span class="hljs-keyword">using</span> Application = tact::Application&lt;Primary, Backup, Preview, Archive&gt;;
 
 } <span class="hljs-comment">// namespace lesson_30_duplicate</span>
 
@@ -200,7 +200,7 @@
 <span class="hljs-comment">/// Archive 仍听 BackupFrame，日志里可能还有 [TACT-E1001]。先把第二个生产者改回 BackupFrame。</span>
 <span class="hljs-keyword">using</span> Duplicate =
     tact::Module&lt;Host, tact::SelfTrigger, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MainFrame&quot;</span>&gt;&gt;;
-<span class="hljs-keyword">struct</span> BrokenApplication : tact::System&lt;Primary, Duplicate, Preview, Archive&gt;
+<span class="hljs-keyword">struct</span> BrokenApplication : tact::Application&lt;Primary, Duplicate, Preview, Archive&gt;
 {};
 }  <span class="hljs-comment">// namespace lesson_30_duplicate</span>
 

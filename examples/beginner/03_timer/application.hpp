@@ -25,7 +25,7 @@ struct Metronome : tact::Module<Host, tact::Timer<100>>
 };
 
 /// 让 Timer 唤醒模块并定期报告拍数。
-using Application = tact::System<Metronome>;
+using Application = tact::Application<Metronome>;
 
 } // namespace lesson_03_timer
 

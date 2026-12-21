@@ -62,7 +62,7 @@ struct Recorder : tact::Module<Host, tact::Listen<"RecordFrame">,
 };
 
 /// 分别向显示和录像端发送同一帧号。
-using Application = tact::System<Camera, Preview, Recorder>;
+using Application = tact::Application<Camera, Preview, Recorder>;
 
 } // namespace lesson_14_outputs
 

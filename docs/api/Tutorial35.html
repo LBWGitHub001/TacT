@@ -154,7 +154,7 @@
 };
 
 <span class="hljs-comment">/// 用相同 Topic 的两个装配实例验证独立接线和状态。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Receiver&gt;
+<span class="hljs-keyword">struct</span> Application : tact::Application&lt;Camera, Receiver&gt;
 {
   <span class="hljs-keyword">void</span> configure(<span class="hljs-keyword">int</span> frames, <span class="hljs-keyword">int</span> divider, std::string label)
   {

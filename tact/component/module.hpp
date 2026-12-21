@@ -28,21 +28,21 @@ class Module : public Plugin<
                  Parent,
                  layer::Module,
                  enable_trigger<Module<Parent, Trig, Ports...>, Trig>,
-                 typename system_detail::ModulePorts<Ports...>::Port,
+                 typename assembly_detail::ModulePorts<Ports...>::Port,
                  enable_memory<Local>,
                  enable_bus<Module<Parent, Trig, Ports...>, Global>,
                  enable_bus<Module<Parent, Trig, Ports...>, Local>,
                  enable_thread>,
-               public system_detail::ModuleAccess<Ports...>,
+               public assembly_detail::ModuleAccess<Ports...>,
                public enable_bus_init<Module<Parent, Trig, Ports...>>
 {
-  static_assert(system_detail::ModulePorts<Ports...>::template check<Trig>(), "Module 契约不满足");
+  static_assert(assembly_detail::ModulePorts<Ports...>::template check<Trig>(), "Module 契约不满足");
 
   using Base = Plugin<
     Parent,
     layer::Module,
     enable_trigger<Module<Parent, Trig, Ports...>, Trig>,
-    typename system_detail::ModulePorts<Ports...>::Port,
+    typename assembly_detail::ModulePorts<Ports...>::Port,
     enable_memory<Local>,
     enable_bus<Module<Parent, Trig, Ports...>, Global>,
     enable_bus<Module<Parent, Trig, Ports...>, Local>,
@@ -52,7 +52,7 @@ class Module : public Plugin<
   /// 本 Module 的 Trigger。`wait` / `period` / `notify` 必须写 `this->Trigger::`。
   using Trigger = Trig;
   using TriggerType = Trigger;
-  using Port = typename system_detail::ModulePorts<Ports...>::Port;
+  using Port = typename assembly_detail::ModulePorts<Ports...>::Port;
   using PortsTuple = typename Port::PortsTuple;
   using TriggerBase = enable_trigger<Module<Parent, Trig, Ports...>, Trig>;
   using GlobalAccess = enable_bus<Module<Parent, Trig, Ports...>, Global>;
@@ -158,7 +158,7 @@ class Module : public Plugin<
   // instantiating two additional port queries for the same bad input.
   static constexpr bool valid_drive = [] {
     if constexpr (has_drive_topic_v<Trig>)
-      return system_detail::ModulePorts<Ports...>::template has_input<typename Trig::DriveTopic>();
+      return assembly_detail::ModulePorts<Ports...>::template has_input<typename Trig::DriveTopic>();
     return true;
   }();
 

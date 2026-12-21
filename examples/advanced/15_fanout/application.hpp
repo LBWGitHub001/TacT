@@ -67,7 +67,7 @@ struct FrameSource
 };
 
 /// 改变掩码让两路分别接收不同帧。
-using Application = tact::System<Split, Preview, Recorder, FrameSource>;
+using Application = tact::Application<Split, Preview, Recorder, FrameSource>;
 
 } // namespace lesson_15_fanout
 

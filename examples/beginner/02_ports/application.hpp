@@ -35,8 +35,8 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawSample">,
   }
 };
 
-/// 用同一载荷和 Topic 配对两个端口。
-using Application = tact::System<Source, Receiver>;
+/// 刻意先写接收端。框架按 RawSample 的流向先构造 Source。
+using Application = tact::Application<Receiver, Source>;
 
 } // namespace lesson_02_ports
 

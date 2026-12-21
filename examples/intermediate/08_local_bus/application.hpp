@@ -36,7 +36,7 @@ struct Tracker : tact::Module<Host, tact::Timer<500>>
 };
 
 /// 让过程更新模块持有的局部计数。
-using Application = tact::System<Tracker>;
+using Application = tact::Application<Tracker>;
 
 } // namespace lesson_08_local_bus
 

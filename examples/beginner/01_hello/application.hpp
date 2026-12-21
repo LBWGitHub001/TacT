@@ -23,7 +23,7 @@ struct Heartbeat : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 由 Application 驱动一个 Module。
-using Application = tact::System<Heartbeat>;
+using Application = tact::Application<Heartbeat>;
 
 } // namespace lesson_01_hello
 

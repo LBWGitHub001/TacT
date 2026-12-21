@@ -51,7 +51,7 @@ struct Receiver : tact::Module<Host, tact::Listen<"CalibratedSample">,
 };
 
 /// 沿两条 Wire 逐级校准样本。
-using Application = tact::System<Source, Calibrator, Receiver>;
+using Application = tact::Application<Source, Calibrator, Receiver>;
 
 } // namespace lesson_05_pipeline
 

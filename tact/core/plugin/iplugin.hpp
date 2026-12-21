@@ -381,13 +381,13 @@ class IPlugin
     for (const IPlugin * child : children_) {
       auto & remaining = expected[typeid(*child)];
       if (remaining == 0)
-        throw std::logic_error("System 存在未声明或多余的直接组件 " +
+        throw std::logic_error("Application 存在未声明或多余的直接组件 " +
                                plugin_detail::type_label(typeid(*child), true));
       --remaining;
     }
     const auto check = [&](const std::type_info & type) {
       if (expected.at(type) != 0)
-        throw std::logic_error("System 缺少直接组件 " + plugin_detail::type_label(type, true) +
+        throw std::logic_error("Application 缺少直接组件 " + plugin_detail::type_label(type, true) +
                                "，缺少数量 " + std::to_string(expected.at(type)));
     };
     (check(typeid(Components)), ...);

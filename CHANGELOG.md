@@ -4,9 +4,9 @@
 
 ### Added
 
-- System 自动持有并构造组件，支持直接类型别名和派生 App。新增 `Depends<T...>`、`getComponent<T>()` 与 `componentArgs<T>(...)`。需要手写直接成员的应用改用 `ManualSystem`。
+- Application 自动持有并构造组件，支持直接类型别名和派生 App。新增 `Depends<T...>`、`getComponent<T>()` 与 `componentArgs<T>(...)`。需要手写直接成员的应用改用 `ManualApplication`。
 
-- 新增 `tact::System<...>`，统一组件契约检查与实际装配核对。37 节教程和两份故障示例改由 System 自动触发检查。
+- 开发版的 `System` 已合并到 `Application<...>`。构造时自动解析端口和 Depends，显式依赖优先。37 节教程和两份故障示例统一使用 Application。
 
 - `Application::init()` 在实际组件树上检查未收到首帧的 Listen 等待环。可用 `initial_event` 声明初始化发送，启动时复核。
 - 新增 Timer 周期、线程数、执行耗时、跳帧、可靠交付和停机预算。第 36、37 课演示告警与正常路径。

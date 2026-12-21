@@ -49,7 +49,7 @@ struct Aim : tact::Module<Host, tact::Listen<"PoseReady">,
 };
 
 /// 先读空槽，随后写入并恢复。
-using Application = tact::System<Aim, Imu>;
+using Application = tact::Application<Aim, Imu>;
 
 } // namespace lesson_32_missing
 

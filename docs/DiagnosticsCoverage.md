@@ -34,7 +34,7 @@
 | [TACT-E3006](api/Diagnostics.html#TACT-E3006) | 要求执行业务的模块没有覆盖 run | 尚无独立编号检测 | — |
 | [TACT-E3007](api/Diagnostics.html#TACT-E3007) | 期望覆盖的 run 签名错误 | 尚无独立编号检测 | — |
 | [TACT-E3008](api/Diagnostics.html#TACT-E3008) | 期望覆盖的 init 签名错误 | 尚无独立编号检测 | — |
-| [TACT-E3009](api/Diagnostics.html#TACT-E3009) | 装配参数无法构造组件 | [system.hpp](../tact/component/system.hpp) | component_args、DerivedAppAndTypedArguments |
+| [TACT-E3009](api/Diagnostics.html#TACT-E3009) | 装配参数无法构造组件 | [application.hpp](../tact/component/application.hpp) | component_args、DerivedAppAndTypedArguments |
 | [TACT-E3010](api/Diagnostics.html#TACT-E3010) | 使用其他非法能力组合 | [plugin.hpp](../tact/core/plugin/plugin.hpp) | router_enable_thread |
 | [TACT-E4001](api/Diagnostics.html#TACT-E4001) | 约定为同一资源的同名槽声明了不同类型 | [memory_bank.hpp](../tact/core/memory/memory_bank.hpp) | 同 Topic 不同类型 |
 | [TACT-E4002](api/Diagnostics.html#TACT-E4002) | 在没有局部存储宿主的层级使用 LocalBus | [enable_bus.hpp](../tact/core/plugin/enable_bus.hpp) | 无 Local 宿主 |

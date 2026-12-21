@@ -98,7 +98,7 @@ struct ModeSource
 };
 
 /// 同步切换帧分发掩码与指令选择索引。
-using Application = tact::System<Split, Aim, Buff, Select, Receiver, ModeSource>;
+using Application = tact::Application<Split, Aim, Buff, Select, Receiver, ModeSource>;
 
 } // namespace lesson_26_mode_switch
 

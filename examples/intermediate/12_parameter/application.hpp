@@ -29,9 +29,10 @@ struct Gain : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 从内嵌配置取出整数增益。
-struct Application : tact::System<tact::Parameter<Host>, Gain>
+using AppBase = tact::Application<tact::Parameter<Host>, Gain>;
+struct Application : AppBase
 {
-  Application() : System(tact::componentArgs<tact::Parameter<Host>>(
+  Application() : AppBase(tact::componentArgs<tact::Parameter<Host>>(
     "gain: 3\n")) {}
 };
 

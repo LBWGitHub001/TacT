@@ -23,7 +23,7 @@ class OfflineDocs(unittest.TestCase):
                 files = lesson_sources(folder)
                 self.assertGreaterEqual(len(files), 2)
                 self.assertEqual(len(blocks), len(files))
-                self.assertIn("tact::System<", files[1].read_text())
+                self.assertRegex(files[1].read_text(), r"tact::Application<[^>]")
                 self.assertIn("getComponent<", files[0].read_text())
                 for (_, markup, _), path in zip(blocks, files):
                     self.assertNotIn("check_application<", path.read_text())

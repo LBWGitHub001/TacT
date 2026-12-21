@@ -60,7 +60,7 @@ struct ModeSource
 };
 
 /// 在主备输入之间切换。
-using Application = tact::System<Select, Receiver, ModeSource>;
+using Application = tact::Application<Select, Receiver, ModeSource>;
 
 } // namespace lesson_16_selector
 

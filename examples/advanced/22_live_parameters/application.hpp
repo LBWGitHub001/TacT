@@ -57,9 +57,10 @@ struct Monitor : tact::Module<Host, tact::Listen<"GainVersion">,
 };
 
 /// 参数快照发布后再发送版本号，唤醒读者。
-struct Application : tact::System<tact::Parameter<Host>, Update, Monitor>
+using AppBase = tact::Application<tact::Parameter<Host>, Update, Monitor>;
+struct Application : AppBase
 {
-  Application() : System(tact::componentArgs<tact::Parameter<Host>>(
+  Application() : AppBase(tact::componentArgs<tact::Parameter<Host>>(
     "gain: 3\n")) {}
 };
 

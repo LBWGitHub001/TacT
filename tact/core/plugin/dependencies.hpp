@@ -11,14 +11,14 @@
 
 namespace tact
 {
-template <typename First, typename... Others>
-class System;
+template <typename... Extra>
+class Application;
 
 /// 直接组件依赖。只控制构造与初始化顺序，不创建端口或触发事件。
 template <typename... Components>
 struct Depends {};
 
-namespace system_detail
+namespace assembly_detail
 {
 template <typename T>
 struct Entry
@@ -71,8 +71,8 @@ class Access<std::tuple<D...>>
   }
 
  private:
-  template <typename First, typename... Others>
-  friend class tact::System;
+  template <typename... Extra>
+  friend class tact::Application;
 
   template <typename Owner>
   void bind_dependencies(Owner & owner)
@@ -103,7 +103,7 @@ struct PortList<std::tuple<P...>>
 template <typename... Entries>
 using ModulePorts = PortList<decltype(std::tuple_cat(
   std::declval<typename Entry<Entries>::ports>()...))>;
-}  // namespace system_detail
+}  // namespace assembly_detail
 }  // namespace tact
 
 #endif

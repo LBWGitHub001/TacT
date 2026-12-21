@@ -271,7 +271,7 @@
             <code>RequestPort</code>
             。
             <code>T</code>
-            相同。应用根继承 <code>tact::System&lt;直接子组件...&gt;</code>
+            相同。应用根使用 <code>tact::Application&lt;直接子组件...&gt;</code>
             。一对多 / 多对一不允许。两个 Application 实例各有一份 PortBank，Topic 互不抢。
           </p>
           <p>
@@ -442,7 +442,7 @@
             。Application 持有全部带 Port 的子组件，并打开
             <code>enable_wire</code>
             （本实例一份 PortBank）。
-            <code>System</code> 自动检查端口配对、载荷类型和等待关系。
+            <code>Application</code> 自动检查端口配对、载荷类型和等待关系。
           </p>
           <p>
             运行时：Module / Router / Device 构造在

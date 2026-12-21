@@ -75,7 +75,7 @@ struct Imu : tact::Module<Host, tact::Timer<500>,
 };
 
 /// 回放一帧命中和一帧缺失的姿态数据。
-using Application = tact::System<Camera, Fusion, Imu>;
+using Application = tact::Application<Camera, Fusion, Imu>;
 
 } // namespace lesson_24_fusion
 

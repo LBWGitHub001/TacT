@@ -30,7 +30,7 @@ struct PulseSource : tact::Module<Host, tact::Timer<1000>,
 };
 
 /// 让一次通知触发一次复位。
-using Application = tact::System<Reset, PulseSource>;
+using Application = tact::Application<Reset, PulseSource>;
 
 } // namespace lesson_19_signal
 

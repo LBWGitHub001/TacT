@@ -67,7 +67,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><a href="components.html">Application</a></td>
+                  <td><a href="components.html">Application&lt;&gt;</a></td>
                   <td>应用根节点，持有接线表和全局存储。</td>
                 </tr>
                 <tr>
@@ -253,7 +253,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><a href="components.html#system">System</a></td>
+                  <td><a href="components.html#system">Application&lt;Components...&gt;</a></td>
                   <td>自动构造全部直接组件，检查编译期契约与实际装配。</td>
                 </tr>
                 <tr>
@@ -269,12 +269,12 @@
                   <td>为指定组件提供宿主引用之后的构造参数。</td>
                 </tr>
                 <tr>
-                  <td><a href="components.html#system">ManualSystem</a></td>
+                  <td><a href="components.html#system">ManualApplication</a></td>
                   <td>保留自行持有成员的装配方式，启动前核对类型和数量。</td>
                 </tr>
                 <tr>
                   <td><a href="components.html#system">check_application</a></td>
-                  <td>底层编译期检查函数。业务应用使用 System 即可。</td>
+                  <td>底层编译期检查函数。业务应用使用 Application 即可。</td>
                 </tr>
                 <tr>
                   <td><a href="lifecycle.html">run</a></td>
