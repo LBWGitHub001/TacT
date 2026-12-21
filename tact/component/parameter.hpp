@@ -14,7 +14,6 @@
 #include "tact/component/module.hpp"
 #include "tact/component/param_table.hpp"
 #include "tact/core/data/timestamp.hpp"
-#include "tact/trigger/timer.hpp"
 
 namespace tact
 {
@@ -28,7 +27,8 @@ namespace tact
 /// 含换行的 `source` 按 YAML 文本解析，否则当文件路径。路径按原样打开。
 /// 框架不绑定任何调试宿主；运行期改值由业务在 `run()` 里调用 `set`。
 ///
-/// 本头已包含 `timer.hpp`。声明在消费者之前，init 先填后绑。
+/// 请使用 `tact/tact.hpp`，或在本头之前包含 `tact/trigger/timer.hpp`。
+/// 声明在消费者之前，init 先填后绑。
 ///
 /// @tparam Parent 通常是 Application
 template <typename Parent>

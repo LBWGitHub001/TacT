@@ -3,42 +3,32 @@ const sections = [
   [
     "README.html",
     "快速开始",
-    "Topics Are Compile-time Types. RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 tact。Topic 规范写法是 tact::Topic<\"Name\">：字符串字面量做成编译期类型，同一条线两端写同一个名字。 公理与定义见 docs/Axioms.md。装配单位都是组件：Application → Module | Device | Router | Initial；Process 只挂 Module，与 Module 不平级。 数据走三条路： 路 用户写的类型 用途 直连 InPort / OutPort Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 跨 Module 存储 GlobalBus<Type, Topic> * 坐标系、底盘等。带时间戳，at(t) 精确匹配 模块内存储 LocalBus<Type, Topic> * 状态机等。只保留当前值 从 第 01 课 开始，先跑通一帧，再按需选择 数据通信、触发机制 和 线程管理。本地直接打开 docs/api/index.html 可离线浏览和搜索全部文档。 设计约束见 docs/Axioms.md、docs/Layers.md、docs/Architecture.md、docs/Dataflow.md、docs/Trigger.md、docs/Encapsulation.md、docs/Thread.md。使用 TacT 的业务工程按 docs/ProjectLayers.md 分成 Methods / Modules / Application。 "
+    "Topics Are Compile-time Types. RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic\n            名字查找。命名空间 tact 。Topic 规范写法是 tact::Topic<\"Name\"> ：字符串字面量做成编译期类型，同一条线两端写同一个名字。 公理与定义见 docs/Axioms.md 。装配单位都是组件： Application → Module | Device | Router | Initial ； Process 只挂 Module，与 Module 不平级。 数据走三条路： 路 用户写的类型 用途 直连 InPort / OutPort Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 跨 Module 存储 GlobalBus<Type, Topic> * 坐标系、底盘等。带时间戳， at(t) 精确匹配 模块内存储 LocalBus<Type, Topic> * 状态机等。只保留当前值 从 第 01 课 开始，先跑通一帧，再按需选择 数据通信 、 触发机制 和 线程管理 。本地直接打开 docs/api/index.html 可离线浏览和搜索全部文档。 设计约束见 docs/Axioms.md 、 docs/Layers.md 、 docs/Architecture.md 、 docs/Dataflow.md 、 docs/Trigger.md 、 docs/Encapsulation.md 、 docs/Thread.md 。使用 TacT 的业务工程按 docs/ProjectLayers.md 分成 Methods / Modules / Application。 "
   ],
   [
     "README.html#s0",
     "快速开始 / 依赖",
-    "依赖 CMake 3.16 或更高 C++20 编译器 线程库 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用） 可选：yaml-cpp（TACT_WITH_YAML，系统没有则 FetchContent 0.8.0） "
+    "依赖 CMake 3.16 或更高 C++20 编译器 线程库 配置时能访问 GitHub（FetchContent 拉取 GoogleTest 1.14.0，只给测试用） 可选：yaml-cpp（ TACT_WITH_YAML ，系统没有则 FetchContent 0.8.0） "
   ],
   [
     "README.html#s1",
     "快速开始 / 构建与测试",
-    "构建与测试 本仓库是独立 CMake 工程 tact，不是给别的工程 add_subdirectory 的子模块。 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug cmake --build build ctest --test-dir build --output-on-failure ./build/examples/lesson_01_hello xdg-open build/struct/lesson_01_hello.png 示例打印 ticks=1，并以 0 退出。编译示例时把结构图写到 build/struct/（Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：-DTACT_VIEW_STRUCT=OFF。 可选开关： 选项 默认 作用 TACT_BUILD_EXAMPLES ON 分级教程程序 TACT_BUILD_TESTS ON GoogleTest 与契约编译失败用例 TACT_VIEW_STRUCT ON 编译时写出 build/struct/*.png 与 *.pdf TACT_WITH_YAML ON 预设 Parameter，需要 yaml-cpp（tact::yaml） TACT_SANITIZER 空 GCC / Clang 可选 address（ASan）或 thread（TSan） 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。 for san in address thread; do cmake -S . -B \"build-$san\" -DTACT_SANITIZER=\"$san\" -DTACT_VIEW_STRUCT=OFF cmake --build \"build-$san\" --target concurrency_test -j4 ctest --test-dir \"build-$san\" -R '^concurrency_test$' --output-on-failure done 契约用例在 ctest 里跑，不在配置阶段 try_compile。CLion 打开本目录即可。 "
+    "构建与测试 本仓库是独立 CMake 工程 tact ，不是给别的工程 add_subdirectory 的子模块。 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug\ncmake --build build\nctest --test-dir build --output-on-failure\n./build/examples/lesson_01_hello\nxdg-open build/struct/lesson_01_hello.png 示例打印 ticks=1 ，并以 0 退出。编译示例时把结构图写到 build/struct/ （Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和\n            PDF，否则只写 DOT）。CMake configure 不导出图片。关掉： -DTACT_VIEW_STRUCT=OFF 。 可选开关： 选项 默认 作用 TACT_BUILD_EXAMPLES ON 分级教程程序 TACT_BUILD_TESTS ON GoogleTest 与契约编译失败用例 TACT_VIEW_STRUCT ON 编译时写出 build/struct/*.png 与 *.pdf TACT_WITH_YAML ON 预设 Parameter ，需要 yaml-cpp（ tact::yaml ） TACT_SANITIZER 空 GCC / Clang 可选 address （ASan）或 thread （TSan） 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。 for san in address thread; do\n  cmake -S . -B \"build-$san\" -DTACT_SANITIZER=\"$san\" -DTACT_VIEW_STRUCT=OFF\n  cmake --build \"build-$san\" --target concurrency_test -j4\n  ctest --test-dir \"build-$san\" -R '^concurrency_test$' --output-on-failure\ndone 契约用例在 ctest 里跑，不在配置阶段 try_compile 。CLion 打开本目录即可。 "
   ],
   [
     "README.html#s2",
     "快速开始 / 目录",
-    "目录 tact/tact.hpp 用户总头：一次收齐组件、存储、触发器、端口 tact/core/ 概念：IPort、Bus、Plugin、类型检查 tact/component/ Application / Module / Process、Initial、Parameter、Server、DataFanout / DataSelector、Device tact/port/ InPort / OutPort、RequestPort / ResponsePort tact/memory/ GlobalMemory / LocalMemory tact/trigger/ Timer、InputTrigger、TaskLoop examples/beginner/ 01–06 第一拍、端口和触发 examples/intermediate/ 07–13 过程、状态与参数 examples/advanced/ 14–22 路由、服务、设备与扩展 examples/systems/ 23–28 相机、跟踪、模式切换和自瞄回放 examples/debugging/ 29–35 编译诊断、数据丢失、停机与隔离 tests/ 单元、集成、编译失败测试及私有夹具 "
+    "目录 tact/tact.hpp     用户总头：一次收齐组件、存储、触发器、端口\ntact/core/        概念：IPort、Bus、Plugin、类型检查\ntact/component/   Application / Module / Process、Initial、Parameter、Server、DataFanout / DataSelector、Device\ntact/port/        InPort / OutPort、RequestPort / ResponsePort\ntact/memory/      GlobalMemory / LocalMemory\ntact/trigger/     Timer、InputTrigger、TaskLoop\nexamples/beginner/       01–06  第一拍、端口和触发\nexamples/intermediate/   07–13  过程、状态与参数\nexamples/advanced/       14–22  路由、服务、设备与扩展\nexamples/systems/        23–28  相机、跟踪、模式切换和自瞄回放\nexamples/debugging/      29–35  编译诊断、数据丢失、停机与隔离\ntests/                   单元、集成、编译失败测试及私有夹具 "
   ],
   [
     "README.html#s3",
     "快速开始 / 分级教程",
-    "分级教程 教程目录 提供 35 节中文教程。建议先运行 第一拍，再学习 端口配对。有经验的用户可直接查看 模式切换 或 自瞄回放。模拟采集无需相机、串口或 GPU。 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。 cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF cmake --build build-intro --target lesson_02_ports ./build-intro/examples/lesson_02_ports 预期输出为 sample=7。普通课程的 application.hpp 声明组件与接线，main.cpp 负责运行和验收。开启测试并完整构建后，可以执行 ctest --test-dir build -L tutorial --output-on-failure。第 29、30 课的错误程序只在独立的诊断测试中编译。 "
+    "分级教程 教程目录 提供 35 节中文教程。建议先运行 第一拍 ，再学习 端口配对 。有经验的用户可直接查看 模式切换 或 自瞄回放 。模拟采集无需相机、串口或 GPU。 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。 cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF\ncmake --build build-intro --target lesson_02_ports\n./build-intro/examples/lesson_02_ports 预期输出为 sample=7 。普通课程的 application.hpp 声明组件与接线， main.cpp 负责运行和验收。开启测试并完整构建后，可以执行 ctest --test-dir build -L tutorial --output-on-failure 。第 29、30 课的错误程序只在独立的诊断测试中编译。 "
   ],
   [
     "README.html#s4",
     "快速开始 / 参数配置",
-    "参数配置 第 12 课 演示内嵌 YAML，第 13 课 演示多个模块读取同一参数表。两课需要 TACT_WITH_YAML=ON。第 22 课额外依赖 OmniScope，其他课程可独立运行。 "
-  ],
-  [
-    "README.html#s5",
-    "快速开始 / OmniScope 在线调参",
-    "OmniScope 在线调参 Parameter 从 YAML 发布参数表，运行期消费 OmniScope 的 JSON 改值并写回同一条总线。业务模块在每拍读取一次参数快照。在线更新在内存中生效，进程重启后重新读取 YAML。 git clone --depth 1 git@github.com:nuaa-rm/OmniScope.git third_party/OmniScope cmake -S . -B build -DTACT_WITH_OMNISCOPE=ON -DTACT_VIEW_STRUCT=OFF cmake --build build --target omniscope_params -j4 ctest --test-dir build -R 'omniscope_params_e2e' --output-on-failure third_party/OmniScope/ 是本地独立仓库，TacT 会忽略这个目录。构建需要 OmniScope C++ SDK 的依赖及 Python 3（启用测试时）。业务程序链接 tact::omniscope，可参考示例的装配顺序。 "
-  ],
-  [
-    "README.html#s6",
-    "快速开始 / 用 Watch 验证热调参",
-    "用 Watch 验证热调参 在 TacT 根目录构建上述示例后，打开两个终端。先在第一个终端启动示例，并保持其标准输入打开。 printf 'gain: 1\\n' > build/omniscope-demo.yaml ./build/omniscope_params build/omniscope-demo.yaml 15000 在第二个终端启动包含热调参面板的 OmniScope 本地副本。若改过前端源码，先运行 ./host/ui/build.sh。 cd third_party/OmniScope ./host/start.sh 在门户里打开 tact-param-demo 的 Watch，按键名 gain 提交新值。在线设备需要由此 Host 注册为队首。第一个终端打印 applied=... 时表示业务模块已读到该值。验证完成后，在第一个终端按回车即可结束示例。 远端 OmniScope 克隆命令只提供 SDK 和 Host 原始源码。Watch 热调参面板位于本次修改的本地 OmniScope 副本，重新克隆时需另行保留这些改动。CLI 联调测试只依赖原始 SDK 和 Host 控制通道。 "
+    "参数配置 第 12 课 演示内嵌 YAML， 第 13 课 演示多个模块读取同一参数表。 第 22 课 演示运行期更新。三课都需要 TACT_WITH_YAML=ON 。运行期改值由业务工程调用 Parameter::set ，框架不绑定调试宿主。 "
   ],
   [
     "Guideline.html",
@@ -578,12 +568,12 @@ const sections = [
   [
     "parameters.html#s0",
     "参数与在线更新 / Parameter",
-    "Parameter tact::Parameter<App> 是唯一的参数 Module：启动时读 YAML，展平成 ParamTable ，写入唯一一条 GlobalBus<ParamTable, Topic<\"ParamTopic\">> 。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake 目标 tact::yaml （ TACT_WITH_YAML=ON ，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 Parameter 和 lesson_12_parameter、lesson_13_configuration 。 "
+    "Parameter tact::Parameter<App> 是唯一的参数 Module：启动时读 YAML，展平成 ParamTable ，写入唯一一条 GlobalBus<ParamTable, Topic<\"ParamTopic\">> 。其他 Module 只拿只读句柄，按点号键取引用。YAML 增删键不必改 Topic 或结构体声明。YAML 用 CMake\n            目标 tact::yaml （ TACT_WITH_YAML=ON ，默认开）。框架本体不依赖 yaml-cpp，关掉后没有 Parameter 和 lesson_12_parameter、lesson_13_configuration 。 "
   ],
   [
     "parameters.html#s1",
     "参数与在线更新 / ParamTable 与 ParameterValue",
-    "ParamTable 与 ParameterValue 每拍读取一次当前参数表。使用 get 返回的引用时保留对应快照的有效期。在线更新后，需要重新读取总线才能获得新值。 const ParamTable & params = parameter_.value(); const tact::ParameterValue & amplitude = params.get(\"source.amplitude\"); double a = std::get<double>(amplitude); ParamTable local = params; // 需要改时先拿到非 const 表 local.get(\"source.amplitude\") = 2.0; local.set(\"source.amplitude\", 2.0); // 改已有键，类型必须与建表时相同，并增加 generation Parameter 是 Module， Timer<50> ，建议声明在消费者之前，init 先填后绑。 调用端是 GlobalBus<ParamTable, Topic<\"ParamTopic\">>::ReadOnly 。 value() 返回当前表，再 get(\"a.b\") 。 键缺失时 get 抛 std::runtime_error 。 ParameterValue 是 variant<bool, int, double, string, vector<double>> ，读出具体类型用 std::get<T> 。 只读句柄上的 get 返回 const ParameterValue & 。非 const 的 ParamTable 上， get 返回可写引用，外界可以改这个变量。 运行期改值由 Parameter 写回总线。 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 get 。 嵌套 map 展成点号键，如 ekf.outpost.radius 。序列保持为一个键上的 vector<double> 。角度按 YAML 原单位存放。 "
+    "ParamTable 与 ParameterValue 每拍读取一次当前参数表。使用 get 返回的引用时保留对应快照的有效期。在线更新后，需要重新读取总线才能获得新值。 const ParamTable & params = parameter_. value (); const tact::ParameterValue & amplitude = params. get ( \"source.amplitude\" ); double a = std:: get < double >(amplitude);\n\nParamTable local = params; // 需要改时先拿到非 const 表 local. get ( \"source.amplitude\" ) = 2.0 ;\nlocal. set ( \"source.amplitude\" , 2.0 ); // 改已有键，类型必须与建表时相同，并增加 generation Parameter 是 Module， Timer<50> ，建议声明在消费者之前，init 先填后绑。 调用端是 GlobalBus<ParamTable, Topic<\"ParamTopic\">>::ReadOnly 。 value() 返回当前表，再 get(\"a.b\") 。 键缺失时 get 抛 std::runtime_error 。 ParameterValue 是 variant<bool, int, double, string, vector<double>> ，读出具体类型用 std::get<T> 。 只读句柄上的 get 返回 const ParameterValue & 。非 const 的 ParamTable 上， get 返回可写引用，外界可以改这个变量。 运行期改值由 Parameter 写回总线。 改 YAML 不重编已有读取代码；只有真正使用新键的 Module 才加一行 get 。 嵌套 map 展成点号键，如 ekf.outpost.radius 。序列保持为一个键上的 vector<double> 。角度按 YAML 原单位存放。 "
   ],
   [
     "parameters.html#s2",
@@ -592,8 +582,8 @@ const sections = [
   ],
   [
     "parameters.html#s3",
-    "参数与在线更新 / OmniScope JSON 命令",
-    "OmniScope JSON 命令 使用已在目标上注册的 OmniScope RobotClient.send_json 发出以下负载。每条请求使用唯一的字符串 ID。 {\"param\":\"gain\",\"value\":4,\"request_id\":\"demo-1\"} SDK 日志中的 tact.param.result 回显请求 ID 和结果。成功时带实际写入值，代表总线已更新。示例的 applied= 输出表示业务模块已读到对应数值。部署时应限制谁能注册到 OmniScope 控制通道。运行期只有 Parameter 写这条参数总线。 "
+    "参数与在线更新 / Parameter::set",
+    "Parameter::set 第 22 课 · 运行期调参 业务在 run() 里调用 Parameter::set(key, value) 改已有键并发布新快照。框架不绑定调试宿主。运行期只有持有 Parameter 的组件写这条参数总线。 "
   ],
   [
     "parameters.html#s4",
@@ -742,8 +732,8 @@ const sections = [
   ],
   [
     "Tutorial22.html",
-    "22  运行期调参",
-    "预计 15 分钟 · 准备工作 13 共享分组配置 · OmniScope SDK 安装说明 运行入口相关参考 沿着数据读代码 YAML → Parameter → ParamTopic → GainMonitor ↑ OmniScope 准备包含整数 gain 的配置文件，启动控制端口并保持标准输入打开。按快速开始中的 Watch 步骤连接控制端，修改 gain。监视模块只在值改变时打印快照，按回车结束。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON -DTACT_WITH_OMNISCOPE=ON cmake --build build --target omniscope_params printf 'gain: 1\\n' > build/tutorial-gain.yaml ./build/omniscope_params build/tutorial-gain.yaml 15000 核对首个参数快照。 applied=1 动手实验 先提交 4 再提交 7，重启后检查文件中的初值。 ctest --test-dir build -R omniscope_params_e2e --output-on-failure 排错提示 必须启用 YAML 和 OmniScope，并准备对应 SDK。在线更新不会覆盖原始 YAML 文件。 "
+    "22 运行期调参",
+    "预计 10 分钟　·　准备工作 13 共享分组配置 · yaml-cpp 运行入口 组件源码 相关参考 沿着数据读代码  第一拍中，Parameter 已经从 YAML 加载整数 gain。Update 暂不改值，Monitor 通过只读句柄读到 3。 第二拍中，Update 调用 parameters_.set(\"gain\", 7) 发布新快照。随后 Monitor 重新读取参数表，得到 7。这里由单个写者串行更新，源配置保持不变。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON\ncmake --build build --target lesson_22_live_parameters\n./build/examples/lesson_22_live_parameters 预期输出 before=3 after=7 动手实验 交换 Update 与 Monitor 的成员顺序，保留 Parameter 在首位。第二拍的读者会先看到旧值，再执行一拍验证新值。 排错提示 set 只能修改已有键，并且新值类型必须与初始化时相同。如果仍读到 3，检查是否复用了上一次读取的旧值。 "
   ],
   [
     "Tutorial23.html",
@@ -813,6 +803,6 @@ const sections = [
   [
     "Tutorials.html",
     "分级教程",
-    "从第一拍开始 →安装和构建系统设计手册 第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序会自动退出并检查结果。修改实验数据后，原验收条件可能返回非零，请同时核对预期。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 只安装了 C++20 和 CMake？按精简构建说明跳过第三方库。想按问题查找，可以从跳帧、交付阻塞或姿态缺失开始。 基础入门 从一次可观察的计算开始，区分逐拍执行和线程调度。 01 运行第一拍由 Application 驱动一个 Module。02 发布与接收用同一载荷和 Topic 配对两个端口。03 周期触发让 Timer 唤醒模块三次后主动退出。04 按输入唤醒让接收线程等待新样本。05 串联三级管线沿两条 Wire 逐级校准样本。06 导出系统结构在运行前检查连接和 Topic。 过程与状态 从局部状态走向按时间查询的共享信息。第 12、13 课使用 YAML。 07 拆分同步过程由 Module 同步调用 Process。08 共享模块内状态让过程更新模块持有的局部计数。09 跨模块共享姿态一个模块写入姿态，另一个模块只读访问。10 写入初值在 init 阶段准备共享姿态。11 按时间戳查历史使用采集时间查询对应姿态。12 读取 YAML 参数从内嵌配置取出整数增益。13 共享分组配置两个模块读取同一张表的不同子键。 通信与调度 分发、选择、可靠交付与设备回调。第 22 课是可跳过的 SDK 实验。 14 显式多路输出分别向显示和录像端发送同一帧号。15 按掩码分发改变掩码让两路分别接收不同帧。16 动态选择输入在主备输入之间切换。17 请求与回复通过可靠端口回传相机实际采用的曝光值。18 接入设备回调由外部线程向等待输入的模块交付一帧。19 无载荷唤醒让一次通知触发一次复位。20 自定义触发条件把两个外部脉冲合成一个唤醒事件。21 组合自定义插件通过 Plugin 将启动诊断加入组件树。22 运行期调参将 OmniScope 更新应用到只读参数快照。 系统设计 用模拟设备验证真实系统中的帧同步、控制切换和降级策略。 23 采集、预览与录像用设备回调驱动可独立关闭的录像分支。24 同步图像与姿态回放一帧命中和一帧缺失的姿态数据。25 检测与连续跟踪用局部状态记录连续命中，模拟丢失后的复位。26 切换自瞄与能量机关同步切换帧分发掩码与指令选择索引。27 并行双相机让两个设备并发发布帧号，配对后再处理。28 装配完整自瞄回放组合设备、初始化、同步过程、两级总线与下行指令。 排错与测试 先复现问题，再通过编译诊断或可重复的输出验证修复。 29 排查载荷类型不一致用编译期检查定位同一 Topic 两端的类型冲突。30 排查重复输出为两个输出分配独立的语义 Topic。31 复现覆盖和跳帧在消费者执行前连续发布五帧。32 处理数据尚未到达先读空槽，随后写入并恢复。33 诊断未初始化调用先触发生命周期异常，再按正确顺序启动。34 唤醒等待线程并退出一个定时模块主动停机，另一个模块一直等待外部通知。35 验证应用实例隔离用相同 Topic 的两个装配实例验证独立接线和状态。 "
+    "从第一拍开始 → 安装和构建 系统设计手册 第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序会自动退出并检查结果。修改实验数据后，原验收条件可能返回非零，请同时核对预期。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON\ncmake --build build --target lesson_01_hello\n./build/examples/lesson_01_hello 只安装了 C++20 和 CMake？按 精简构建说明 跳过第三方库。想按问题查找，可以从 跳帧 、 交付阻塞 或 姿态缺失 开始。 基础入门 从一次可观察的计算开始，区分逐拍执行和线程调度。 01 运行第一拍 由 Application 驱动一个 Module。 02 发布与接收 用同一载荷和 Topic 配对两个端口。 03 周期触发 让 Timer 唤醒模块三次后主动退出。 04 按输入唤醒 让接收线程等待新样本。 05 串联三级管线 沿两条 Wire 逐级校准样本。 06 导出系统结构 在运行前检查连接和 Topic。 过程与状态 从局部状态走向按时间查询的共享信息。第 12、13 课使用 YAML。 07 拆分同步过程 由 Module 同步调用 Process。 08 共享模块内状态 让过程更新模块持有的局部计数。 09 跨模块共享姿态 一个模块写入姿态，另一个模块只读访问。 10 写入初值 在 init 阶段准备共享姿态。 11 按时间戳查历史 使用采集时间查询对应姿态。 12 读取 YAML 参数 从内嵌配置取出整数增益。 13 共享分组配置 两个模块读取同一张表的不同子键。 通信与调度 分发、选择、可靠交付与设备回调。 14 显式多路输出 分别向显示和录像端发送同一帧号。 15 按掩码分发 改变掩码让两路分别接收不同帧。 16 动态选择输入 在主备输入之间切换。 17 请求与回复 通过可靠端口回传相机实际采用的曝光值。 18 接入设备回调 由外部线程向等待输入的模块交付一帧。 19 无载荷唤醒 让一次通知触发一次复位。 20 自定义触发条件 把两个外部脉冲合成一个唤醒事件。 21 组合自定义插件 通过 Plugin 将启动诊断加入组件树。 22 运行期调参 用 Parameter::set 更新已有键，核对连续两拍的增益。 系统设计 用模拟设备验证真实系统中的帧同步、控制切换和降级策略。 23 采集、预览与录像 用设备回调驱动可独立关闭的录像分支。 24 同步图像与姿态 回放一帧命中和一帧缺失的姿态数据。 25 检测与连续跟踪 用局部状态记录连续命中，模拟丢失后的复位。 26 切换自瞄与能量机关 同步切换帧分发掩码与指令选择索引。 27 并行双相机 让两个设备并发发布帧号，配对后再处理。 28 装配完整自瞄回放 组合设备、初始化、同步过程、两级总线与下行指令。 排错与测试 先复现问题，再通过编译诊断或可重复的输出验证修复。 29 排查载荷类型不一致 用编译期检查定位同一 Topic 两端的类型冲突。 30 排查重复输出 为两个输出分配独立的语义 Topic。 31 复现覆盖和跳帧 在消费者执行前连续发布五帧。 32 处理数据尚未到达 先读空槽，随后写入并恢复。 33 诊断未初始化调用 先触发生命周期异常，再按正确顺序启动。 34 唤醒等待线程并退出 一个定时模块主动停机，另一个模块一直等待外部通知。 35 验证应用实例隔离 用相同 Topic 的两个装配实例验证独立接线和状态。 "
   ]
 ];

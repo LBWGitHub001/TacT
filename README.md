@@ -95,4 +95,4 @@ cmake --build build-intro --target lesson_02_ports
 
 ## 参数配置
 
-[第 12 课](docs/api/Tutorial12.html) 演示内嵌 YAML，[第 13 课](docs/api/Tutorial13.html) 演示多个模块读取同一参数表。两课需要 `TACT_WITH_YAML=ON`。运行期改值由业务工程调用 `Parameter::set`，框架不绑定调试宿主。
+[第 12 课](docs/api/Tutorial12.html) 演示内嵌 YAML，[第 13 课](docs/api/Tutorial13.html) 演示多个模块读取同一参数表。[第 22 课](docs/api/Tutorial22.html) 演示运行期更新。三课都需要 `TACT_WITH_YAML=ON`。业务工程调用 `Parameter::set`，框架不绑定调试宿主。

@@ -10,7 +10,7 @@ cmake --build build --target lesson_01_hello
 ./build/examples/lesson_01_hello
 ```
 
-普通课程由 `application.hpp` 装配系统，`main.cpp` 演示调度并校验结果。第 12、13 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
+普通课程由 `application.hpp` 装配系统，`main.cpp` 演示调度并校验结果。第 12、13、22 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
 
 ## 基础入门
 
@@ -47,6 +47,7 @@ cmake --build build --target lesson_01_hello
 | [19  无载荷唤醒](../docs/api/Tutorial19.html) | [19_signal](advanced/19_signal/) | `resets=1` |
 | [20  自定义触发条件](../docs/api/Tutorial20.html) | [20_custom_trigger](advanced/20_custom_trigger/) | `captures=1` |
 | [21  组合自定义插件](../docs/api/Tutorial21.html) | [21_plugin](advanced/21_plugin/) | `boots=1` |
+| [22  运行期调参](../docs/api/Tutorial22.html) | [22_live_parameters](advanced/22_live_parameters/) | `before=3 after=7` |
 
 ## 系统设计
 
