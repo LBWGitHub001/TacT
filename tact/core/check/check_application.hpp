@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "tact/core/check/check_module.hpp"
+#include "tact/core/check/check_wait.hpp"
 #include "tact/core/check/port_traits.hpp"
 
 namespace tact
@@ -70,24 +71,29 @@ constexpr bool topic_pair_ok()
   constexpr std::size_t n_out = count_out_topic<Topic, Ports...>();
   if constexpr (n_out > 1) {
     static_assert(n_out <= 1, "[TACT-E1003] 同一 Topic 有多个输出");
+    return false;
   } else if constexpr (n_in > 1) {
     static_assert(n_in <= 1, "[TACT-E1004] 同一 Topic 有多个输入");
+    return false;
   } else if constexpr (n_in == 0) {
     static_assert(n_in == 1, "[TACT-E1002] 输出缺少输入端");
+    return false;
   } else if constexpr (n_out == 0) {
     static_assert(n_out == 1, "[TACT-E1001] 输入缺少输出端");
+    return false;
+  } else {
+    static_assert(
+      topic_in_is_stream<Topic, Ports...>() == topic_out_is_stream<Topic, Ports...>(),
+      "[TACT-E1006] 普通端口与可靠端口混接");
+    using InT = typename first_payload_of_topic<Topic, Ports...>::type;
+    static_assert(
+      ((std::is_same_v<typename PortTopic<Ports>::type, Topic>
+          ? std::is_same_v<typename PortPayload<Ports>::type, InT>
+          : true) &&
+       ...),
+      "[TACT-E1005] 两端载荷类型不同");
+    return true;
   }
-  static_assert(
-    topic_in_is_stream<Topic, Ports...>() == topic_out_is_stream<Topic, Ports...>(),
-    "[TACT-E1006] 普通端口与可靠端口混接");
-  using InT = typename first_payload_of_topic<Topic, Ports...>::type;
-  static_assert(
-    ((std::is_same_v<typename PortTopic<Ports>::type, Topic>
-        ? std::is_same_v<typename PortPayload<Ports>::type, InT>
-        : true) &&
-     ...),
-    "[TACT-E1005] 两端载荷类型不同");
-  return true;
 }
 
 template <typename Tuple, std::size_t I, std::size_t... J>
@@ -179,7 +185,12 @@ constexpr bool check_application()
     (check_detail::check_app_component<Comps>() && ... && true),
     "check_application 含非法组件");
   using All = decltype(std::tuple_cat(std::declval<typename Comps::PortsTuple>()...));
-  return check_detail::AppFromTuple<All>::value;
+  constexpr bool paired = check_detail::AppFromTuple<All>::value;
+  if constexpr (!paired) {
+    return false;
+  } else {
+    return check_wait_graph<Comps...>();
+  }
 }
 
 }  // namespace tact

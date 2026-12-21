@@ -5,11 +5,7 @@
 struct Dummy : tact::Application<>
 {};
 
-struct Pair : tact::Module<
-                  Dummy,
-                  tact::SelfTrigger,
-                  tact::OutPort<int, "N">,
-                  tact::InPort<int, "N">>
+struct Src : tact::Module<Dummy, tact::SelfTrigger, tact::OutPort<int, "N">>
 {
   void go() { this->send<"N">(std::string("nope")); }
 };
@@ -17,6 +13,6 @@ struct Pair : tact::Module<
 int main()
 {
   Dummy app;
-  Pair pair(app);
-  pair.go();
+  Src src(app);
+  src.go();
 }

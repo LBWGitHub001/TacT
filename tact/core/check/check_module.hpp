@@ -56,8 +56,11 @@ constexpr bool module_pack_ok()
     if constexpr (!has_in_topic<Drive, Ports...>()) {
       constexpr bool as_out = (
         (is_out_port_v<Ports> && std::is_same_v<typename PortTopic<Ports>::type, Drive>) || ...);
-      static_assert(!as_out, "[TACT-E2003] Listen 指向输出端");
-      static_assert(as_out, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      if constexpr (as_out) {
+        static_assert(!as_out, "[TACT-E2003] Listen 指向输出端");
+      } else {
+        static_assert(as_out, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      }
     }
   }
   return true;

@@ -21,7 +21,7 @@ auto & pick_memory(First & first, Rest &... rest)
   if constexpr (std::is_same_v<typename std::decay_t<First>::TopicTag, Topic>) {
     return first;
   } else {
-    static_assert(sizeof...(Rest) > 0, "[TACT-E4007] pick_memory 缺 Topic");
+    static_assert(sizeof...(Rest) > 0, "pick_memory 缺 Topic");
     return pick_memory<Topic>(rest...);
   }
 }

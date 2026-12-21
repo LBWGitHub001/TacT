@@ -42,7 +42,7 @@ class LocalBus : public IMemory<Type, Topic>
   {
     const Type * p = get();
     if (p == nullptr) {
-      diag::fail(diag::E4007, "已证明必需槽没有任何合法来源");
+      throw std::logic_error("LocalBus::value 尚未 put");
     }
     return *p;
   }

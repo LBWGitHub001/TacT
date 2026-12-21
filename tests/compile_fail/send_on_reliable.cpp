@@ -3,11 +3,7 @@
 struct Dummy : tact::Application<>
 {};
 
-struct Svc : tact::Module<
-                 Dummy,
-                 tact::SelfTrigger,
-                 tact::ResponsePort<int, "Ack">,
-                 tact::RequestPort<int, "Ack">>
+struct Svc : tact::Module<Dummy, tact::SelfTrigger, tact::ResponsePort<int, "Ack">>
 {
   void go() { this->send<"Ack">(1); }
 };

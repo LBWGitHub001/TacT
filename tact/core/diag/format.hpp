@@ -33,6 +33,12 @@ inline std::string format(
   throw std::logic_error(format(code, summary, extra));
 }
 
+[[noreturn]] inline void fail_runtime(
+  std::string_view code, std::string_view summary, std::string_view extra = {})
+{
+  throw std::runtime_error(format(code, summary, extra));
+}
+
 template <typename Ptr>
 Ptr & require_bound(Ptr * ptr, std::string_view summary)
 {

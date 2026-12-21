@@ -54,7 +54,7 @@ class GlobalBus : public IMemory<Type, Topic>
   {
     const Type * p = latest();
     if (p == nullptr) {
-      diag::fail(diag::E4007, "已证明必需槽没有任何合法来源");
+      throw std::logic_error("GlobalBus::value 尚未 put");
     }
     return *p;
   }

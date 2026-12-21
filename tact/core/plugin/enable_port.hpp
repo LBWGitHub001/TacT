@@ -91,8 +91,11 @@ class enable_port : public port_capability, public Ports...
     if constexpr (std::is_void_v<Port>) {
       using Other = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
-      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
-      static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
+      }
     } else {
       using Payload = typename check_detail::PortPayload<Port>::type;
       if constexpr (
@@ -123,8 +126,11 @@ class enable_port : public port_capability, public Ports...
     if constexpr (std::is_void_v<Port>) {
       using Other = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
-      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
-      static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      }
     } else {
       return static_cast<const Port &>(*this).get();
     }
@@ -146,8 +152,11 @@ class enable_port : public port_capability, public Ports...
     if constexpr (std::is_void_v<Port>) {
       using Other = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
-      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
-      static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      }
     } else {
       return static_cast<const Port &>(*this).handle();
     }
@@ -169,8 +178,11 @@ class enable_port : public port_capability, public Ports...
     if constexpr (std::is_void_v<Port>) {
       using Other = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
-      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
-      static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
+      }
     } else {
       static_cast<Port &>(*this).deliver(std::forward<Value>(value));
     }
@@ -192,8 +204,11 @@ class enable_port : public port_capability, public Ports...
     if constexpr (std::is_void_v<Port>) {
       using Other = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
-      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
-      static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      }
     } else {
       return static_cast<Port &>(*this).take();
     }
@@ -219,9 +234,12 @@ class enable_port : public port_capability, public Ports...
         Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
       using OutR = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
-      static_assert(
-        std::is_void_v<OutS> && std::is_void_v<OutR>, "[TACT-E2003] Listen 指向输出端");
-      static_assert(!std::is_void_v<Port>, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      if constexpr (!std::is_void_v<OutS> || !std::is_void_v<OutR>) {
+        static_assert(
+          std::is_void_v<OutS> && std::is_void_v<OutR>, "[TACT-E2003] Listen 指向输出端");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      }
       return 0;
     } else {
       return static_cast<const Port &>(*this).generation();
@@ -261,9 +279,12 @@ class enable_port : public port_capability, public Ports...
         Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
       using OutR = typename enable_port_detail::FindPort<
         Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
-      static_assert(
-        std::is_void_v<OutS> && std::is_void_v<OutR>, "[TACT-E2003] Listen 指向输出端");
-      static_assert(!std::is_void_v<Port>, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      if constexpr (!std::is_void_v<OutS> || !std::is_void_v<OutR>) {
+        static_assert(
+          std::is_void_v<OutS> && std::is_void_v<OutR>, "[TACT-E2003] Listen 指向输出端");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      }
     } else {
       auto & in = static_cast<Port &>(*this);
       in.wait_until(last_input_generation_);

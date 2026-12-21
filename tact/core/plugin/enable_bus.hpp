@@ -96,7 +96,7 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
     } else {
       static_assert(
         enable_bus_detail::dependent_false_v<Derived>,
-        "[TACT-E4007] CreateGlobalBus 需要能追溯到 enable_memory<Global>");
+        "CreateGlobalBus 需要能追溯到 enable_memory<Global>");
       return *static_cast<GlobalBus<Type, Topic> *>(nullptr);
     }
   }
@@ -214,7 +214,7 @@ class enable_bus_init
   {
     static_assert(
       std::is_base_of_v<bus_capability<Global>, Derived>,
-      "[TACT-E4007] InitBus 全局指针需要 GlobalBus 能力");
+      "InitBus 全局指针需要 GlobalBus 能力");
     static_cast<Derived &>(*this).GlobalAccess::bind(slot);
   }
 
@@ -235,7 +235,7 @@ class enable_bus_init
     if constexpr (std::is_same_v<typename Handle::scope_type, Global>) {
       static_assert(
         std::is_base_of_v<bus_capability<Global>, Derived>,
-        "[TACT-E4007] InitBus 全局句柄需要 GlobalBus 能力");
+        "InitBus 全局句柄需要 GlobalBus 能力");
       self.GlobalAccess::bind(slot);
     } else if constexpr (std::is_same_v<typename Handle::scope_type, Local>) {
       static_assert(
