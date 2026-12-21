@@ -22,7 +22,7 @@ namespace tact
 template <typename Derived, typename Trig, typename Enable = void>
 class enable_trigger : public trigger_capability, public Trig
 {
-  static_assert(check_trigger<Trig>(), "Trig 必须是三种 Trigger 之一");
+  static_assert(check_trigger<Trig>(), "[TACT-E2001] 类型不满足触发器契约");
 
  public:
   using TriggerType = Trig;
@@ -33,7 +33,7 @@ template <typename Derived, typename Trig>
 class enable_trigger<Derived, Trig, std::void_t<typename Trig::DriveTopic>>
   : public trigger_capability, public Trig
 {
-  static_assert(check_trigger<Trig>(), "Trig 必须是三种 Trigger 之一");
+  static_assert(check_trigger<Trig>(), "[TACT-E2001] 类型不满足触发器契约");
 
  public:
   using TriggerType = Trig;

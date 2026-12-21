@@ -7,6 +7,7 @@
 
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/timestamp.hpp"
+#include "tact/core/diag/format.hpp"
 #include "tact/core/memory/imemory.hpp"
 #include "tact/core/plugin/scope.hpp"
 
@@ -53,7 +54,7 @@ class GlobalBus : public IMemory<Type, Topic>
   {
     const Type * p = latest();
     if (p == nullptr) {
-      throw std::logic_error("GlobalBus::value 尚未 put");
+      diag::fail(diag::E4007, "已证明必需槽没有任何合法来源");
     }
     return *p;
   }
@@ -73,12 +74,23 @@ class GlobalBus : public IMemory<Type, Topic>
     /// @param bus 被读取的 Bus；句柄不延长其生命周期
     ReadOnly(const GlobalBus & bus) : bus_(&bus) {}
 
+    bool bound() const { return bus_ != nullptr; }
+
     /// @see GlobalBus::at
-    std::optional<DataHandle<Type>> at(Timestamp t) const { return bus_->at(t); }
+    std::optional<DataHandle<Type>> at(Timestamp t) const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").at(t);
+    }
     /// @see GlobalBus::latest
-    const Type * latest() const { return bus_->latest(); }
+    const Type * latest() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").latest();
+    }
     /// @see GlobalBus::value
-    const Type & value() const { return bus_->value(); }
+    const Type & value() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").value();
+    }
 
    private:
     const GlobalBus * bus_ = nullptr;
@@ -111,9 +123,15 @@ class GlobalBus : public IMemory<Type, Topic>
     }
 
     /// @see GlobalBus::put
-    void put(Timestamp t, DataHandle<Type> handle) { bus_->put(t, std::move(handle)); }
+    void put(Timestamp t, DataHandle<Type> handle)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(t, std::move(handle));
+    }
     /// @see GlobalBus::put
-    void put(Timestamp t, Type value) { bus_->put(t, std::move(value)); }
+    void put(Timestamp t, Type value)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(t, std::move(value));
+    }
 
    private:
     GlobalBus * bus_ = nullptr;
@@ -146,15 +164,30 @@ class GlobalBus : public IMemory<Type, Topic>
     operator ReadOnly() const { return bus_ != nullptr ? ReadOnly(*bus_) : ReadOnly(); }
 
     /// @see GlobalBus::at
-    std::optional<DataHandle<Type>> at(Timestamp t) const { return bus_->at(t); }
+    std::optional<DataHandle<Type>> at(Timestamp t) const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").at(t);
+    }
     /// @see GlobalBus::latest
-    const Type * latest() const { return bus_->latest(); }
+    const Type * latest() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").latest();
+    }
     /// @see GlobalBus::value
-    const Type & value() const { return bus_->value(); }
+    const Type & value() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").value();
+    }
     /// @see GlobalBus::put
-    void put(Timestamp t, DataHandle<Type> handle) { bus_->put(t, std::move(handle)); }
+    void put(Timestamp t, DataHandle<Type> handle)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(t, std::move(handle));
+    }
     /// @see GlobalBus::put
-    void put(Timestamp t, Type value) { bus_->put(t, std::move(value)); }
+    void put(Timestamp t, Type value)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(t, std::move(value));
+    }
 
    private:
     GlobalBus * bus_ = nullptr;

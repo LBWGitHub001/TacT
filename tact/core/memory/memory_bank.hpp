@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "tact/core/diag/format.hpp"
 #include "tact/core/memory/bus.hpp"
 #include "tact/core/memory/local_bus.hpp"
 
@@ -85,7 +86,7 @@ class MemoryBank
       return *static_cast<Mem *>(inserted.first->second.ptr.get());
     }
     if (it->second.type == nullptr || *it->second.type != typeid(Type)) {
-      throw std::logic_error("同一 Topic 只能对应一种 Type");
+      diag::fail(diag::E4001, "约定为同一资源的同名槽声明了不同类型");
     }
     return *static_cast<Mem *>(it->second.ptr.get());
   }

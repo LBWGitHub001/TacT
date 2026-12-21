@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "tact/core/data/topic.hpp"
+#include "tact/core/diag/format.hpp"
 #include "tact/core/memory/bus.hpp"
 
 namespace tact
@@ -59,7 +60,7 @@ public:
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-      throw std::runtime_error("参数不存在: " + key);
+      diag::fail(diag::E5002, "必需键不存在", key);
     }
     return it->second;
   }
@@ -71,7 +72,7 @@ public:
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-      throw std::runtime_error("参数不存在: " + key);
+      diag::fail(diag::E5002, "必需键不存在", key);
     }
     return it->second;
   }
@@ -85,10 +86,10 @@ public:
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-      throw std::runtime_error("不能新增参数: " + key);
+      diag::fail(diag::E5002, "必需键不存在", key);
     }
     if (it->second.index() != value.index()) {
-      throw std::runtime_error("参数类型不变: " + key);
+      diag::fail(diag::E5008, "运行期更新试图改变原类型", key);
     }
     it->second = std::move(value);
     ++generation_;
@@ -105,7 +106,7 @@ public:
   {
     const ParameterValue & stored = get(key);
     if (!std::holds_alternative<T>(stored)) {
-      throw std::runtime_error("参数类型错误: " + key);
+      diag::fail(diag::E5003, "实际类型与读取类型不同", key);
     }
     return std::get<T>(stored);
   }
@@ -198,7 +199,13 @@ class ParamReader
   GlobalBus<ParamTable, ParamTopic>::ReadOnly table;
 
   /// 当前参数快照。尚未发布或未绑定则抛异常。
-  const ParamTable & value() const { return table.value(); }
+  const ParamTable & value() const
+  {
+    if (!table.bound()) {
+      diag::fail(diag::E5004, "参数读取器尚未绑定");
+    }
+    return table.value();
+  }
 
   template <typename T>
   T get(const std::string & key) const

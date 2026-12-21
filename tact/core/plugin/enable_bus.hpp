@@ -96,7 +96,7 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
     } else {
       static_assert(
         enable_bus_detail::dependent_false_v<Derived>,
-        "CreateGlobalBus 需要能追溯到 enable_memory<Global>");
+        "[TACT-E4007] CreateGlobalBus 需要能追溯到 enable_memory<Global>");
       return *static_cast<GlobalBus<Type, Topic> *>(nullptr);
     }
   }
@@ -161,7 +161,7 @@ class enable_bus<Derived, Local> : public bus_capability<Local>
     } else {
       static_assert(
         enable_bus_detail::dependent_false_v<Derived>,
-        "CreateLocalBus 需要能追溯到 enable_memory<Local>");
+        "[TACT-E4002] 在没有局部存储宿主的层级使用 LocalBus");
       return *static_cast<LocalBus<Type, Topic> *>(nullptr);
     }
   }
@@ -214,7 +214,7 @@ class enable_bus_init
   {
     static_assert(
       std::is_base_of_v<bus_capability<Global>, Derived>,
-      "InitBus 全局指针需要 GlobalBus 能力");
+      "[TACT-E4007] InitBus 全局指针需要 GlobalBus 能力");
     static_cast<Derived &>(*this).GlobalAccess::bind(slot);
   }
 
@@ -223,7 +223,7 @@ class enable_bus_init
   {
     static_assert(
       std::is_base_of_v<bus_capability<Local>, Derived>,
-      "InitBus 局部指针需要 LocalBus 能力");
+      "[TACT-E4002] 在没有局部存储宿主的层级使用 LocalBus");
     static_cast<Derived &>(*this).LocalAccess::bind(slot);
   }
 
@@ -235,12 +235,12 @@ class enable_bus_init
     if constexpr (std::is_same_v<typename Handle::scope_type, Global>) {
       static_assert(
         std::is_base_of_v<bus_capability<Global>, Derived>,
-        "InitBus 全局句柄需要 GlobalBus 能力");
+        "[TACT-E4007] InitBus 全局句柄需要 GlobalBus 能力");
       self.GlobalAccess::bind(slot);
     } else if constexpr (std::is_same_v<typename Handle::scope_type, Local>) {
       static_assert(
         std::is_base_of_v<bus_capability<Local>, Derived>,
-        "InitBus 局部句柄需要 LocalBus 能力");
+        "[TACT-E4002] 在没有局部存储宿主的层级使用 LocalBus");
       self.LocalAccess::bind(slot);
     } else {
       static_assert(

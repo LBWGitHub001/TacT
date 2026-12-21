@@ -48,13 +48,17 @@ constexpr bool has_in_topic()
 template <typename Trig, typename... Ports>
 constexpr bool module_pack_ok()
 {
-  static_assert(check_trigger<Trig>(), "Trig 必须是三种 Trigger 之一");
+  static_assert(check_trigger<Trig>(), "[TACT-E2001] 类型不满足触发器契约");
   static_assert((is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
-  static_assert(ports_unique<Ports...>(), "同一 Module 内 Topic 不能重复");
+  static_assert(ports_unique<Ports...>(), "[TACT-E1007] 同一组件重复声明 Topic");
   if constexpr (has_drive_topic_v<Trig>) {
-    static_assert(
-      has_in_topic<typename Trig::DriveTopic, Ports...>(),
-      "DriveTopic 必须是本 Module 的入端");
+    using Drive = typename Trig::DriveTopic;
+    if constexpr (!has_in_topic<Drive, Ports...>()) {
+      constexpr bool as_out = (
+        (is_out_port_v<Ports> && std::is_same_v<typename PortTopic<Ports>::type, Drive>) || ...);
+      static_assert(!as_out, "[TACT-E2003] Listen 指向输出端");
+      static_assert(as_out, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+    }
   }
   return true;
 }

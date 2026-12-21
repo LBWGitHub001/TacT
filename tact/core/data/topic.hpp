@@ -36,6 +36,7 @@ FixedString(const char (&)[N]) -> FixedString<N>;
 template <FixedString Name>
 struct Topic
 {
+  static_assert(Name.value[0] != '\0', "[TACT-E1012] Topic 名称为空");
 };
 
 }  // namespace tact

@@ -34,7 +34,7 @@ class Device : public Plugin<
                public enable_bus_init<Device<Parent, Ports...>>
 {
   static_assert((check_detail::is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
-  static_assert(check_detail::ports_unique<Ports...>(), "同一组件内 Topic 不能重复");
+  static_assert(check_detail::ports_unique<Ports...>(), "[TACT-E1007] 同一组件重复声明 Topic");
 
   using Base = Plugin<
     Parent,

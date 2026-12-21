@@ -1,6 +1,8 @@
 #ifndef TACT_COMPONENT_PROCESS_HPP
 #define TACT_COMPONENT_PROCESS_HPP
 
+#include <type_traits>
+
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/plugin.hpp"
 
@@ -34,7 +36,12 @@ class Process : public Plugin<
   using enable_bus_init<Process<Parent>>::initParam;
 
   /// @param parent 父 Module
-  explicit Process(Parent & parent) : Base(parent) {}
+  explicit Process(Parent & parent) : Base(parent)
+  {
+    static_assert(
+      std::is_same_v<typename Parent::LayerType, layer::Module>,
+      "[TACT-E3001] Process 的直接父组件不是 Module");
+  }
   Process(const Process &) = delete;
   Process & operator=(const Process &) = delete;
 };

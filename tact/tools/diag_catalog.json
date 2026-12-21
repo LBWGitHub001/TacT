@@ -1,0 +1,342 @@
+[
+  {
+    "code": "TACT-E1001",
+    "title": "输入缺少输出端",
+    "hint": "核对大小写，确认生产者已装配且参与检查"
+  },
+  {
+    "code": "TACT-E1002",
+    "title": "输出缺少输入端",
+    "hint": "补齐消费者或移除不用的输出"
+  },
+  {
+    "code": "TACT-E1003",
+    "title": "同一 Topic 有多个输出",
+    "hint": "分配不同 Topic，或用 DataSelector 择一"
+  },
+  {
+    "code": "TACT-E1004",
+    "title": "同一 Topic 有多个输入",
+    "hint": "显式多路输出或用 DataFanout"
+  },
+  {
+    "code": "TACT-E1005",
+    "title": "两端载荷类型不同",
+    "hint": "统一类型或增加显式转换组件"
+  },
+  {
+    "code": "TACT-E1006",
+    "title": "普通端口与可靠端口混接",
+    "hint": "OutPort 配 InPort，ResponsePort 配 RequestPort"
+  },
+  {
+    "code": "TACT-E1007",
+    "title": "同一组件重复声明 Topic",
+    "hint": "删除重复声明或区分输入和输出名字"
+  },
+  {
+    "code": "TACT-E1008",
+    "title": "读取未声明的输入",
+    "hint": "对照本组件输入列表核对 get 或 handle 的名字"
+  },
+  {
+    "code": "TACT-E1009",
+    "title": "写入未声明的输出",
+    "hint": "检查 send 的 Topic 是否由本组件声明"
+  },
+  {
+    "code": "TACT-E1010",
+    "title": "发送值不能按端口契约构造载荷",
+    "hint": "检查实参、所有权及 DataHandle 对应的类型"
+  },
+  {
+    "code": "TACT-E1011",
+    "title": "收发函数与端口类别不符",
+    "hint": "普通端口用 send/get，可靠端口用 deliver/take"
+  },
+  {
+    "code": "TACT-E1012",
+    "title": "Topic 名称为空",
+    "hint": "使用有业务含义的非空名称"
+  },
+  {
+    "code": "TACT-E2001",
+    "title": "类型不满足触发器契约",
+    "hint": "从 Timer、Listen、Signal 或合规自定义触发器中选择"
+  },
+  {
+    "code": "TACT-E2002",
+    "title": "Listen 指定的名字在本组件不存在",
+    "hint": "将监听名改为实际输入名"
+  },
+  {
+    "code": "TACT-E2003",
+    "title": "Listen 指向输出端",
+    "hint": "改为监听上游输入"
+  },
+  {
+    "code": "TACT-E2004",
+    "title": "Timer 周期不为正",
+    "hint": "使用正周期并核对时间单位"
+  },
+  {
+    "code": "TACT-E2005",
+    "title": "自定义触发器缺少必要接口",
+    "hint": "按触发器类别补齐等待、通知或停止能力"
+  },
+  {
+    "code": "TACT-E2006",
+    "title": "不允许调度的组件声明了触发器",
+    "hint": "将等待职责交给 Module"
+  },
+  {
+    "code": "TACT-E2007",
+    "title": "驱动端存在，但不满足所选触发器的输入契约",
+    "hint": "核对驱动端类别和等待机制"
+  },
+  {
+    "code": "TACT-E2008",
+    "title": "等待或停机接口存在但不可按约定调用",
+    "hint": "检查访问权限、参数、返回类型及重载隐藏"
+  },
+  {
+    "code": "TACT-E3001",
+    "title": "Process 的直接父组件不是 Module",
+    "hint": "将同步过程挂到调用它的 Module"
+  },
+  {
+    "code": "TACT-E3002",
+    "title": "Module 挂载层级非法",
+    "hint": "检查装配根和构造时传入的父实例"
+  },
+  {
+    "code": "TACT-E3003",
+    "title": "Device 申请框架调度线程",
+    "hint": "显式管理 SDK 线程或交由定时 Module 驱动"
+  },
+  {
+    "code": "TACT-E3004",
+    "title": "Router 声明独立触发器",
+    "hint": "由已有执行流同步调用路由器"
+  },
+  {
+    "code": "TACT-E3005",
+    "title": "Initial 声明不允许的运行能力",
+    "hint": "只保留启动职责，持续任务移入 Module"
+  },
+  {
+    "code": "TACT-E3006",
+    "title": "要求执行业务的模块没有覆盖 run",
+    "hint": "实现 void run() override"
+  },
+  {
+    "code": "TACT-E3007",
+    "title": "期望覆盖的 run 签名错误",
+    "hint": "检查大小写、参数、返回类型和 override"
+  },
+  {
+    "code": "TACT-E3008",
+    "title": "期望覆盖的 init 签名错误",
+    "hint": "使用 void init() override"
+  },
+  {
+    "code": "TACT-E3009",
+    "title": "装配参数无法构造组件",
+    "hint": "检查父类型、引用和额外构造参数"
+  },
+  {
+    "code": "TACT-E3010",
+    "title": "使用其他非法能力组合",
+    "hint": "对照组件层级拆分职责"
+  },
+  {
+    "code": "TACT-E4001",
+    "title": "约定为同一资源的同名槽声明了不同类型",
+    "hint": "统一载荷，或为不同资源改名"
+  },
+  {
+    "code": "TACT-E4002",
+    "title": "在没有局部存储宿主的层级使用 LocalBus",
+    "hint": "将句柄移到所属模块或其过程"
+  },
+  {
+    "code": "TACT-E4003",
+    "title": "使用只读句柄写入",
+    "hint": "将写入交给资源写者"
+  },
+  {
+    "code": "TACT-E4004",
+    "title": "使用只写句柄读取",
+    "hint": "声明确实需要的读权限"
+  },
+  {
+    "code": "TACT-E4005",
+    "title": "非法升级访问权限",
+    "hint": "由合法宿主创建权限匹配的句柄"
+  },
+  {
+    "code": "TACT-E4006",
+    "title": "明确要求单写者的槽存在多个持续写者",
+    "hint": "确立唯一写者"
+  },
+  {
+    "code": "TACT-E4007",
+    "title": "已证明必需槽没有任何合法来源",
+    "hint": "检查 Initial、设备回调和其他写者"
+  },
+  {
+    "code": "TACT-E4008",
+    "title": "初始值类型与资源声明冲突",
+    "hint": "修正初值类型和 Topic"
+  },
+  {
+    "code": "TACT-E4009",
+    "title": "句柄未绑定或绑定到错误作用域",
+    "hint": "在 init 中调用 InitBus"
+  },
+  {
+    "code": "TACT-E5001",
+    "title": "请求了不支持的参数类型",
+    "hint": "选用参数系统支持的类型"
+  },
+  {
+    "code": "TACT-E5002",
+    "title": "必需键不存在",
+    "hint": "核对文件和点号路径，可选键使用 get_or"
+  },
+  {
+    "code": "TACT-E5003",
+    "title": "实际类型与读取类型不同",
+    "hint": "按业务确定 int 或 double"
+  },
+  {
+    "code": "TACT-E5004",
+    "title": "参数读取器尚未绑定",
+    "hint": "在 init 中调用 initParam(params)"
+  },
+  {
+    "code": "TACT-E5005",
+    "title": "没有可用的参数提供者",
+    "hint": "检查 YAML 构建选项与 Parameter 装配"
+  },
+  {
+    "code": "TACT-E5006",
+    "title": "参数值超出已声明范围",
+    "hint": "核对文件、键、允许范围和实际值"
+  },
+  {
+    "code": "TACT-E5007",
+    "title": "同一键被声明为不同类型",
+    "hint": "统一各读取者与配置约定"
+  },
+  {
+    "code": "TACT-E5008",
+    "title": "运行期更新试图改变原类型",
+    "hint": "使用与建表时相同的类型调用 set"
+  },
+  {
+    "code": "TACT-E6001",
+    "title": "封闭的等待链没有可达的首个事件",
+    "hint": "由 Timer、设备回调或合法的初始消息启动"
+  },
+  {
+    "code": "TACT-W1001",
+    "title": "发送时选中可能昂贵的复制路径",
+    "hint": "结束所有权时移动，或传 DataHandle"
+  },
+  {
+    "code": "TACT-W1002",
+    "title": "大型或复制代价高的载荷反复按值传递",
+    "hint": "检查实际复制次数"
+  },
+  {
+    "code": "TACT-W1003",
+    "title": "高频路径反复创建独立共享块",
+    "hint": "验证复用已有句柄是否减少分配"
+  },
+  {
+    "code": "TACT-W1004",
+    "title": "定时周期低于项目配置的合理下限",
+    "hint": "核对单位和目标平台唤醒能力"
+  },
+  {
+    "code": "TACT-W1005",
+    "title": "SelfTrigger 没有可见的阻塞点",
+    "hint": "先确认 SDK 是否已阻塞等待"
+  },
+  {
+    "code": "TACT-W1006",
+    "title": "独立线程数超过项目预算",
+    "hint": "同步计算可放入 Process"
+  },
+  {
+    "code": "TACT-W1007",
+    "title": "历史槽容量超过存储预算",
+    "hint": "依据采样率和回查时长估算容量"
+  },
+  {
+    "code": "TACT-W1008",
+    "title": "多个写者可能竞争同一资源",
+    "hint": "区分初值与持续更新"
+  },
+  {
+    "code": "TACT-W1009",
+    "title": "全局资源只在单个模块内使用",
+    "hint": "排除外部读者后评估 LocalBus"
+  },
+  {
+    "code": "TACT-W1010",
+    "title": "高频任务依赖同步等待或可靠交付",
+    "hint": "测量等待时间"
+  },
+  {
+    "code": "TACT-W2001",
+    "title": "应周期运行的模块长期没有执行",
+    "hint": "最后一次执行时间、触发源、线程状态"
+  },
+  {
+    "code": "TACT-W2002",
+    "title": "执行耗时持续超过配置的周期预算",
+    "hint": "run 的 P99、最大耗时及阻塞调用"
+  },
+  {
+    "code": "TACT-W2003",
+    "title": "预期活跃的输入长期没有更新",
+    "hint": "上游发布次数、最后发布时间"
+  },
+  {
+    "code": "TACT-W2004",
+    "title": "输入跳过的更新比例超过业务阈值",
+    "hint": "发布速率、消费速率"
+  },
+  {
+    "code": "TACT-W2005",
+    "title": "可靠交付等待超过预算",
+    "hint": "对端是否已执行 take"
+  },
+  {
+    "code": "TACT-W2006",
+    "title": "时间戳查询连续未命中",
+    "hint": "时钟来源、单位和历史窗口"
+  },
+  {
+    "code": "TACT-W2007",
+    "title": "收到早于最后写入时刻的时间戳",
+    "hint": "数据乱序、写者及时间基准"
+  },
+  {
+    "code": "TACT-W2008",
+    "title": "高频执行但业务进度长期不变",
+    "hint": "CPU 占用与有效输出"
+  },
+  {
+    "code": "TACT-W2009",
+    "title": "停机等待超过预算",
+    "hint": "未唤醒的等待点和待回收线程"
+  },
+  {
+    "code": "TACT-W2010",
+    "title": "执行间隔或耗时抖动超过预算",
+    "hint": "分开比较唤醒间隔与处理耗时"
+  }
+]

@@ -9,6 +9,52 @@
 #include "tact/core/plugin/iplugin.hpp"
 #include "tact/core/plugin/layer.hpp"
 
+namespace tact::plugin_detail
+{
+
+template <typename Self, typename Layer>
+constexpr void check_thread_layer()
+{
+  if constexpr (std::is_base_of_v<thread_capability, Self>) {
+    if constexpr (std::is_same_v<Layer, layer::Device>) {
+      static_assert(
+        !std::is_same_v<Layer, layer::Device>, "[TACT-E3003] Device 申请框架调度线程");
+    } else if constexpr (std::is_same_v<Layer, layer::Initial>) {
+      static_assert(
+        !std::is_same_v<Layer, layer::Initial>,
+        "[TACT-E3005] Initial 声明不允许的运行能力");
+    } else {
+      static_assert(
+        std::is_same_v<Layer, layer::Module>, "[TACT-E3010] 使用其他非法能力组合");
+    }
+  }
+}
+
+template <typename Self, typename Layer>
+constexpr void check_trigger_layer()
+{
+  if constexpr (std::is_base_of_v<trigger_capability, Self>) {
+    if constexpr (std::is_same_v<Layer, layer::Router>) {
+      static_assert(
+        !std::is_same_v<Layer, layer::Router>, "[TACT-E3004] Router 声明独立触发器");
+    } else if constexpr (std::is_same_v<Layer, layer::Device>) {
+      static_assert(
+        !std::is_same_v<Layer, layer::Device>,
+        "[TACT-E2006] 不允许调度的组件声明了触发器");
+    } else if constexpr (std::is_same_v<Layer, layer::Initial>) {
+      static_assert(
+        !std::is_same_v<Layer, layer::Initial>,
+        "[TACT-E3005] Initial 声明不允许的运行能力");
+    } else {
+      static_assert(
+        std::is_same_v<Layer, layer::Module>,
+        "[TACT-E2006] 不允许调度的组件声明了触发器");
+    }
+  }
+}
+
+}  // namespace tact::plugin_detail
+
 namespace tact
 {
 
@@ -154,16 +200,12 @@ class Plugin : public IPlugin, public Mixins...
  private:
   static constexpr void check_thread_layer()
   {
-    if constexpr (std::is_base_of_v<thread_capability, Plugin>) {
-      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有线程");
-    }
+    plugin_detail::check_thread_layer<Plugin, Layer>();
   }
 
   static constexpr void check_trigger_layer()
   {
-    if constexpr (std::is_base_of_v<trigger_capability, Plugin>) {
-      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有 Trigger");
-    }
+    plugin_detail::check_trigger_layer<Plugin, Layer>();
   }
 
   Parent & parent_;
@@ -213,16 +255,12 @@ class Plugin<Highest, Layer, Mixins...> : public IPlugin, public Mixins...
  private:
   static constexpr void check_thread_layer()
   {
-    if constexpr (std::is_base_of_v<thread_capability, Plugin>) {
-      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有线程");
-    }
+    plugin_detail::check_thread_layer<Plugin, Layer>();
   }
 
   static constexpr void check_trigger_layer()
   {
-    if constexpr (std::is_base_of_v<trigger_capability, Plugin>) {
-      static_assert(std::is_same_v<Layer, layer::Module>, "只有 Module 可以持有 Trigger");
-    }
+    plugin_detail::check_trigger_layer<Plugin, Layer>();
   }
 };
 

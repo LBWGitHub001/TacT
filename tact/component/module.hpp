@@ -66,6 +66,9 @@ class Module : public Plugin<
   /// @param parent 直接上层
   explicit Module(Parent & parent) : Base(parent)
   {
+    static_assert(
+      !std::is_same_v<typename Parent::LayerType, layer::Process>,
+      "[TACT-E3002] Module 挂载层级非法");
     // mixin 端口构造时 parent_ 还没赋值，必须在基类构造完成后才登记。
     this->Port::install_ports(this->highest());
   }

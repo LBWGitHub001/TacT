@@ -88,8 +88,23 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "send 未声明的 Topic");
-    static_cast<Port &>(*this).send(std::forward<Value>(value));
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
+      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
+    } else {
+      using Payload = typename check_detail::PortPayload<Port>::type;
+      if constexpr (
+        !std::is_constructible_v<Payload, Value> &&
+        !std::is_constructible_v<DataHandle<Payload>, Value>) {
+        static_assert(
+          std::is_constructible_v<Payload, Value>,
+          "[TACT-E1010] 发送值不能按端口契约构造载荷");
+      } else {
+        static_cast<Port &>(*this).send(std::forward<Value>(value));
+      }
+    }
   }
 
   /// 按编译期名字写入对应 OutPort（覆盖）。
@@ -105,8 +120,14 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "get 未声明的 Topic");
-    return static_cast<const Port &>(*this).get();
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
+      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+    } else {
+      return static_cast<const Port &>(*this).get();
+    }
   }
 
   /// 按编译期名字读对应 InPort（不 ack）。
@@ -122,8 +143,14 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "handle 未声明的 Topic");
-    return static_cast<const Port &>(*this).handle();
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
+      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+    } else {
+      return static_cast<const Port &>(*this).handle();
+    }
   }
 
   /// 按编译期名字取 InPort 句柄。
@@ -139,8 +166,14 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "deliver 未声明的 Topic");
-    static_cast<Port &>(*this).deliver(std::forward<Value>(value));
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
+      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
+    } else {
+      static_cast<Port &>(*this).deliver(std::forward<Value>(value));
+    }
   }
 
   /// 按编译期名字可靠写入对应 ResponsePort。
@@ -156,8 +189,14 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "take 未声明的 Topic");
-    return static_cast<Port &>(*this).take();
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
+      static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+    } else {
+      return static_cast<Port &>(*this).take();
+    }
   }
 
   /// 按编译期名字可靠读取对应 RequestPort。
@@ -175,8 +214,18 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::AnyIn, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的入端");
-    return static_cast<const Port &>(*this).generation();
+    if constexpr (std::is_void_v<Port>) {
+      using OutS = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
+      using OutR = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
+      static_assert(
+        std::is_void_v<OutS> && std::is_void_v<OutR>, "[TACT-E2003] Listen 指向输出端");
+      static_assert(!std::is_void_v<Port>, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+      return 0;
+    } else {
+      return static_cast<const Port &>(*this).generation();
+    }
   }
 
   template <FixedString Name>
@@ -207,10 +256,19 @@ class enable_port : public port_capability, public Ports...
   {
     using Port = typename enable_port_detail::FindPort<
       Topic, enable_port_detail::FindKind::AnyIn, Ports...>::type;
-    static_assert(!std::is_void_v<Port>, "DriveTopic 必须是本 Module 的入端");
-    auto & in = static_cast<Port &>(*this);
-    in.wait_until(last_input_generation_);
-    last_input_generation_ = in.generation();
+    if constexpr (std::is_void_v<Port>) {
+      using OutS = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
+      using OutR = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
+      static_assert(
+        std::is_void_v<OutS> && std::is_void_v<OutR>, "[TACT-E2003] Listen 指向输出端");
+      static_assert(!std::is_void_v<Port>, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+    } else {
+      auto & in = static_cast<Port &>(*this);
+      in.wait_until(last_input_generation_);
+      last_input_generation_ = in.generation();
+    }
   }
 
   template <FixedString Name>

@@ -68,7 +68,7 @@ struct period_ratio<Period, true>
 template <std::intmax_t Count, typename Period = std::milli>
 class Timer : public SelfTrigger
 {
-  static_assert(Count > 0, "Timer 周期必须为正");
+  static_assert(Count > 0, "[TACT-E2004] Timer 周期不为正");
 
  public:
   using ratio = typename timer_detail::period_ratio<Period>::type;

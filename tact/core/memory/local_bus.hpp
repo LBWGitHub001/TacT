@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/diag/format.hpp"
 #include "tact/core/memory/imemory.hpp"
 #include "tact/core/plugin/scope.hpp"
 
@@ -41,7 +42,7 @@ class LocalBus : public IMemory<Type, Topic>
   {
     const Type * p = get();
     if (p == nullptr) {
-      throw std::logic_error("LocalBus::value 尚未 put");
+      diag::fail(diag::E4007, "已证明必需槽没有任何合法来源");
     }
     return *p;
   }
@@ -71,11 +72,21 @@ class LocalBus : public IMemory<Type, Topic>
     ReadOnly(const LocalBus & bus) : bus_(&bus) {}
 
     /// @see LocalBus::get
-    const Type * get() const { return bus_->get(); }
+    const Type * get() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").get();
+    }
     /// @see LocalBus::value
-    const Type & value() const { return bus_->value(); }
+    const Type & value() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").value();
+    }
     /// @see LocalBus::get_or
-    Type get_or(Type fallback) const { return bus_->get_or(std::move(fallback)); }
+    Type get_or(Type fallback) const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域")
+        .get_or(std::move(fallback));
+    }
 
    private:
     const LocalBus * bus_ = nullptr;
@@ -108,9 +119,15 @@ class LocalBus : public IMemory<Type, Topic>
     }
 
     /// @see LocalBus::put
-    void put(DataHandle<Type> handle) { bus_->put(std::move(handle)); }
+    void put(DataHandle<Type> handle)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(std::move(handle));
+    }
     /// @see LocalBus::put
-    void put(Type value) { bus_->put(std::move(value)); }
+    void put(Type value)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(std::move(value));
+    }
 
    private:
     LocalBus * bus_ = nullptr;
@@ -142,16 +159,31 @@ class LocalBus : public IMemory<Type, Topic>
     /// 降级成只读句柄。
     operator ReadOnly() const { return bus_ != nullptr ? ReadOnly(*bus_) : ReadOnly(); }
 
-    /// @see LocalBus::get
-    const Type * get() const { return bus_->get(); }
+    const Type * get() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").get();
+    }
     /// @see LocalBus::value
-    const Type & value() const { return bus_->value(); }
+    const Type & value() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").value();
+    }
     /// @see LocalBus::get_or
-    Type get_or(Type fallback) const { return bus_->get_or(std::move(fallback)); }
+    Type get_or(Type fallback) const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域")
+        .get_or(std::move(fallback));
+    }
     /// @see LocalBus::put
-    void put(DataHandle<Type> handle) { bus_->put(std::move(handle)); }
+    void put(DataHandle<Type> handle)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(std::move(handle));
+    }
     /// @see LocalBus::put
-    void put(Type value) { bus_->put(std::move(value)); }
+    void put(Type value)
+    {
+      diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").put(std::move(value));
+    }
 
    private:
     LocalBus * bus_ = nullptr;

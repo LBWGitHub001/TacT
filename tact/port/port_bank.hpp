@@ -7,6 +7,8 @@
 #include <typeinfo>
 #include <unordered_map>
 
+#include "tact/core/diag/format.hpp"
+
 namespace tact
 {
 
@@ -51,7 +53,10 @@ class PortBank
   {
     for (const auto & [topic, slot] : slots_) {
       if (slot.in == nullptr || slot.out == nullptr) {
-        throw std::logic_error(std::string("Topic 缺少对端: ") + topic.name());
+        const char * code = slot.in == nullptr ? diag::E1002 : diag::E1001;
+        const char * summary =
+          slot.in == nullptr ? "输出缺少输入端" : "输入缺少输出端";
+        diag::fail(code, summary, topic.name());
       }
     }
   }
@@ -68,28 +73,28 @@ class PortBank
   void register_out(TypedOutPort<Type, Topic> & out)
   {
     register_out_impl<Type, Topic, Kind::Stream, TypedInPort<Type, Topic>>(
-      out, "同一 Topic 只能有一个 OutPort");
+      out, diag::format(diag::E1003, "同一 Topic 有多个输出"));
   }
 
   template <typename Type, typename Topic>
   void register_out(TypedResponsePort<Type, Topic> & out)
   {
     register_out_impl<Type, Topic, Kind::Reliable, TypedRequestPort<Type, Topic>>(
-      out, "同一 Topic 只能有一个 ResponsePort");
+      out, diag::format(diag::E1003, "同一 Topic 有多个输出"));
   }
 
   template <typename Type, typename Topic>
   void register_in(TypedInPort<Type, Topic> & in)
   {
     register_in_impl<Type, Topic, Kind::Stream, TypedOutPort<Type, Topic>>(
-      in, "同一 Topic 只能有一个 InPort");
+      in, diag::format(diag::E1004, "同一 Topic 有多个输入"));
   }
 
   template <typename Type, typename Topic>
   void register_in(TypedRequestPort<Type, Topic> & in)
   {
     register_in_impl<Type, Topic, Kind::Reliable, TypedResponsePort<Type, Topic>>(
-      in, "同一 Topic 只能有一个 RequestPort");
+      in, diag::format(diag::E1004, "同一 Topic 有多个输入"));
   }
 
   template <typename Type, typename Topic>
@@ -136,7 +141,7 @@ class PortBank
       return it->second;
     }
     if (it->second.payload != std::type_index(typeid(Type))) {
-      throw std::logic_error("同一 Topic 只能对应一种 Type");
+      diag::fail(diag::E1005, "两端载荷类型不同");
     }
     return it->second;
   }
@@ -148,18 +153,17 @@ class PortBank
       return;
     }
     if (slot.kind != kind) {
-      throw std::logic_error(
-        "同一 Topic 两端必须同种：OutPort 配 InPort，或 ResponsePort 配 RequestPort");
+      diag::fail(diag::E1006, "普通端口与可靠端口混接");
     }
   }
 
   template <typename Type, typename Topic, Kind K, typename InT, typename OutT>
-  void register_out_impl(OutT & out, const char * dup)
+  void register_out_impl(OutT & out, std::string dup)
   {
     Slot & slot = slot_for<Type, Topic>();
     ensure_kind(slot, K);
     if (slot.out != nullptr && slot.out != &out) {
-      throw std::logic_error(dup);
+      throw std::logic_error(std::move(dup));
     }
     slot.out = &out;
     if (slot.in != nullptr) {
@@ -168,12 +172,12 @@ class PortBank
   }
 
   template <typename Type, typename Topic, Kind K, typename OutT, typename InT>
-  void register_in_impl(InT & in, const char * dup)
+  void register_in_impl(InT & in, std::string dup)
   {
     Slot & slot = slot_for<Type, Topic>();
     ensure_kind(slot, K);
     if (slot.in != nullptr && slot.in != &in) {
-      throw std::logic_error(dup);
+      throw std::logic_error(std::move(dup));
     }
     slot.in = &in;
     if (slot.out != nullptr) {

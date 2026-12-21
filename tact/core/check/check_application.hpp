@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 
 #include "tact/core/check/check_module.hpp"
 #include "tact/core/check/port_traits.hpp"
@@ -29,15 +30,20 @@ constexpr std::size_t count_out_topic()
     0);
 }
 
-template <typename Topic, typename Port, typename... Ports>
-constexpr auto payload_if_topic()
+template <typename Topic, typename... Ports>
+struct first_payload_of_topic
 {
-  if constexpr (std::is_same_v<typename PortTopic<Port>::type, Topic>) {
-    return typename PortPayload<Port>::type{};
-  } else {
-    return payload_if_topic<Topic, Ports...>();
-  }
-}
+  using type = void;
+};
+
+template <typename Topic, typename Port, typename... Rest>
+struct first_payload_of_topic<Topic, Port, Rest...>
+{
+  using type = std::conditional_t<
+    std::is_same_v<typename PortTopic<Port>::type, Topic>,
+    typename PortPayload<Port>::type,
+    typename first_payload_of_topic<Topic, Rest...>::type>;
+};
 
 template <typename Topic, typename... Ports>
 constexpr bool topic_in_is_stream()
@@ -62,19 +68,47 @@ constexpr bool topic_pair_ok()
 {
   constexpr std::size_t n_in = count_in_topic<Topic, Ports...>();
   constexpr std::size_t n_out = count_out_topic<Topic, Ports...>();
-  static_assert(n_in == 1 && n_out == 1, "check_application Topic 必须 1-1");
+  if constexpr (n_out > 1) {
+    static_assert(n_out <= 1, "[TACT-E1003] 同一 Topic 有多个输出");
+  } else if constexpr (n_in > 1) {
+    static_assert(n_in <= 1, "[TACT-E1004] 同一 Topic 有多个输入");
+  } else if constexpr (n_in == 0) {
+    static_assert(n_in == 1, "[TACT-E1002] 输出缺少输入端");
+  } else if constexpr (n_out == 0) {
+    static_assert(n_out == 1, "[TACT-E1001] 输入缺少输出端");
+  }
   static_assert(
     topic_in_is_stream<Topic, Ports...>() == topic_out_is_stream<Topic, Ports...>(),
-    "check_application 同一 Topic 两端必须同种：OutPort 配 InPort，或 ResponsePort 配 RequestPort");
-  using InT = std::decay_t<decltype(payload_if_topic<Topic, Ports...>())>;
-  // 上面取到的是 pack 里第一个匹配该 Topic 的端口载荷；再要求所有匹配端口载荷相同
+    "[TACT-E1006] 普通端口与可靠端口混接");
+  using InT = typename first_payload_of_topic<Topic, Ports...>::type;
   static_assert(
     ((std::is_same_v<typename PortTopic<Ports>::type, Topic>
         ? std::is_same_v<typename PortPayload<Ports>::type, InT>
         : true) &&
      ...),
-    "check_application 同一 Topic 的 Type 必须相同");
+    "[TACT-E1005] 两端载荷类型不同");
   return true;
+}
+
+template <typename Tuple, std::size_t I, std::size_t... J>
+constexpr bool topic_unseen_before(std::index_sequence<J...>)
+{
+  using Topic = typename PortTopic<std::tuple_element_t<I, Tuple>>::type;
+  return (
+    (!std::is_same_v<
+       Topic, typename PortTopic<std::tuple_element_t<J, Tuple>>::type>) &&
+    ...);
+}
+
+template <typename... Ports, std::size_t... I>
+constexpr bool all_topics_1to1_impl(std::index_sequence<I...>)
+{
+  using Tuple = std::tuple<Ports...>;
+  return ((
+            topic_unseen_before<Tuple, I>(std::make_index_sequence<I>{})
+              ? topic_pair_ok<typename PortTopic<std::tuple_element_t<I, Tuple>>::type, Ports...>()
+              : true) &&
+          ...);
 }
 
 template <typename... Ports>
@@ -83,7 +117,7 @@ constexpr bool all_topics_1to1()
   if constexpr (sizeof...(Ports) == 0) {
     return true;
   } else {
-    return (topic_pair_ok<typename PortTopic<Ports>::type, Ports...>() && ...);
+    return all_topics_1to1_impl<Ports...>(std::index_sequence_for<Ports...>{});
   }
 }
 
@@ -128,16 +162,16 @@ constexpr bool check_app_component()
   } else {
     using Tuple = typename Comp::PortsTuple;
     static_assert(
-      unique_from_tuple(static_cast<Tuple *>(nullptr)), "同一组件内 Topic 不能重复");
+      unique_from_tuple(static_cast<Tuple *>(nullptr)),
+      "[TACT-E1007] 同一组件重复声明 Topic");
     return true;
   }
 }
 
 }  // namespace check_detail
 
-/// 从带 `PortsTuple` 的组件（Module / Router / Device）收齐端口，按 Topic 必须恰好一对且 Type 相同。
-/// @tparam Comps 用户模块、Router、Device 类型列表
-/// @return 恒为 true；一对多 / 多对一 / 缺对端 / 类型不一致则编译失败
+/// 从带 `PortsTuple` 的组件收齐端口，按 Topic 必须恰好一对且 Type 相同。
+/// 载荷类型用纯类型推导，不要求可默认构造。
 template <typename... Comps>
 constexpr bool check_application()
 {

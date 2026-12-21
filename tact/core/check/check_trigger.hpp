@@ -32,7 +32,7 @@ constexpr bool is_trigger_v =
 template <typename Trig>
 constexpr bool check_trigger()
 {
-  static_assert(is_trigger_v<Trig>, "Trig 必须是三种 Trigger 之一");
+  static_assert(is_trigger_v<Trig>, "[TACT-E2001] 类型不满足触发器契约");
   return true;
 }
 
