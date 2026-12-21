@@ -266,6 +266,13 @@ pre code {
   padding: 0;
   background: none;
 }
+.example-code .hljs-meta {
+  color: #694198;
+}
+.example-code .hljs-type,
+.example-code .hljs-built_in {
+  color: #006572;
+}
 .hljs-keyword,
 .hljs-type,
 .hljs-literal {

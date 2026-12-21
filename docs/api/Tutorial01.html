@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -60,8 +63,6 @@
         <article>
           <p>预计 5 分钟　·　准备工作　CMake 3.16+、C++20 和线程库</p>
           <div class="sources">
-            <a href="../../examples/beginner/01_hello/main.cpp">运行入口</a>
-            <a href="../../examples/beginner/01_hello/application.hpp">组件源码</a>
             <a href="lifecycle.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -74,28 +75,72 @@
           </a>
           <ol>
             <li>找到 Heartbeat 的 ticks，确认构造后的初值为 0。</li>
-            <li>执行 init 后调用一次 spin_once，框架遍历已注册的成员，Heartbeat::run 将计数加一。</li>
+            <li>执行 init 和 spin，观察每次 Timer 唤醒时 Heartbeat::run 如何更新计数。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>main 调用一次 app.spin() 后等待。Heartbeat 在线程中每秒醒来一次，第 10 拍调用 request_stop()，框架回收线程后 spin() 返回。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_01_hello::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.heartbeat.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.heartbeat.ticks;
-  std::cout &lt;&lt; "ticks=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 1 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.heartbeat.ticks == app.heartbeat.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_01_HELLO_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_01_HELLO_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_01_hello
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 一拍只更新一次计数。</span>
+<span class="hljs-keyword">struct</span> Heartbeat : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> ticks = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    std::cout &lt;&lt; <span class="hljs-string">&quot;ticks=&quot;</span> &lt;&lt; ++ticks &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (ticks == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 由 Application 驱动一个 Module。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Heartbeat heartbeat{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_01_hello</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_01_HELLO_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_01_hello
 ./build/examples/lesson_01_hello</code></pre>
-          <p>预期输出</p>
-          <pre><code>ticks=1</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>ticks=1
+ticks=2
+…
+ticks=9
+ticks=10</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>再执行一次 spin_once，观察计数。</p>
+          <p>把定时周期改成 500 毫秒，比较完成 10 拍的用时。</p>
           <h2 id="debug">排错提示</h2>
           <p>只调用 init 会得到 0。初始化负责准备资源，业务计算要等到调度时才开始。</p>
         </article>
@@ -113,6 +158,7 @@ cmake --build build --target lesson_01_hello
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

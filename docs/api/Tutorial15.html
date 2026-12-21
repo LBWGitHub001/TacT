@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial14.html">14 显式多路输出</a>
           </p>
           <div class="sources">
-            <a href="../../examples/advanced/15_fanout/main.cpp">运行入口</a>
-            <a href="../../examples/advanced/15_fanout/application.hpp">组件源码</a>
             <a href="router.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -79,25 +80,120 @@
             <li>按模板参数顺序给预览和录像分配第 0 位和第 1 位。第一拍 mask 为 1。</li>
             <li>第二拍切换到 2。预览保留第 1 帧，录像收到第 2 帧。对比第 14 课的两次显式发送。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>FrameSource 每 475 毫秒发布帧号和掩码，再同步调用 split.run()。奇数帧唤醒预览线程，偶数帧唤醒录像线程。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_15_fanout::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.driver.limit = 2;
   app.init();
-  app.spin_once();
-  app.policy.mask = 2;
-  app.spin_once();
-  std::cout &lt;&lt; "preview=" &lt;&lt; app.preview.result &lt;&lt; " record=" &lt;&lt; app.recorder.result &lt;&lt; '\n';
-  return app.preview.result == 1 &amp;&amp; app.recorder.result == 2 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.preview.result == 2 * app.driver.limit - 1 &amp;&amp;
+                 app.recorder.result == 2 * app.driver.limit
+             ? 0
+             : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_15_FANOUT_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_15_FANOUT_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;cstdint&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;string&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_15_fanout
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">using</span> Split = tact::DataFanout&lt;Host, <span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>, <span class="hljs-string">&quot;PreviewFrame&quot;</span>,
+                               <span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;;
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Preview : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;PreviewFrame&quot;</span>&gt;,
+                              tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;PreviewFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;PreviewFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;preview=&quot;</span> + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Recorder : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;record=&quot;</span> + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+  }
+};
+
+<span class="hljs-keyword">struct</span> FrameSource
+    : tact::Module&lt;Host, tact::Timer&lt;475&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                   tact::OutPort&lt;tact::FanoutControl, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;&gt;
+{
+  FrameSource(Host &amp; host, Split &amp; split) : Module(host), split(split) {}
+
+  Split &amp; split;
+  <span class="hljs-keyword">int</span> frame = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (frame == 2 * limit)
+    {
+      <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      <span class="hljs-keyword">return</span>;
+    }
+    ++frame;
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame});
+    <span class="hljs-keyword">const</span> std::uint64_t mask = frame % 2 ? 1 : 2;
+    send&lt;<span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;(tact::FanoutControl{mask});
+    split.run();
+  }
+};
+
+<span class="hljs-comment">/// 改变掩码让两路分别接收不同帧。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Split split{*<span class="hljs-keyword">this</span>};
+  Preview preview{*<span class="hljs-keyword">this</span>};
+  Recorder recorder{*<span class="hljs-keyword">this</span>};
+  FrameSource driver{*<span class="hljs-keyword">this</span>, split};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;FrameSource, Split, Preview, Recorder&gt;());
+} <span class="hljs-comment">// namespace lesson_15_fanout</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_15_FANOUT_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_15_fanout
 ./build/examples/lesson_15_fanout</code></pre>
-          <p>预期输出</p>
-          <pre><code>preview=1 record=2</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>preview=1
+record=2
+…
+preview=19
+record=20</code></pre>
           <h2 id="try">动手实验</h2>
           <p>第二拍将 mask 改为 3，检查预览是否也收到第 2 帧。</p>
           <h2 id="debug">排错提示</h2>
@@ -117,6 +213,7 @@ cmake --build build --target lesson_15_fanout
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

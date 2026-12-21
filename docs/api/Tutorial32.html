@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial09.html">09 跨模块共享姿态</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/32_missing/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/32_missing/application.hpp">组件源码</a>
             <a href="memory.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -76,29 +77,99 @@
             />
           </a>
           <ol>
-            <li>先独立执行 Aim，此时已绑定 GimbalYaw，但没有任何样本。</li>
-            <li>记录首次缺失，执行 Imu 后再执行 Aim。检查读取值恢复为 15。</li>
+            <li>在 Aim::init 中绑定 GimbalYaw，检查首次写入之前的空槽。</li>
+            <li>检查第一次 PoseReady 通知后读取值是否恢复为 15。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Aim 在初始化时检查空槽。应用启动后，Imu 先写入姿态再发送 PoseReady，唤醒 Aim 读取新值。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_32_missing::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.aim.limit = 2;
   app.init();
-  app.aim.spin_once();
-  const bool missing = app.aim.result == -1;
-  app.imu.spin_once();
-  app.aim.spin_once();
-  std::cout &lt;&lt; "missing=" &lt;&lt; missing &lt;&lt; " recovered=" &lt;&lt; app.aim.result &lt;&lt; '\n';
-  return missing == 1 &amp;&amp; app.aim.result == 15 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.aim.missing &amp;&amp; app.aim.result == 14 + app.aim.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_32_MISSING_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_32_MISSING_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_32_missing
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">using</span> Pose = tact::GlobalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;;
+<span class="hljs-comment">/// 写入带时间戳的姿态。</span>
+<span class="hljs-keyword">struct</span> Imu : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;PoseReady&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Pose * yaw = <span class="hljs-keyword">nullptr</span>;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    ++tick;
+    yaw-&gt;put(tact::Timestamp{tick}, 14 + tick);
+    send&lt;<span class="hljs-string">&quot;PoseReady&quot;</span>&gt;(<span class="hljs-keyword">int</span>{tick});
+  }
+};
+
+<span class="hljs-comment">/// 只读访问姿态，缺失时保持无效标志。</span>
+<span class="hljs-keyword">struct</span> Aim : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;PoseReady&quot;</span>&gt;,
+                          tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;PoseReady&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Pose::ReadOnly yaw;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">bool</span> missing = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span>
+  {
+    InitBus(yaw);
+    missing = yaw.latest() == <span class="hljs-keyword">nullptr</span>;
+  }
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * event = get&lt;<span class="hljs-string">&quot;PoseReady&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!event) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * value = yaw.latest()) result = *value;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;missing=&quot;</span> &lt;&lt; missing &lt;&lt; <span class="hljs-string">&quot; recovered=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (*event &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 先读空槽，随后写入并恢复。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Aim aim{*<span class="hljs-keyword">this</span>};
+  Imu imu{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_32_missing</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_32_MISSING_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_32_missing
 ./build/examples/lesson_32_missing</code></pre>
-          <p>预期输出</p>
-          <pre><code>missing=1 recovered=15</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>missing=1 recovered=15
+missing=1 recovered=16
+…
+missing=1 recovered=23
+missing=1 recovered=24</code></pre>
           <h2 id="try">动手实验</h2>
           <p>删除写入步骤，确认接收端仍然走缺失分支。</p>
           <h2 id="debug">排错提示</h2>
@@ -118,6 +189,7 @@ cmake --build build --target lesson_32_missing
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

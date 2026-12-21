@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -56,15 +59,13 @@
           　/　排错与测试
         </div>
         <h1>31 复现覆盖和跳帧</h1>
-        <p class="intro">在消费者执行前连续发布五帧。</p>
+        <p class="intro">比较快采集与慢读取，观察普通端口跳过的帧数。</p>
         <article>
           <p>
             预计 10 分钟　·　准备工作　
             <a href="Tutorial02.html">02 发布与接收</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/31_slow_consumer/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/31_slow_consumer/application.hpp">组件源码</a>
             <a href="ports.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -76,30 +77,98 @@
             />
           </a>
           <ol>
-            <li>只推进 Camera 五次，不执行接收端。这个确定性回放可以复现慢消费者。</li>
-            <li>让接收端读取一次，确认最新帧号是 5。逐次读取与延迟读取的最终值可能相同。</li>
+            <li>比较两个 Timer 的周期，估算每次读取之间相机会发布多少帧。</li>
+            <li>用当前帧号减去上次帧号再减一，得到 skipped。系统调度会影响具体数值。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Camera 每 180 毫秒发布一帧。Receiver 每秒采样一次，故意使用较慢的 Timer，观察最新帧号和跳过的帧数。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_31_slow_consumer::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
   app.init();
-  for (int i = 0; i &lt; 5; ++i) app.camera.spin_once();
-  app.receiver.spin_once();
-  const auto result = app.receiver.result;
-  std::cout &lt;&lt; "latest=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 5 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.receiver.result &gt; app.receiver.reads ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_31_slow_consumer
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 产生一个可复现的样本。</span>
+<span class="hljs-keyword">struct</span> Camera : tact::Module&lt;Host, tact::Timer&lt;180&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> frame = 0;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(frame + 1);
+    ++frame;
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> reads = 0;
+  <span class="hljs-keyword">int</span> previous = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input)
+    {
+      <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      <span class="hljs-keyword">return</span>;
+    }
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;latest=&quot;</span> &lt;&lt; result &lt;&lt; <span class="hljs-string">&quot; skipped=&quot;</span> &lt;&lt; result - previous - 1 &lt;&lt; std::endl;
+    previous = result;
+    <span class="hljs-keyword">if</span> (++reads == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 采集周期比读取周期短，消费者只看最新帧。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Camera camera{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_31_slow_consumer</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_31_slow_consumer
 ./build/examples/lesson_31_slow_consumer</code></pre>
-          <p>预期输出</p>
-          <pre><code>latest=5</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>latest=5 skipped=4
+latest=10 skipped=4
+…
+latest=49 skipped=5
+latest=54 skipped=4</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>把接收端移入循环，比较各拍结果和最终值。</p>
+          <p>缩短接收端周期，比较 skipped 的变化。</p>
           <h2 id="debug">排错提示</h2>
           <p>普通端口只保留最新值。若每条都必须确认，应重新评估可靠交付与阻塞成本。</p>
         </article>
@@ -117,6 +186,7 @@ cmake --build build --target lesson_31_slow_consumer
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

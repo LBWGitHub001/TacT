@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>诊断与错误码 · TacT 2.0</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Diagnostics.html" aria-current="page">诊断与错误码</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
+      </nav>
+      <main>
+        <div class="crumb"><a href="index.html">TacT</a>　/　2.0 设计规范</div>
+        <h1>诊断与错误码</h1>
+        <p class="intro">用浏览器的页内查找搜索错误码或现象。点击编号后，可从地址栏复制该条目的链接。</p>
+        <article>
+<h2 id="简要总结">简要总结</h2>
+<p>TacT 2.0 的诊断目标是让使用者能回答三个问题：<strong>哪个组件出了问题、违反了什么约定、下一步改哪里</strong>。能从完整声明确定的错误在编译时拦截。依赖实际装配、配置和设备的条件在启动时检查。运行后用数据定位阻塞、丢帧和性能瓶颈。</p>
+<p><strong>文档状态：2.0 设计规范。</strong> 当前仓库已有部分静态断言、接线校验、访问权限约束和拷贝提示。以下统一编号、自动全图分析、Doctor 与运行统计是设计目标，尚不能假定编译器或程序会输出这些编号。示例中的诊断是期望格式。本文可用作现有错误的人工排查表。</p>
+<p><strong>编译通过的保证范围</strong>是参与检查的框架声明满足已验证的约束。只有当声明完整覆盖实际装配时，才能把结论推广到整个应用。编译成功无法证明外部设备一定有数据、用户算法一定返回、每个条件分支都会发送消息，或系统一定达到实时指标。</p>
+<h2 id="从现象开始">从现象开始</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>遇到的问题</th>
+<th>第一步</th>
+<th>再看哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>编译器打印几屏模板错误</td>
+<td>找第一条指向业务文件的诊断，记录组件、Topic 和两端类型</td>
+<td><a href="#ports">端口</a>、<a href="#triggers">触发器</a>、<a href="#components">组件</a></td>
+</tr>
+<tr>
+<td>启动时抛异常</td>
+<td>先分清是组件构造、接线、init 还是加载 YAML 失败</td>
+<td><a href="#bus">总线</a>、<a href="#params">参数</a>、<a href="#startup">启动与停机</a></td>
+</tr>
+<tr>
+<td>spin 一直不返回</td>
+<td>持续运行本来就会阻塞主线程。看第一个事件源是否工作、下游有没有被唤醒</td>
+<td><a href="#startup">等待关系</a>、<a href="#runtime">运行告警</a></td>
+</tr>
+<tr>
+<td>有输出但结果过期或帧号跳变</td>
+<td>对照发布帧号、消费帧号、时间戳和端口交付方式</td>
+<td><a href="#runtime">运行告警</a>、<a href="Tutorial31.html">第 31 课</a></td>
+</tr>
+<tr>
+<td>CPU 高或处理慢</td>
+<td>先区分忙循环、计算耗时、等待和复制，再用相同负载复测</td>
+<td><a href="#static">性能风险</a>、<a href="#performance">性能排查</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="四个检查阶段">四个检查阶段</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>检查依据</th>
+<th>失败时的行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>编译</td>
+<td>类型、模板参数、已声明的组件及其能力</td>
+<td>能证明违反契约时拒绝编译，优先展示根因</td>
+</tr>
+<tr>
+<td>静态分析</td>
+<td>组件拓扑、等待关系、访问权限和可见的调用方式</td>
+<td>确定错误报 E，存在合理例外或证据不足时报 W</td>
+</tr>
+<tr>
+<td>启动</td>
+<td>实际组件实例、接线、句柄绑定、YAML、设备就绪条件</td>
+<td>必需条件不满足时阻止进入正常调度，指出失败步骤</td>
+</tr>
+<tr>
+<td>运行</td>
+<td>发布与消费进度、时间分布、等待状态和异常</td>
+<td>按策略记录、限频告警或请求有序停机</td>
+</tr>
+</tbody>
+</table></div>
+<p>编译期只分析声明中确实可见的事实。C++20 不能通用地枚举任意类的普通成员，也不能用模板推断任意函数体是否阻塞。设计上应让装配、检查和结构图共用同一份组件描述，按实例区分同类型组件。保留手工成员装配时，在启动阶段对照实际组件树，漏检的部分必须标为“未验证”。</p>
+<p>现有 <code>check_application&lt;...&gt;()</code> 检查传入的组件列表，遗漏组件会缩小检查范围。<code>PortBank</code> 还会在实际登记和初始化时检查接线。不要因为一处静态断言通过就跳过实际装配检查。</p>
+<h2 id="如何读一条诊断">如何读一条诊断</h2>
+<p>编号格式为 <code>TACT-E1005</code> 或 <code>TACT-W2004</code>。E 表示确定的契约错误，W 表示风险或偏离预期的观测。阶段和严重程度分别记录。编号一经发布不改变含义，废弃后不复用。</p>
+<p>例如 <a href="Tutorial29.html">第 29 课</a> 的两端声明使用了不同载荷类型。期望诊断如下。</p>
+<pre class="text"><code>[TACT-E1005] RawSample 两端载荷类型不一致
+发送端  Source          OutPort&lt;int, &quot;RawSample&quot;&gt;
+接收端  WrongReceiver   InPort&lt;double, &quot;RawSample&quot;&gt;
+修复    若两端传递同一原始样本，将接收端改为 int。
+        若接收端需要 double，增加转换步骤并使用新的输出 Topic。</code></pre>
+<p>诊断应给出业务文件与行号、组件实例路径、相关 Topic 或参数键、预期值、实际值和一条可执行的修复建议。缺少信息时说明缺失项，不猜测源位置。优先报告缺端或重复端，配对成立后再比较类别和类型，避免同一根因连发多条错误。</p>
+<p>C++20 的静态断言使用固定编号和短消息，利用具名模板实参携带组件与类型。编译器原始信息必须保留。可选格式化工具负责还原可读名称和链接。不要依赖编译失败的程序生成自身诊断。</p>
+<p><a id="ports"></a></p>
+<h2 id="e1xxx--端口与-topic">E1xxx · 端口与 Topic</h2>
+<p>有完整装配声明时在编译期检查全局配对。动态登记的实例在启动时补查。配对以同一应用内的同一 Topic 为单位。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>触发条件</th>
+<th>如何修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-E1001"><a href="#TACT-E1001">TACT-E1001</a></td>
+<td>输入缺少输出端</td>
+<td>核对大小写，确认生产者已装配且参与检查</td>
+</tr>
+<tr>
+<td id="TACT-E1002"><a href="#TACT-E1002">TACT-E1002</a></td>
+<td>输出缺少输入端</td>
+<td>补齐消费者或移除不用的输出</td>
+</tr>
+<tr>
+<td id="TACT-E1003"><a href="#TACT-E1003">TACT-E1003</a></td>
+<td>同一 Topic 有多个输出</td>
+<td>分配不同 Topic，需要择一时使用 DataSelector，见<a href="Tutorial30.html">第 30 课</a></td>
+</tr>
+<tr>
+<td id="TACT-E1004"><a href="#TACT-E1004">TACT-E1004</a></td>
+<td>同一 Topic 有多个输入</td>
+<td>显式多路输出或用 DataFanout 分发到不同 Topic</td>
+</tr>
+<tr>
+<td id="TACT-E1005"><a href="#TACT-E1005">TACT-E1005</a></td>
+<td>两端载荷类型不同</td>
+<td>统一类型或增加显式转换组件</td>
+</tr>
+<tr>
+<td id="TACT-E1006"><a href="#TACT-E1006">TACT-E1006</a></td>
+<td>普通端口与可靠端口混接</td>
+<td>OutPort 配 InPort，ResponsePort 配 RequestPort</td>
+</tr>
+<tr>
+<td id="TACT-E1007"><a href="#TACT-E1007">TACT-E1007</a></td>
+<td>同一组件重复声明 Topic</td>
+<td>删除重复声明或区分输入和输出名字</td>
+</tr>
+<tr>
+<td id="TACT-E1008"><a href="#TACT-E1008">TACT-E1008</a></td>
+<td>读取未声明的输入</td>
+<td>对照本组件输入列表核对 get 或 handle 的名字</td>
+</tr>
+<tr>
+<td id="TACT-E1009"><a href="#TACT-E1009">TACT-E1009</a></td>
+<td>写入未声明的输出</td>
+<td>检查 send 的 Topic 是否由本组件声明</td>
+</tr>
+<tr>
+<td id="TACT-E1010"><a href="#TACT-E1010">TACT-E1010</a></td>
+<td>发送值不能按端口契约构造载荷</td>
+<td>检查实参、所有权及 DataHandle 对应的类型</td>
+</tr>
+<tr>
+<td id="TACT-E1011"><a href="#TACT-E1011">TACT-E1011</a></td>
+<td>收发函数与端口类别不符</td>
+<td>普通端口用 send/get，可靠端口用 deliver/take</td>
+</tr>
+<tr>
+<td id="TACT-E1012"><a href="#TACT-E1012">TACT-E1012</a></td>
+<td>Topic 名称为空</td>
+<td>使用有业务含义的非空名称</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="triggers"></a></p>
+<h2 id="e2xxx--触发器">E2xxx · 触发器</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>触发条件</th>
+<th>如何修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-E2001"><a href="#TACT-E2001">TACT-E2001</a></td>
+<td>类型不满足触发器契约</td>
+<td>从 Timer、Listen、Signal 或合规的自定义触发器中选择</td>
+</tr>
+<tr>
+<td id="TACT-E2002"><a href="#TACT-E2002">TACT-E2002</a></td>
+<td>Listen 指定的名字在本组件不存在</td>
+<td>将监听名改为实际输入名，优先提示最接近的候选名</td>
+</tr>
+<tr>
+<td id="TACT-E2003"><a href="#TACT-E2003">TACT-E2003</a></td>
+<td>Listen 指向输出端</td>
+<td>改为监听上游输入，源模块可选择 Timer</td>
+</tr>
+<tr>
+<td id="TACT-E2004"><a href="#TACT-E2004">TACT-E2004</a></td>
+<td>Timer 周期不为正</td>
+<td>使用正周期并核对时间单位</td>
+</tr>
+<tr>
+<td id="TACT-E2005"><a href="#TACT-E2005">TACT-E2005</a></td>
+<td>自定义触发器缺少必要接口</td>
+<td>按触发器类别补齐等待、通知或停止能力</td>
+</tr>
+<tr>
+<td id="TACT-E2006"><a href="#TACT-E2006">TACT-E2006</a></td>
+<td>不允许调度的组件声明了触发器</td>
+<td>将等待职责交给 Module</td>
+</tr>
+<tr>
+<td id="TACT-E2007"><a href="#TACT-E2007">TACT-E2007</a></td>
+<td>驱动端存在，但不满足所选触发器的输入契约</td>
+<td>核对驱动端类别和等待机制</td>
+</tr>
+<tr>
+<td id="TACT-E2008"><a href="#TACT-E2008">TACT-E2008</a></td>
+<td>等待或停机接口存在但不可按约定调用</td>
+<td>检查访问权限、参数、返回类型及重载隐藏</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="components"></a></p>
+<h2 id="e3xxx--组件与生命周期">E3xxx · 组件与生命周期</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>触发条件</th>
+<th>如何修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-E3001"><a href="#TACT-E3001">TACT-E3001</a></td>
+<td>Process 的直接父组件不是 Module</td>
+<td>将同步过程挂到调用它的 Module</td>
+</tr>
+<tr>
+<td id="TACT-E3002"><a href="#TACT-E3002">TACT-E3002</a></td>
+<td>Module 挂载层级非法</td>
+<td>检查装配根和构造时传入的父实例</td>
+</tr>
+<tr>
+<td id="TACT-E3003"><a href="#TACT-E3003">TACT-E3003</a></td>
+<td>Device 申请框架调度线程</td>
+<td>显式管理 SDK 线程或交由定时 Module 驱动</td>
+</tr>
+<tr>
+<td id="TACT-E3004"><a href="#TACT-E3004">TACT-E3004</a></td>
+<td>Router 声明独立触发器</td>
+<td>由已有执行流同步调用路由器</td>
+</tr>
+<tr>
+<td id="TACT-E3005"><a href="#TACT-E3005">TACT-E3005</a></td>
+<td>Initial 声明不允许的运行能力</td>
+<td>只保留启动职责，持续任务移入 Module</td>
+</tr>
+<tr>
+<td id="TACT-E3006"><a href="#TACT-E3006">TACT-E3006</a></td>
+<td>要求执行业务的模块没有覆盖 run</td>
+<td>实现 <code>void run() override</code>，显式豁免无业务回调的框架组件</td>
+</tr>
+<tr>
+<td id="TACT-E3007"><a href="#TACT-E3007">TACT-E3007</a></td>
+<td>期望覆盖的 run 签名错误</td>
+<td>检查大小写、参数、返回类型和 override</td>
+</tr>
+<tr>
+<td id="TACT-E3008"><a href="#TACT-E3008">TACT-E3008</a></td>
+<td>期望覆盖的 init 签名错误</td>
+<td>使用 <code>void init() override</code>，不强制无初始化需求的组件实现它</td>
+</tr>
+<tr>
+<td id="TACT-E3009"><a href="#TACT-E3009">TACT-E3009</a></td>
+<td>装配参数无法构造组件</td>
+<td>检查父类型、引用和额外构造参数</td>
+</tr>
+<tr>
+<td id="TACT-E3010"><a href="#TACT-E3010">TACT-E3010</a></td>
+<td>使用其他非法能力组合</td>
+<td>对照<a href="Layers.html">组件层级</a>拆分职责，优先报更具体的编号</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="bus"></a></p>
+<h2 id="e4xxx--总线与权限">E4xxx · 总线与权限</h2>
+<p>全局槽按应用实例区分，局部槽按所属 Module 实例区分。不同模块的同名 LocalBus 允许独立存在。名称冲突和单写者检查必须以明确的资源契约为前提。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>触发条件</th>
+<th>如何修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-E4001"><a href="#TACT-E4001">TACT-E4001</a></td>
+<td>约定为同一资源的同名槽声明了不同类型</td>
+<td>统一载荷，或为不同资源改名，避免写入和读取落到不同槽</td>
+</tr>
+<tr>
+<td id="TACT-E4002"><a href="#TACT-E4002">TACT-E4002</a></td>
+<td>在没有局部存储宿主的层级使用 LocalBus</td>
+<td>将句柄移到所属模块或其过程</td>
+</tr>
+<tr>
+<td id="TACT-E4003"><a href="#TACT-E4003">TACT-E4003</a></td>
+<td>使用只读句柄写入</td>
+<td>将写入交给资源写者</td>
+</tr>
+<tr>
+<td id="TACT-E4004"><a href="#TACT-E4004">TACT-E4004</a></td>
+<td>使用只写句柄读取</td>
+<td>声明确实需要的读权限</td>
+</tr>
+<tr>
+<td id="TACT-E4005"><a href="#TACT-E4005">TACT-E4005</a></td>
+<td>非法升级访问权限</td>
+<td>由合法宿主创建权限匹配的句柄</td>
+</tr>
+<tr>
+<td id="TACT-E4006"><a href="#TACT-E4006">TACT-E4006</a></td>
+<td>明确要求单写者的槽存在多个持续写者</td>
+<td>确立唯一写者，区分初始化写入和持续写入</td>
+</tr>
+<tr>
+<td id="TACT-E4007"><a href="#TACT-E4007">TACT-E4007</a></td>
+<td>已证明必需槽没有任何合法来源</td>
+<td>检查 Initial、设备回调和其他写者的作用域与装配</td>
+</tr>
+<tr>
+<td id="TACT-E4008"><a href="#TACT-E4008">TACT-E4008</a></td>
+<td>初始值类型与资源声明冲突</td>
+<td>修正初值类型和 Topic</td>
+</tr>
+<tr>
+<td id="TACT-E4009"><a href="#TACT-E4009">TACT-E4009</a></td>
+<td>句柄未绑定或绑定到错误作用域</td>
+<td>在 init 中调用 <code>InitBus</code>，核对所属应用或模块</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="params"></a></p>
+<h2 id="e5xxx--参数与配置">E5xxx · 参数与配置</h2>
+<p>只有明确声明的参数 Schema 才能参与静态键名、类型和范围检查。外部 YAML 的实际内容在加载时验证。动态键在首次使用时仍需检查。不要把可选 Schema 当作现有接口。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>触发条件</th>
+<th>如何修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-E5001"><a href="#TACT-E5001">TACT-E5001</a></td>
+<td>请求了不支持的参数类型</td>
+<td>选用<a href="parameters.html">参数系统</a>支持的类型</td>
+</tr>
+<tr>
+<td id="TACT-E5002"><a href="#TACT-E5002">TACT-E5002</a></td>
+<td>必需键不存在</td>
+<td>核对文件和点号路径，只有可选键使用 get_or</td>
+</tr>
+<tr>
+<td id="TACT-E5003"><a href="#TACT-E5003">TACT-E5003</a></td>
+<td>实际类型与读取类型不同</td>
+<td>比较 YAML 的 <code>50</code> 与 <code>50.0</code>，按业务确定 int 或 double</td>
+</tr>
+<tr>
+<td id="TACT-E5004"><a href="#TACT-E5004">TACT-E5004</a></td>
+<td>参数读取器尚未绑定</td>
+<td>在 init 中调用 <code>initParam(params)</code></td>
+</tr>
+<tr>
+<td id="TACT-E5005"><a href="#TACT-E5005">TACT-E5005</a></td>
+<td>没有可用的参数提供者</td>
+<td>检查 YAML 构建选项、链接目标、Parameter 装配及初始化顺序</td>
+</tr>
+<tr>
+<td id="TACT-E5006"><a href="#TACT-E5006">TACT-E5006</a></td>
+<td>参数值超出已声明范围</td>
+<td>显示文件、键、允许范围和实际值，核对单位</td>
+</tr>
+<tr>
+<td id="TACT-E5007"><a href="#TACT-E5007">TACT-E5007</a></td>
+<td>同一键被声明为不同类型</td>
+<td>统一各读取者与配置约定</td>
+</tr>
+<tr>
+<td id="TACT-E5008"><a href="#TACT-E5008">TACT-E5008</a></td>
+<td>运行期更新试图改变原类型</td>
+<td>使用与建表时相同的类型调用 set</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="startup"></a></p>
+<h2 id="e6xxx--启动与等待关系">E6xxx · 启动与等待关系</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>触发条件</th>
+<th>如何修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-E6001"><a href="#TACT-E6001">TACT-E6001</a></td>
+<td>封闭的等待链没有可达的首个事件，且已排除初始化发送和外部触发</td>
+<td>找出应当先运行的组件，由 Timer、设备回调或合法的初始消息启动</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>先看唤醒条件，再看数据连线。</strong> 假设 A 等待 B 的输出，B 也等待 A 的输出。即使端口一一配对，两个线程也可能都停在等待处。相反，若 A 由 Timer 唤醒，只在执行时顺便读取 B 的反馈，数据有环仍可启动。</p>
+<p>设计上分别记录数据流、触发等待、可靠交付等待和资源读写关系。对等待图检查互相依赖的组件组及其可达事件源。<code>deliver</code> 等待对端 <code>take</code>，要核对负责确认的线程能否运行。总线写入本身不等同于 Listen 输入更新。</p>
+<p>自定义触发器、SDK 回调或条件分支无法静态判定时，报告“启动路径未验证”并指出待确认的来源。不能仅凭环路判错。运行中再检查首帧、最后进度和等待时长。</p>
+<p>停机时记录发起者、仍在等待的组件及未回收的线程。模块异常应保留原始原因，指出异常发生在 init、wait、run 还是退出清理阶段。参见<a href="Tutorial33.html">未初始化调用</a>和<a href="Tutorial34.html">等待中停机</a>。</p>
+<p><a id="static"></a></p>
+<h2 id="w1xxx--静态性能风险">W1xxx · 静态性能风险</h2>
+<p>这些编号表示值得核实的风险。普通 C++20 没有通用的静态警告接口。已知调用可由编译器提示，涉及函数体或完整拓扑的规则交给可选分析工具。硬件相关判断需要目标机器信息。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>告警码</th>
+<th>触发依据</th>
+<th>建议动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-W1001"><a href="#TACT-W1001">TACT-W1001</a></td>
+<td>发送时选中可能昂贵的复制路径</td>
+<td>结束所有权时移动，需要多方共享时传 DataHandle</td>
+</tr>
+<tr>
+<td id="TACT-W1002"><a href="#TACT-W1002">TACT-W1002</a></td>
+<td>大型或复制代价高的载荷反复按值传递</td>
+<td>检查实际复制次数，区分移动、引用与值传递</td>
+</tr>
+<tr>
+<td id="TACT-W1003"><a href="#TACT-W1003">TACT-W1003</a></td>
+<td>高频路径反复创建独立共享块</td>
+<td>测量分配频率，验证复用已有句柄是否减少分配</td>
+</tr>
+<tr>
+<td id="TACT-W1004"><a href="#TACT-W1004">TACT-W1004</a></td>
+<td>定时周期低于项目配置的合理下限</td>
+<td>核对单位和目标平台唤醒能力</td>
+</tr>
+<tr>
+<td id="TACT-W1005"><a href="#TACT-W1005">TACT-W1005</a></td>
+<td>SelfTrigger 没有可见的阻塞点</td>
+<td>先确认 SDK 是否已阻塞等待，再考虑 Timer 或 Listen</td>
+</tr>
+<tr>
+<td id="TACT-W1006"><a href="#TACT-W1006">TACT-W1006</a></td>
+<td>独立线程数超过项目预算</td>
+<td>检查需要独立等待的步骤，同步计算可放入 Process</td>
+</tr>
+<tr>
+<td id="TACT-W1007"><a href="#TACT-W1007">TACT-W1007</a></td>
+<td>历史槽容量超过存储预算</td>
+<td>依据采样率和最大回查时长估算需要保留的样本数</td>
+</tr>
+<tr>
+<td id="TACT-W1008"><a href="#TACT-W1008">TACT-W1008</a></td>
+<td>多个写者可能竞争同一资源</td>
+<td>区分初值与持续更新，核对写入顺序和所有者</td>
+</tr>
+<tr>
+<td id="TACT-W1009"><a href="#TACT-W1009">TACT-W1009</a></td>
+<td>全局资源只在单个模块内使用</td>
+<td>排除外部读者后评估 LocalBus</td>
+</tr>
+<tr>
+<td id="TACT-W1010"><a href="#TACT-W1010">TACT-W1010</a></td>
+<td>高频任务依赖同步等待或可靠交付</td>
+<td>测量等待时间，确认下游是否必须逐条确认</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="runtime"></a></p>
+<h2 id="w2xxx--运行期观测">W2xxx · 运行期观测</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>告警码</th>
+<th>观测条件</th>
+<th>先检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="TACT-W2001"><a href="#TACT-W2001">TACT-W2001</a></td>
+<td>应周期运行的模块长期没有执行</td>
+<td>最后一次执行时间、触发源、线程状态</td>
+</tr>
+<tr>
+<td id="TACT-W2002"><a href="#TACT-W2002">TACT-W2002</a></td>
+<td>执行耗时持续超过配置的周期预算</td>
+<td>run 的 P99、最大耗时及阻塞调用</td>
+</tr>
+<tr>
+<td id="TACT-W2003"><a href="#TACT-W2003">TACT-W2003</a></td>
+<td>预期活跃的输入长期没有更新</td>
+<td>上游发布次数、最后发布时间和路由掩码</td>
+</tr>
+<tr>
+<td id="TACT-W2004"><a href="#TACT-W2004">TACT-W2004</a></td>
+<td>输入跳过的更新比例超过业务阈值</td>
+<td>发布速率、消费速率及是否允许只取最新值</td>
+</tr>
+<tr>
+<td id="TACT-W2005"><a href="#TACT-W2005">TACT-W2005</a></td>
+<td>可靠交付等待超过预算</td>
+<td>对端是否已执行 take，是否相互等待</td>
+</tr>
+<tr>
+<td id="TACT-W2006"><a href="#TACT-W2006">TACT-W2006</a></td>
+<td>时间戳查询连续未命中</td>
+<td>时钟来源、单位、精确匹配条件和历史窗口</td>
+</tr>
+<tr>
+<td id="TACT-W2007"><a href="#TACT-W2007">TACT-W2007</a></td>
+<td>收到早于最后写入时刻的时间戳</td>
+<td>数据乱序、设备重启、写者及时间基准</td>
+</tr>
+<tr>
+<td id="TACT-W2008"><a href="#TACT-W2008">TACT-W2008</a></td>
+<td>高频执行但业务进度长期不变</td>
+<td>CPU 占用、每秒执行次数及有效输出</td>
+</tr>
+<tr>
+<td id="TACT-W2009"><a href="#TACT-W2009">TACT-W2009</a></td>
+<td>停机等待超过预算</td>
+<td>未唤醒的等待点、SDK 回调和待回收线程</td>
+</tr>
+<tr>
+<td id="TACT-W2010"><a href="#TACT-W2010">TACT-W2010</a></td>
+<td>执行间隔或耗时抖动超过预算</td>
+<td>分开比较唤醒间隔、排队时间与处理耗时</td>
+</tr>
+</tbody>
+</table></div>
+<p>运行告警要给出统计窗口、观测值、阈值、组件和相关 Topic。按实例与编号限频，恢复后报告持续时长。事件型模块在没有事件时可以正常休眠，不用统一的最低频率判错。未配置预算时展示统计数据，避免凭任意阈值报警。</p>
+<p><a id="performance"></a></p>
+<h2 id="性能排查与验收">性能排查与验收</h2>
+<p><strong>先区分慢在哪里。</strong> 用相同输入、构建类型、线程配置和预热条件重复测量。记录模块执行次数、实际频率、等待时间、run 耗时的中位数、P99 和最大值。对端口分别统计发布、实际消费的不同版本和跳过的更新。不要把重复读取当前值计为多次消费。</p>
+<p>例如某输入先后读取到同一生产者的第 10 和第 15 个连续发布版本，中间跳过 4 次更新。普通端口允许覆盖。如果目标是低延迟预览，应先看帧龄。如果业务要求逐条确认，再评估可靠交付带来的等待成本。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>代码审查发现的候选项</th>
+<th>如何验证</th>
+<th>何时考虑优化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GlobalMemory 满容量时删除首项，按时间键线性查找</td>
+<td>在默认容量 16 和实际容量下分测写入与命中、未命中延迟</td>
+<td>元素搬移或查找占主导时比较环形缓冲与有序查询</td>
+</tr>
+<tr>
+<td>DataHandle 从值创建共享块</td>
+<td>对比发送新载荷和转发已有句柄的分配次数、吞吐与尾延迟</td>
+<td>分配成本显著时评估复用，保留跨线程所有权</td>
+</tr>
+<tr>
+<td>InPort 取句柄、固定读取数据涉及多次同步</td>
+<td>测单生产者与单消费者并发下的锁等待和 P99</td>
+<td>有争用证据后再调整同步，验证销毁和停机安全</td>
+</tr>
+<tr>
+<td>Parameter 更新复制整张表，逐键读取重复查找</td>
+<td>改变键数量、更新频率和同拍读取量</td>
+<td>评估批量发布、按版本刷新和同一快照读取</td>
+</tr>
+<tr>
+<td>应用检查重复遍历端口类型</td>
+<td>对比不同组件规模的编译时间与模板实例化数量</td>
+<td>按唯一 Topic 归并检查，类型推导不得额外要求载荷可默认构造</td>
+</tr>
+</tbody>
+</table></div>
+<p>这些是代码审查线索，未经过基准测试，不能直接认定为性能瓶颈。</p>
+<h2 id="诊断工具与验收边界">诊断工具与验收边界</h2>
+<p>计划中的 TacT Doctor 汇总接线、等待、权限、配置和性能风险。编译失败时读取编译器输出，成功构建后才使用结构图和运行数据。结果区分“通过、错误、警告、未验证”。缺少证据时不能给出通过结论。</p>
+<ul>
+<li><strong>发布构建</strong>保留必要契约检查。可选统计关闭时，正常业务热路径不采样、不分配诊断对象、不逐帧打印日志。</li>
+<li><strong>调试构建</strong>可按模块开启计时、发布版本与等待观测。统计开销需要单独测量。</li>
+<li><strong>严格检查</strong>由项目选择升级为错误的告警编号。允许有理由的局部豁免，不能关闭必要的类型和权限检查。</li>
+</ul>
+<p>每条规则落地时，至少给出一个能触发的最小用例和一个不应触发的相邻用例。负向编译测试要断言目标编号和相关类型，避免因无关语法错误而误判通过。重点保留合法反馈环、外部事件源、同名局部槽、空闲等待和允许跳帧的反例。文档仅在实现与测试完成后将对应编号标为可用。</p>
+        </article>
+        <footer><a href="index.html">文档首页</a><a href="Architecture.html">总体架构 →</a></footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#简要总结">简要总结</a>
+        <a class="h2" href="#从现象开始">从现象开始</a>
+        <a class="h2" href="#四个检查阶段">四个检查阶段</a>
+        <a class="h2" href="#如何读一条诊断">如何读一条诊断</a>
+        <a class="h2" href="#e1xxx--端口与-topic">E1xxx · 端口与 Topic</a>
+        <a class="h2" href="#e2xxx--触发器">E2xxx · 触发器</a>
+        <a class="h2" href="#e3xxx--组件与生命周期">E3xxx · 组件与生命周期</a>
+        <a class="h2" href="#e4xxx--总线与权限">E4xxx · 总线与权限</a>
+        <a class="h2" href="#e5xxx--参数与配置">E5xxx · 参数与配置</a>
+        <a class="h2" href="#e6xxx--启动与等待关系">E6xxx · 启动与等待关系</a>
+        <a class="h2" href="#w1xxx--静态性能风险">W1xxx · 静态性能风险</a>
+        <a class="h2" href="#w2xxx--运行期观测">W2xxx · 运行期观测</a>
+        <a class="h2" href="#性能排查与验收">性能排查与验收</a>
+        <a class="h2" href="#诊断工具与验收边界">诊断工具与验收边界</a>
+      </aside>
+    </div>
+  </body>
+</html>

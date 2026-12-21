@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial15.html">15 按掩码分发</a>
           </p>
           <div class="sources">
-            <a href="../../examples/advanced/16_selector/main.cpp">运行入口</a>
-            <a href="../../examples/advanced/16_selector/application.hpp">组件源码</a>
             <a href="router.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -79,28 +80,111 @@
             <li>检查选择器的输入顺序，MainFrame 排在 BackupFrame 前面。</li>
             <li>用索引 0、1 连续运行两拍，SelectedFrame 从 10 切换到 20。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>ModeSource 每 500 毫秒更新两路输入和选择索引，再调用 select.run()。Receiver 只在 SelectedFrame 更新时运行。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_16_selector::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
   app.init();
-  app.spin_once();
-  const int first = app.receiver.result;
-  app.control.index = 1;
-  app.spin_once();
-  std::cout &lt;&lt; "main=" &lt;&lt; first &lt;&lt; " backup=" &lt;&lt; app.receiver.result &lt;&lt; '\n';
-  return first == 10 &amp;&amp; app.receiver.result == 20 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.receiver.valid &amp;&amp; app.receiver.received == 2 * app.receiver.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;cstddef&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_16_selector
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">using</span> Select =
+    tact::DataSelector&lt;Host, <span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;SelectedFrame&quot;</span>, <span class="hljs-string">&quot;FrameSelection&quot;</span>, <span class="hljs-string">&quot;MainFrame&quot;</span>, <span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;;
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;SelectedFrame&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;SelectedFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> received = 0;
+  <span class="hljs-keyword">int</span> first = 0;
+  <span class="hljs-keyword">bool</span> valid = <span class="hljs-keyword">true</span>;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;SelectedFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    <span class="hljs-keyword">if</span> (++received % 2 == 1)
+    {
+      first = result;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+      std::cout &lt;&lt; <span class="hljs-string">&quot;main=&quot;</span> &lt;&lt; first &lt;&lt; <span class="hljs-string">&quot; backup=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+      valid &amp;= first == 9 + received / 2 &amp;&amp; result == 19 + received / 2;
+      <span class="hljs-keyword">if</span> (received &gt;= 2 * limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+    }
+  }
+};
+
+<span class="hljs-keyword">struct</span> ModeSource
+    : tact::Module&lt;Host, tact::Timer&lt;500&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MainFrame&quot;</span>&gt;,
+                   tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;,
+                   tact::OutPort&lt;tact::SelectorControl, <span class="hljs-string">&quot;FrameSelection&quot;</span>&gt;&gt;
+{
+  ModeSource(Host &amp; host, Select &amp; select) : Module(host), select(select) {}
+
+  Select &amp; select;
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> std::size_t index = tick % 2;
+    send&lt;<span class="hljs-string">&quot;MainFrame&quot;</span>&gt;(10 + tick / 2);
+    send&lt;<span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;(20 + tick / 2);
+    send&lt;<span class="hljs-string">&quot;FrameSelection&quot;</span>&gt;(tact::SelectorControl{index});
+    select.run();
+    ++tick;
+  }
+};
+
+<span class="hljs-comment">/// 在主备输入之间切换。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Select select{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+  ModeSource driver{*<span class="hljs-keyword">this</span>, select};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;ModeSource, Select, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_16_selector</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_16_selector
 ./build/examples/lesson_16_selector</code></pre>
-          <p>预期输出</p>
-          <pre><code>main=10 backup=20</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>main=10 backup=20
+main=11 backup=21
+…
+main=18 backup=28
+main=19 backup=29</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>将索引改为 2，观察无有效输入时的旧值。</p>
+          <p>将第一拍的索引改为 2，观察选路失败时接收线程是否被唤醒。</p>
           <h2 id="debug">排错提示</h2>
           <p>index 是下标，mask 是位集合。越界时本拍没有新输出，旧值可能仍可读。</p>
         </article>
@@ -118,6 +202,7 @@ cmake --build build --target lesson_16_selector
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

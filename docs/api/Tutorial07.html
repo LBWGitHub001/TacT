@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial05.html">05 串联三级管线</a>
           </p>
           <div class="sources">
-            <a href="../../examples/intermediate/07_process/main.cpp">运行入口</a>
-            <a href="../../examples/intermediate/07_process/application.hpp">组件源码</a>
             <a href="components.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -79,24 +80,81 @@
             <li>找到 Detector 持有的 Correct。构造时传入父模块，过程本身无需声明端口。</li>
             <li>在 run 中直接调用 offset。用像素 327 减去中心 320，偏移量为 7。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Timer 每秒唤醒 Detector。Correct 和 Detector 共用线程，offset 返回后本拍才结束。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_07_process::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.detector.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.detector.error;
-  std::cout &lt;&lt; "offset=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 7 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.detector.error == 6 + app.detector.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_07_process
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Detector;
+<span class="hljs-comment">/// 同步过程不持有端口，调用者提供当前帧的观测值。</span>
+<span class="hljs-keyword">struct</span> Correct : tact::Process&lt;Detector&gt;
+{
+  <span class="hljs-keyword">using</span> Process::Process;
+  <span class="hljs-comment">/// @param pixel 原始横坐标</span>
+  <span class="hljs-comment">/// @return 相对图像中心的偏移量</span>
+  <span class="hljs-keyword">int</span> offset(<span class="hljs-keyword">int</span> pixel) <span class="hljs-keyword">const</span> { <span class="hljs-keyword">return</span> pixel - 320; }
+};
+
+<span class="hljs-comment">/// 同一线程内直接传值。</span>
+<span class="hljs-keyword">struct</span> Detector : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Correct correct{*<span class="hljs-keyword">this</span>};
+  <span class="hljs-keyword">int</span> error = 0;
+  <span class="hljs-keyword">int</span> pixel = 327;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    error = correct.offset(pixel++);
+    std::cout &lt;&lt; <span class="hljs-string">&quot;offset=&quot;</span> &lt;&lt; error &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (pixel == 327 + limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 由 Module 同步调用 Process。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Detector detector{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_07_process</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_07_process
 ./build/examples/lesson_07_process</code></pre>
-          <p>预期输出</p>
-          <pre><code>offset=7</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>offset=7
+offset=8
+…
+offset=15
+offset=16</code></pre>
           <h2 id="try">动手实验</h2>
           <p>把输入改成 310，观察偏移方向。</p>
           <h2 id="debug">排错提示</h2>
@@ -116,6 +174,7 @@ cmake --build build --target lesson_07_process
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

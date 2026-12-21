@@ -1,5 +1,5 @@
 # 两项都要满足。CTest 的 PASS_REGULAR_EXPRESSION 会忽略非零退出码。
-execute_process(COMMAND "${PROGRAM}" RESULT_VARIABLE status OUTPUT_VARIABLE output
+execute_process(COMMAND "${PROGRAM}" --fast RESULT_VARIABLE status OUTPUT_VARIABLE output
                 ERROR_VARIABLE errors TIMEOUT 8 OUTPUT_STRIP_TRAILING_WHITESPACE)
 string(FIND "${output}" "${EXPECTED}" position)
 if(NOT "${status}" STREQUAL "0" OR position EQUAL -1)

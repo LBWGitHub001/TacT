@@ -6,6 +6,10 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
 公理与定义见 [Axioms.md](Axioms.md)。六种层级的特点见 [Layers.md](Layers.md)。本文约束分层与术语。数据流见 [Dataflow.md](Dataflow.md)，触发见 [Trigger.md](Trigger.md)，封装见 [Encapsulation.md](Encapsulation.md)，线程持有见 [Thread.md](Thread.md)。业务工程的 Methods / Modules / Application 目录约定见 [ProjectLayers.md](ProjectLayers.md)。
 
+## 2.0 核心机制：诊断
+
+[诊断与错误码设计规范](Diagnostics.md)定义编译期契约、静态风险、启动校验和运行观测。完整装配描述是全应用检查的前提。尚未覆盖的依赖应明确标记为未验证。
+
 ## 组件
 
 **装配单位都是组件**：`IPlugin`，经 `Plugin<Parent, Layer, 能力...>` 打开一组能力。App / Module / Process / Initial / Router / Device 是同一类事物的不同层级，不是多套对象模型。定义见 [Axioms.md](Axioms.md)。

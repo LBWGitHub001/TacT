@@ -1,5 +1,7 @@
 // 按页面章节组织离线搜索数据。
 const sections = [
+  ["Changelog.html", "版本日志", "Listen InitBus initParam ParamReader 2.0.0 GlobalRead LocalRW"],
+
   [
     "README.html",
     "快速开始",
@@ -13,7 +15,7 @@ const sections = [
   [
     "README.html#s1",
     "快速开始 / 构建与测试",
-    "构建与测试 本仓库是独立 CMake 工程 tact ，不是给别的工程 add_subdirectory 的子模块。 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug\ncmake --build build\nctest --test-dir build --output-on-failure\n./build/examples/lesson_01_hello\nxdg-open build/struct/lesson_01_hello.png 示例打印 ticks=1 ，并以 0 退出。编译示例时把结构图写到 build/struct/ （Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和\n            PDF，否则只写 DOT）。CMake configure 不导出图片。关掉： -DTACT_VIEW_STRUCT=OFF 。 可选开关： 选项 默认 作用 TACT_BUILD_EXAMPLES ON 分级教程程序 TACT_BUILD_TESTS ON GoogleTest 与契约编译失败用例 TACT_VIEW_STRUCT ON 编译时写出 build/struct/*.png 与 *.pdf TACT_WITH_YAML ON 预设 Parameter ，需要 yaml-cpp（ tact::yaml ） TACT_SANITIZER 空 GCC / Clang 可选 address （ASan）或 thread （TSan） 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。 for san in address thread; do\n  cmake -S . -B \"build-$san\" -DTACT_SANITIZER=\"$san\" -DTACT_VIEW_STRUCT=OFF\n  cmake --build \"build-$san\" --target concurrency_test -j4\n  ctest --test-dir \"build-$san\" -R '^concurrency_test$' --output-on-failure\ndone 契约用例在 ctest 里跑，不在配置阶段 try_compile 。CLion 打开本目录即可。 "
+    "构建与测试 本仓库是独立 CMake 工程 tact ，不是给别的工程 add_subdirectory 的子模块。 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug\ncmake --build build\nctest --test-dir build --output-on-failure\n./build/examples/lesson_01_hello\nxdg-open build/struct/lesson_01_hello.png 示例每秒打印一次，从 ticks=1  增至 ticks=10，约 10 秒后以 0 退出。编译示例时把结构图写到 build/struct/ （Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和\n            PDF，否则只写 DOT）。CMake configure 不导出图片。关掉： -DTACT_VIEW_STRUCT=OFF 。 可选开关： 选项 默认 作用 TACT_BUILD_EXAMPLES ON 分级教程程序 TACT_BUILD_TESTS ON GoogleTest 与契约编译失败用例 TACT_VIEW_STRUCT ON 编译时写出 build/struct/*.png 与 *.pdf TACT_WITH_YAML ON 预设 Parameter ，需要 yaml-cpp（ tact::yaml ） TACT_SANITIZER 空 GCC / Clang 可选 address （ASan）或 thread （TSan） 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。 for san in address thread; do\n  cmake -S . -B \"build-$san\" -DTACT_SANITIZER=\"$san\" -DTACT_VIEW_STRUCT=OFF\n  cmake --build \"build-$san\" --target concurrency_test -j4\n  ctest --test-dir \"build-$san\" -R '^concurrency_test$' --output-on-failure\ndone 契约用例在 ctest 里跑，不在配置阶段 try_compile 。CLion 打开本目录即可。 "
   ],
   [
     "README.html#s2",
@@ -23,7 +25,7 @@ const sections = [
   [
     "README.html#s3",
     "快速开始 / 分级教程",
-    "分级教程 教程目录 提供 35 节中文教程。建议先运行 第一拍 ，再学习 端口配对 。有经验的用户可直接查看 模式切换 或 自瞄回放 。模拟采集无需相机、串口或 GPU。 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。 cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF\ncmake --build build-intro --target lesson_02_ports\n./build-intro/examples/lesson_02_ports 预期输出为 sample=7 。普通课程的 application.hpp 声明组件与接线， main.cpp 负责运行和验收。开启测试并完整构建后，可以执行 ctest --test-dir build -L tutorial --output-on-failure 。第 29、30 课的错误程序只在独立的诊断测试中编译。 "
+    "分级教程 教程目录 提供 35 节中文教程。建议先运行 第一拍 ，再学习 端口配对 。有经验的用户可直接查看 模式切换 或 自瞄回放 。模拟采集无需相机、串口或 GPU。 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。 cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF\ncmake --build build-intro --target lesson_02_ports\n./build-intro/examples/lesson_02_ports 首轮输出包含 sample=7 。普通课程的 application.hpp 声明组件与接线， main.cpp 负责运行和验收。开启测试并完整构建后，可以执行 ctest --test-dir build -L tutorial --output-on-failure 。第 29、30 课的错误程序只在独立的诊断测试中编译。 "
   ],
   [
     "README.html#s4",
@@ -43,17 +45,17 @@ const sections = [
   [
     "Guideline.html#s1",
     "系统设计手册 / 2. 先画一条能运行的链",
-    "2. 先画一条能运行的链 下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由 Detector 同步调用。 G1 · GimbalYaw（按帧号查询） 写入 │ │ 读取 │ │ Camera ── RawFrame ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink 设备回放 逐拍同步处理 接收指令 跟随第 42 帧走一遍，检查每一步由谁推进。 Camera 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。 Detector 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。 Solver 用 42 查询姿态。Aimer 生成结果并保留帧号。两步之间通过函数参数传值。 UartSink 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。 示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。 "
+    "2. 先画一条能运行的链 下面是示例的逻辑视图。横向箭头是独立的 Port 连接，竖线表示访问同一份全局存储。方括号内的两个过程由 Detector 同步调用。 G1 · GimbalYaw（按帧号查询） 写入 │ │ 读取 │ │ Camera ── RawFrame ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink 设备回放 输入唤醒处理 接收指令 跟随第 42 帧走一遍，检查每一步由谁推进。 Camera 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。 Detector 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。 Solver 用 42 查询姿态。Aimer 生成结果并保留帧号。两步之间通过函数参数传值。 UartSink 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。 示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。 "
   ],
   [
     "Guideline.html#s2",
     "系统设计手册 / 3. 按等待条件划分组件",
-    "3. 按等待条件划分组件 把“谁需要独立等待”写在每个方框旁。第 28 课由 Device 回放图像，Detector 与 UartSink 各自成拍；连续运行时框架只给这两个 Module 开线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。 遇到的需求 从哪种设计开始 何时重新考虑 固定节拍取样 Module 配 Timer SDK 已经持有回调线程时改用 Device 新帧到达后处理 Module 配 InputTrigger 多个输入时指定唯一驱动源，其他输入明确时间对齐规则 同一帧内继续计算 普通函数，或由 Module 同步调用的 Process 需要独立频率、阻塞等待或隔离慢消费者时再拆 Module 等待外部重置 Module 配 SignalTrigger 通知不带数据，需要传值时单独设计数据通道 只在启动时提供共享初值 Initial 运行时还要改值时，指定持续负责写入的组件 按已有控制量分发或选择 Router 决策依赖共享状态时，交给 Module 计算控制量 Application 负责组合、初始化和停止组件。数值算法留在 Methods 层，用业务类型定义输入输出。Module 负责连接框架与算法。具体目录建议见 业务工程分层，各组件能力见 组件选型。 "
+    "3. 按等待条件划分组件 把“谁需要独立等待”写在每个方框旁。第 28 课由 spin() 启动三个模块线程。Replay 每 250 毫秒调用 Camera 回放，Detector 等待 RawFrame，UartSink 等待 AimCommand。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。 遇到的需求 从哪种设计开始 何时重新考虑 固定节拍取样 Module 配 Timer SDK 已经持有回调线程时改用 Device 新帧到达后处理 Module 配 InputTrigger 多个输入时指定唯一驱动源，其他输入明确时间对齐规则 同一帧内继续计算 普通函数，或由 Module 同步调用的 Process 需要独立频率、阻塞等待或隔离慢消费者时再拆 Module 等待外部重置 Module 配 SignalTrigger 通知不带数据，需要传值时单独设计数据通道 只在启动时提供共享初值 Initial 运行时还要改值时，指定持续负责写入的组件 按已有控制量分发或选择 Router 决策依赖共享状态时，交给 Module 计算控制量 Application 负责组合、初始化和停止组件。数值算法留在 Methods 层，用业务类型定义输入输出。Module 负责连接框架与算法。具体目录建议见 业务工程分层，各组件能力见 组件选型。 "
   ],
   [
     "Guideline.html#s3",
     "系统设计手册 / 4. 给每条连接写清约定",
-    "4. 给每条连接写清约定 先填表，再声明端口。表里写不清的地方，通常就是联调时会遇到的歧义。 名称与载荷 写入方 → 读取方 触发与保留方式 缺失或积压时 RawFrame · Frame Camera → Detector 回放后逐拍执行，普通 Port 保留最新帧 空输入跳过，重复帧不重算 GimbalYaw · int Camera → Solver GlobalBus，按帧号查历史，不唤醒计算 记录未命中，按项目规定决定是否输出有效结果 AimCommand · Command Detector → UartSink 逐拍读结果，普通 Port 保留最新值 可跳过旧结果，接收端检查来源帧号 选择通信方式时，先问数据要保留多久。 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。 估算历史容量。 若姿态每 2 ms 写一份，最晚在采集后 12 ms 查询，期间最多又写入 6 份。包含原样本至少需要 7 个槽。再按实际突发量和调度抖动增加余量。扩容只能缓解淘汰，无法修复时钟不同步或样本尚未到达。 明确有效期。 跨线程保存图像或跨多次读取复用样本时保留共享句柄。不要长期缓存一次读取返回的裸指针。每份可变状态应写明谁负责更新，多个写入方还须约定更新顺序。详见 端口 和 存储。 "
+    "4. 给每条连接写清约定 先填表，再声明端口。表里写不清的地方，通常就是联调时会遇到的歧义。 名称与载荷 写入方 → 读取方 触发与保留方式 缺失或积压时 RawFrame · Frame Camera → Detector 新帧唤醒 Detector，普通 Port 保留最新帧 空输入跳过，重复帧不重算 GimbalYaw · int Camera → Solver GlobalBus，按帧号查历史，不唤醒计算 记录未命中，按项目规定决定是否输出有效结果 AimCommand · Command Detector → UartSink 新指令唤醒 UartSink，普通 Port 保留最新值 可跳过旧结果，接收端检查来源帧号 选择通信方式时，先问数据要保留多久。 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。 估算历史容量。 若姿态每 2 ms 写一份，最晚在采集后 12 ms 查询，期间最多又写入 6 份。包含原样本至少需要 7 个槽。再按实际突发量和调度抖动增加余量。扩容只能缓解淘汰，无法修复时钟不同步或样本尚未到达。 明确有效期。 跨线程保存图像或跨多次读取复用样本时保留共享句柄。不要长期缓存一次读取返回的裸指针。每份可变状态应写明谁负责更新，多个写入方还须约定更新顺序。详见 端口 和 存储。 "
   ],
   [
     "Guideline.html#topic-naming",
@@ -73,7 +75,7 @@ const sections = [
   [
     "Guideline.html#s7",
     "系统设计手册 / 增加模式切换与多路合并",
-    "增加模式切换与多路合并 参考 第 26 课，由 Policy 和 Switch 分别发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。 "
+    "增加模式切换与多路合并 参考 第 26 课，由 ModeSource 在定时线程内依次发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。 "
   ],
   [
     "Guideline.html#s8",
@@ -83,7 +85,7 @@ const sections = [
   [
     "Guideline.html#s9",
     "系统设计手册 / 6. 先验证正确性，再测并发",
-    "6. 先验证正确性，再测并发 在仓库根目录运行以下命令。依赖和可选构建项见 快速开始。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_28_auto_aim ./build/examples/lesson_28_auto_aim 预期输出为 correction=10 valid=1 invalid=2。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复执行最后一拍不会增加计数。这里验证的是串行回放，独立线程和等待唤醒另见 第 18 课 与 第 34 课。 验收场景 怎么制造 应观察什么 正常与无目标帧交替 回放已知帧号和有效标志 输出能追溯到输入，无效帧不沿用上一帧有效标志 姿态缺失 跳过一条指定时间键的写入 未命中计数增加，业务执行约定的降级动作 下游过慢 人为延长一个消费者的处理时间 覆盖链出现可解释的跳帧，关键链延迟仍在预算内 输入中断 停止图像发布，保持应用运行 独立的超时检测能发现断流，旧结果按约定失效 等待中停机 在没有新输入时请求停止 等待者退出，设备和框架线程均已回收，无销毁后访问 示例与部署的差距。 当前 Solver 在姿态或观测缺失时返回空，Aimer 仍发出带原帧号的无效指令。启动时写入的初值不会补上这次按帧号的查询。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。 "
+    "6. 先验证正确性，再测并发 在仓库根目录运行以下命令。依赖和可选构建项见 快速开始。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_28_auto_aim ./build/examples/lesson_28_auto_aim 首组输出为 correction=10 valid=1 invalid=2。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复发送第 44 帧不会增加计数。默认运行 10 组，最后累计 10 条有效指令和 20 条无效指令。设备回调与停机示例见 第 18 课 与 第 34 课。 验收场景 怎么制造 应观察什么 正常与无目标帧交替 回放已知帧号和有效标志 输出能追溯到输入，无效帧不沿用上一帧有效标志 姿态缺失 跳过一条指定时间键的写入 未命中计数增加，业务执行约定的降级动作 下游过慢 人为延长一个消费者的处理时间 覆盖链出现可解释的跳帧，关键链延迟仍在预算内 输入中断 停止图像发布，保持应用运行 独立的超时检测能发现断流，旧结果按约定失效 等待中停机 在没有新输入时请求停止 等待者退出，设备和框架线程均已回收，无销毁后访问 示例与部署的差距。 当前 Solver 在姿态或观测缺失时返回空，Aimer 仍发出带原帧号的无效指令。启动时写入的初值不会补上这次按帧号的查询。断流时输入触发模块可能不再运行，超时检测应由仍能运行的接收端或独立周期任务承担。上表是建议的验收计划。 "
   ],
   [
     "Guideline.html#s10",
@@ -628,181 +630,181 @@ const sections = [
   [
     "Tutorial01.html",
     "01  运行第一拍",
-    "预计 5 分钟 · 准备工作 CMake 3.16+、C++20 和线程库 运行入口组件源码相关参考 沿着数据读代码  找到 Heartbeat 的 ticks，确认构造后的初值为 0。执行 init 后调用一次 spin_once，框架遍历已注册的成员，Heartbeat::run 将计数加一。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 预期输出 ticks=1 动手实验 再执行一次 spin_once，观察计数。 排错提示 只调用 init 会得到 0。初始化负责准备资源，业务计算要等到调度时才开始。 "
+    "预计 5 分钟 · 准备工作 CMake 3.16+、C++20 和线程库 相关参考 沿着数据读代码 找到 Heartbeat 的 ticks，确认构造后的初值为 0。 执行 init 和 spin，观察每次 Timer 唤醒时 Heartbeat::run 如何更新计数。 完整示例代码 main 调用一次 app.spin() 后等待。Heartbeat 在线程中每秒醒来一次，第 10 拍调用 request_stop()，框架回收线程后 spin() 返回。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 ticks=1 ticks=2 … ticks=9 ticks=10 动手实验 把定时周期改成 500 毫秒，比较完成 10 拍的用时。 排错提示 只调用 init 会得到 0。初始化负责准备资源，业务计算要等到调度时才开始。"
   ],
   [
     "Tutorial02.html",
     "02  发布与接收",
-    "预计 5 分钟 · 准备工作 01 运行第一拍 运行入口组件源码相关参考 沿着数据读代码  在 Source 声明 OutPort，在 Receiver 声明 InPort。两端使用相同的 int 和 RawSample。Source 发送 7。Receiver 先检查 get 返回的指针，再把值复制到 result。尝试在 check_application 中去掉 Receiver。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_02_ports ./build/examples/lesson_02_ports 预期输出 sample=7 动手实验 把发送值改成 12，检查输出和验收条件。 排错提示 每个 Topic 必须恰好一进一出。需要多个消费者时看第 14、15 课。 "
+    "预计 5 分钟 · 准备工作 01 运行第一拍 相关参考 沿着数据读代码 在 Source 声明 OutPort，在 Receiver 声明 InPort。两端使用相同的 int 和 RawSample。 Source 发送 7。Receiver 先检查 get 返回的指针，再把值复制到 result。尝试在 check_application 中去掉 Receiver。 完整示例代码 Source 用 Timer 每秒发送一个递增样本。Receiver 的 InputTrigger 等待 RawSample 更新，读到 16 时请求停机。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_02_ports ./build/examples/lesson_02_ports 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 sample=7 sample=8 … sample=15 sample=16 动手实验 把发送值改成 12，检查输出和验收条件。 排错提示 每个 Topic 必须恰好一进一出。需要多个消费者时看第 14、15 课。"
   ],
   [
     "Tutorial03.html",
     "03  周期触发",
-    "预计 5 分钟 · 准备工作 01 运行第一拍 运行入口组件源码相关参考 沿着数据读代码  找到 Timer<10>，默认周期单位为毫秒。用 time 运行程序，观察运行时长。计数达到 3 时，请求父应用停机。spin 返回后再读计数，避免和模块线程并发访问。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_03_timer ./build/examples/lesson_03_timer 预期输出 ticks=3 动手实验 把周期从 10 毫秒改成 100 毫秒，比较耗时和拍数。 排错提示 spin_once 不会等待定时器。操作系统调度也可能延长周期，验收时只检查拍数。 "
+    "预计 5 分钟 · 准备工作 01 运行第一拍 相关参考 沿着数据读代码 找到 Timer<100>，默认周期单位为毫秒。用 time 运行程序，观察运行时长。 每 10 拍打印一次，计数达到 100 时，请求父应用停机。spin 返回后再读计数，避免和模块线程并发访问。 完整示例代码 Timer 每次等待 100 毫秒，模块每 10 拍报告一次。用 --fast 将停止条件从 100 拍改为 10 拍。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_03_timer ./build/examples/lesson_03_timer 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 ticks=10 ticks=20 … ticks=90 ticks=100 动手实验 把周期从 100 毫秒改成 50 毫秒，比较耗时和拍数。 排错提示 spin_once 不会等待定时器。操作系统调度也可能延长周期，验收时只检查拍数。"
   ],
   [
     "Tutorial04.html",
     "04  按输入唤醒",
-    "预计 5 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  让定时源发布 RawSample，并在接收端用同一 Topic 声明 InputTrigger 与 InPort。运行 spin。接收线程等到输入更新后读取值并请求停机，源线程也随之退出。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_04_input_trigger ./build/examples/lesson_04_input_trigger 预期输出 received=7 动手实验 调大源的周期，观察接收端何时退出。 排错提示 驱动 Topic 必须有对应输入。门铃表明有更新，多次更新可能只读到最新值。 "
+    "预计 5 分钟 · 准备工作 02 发布与接收 相关参考 沿着数据读代码 让定时源发布 RawSample，并在接收端用同一 Topic 声明 InputTrigger 与 InPort。 运行 spin。接收线程随新样本唤醒，从 7 开始每隔 10 个值报告一次，读到 106 或更大值时请求停机。 完整示例代码 Source 每 100 毫秒发布一个新值。Receiver 阻塞等待 RawSample 的更新，每隔 10 个值打印一次。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_04_input_trigger ./build/examples/lesson_04_input_trigger 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 received=7 received=17 … received=87 received=97 动手实验 调大源的周期，观察接收端何时退出。 排错提示 驱动 Topic 必须有对应输入。门铃表明有更新，多次更新可能只读到最新值。"
   ],
   [
     "Tutorial05.html",
     "05  串联三级管线",
-    "预计 5 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  先沿 RawSample 找到校准模块，再沿 CalibratedSample 找到接收端。两条线分别做一对一检查。按成员顺序手算一拍，原始值 7 减去零偏 2，接收端得到 5。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_05_pipeline ./build/examples/lesson_05_pipeline 预期输出 calibrated=5 动手实验 交换校准与接收组件的声明顺序，检查第一拍的空输入。 排错提示 在逐拍模式下，提前运行的消费者可能读到上一拍的数据。检查 Application 的成员顺序。 "
+    "预计 5 分钟 · 准备工作 02 发布与接收 相关参考 沿着数据读代码 先沿 RawSample 找到校准模块，再沿 CalibratedSample 找到接收端。两条线分别做一对一检查。 沿输入事件追踪首帧，原始值 7 减去零偏 2，接收端得到 5。 完整示例代码 Source、Calibrator 和 Receiver 分别在线程中运行。只有源头使用 Timer，后两级各由上一级发布的数据唤醒。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_05_pipeline ./build/examples/lesson_05_pipeline 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 calibrated=5 calibrated=6 … calibrated=13 calibrated=14 动手实验 交换校准与接收组件的声明顺序，确认首个输出仍为 5。 排错提示 如果下游一直等待，检查 InputTrigger 的 Topic 和上游实际发送的 Topic 是否一致。"
   ],
   [
     "Tutorial06.html",
     "06  导出系统结构",
-    "预计 5 分钟 · 准备工作 05 串联三级管线 运行入口组件源码相关参考 沿着数据读代码  在 init 之后导出 struct_for_view，依次检查根节点、children 和 links。在 JSON 中查找 RawSample，对照 from、to 与组件 id。点击结构图查看这条 Wire 的两个端点。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_06_structure ./build/examples/lesson_06_structure 导出的 JSON 中应能找到以下 Topic。 RawSample 动手实验 打开生成的结构图，沿 RawSample 找到两个端点。 排错提示 id 只在当前导出中有效。跨版本比对时还要查组件名、作用域与 Topic。 "
+    "预计 5 分钟 · 准备工作 05 串联三级管线 相关参考 沿着数据读代码 在 init 之后导出 struct_for_view，依次检查根节点、children 和 links。 在 JSON 中查找 RawSample，对照 from、to 与组件 id。点击结构图查看这条 Wire 的两个端点。 完整示例代码 先导出结构，再进入 spin()。对照 RawSample 的连线，观察定时源和接收线程如何持续传递样本。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_06_structure ./build/examples/lesson_06_structure 先输出包含 RawSample 的结构 JSON。默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 sample=7 sample=8 … sample=15 sample=16 动手实验 打开生成的结构图，沿 RawSample 找到两个端点。 排错提示 id 只在当前导出中有效。跨版本比对时还要查组件名、作用域与 Topic。"
   ],
   [
     "Tutorial07.html",
     "07  拆分同步过程",
-    "预计 10 分钟 · 准备工作 05 串联三级管线 运行入口组件源码相关参考 沿着数据读代码  找到 Detector 持有的 Correct。构造时传入父模块，过程本身无需声明端口。在 run 中直接调用 offset。用像素 327 减去中心 320，偏移量为 7。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_07_process ./build/examples/lesson_07_process 预期输出 offset=7 动手实验 把输入改成 310，观察偏移方向。 排错提示 Process 不会自动执行。若结果始终为零，检查父模块是否调用了它。 "
+    "预计 10 分钟 · 准备工作 05 串联三级管线 相关参考 沿着数据读代码 找到 Detector 持有的 Correct。构造时传入父模块，过程本身无需声明端口。 在 run 中直接调用 offset。用像素 327 减去中心 320，偏移量为 7。 完整示例代码 Timer 每秒唤醒 Detector。Correct 和 Detector 共用线程，offset 返回后本拍才结束。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_07_process ./build/examples/lesson_07_process 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 offset=7 offset=8 … offset=15 offset=16 动手实验 把输入改成 310，观察偏移方向。 排错提示 Process 不会自动执行。若结果始终为零，检查父模块是否调用了它。"
   ],
   [
     "Tutorial08.html",
     "08  共享模块内状态",
-    "预计 10 分钟 · 准备工作 07 拆分同步过程 运行入口组件源码相关参考 沿着数据读代码  核对 Tracker 和 Count 的 CREATE_LOCAL_BUS。两处使用相同载荷、主题和宿主。第一拍通过 get_or 取得初值 0，第二拍读取上次写入的 1。最后由模块读回 2。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_08_local_bus ./build/examples/lesson_08_local_bus 预期输出 count=2 动手实验 新增一个 Tracker，验证两个模块的计数互不影响。 排错提示 只有同一个模块内的同名局部槽才共享。图上只显示一个槽位，不向 Process 接线。 "
+    "预计 10 分钟 · 准备工作 07 拆分同步过程 相关参考 沿着数据读代码 核对 Tracker 和 Count 的 CREATE_LOCAL_BUS。两处使用相同载荷、主题和宿主。 第一拍通过 get_or 取得初值 0，第二拍读取上次写入的 1。第 20 拍由模块读回 20。 完整示例代码 每 500 毫秒唤醒一次 Tracker。Count 通过 LocalBus 读写同一个计数，20 拍后停机。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_08_local_bus ./build/examples/lesson_08_local_bus 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 count=1 count=2 … count=19 count=20 动手实验 新增一个 Tracker，验证两个模块的计数互不影响。 排错提示 只有同一个模块内的同名局部槽才共享。图上只显示一个槽位，不向 Process 接线。"
   ],
   [
     "Tutorial09.html",
     "09  跨模块共享姿态",
-    "预计 10 分钟 · 准备工作 05 串联三级管线 运行入口组件源码相关参考 沿着数据读代码  在 Imu 和 Aim 中绑定 GimbalYaw。将读者声明为 ReadOnly，限制其修改权限。按顺序写入时间键 1、偏航值 15，再通过 latest 查询。对照第 8 课查看全局槽位置。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_09_global_bus ./build/examples/lesson_09_global_bus 预期输出 yaw=15 动手实验 交换两个成员，观察第一拍没有姿态时的结果。 排错提示 创建总线不会自动产生样本。首次写入前 latest 可能返回空指针。 "
+    "预计 10 分钟 · 准备工作 05 串联三级管线 相关参考 沿着数据读代码 在 Imu 和 Aim 中绑定 GimbalYaw。将读者声明为 ReadOnly，限制其修改权限。 按顺序写入时间键 1、偏航值 15，再通过 latest 查询。对照第 8 课查看全局槽位置。 完整示例代码 Imu 写入 GlobalBus 后发送 PoseReady。Aim 被唤醒后用 latest 读取最新姿态，通知只负责唤醒。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_09_global_bus ./build/examples/lesson_09_global_bus 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 yaw=15 yaw=16 … yaw=23 yaw=24 动手实验 交换两个成员的声明顺序，确认 Aim 仍会等到 PoseReady 才读取姿态。 排错提示 创建总线不会自动产生样本。首次写入前 latest 可能返回空指针。"
   ],
   [
     "Tutorial10.html",
     "10  写入初值",
-    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 运行入口组件源码相关参考 沿着数据读代码  检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_10_initial ./build/examples/lesson_10_initial 预期输出 initial=8 动手实验 删去 Home 成员，检查缺失分支和结构图。 排错提示 初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。 "
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 相关参考 沿着数据读代码 检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。 查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。 完整示例代码 Home 只在 init 时写入 8。Aim 每秒更新一次目标角度，观察偏差从 0 增至 9。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_10_initial ./build/examples/lesson_10_initial 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 initial=8 error=0 initial=8 error=1 … initial=8 error=8 initial=8 error=9 动手实验 删去 Home 成员，检查缺失分支和结构图。 排错提示 初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。"
   ],
   [
     "Tutorial11.html",
     "11  按时间戳查历史",
-    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 运行入口组件源码相关参考 沿着数据读代码  为同一条总线依次插入时间键 10 和 20，对应值 12 和 24。用 at 查询 10，先判断可选结果再读句柄。把它和最新值 24 对比。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_11_timestamp ./build/examples/lesson_11_timestamp 预期输出 historical=12 动手实验 把查询时间改为 11，对照 latest 与 at 的区别。 排错提示 at 采用精确匹配。确认时间单位和时钟一致，不要自动把最新姿态当作拍摄时的姿态。 "
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 相关参考 沿着数据读代码 为同一条总线依次插入时间键 10 和 20，对应值 12 和 24。 用 at 查询 10，先判断可选结果再读句柄。把它和最新值 24 对比。 完整示例代码 Imu 写入两条姿态，再通过 FrameTime 发送较早的时间键。Aim 按这个键读取历史值，下一轮两个时间键都增加 20。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_11_timestamp ./build/examples/lesson_11_timestamp 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 historical=12 time=10 historical=32 time=30 … historical=172 time=170 historical=192 time=190 动手实验 把查询时间改为 11，对照 latest 与 at 的区别。 排错提示 at 采用精确匹配。确认时间单位和时钟一致，不要自动把最新姿态当作拍摄时的姿态。"
   ],
   [
     "Tutorial12.html",
     "12  读取 YAML 参数",
-    "预计 10 分钟 · 准备工作 10 写入初值 · yaml-cpp 运行入口组件源码相关参考 沿着数据读代码  找到带换行的 YAML 字符串和 Parameter 成员，确认它先于 Gain 注册。通过只读 ParamTopic 取得表，用 get 找到 gain，再用 std::get<int> 读取整数。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_12_parameter ./build/examples/lesson_12_parameter 预期输出 gain=3 动手实验 将 gain 改成小数，检查读取类型是否仍然匹配。 排错提示 没有换行的字符串会被当作文件路径。找不到目标时检查 TACT_WITH_YAML。 "
+    "预计 10 分钟 · 准备工作 10 写入初值 · yaml-cpp 相关参考 沿着数据读代码 找到带换行的 YAML 字符串和 Parameter 成员，确认它先于 Gain 注册。 通过只读 ParamTopic 取得表，用 get 找到 gain，再用 std::get<int> 读取整数。 完整示例代码 Gain 每秒从参数表读取增益。输入从 1 增至 10，放大后的结果从 3 增至 30。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_12_parameter ./build/examples/lesson_12_parameter 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 gain=3 scaled=3 gain=3 scaled=6 … gain=3 scaled=27 gain=3 scaled=30 动手实验 将 gain 改成小数，检查读取类型是否仍然匹配。 排错提示 没有换行的字符串会被当作文件路径。找不到目标时检查 TACT_WITH_YAML。"
   ],
   [
     "Tutorial13.html",
     "13  共享分组配置",
-    "预计 10 分钟 · 准备工作 12 读取 YAML 参数 · yaml-cpp 运行入口组件源码相关参考 沿着数据读代码  展开 camera 和 tracker 两个分组，找到 camera.exposure 与 tracker.threshold。两个读者各自绑定 ParamTopic。确认图上只有一张参数表，并核对输出的 8 和 4。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_13_configuration ./build/examples/lesson_13_configuration 预期输出 exposure=8 threshold=4 动手实验 修改 camera.exposure，确认跟踪阈值保持不变。 排错提示 键名区分层次。用 exposure 直接访问嵌套键会查找失败。 "
+    "预计 10 分钟 · 准备工作 12 读取 YAML 参数 · yaml-cpp 相关参考 沿着数据读代码 展开 camera 和 tracker 两个分组，找到 camera.exposure 与 tracker.threshold。 两个读者各自绑定 ParamTopic。确认图上只有一张参数表，并核对输出的 8 和 4。 完整示例代码 Camera 每秒发布曝光值，Tracker 收到 Exposure 后读取阈值。分数从 0 增至 9，达到 4 时 visible 变为 1。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_13_configuration ./build/examples/lesson_13_configuration 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 exposure=8 threshold=4 score=0 visible=0 exposure=8 threshold=4 score=1 visible=0 … exposure=8 threshold=4 score=8 visible=1 exposure=8 threshold=4 score=9 visible=1 动手实验 修改 camera.exposure，确认跟踪阈值保持不变。 排错提示 键名区分层次。用 exposure 直接访问嵌套键会查找失败。"
   ],
   [
     "Tutorial14.html",
     "14  显式多路输出",
-    "预计 15 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  将相同帧号分别发布到 PreviewFrame 和 RecordFrame，两路载荷类型都为 int。顺着每个 Topic 找到唯一的消费者。检查两个结果是否都为 42。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_14_outputs ./build/examples/lesson_14_outputs 预期输出 preview=42 record=42 动手实验 停止发送 RecordFrame，确认预览仍更新。 排错提示 同一 Topic 连接两个接收端会破坏一对一契约，即使载荷完全相同。 "
+    "预计 15 分钟 · 准备工作 02 发布与接收 相关参考 沿着数据读代码 将相同帧号分别发布到 PreviewFrame 和 RecordFrame，两路载荷类型都为 int。 顺着每个 Topic 找到唯一的消费者。检查两路是否都从 42 开始同步递增。 完整示例代码 Camera 每 900 毫秒向两个端口写入相同帧号。两个接收线程独立唤醒，同一帧的两行输出顺序可能互换。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_14_outputs ./build/examples/lesson_14_outputs 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 preview=42 record=42 … preview=51 record=51 动手实验 停止发送 RecordFrame，确认预览仍更新。 排错提示 同一 Topic 连接两个接收端会破坏一对一契约，即使载荷完全相同。"
   ],
   [
     "Tutorial15.html",
     "15  按掩码分发",
-    "预计 15 分钟 · 准备工作 14 显式多路输出 运行入口组件源码相关参考 沿着数据读代码  按模板参数顺序给预览和录像分配第 0 位和第 1 位。第一拍 mask 为 1。第二拍切换到 2。预览保留第 1 帧，录像收到第 2 帧。对比第 14 课的两次显式发送。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_15_fanout ./build/examples/lesson_15_fanout 预期输出 preview=1 record=2 动手实验 第二拍将 mask 改为 3，检查预览是否也收到第 2 帧。 排错提示 关闭分支不会清空下游旧槽。读到值时仍需确认帧号有没有更新。 "
+    "预计 15 分钟 · 准备工作 14 显式多路输出 相关参考 沿着数据读代码 按模板参数顺序给预览和录像分配第 0 位和第 1 位。第一拍 mask 为 1。 第二拍切换到 2。预览保留第 1 帧，录像收到第 2 帧。对比第 14 课的两次显式发送。 完整示例代码 FrameSource 每 475 毫秒发布帧号和掩码，再同步调用 split.run()。奇数帧唤醒预览线程，偶数帧唤醒录像线程。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_15_fanout ./build/examples/lesson_15_fanout 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 preview=1 record=2 … preview=19 record=20 动手实验 第二拍将 mask 改为 3，检查预览是否也收到第 2 帧。 排错提示 关闭分支不会清空下游旧槽。读到值时仍需确认帧号有没有更新。"
   ],
   [
     "Tutorial16.html",
     "16  动态选择输入",
-    "预计 15 分钟 · 准备工作 15 按掩码分发 运行入口组件源码相关参考 沿着数据读代码  检查选择器的输入顺序，MainFrame 排在 BackupFrame 前面。用索引 0、1 连续运行两拍，SelectedFrame 从 10 切换到 20。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_16_selector ./build/examples/lesson_16_selector 预期输出 main=10 backup=20 动手实验 将索引改为 2，观察无有效输入时的旧值。 排错提示 index 是下标，mask 是位集合。越界时本拍没有新输出，旧值可能仍可读。 "
+    "预计 15 分钟 · 准备工作 15 按掩码分发 相关参考 沿着数据读代码 检查选择器的输入顺序，MainFrame 排在 BackupFrame 前面。 用索引 0、1 连续运行两拍，SelectedFrame 从 10 切换到 20。 完整示例代码 ModeSource 每 500 毫秒更新两路输入和选择索引，再调用 select.run()。Receiver 只在 SelectedFrame 更新时运行。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_16_selector ./build/examples/lesson_16_selector 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 main=10 backup=20 main=11 backup=21 … main=18 backup=28 main=19 backup=29 动手实验 将第一拍的索引改为 2，观察选路失败时接收线程是否被唤醒。 排错提示 index 是下标，mask 是位集合。越界时本拍没有新输出，旧值可能仍可读。"
   ],
   [
     "Tutorial17.html",
     "17  请求与回复",
-    "预计 15 分钟 · 准备工作 04 按输入唤醒 运行入口组件源码相关参考 沿着数据读代码  沿 ExposureRequest 找到服务端。客户端发送 100，服务端在 serve 中将曝光上限设为 80。用 spin 启动两个独立线程。服务端取走请求并回复，客户端取走 ExposureReply 后请求停止。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_17_service ./build/examples/lesson_17_service 预期输出 applied=80 动手实验 把请求值改为 50，观察服务端是否仍会限幅。 排错提示 deliver 会等待对端 take。用单线程 spin_once 串行推进双方会卡在第一次交付。 "
+    "预计 15 分钟 · 准备工作 04 按输入唤醒 相关参考 沿着数据读代码 沿 ExposureRequest 找到服务端。客户端发送 100，服务端在 serve 中将曝光上限设为 80。 用 spin 启动两个独立线程。服务端取走请求并回复，客户端收到 ExposureReply 后才发送下一条请求。请求值在 100 和 50 之间交替，收到 100 条回复后停机。 完整示例代码 Client 用 Timer 驱动请求，ExposureServer 等待请求端口的更新。客户端每次只保留一个未完成请求。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_17_service ./build/examples/lesson_17_service 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 reply=1 applied=80 reply=2 applied=50 … reply=91 applied=80 reply=92 applied=50 动手实验 把请求值改为 50，观察服务端是否仍会限幅。 排错提示 deliver 会等待对端 take。用单线程 spin_once 串行推进双方会卡在第一次交付。"
   ],
   [
     "Tutorial18.html",
     "18  接入设备回调",
-    "预计 15 分钟 · 准备工作 04 按输入唤醒 运行入口组件源码相关参考 沿着数据读代码  将 SDK 回调适配成 Camera::on_frame，设备只向 RawFrame 发送帧号。创建外部 jthread 模拟设备线程。接收端由 InputTrigger 唤醒，结束时等待线程回收。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_18_device ./build/examples/lesson_18_device 预期输出 frame=42 动手实验 在回调前等待 50 毫秒，检查接收端是否仍能被唤醒。 排错提示 框架不会为 Device 自动创建采集线程。销毁设备前先终止并回收外部任务。 "
+    "预计 15 分钟 · 准备工作 04 按输入唤醒 相关参考 沿着数据读代码 将 SDK 回调适配成 Camera::on_frame，设备只向 RawFrame 发送帧号。 通过 spin 启动模拟设备和接收模块。设备回调在定时模块线程执行，接收端由 InputTrigger 唤醒。 完整示例代码 SimulatedSdk 每秒调用一次设备回调。Camera 发布 RawFrame，Receiver 在自己的线程中等待输入。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_18_device ./build/examples/lesson_18_device 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 frame=42 frame=43 … frame=50 frame=51 动手实验 在回调前等待 50 毫秒，检查接收端是否仍能被唤醒。 排错提示 框架不会为 Device 自动创建采集线程。销毁设备前先终止并回收外部任务。"
   ],
   [
     "Tutorial19.html",
     "19  无载荷唤醒",
-    "预计 15 分钟 · 准备工作 03 周期触发 运行入口组件源码相关参考 沿着数据读代码  在 spin 前对 Reset 调用 notify，观察预先到达的信号能否唤醒等待线程。Reset::run 执行一次后请求停止。整个过程无需为通知额外定义数据端口。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_19_signal ./build/examples/lesson_19_signal 预期输出 resets=1 动手实验 在 spin 前连续通知两次，观察 pending 标记的合并行为。 排错提示 SignalTrigger 保存待处理标志，不能用于逐条计数或传递载荷。 "
+    "预计 15 分钟 · 准备工作 03 周期触发 相关参考 沿着数据读代码 事件线程每秒对 Reset 调用 notify，等待中的模块被唤醒后累计复位次数。 Reset 处理第 10 次通知后请求停止。整个过程无需为通知额外定义数据端口。 完整示例代码 PulseSource 和 Reset 各有一个线程。前者每秒通知一次，后者平时阻塞在 SignalTrigger 上。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_19_signal ./build/examples/lesson_19_signal 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 resets=1 resets=2 … resets=9 resets=10 动手实验 在 spin 前连续通知两次，观察 pending 标记的合并行为。 排错提示 SignalTrigger 保存待处理标志，不能用于逐条计数或传递载荷。"
   ],
   [
     "Tutorial20.html",
     "20  自定义触发条件",
-    "预计 15 分钟 · 准备工作 19 无载荷唤醒 运行入口组件源码相关参考 沿着数据读代码  从 SignalTrigger 派生 PairTrigger。只允许一个事件源修改脉冲计数。第一次 pulse 只增加计数，第二次调用 notify。Capture 得到一次唤醒后停机。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_20_custom_trigger ./build/examples/lesson_20_custom_trigger 预期输出 captures=1 动手实验 将阈值和提交的脉冲数量一同改为 3。 排错提示 脉冲不足时线程会持续等待。试验时保留超时或外部停机路径。 "
+    "预计 15 分钟 · 准备工作 19 无载荷唤醒 相关参考 沿着数据读代码 从 SignalTrigger 派生 PairTrigger。只允许一个事件源修改脉冲计数。 第一次 pulse 只增加计数，第二次调用 notify。每轮提交一对脉冲，观察 Capture 累计采集次数。 完整示例代码 PulseSource 每 500 毫秒调用一次 pulse()。Capture 每两个脉冲醒来一次，10 次采集后请求停机。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_20_custom_trigger ./build/examples/lesson_20_custom_trigger 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 captures=1 captures=2 … captures=9 captures=10 动手实验 将阈值和提交的脉冲数量一同改为 3。 排错提示 脉冲不足时线程会持续等待。试验时保留超时或外部停机路径。"
   ],
   [
     "Tutorial21.html",
     "21  组合自定义插件",
-    "预计 15 分钟 · 准备工作 07 拆分同步过程 运行入口组件源码相关参考 沿着数据读代码  从 Plugin 的模板参数找出父组件、Initial 层和诊断能力 Diagnostic。在 init 中递增 boots。对照第 1 课，观察没有业务循环的组件如何参加生命周期。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_21_plugin ./build/examples/lesson_21_plugin 预期输出 boots=1 动手实验 查看结构图，确认 Probe 没有独立线程或端口。 排错提示 自定义 mixin 不会改变层级约束，Initial 无法持有框架线程。 "
+    "预计 15 分钟 · 准备工作 07 拆分同步过程 相关参考 沿着数据读代码 从 Plugin 的模板参数找出父组件、Initial 层和诊断能力 Diagnostic。 在 init 中递增 boots。对照第 1 课，观察 Heartbeat 每轮加一，而 Probe 的 boots 始终为 1。 完整示例代码 Probe 在初始化时运行一次。Heartbeat 由 Timer 驱动，两个组件的生命周期可以从 boots 和 ticks 看出。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_21_plugin ./build/examples/lesson_21_plugin 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 boots=1 ticks=1 … ticks=9 ticks=10 动手实验 查看结构图，确认 Probe 没有独立线程或端口。 排错提示 自定义 mixin 不会改变层级约束，Initial 无法持有框架线程。"
   ],
   [
     "Tutorial22.html",
     "22 运行期调参",
-    "预计 10 分钟　·　准备工作 13 共享分组配置 · yaml-cpp 运行入口 组件源码 相关参考 沿着数据读代码  第一拍中，Parameter 已经从 YAML 加载整数 gain。Update 暂不改值，Monitor 通过只读句柄读到 3。 第二拍中，Update 调用 parameters_.set(\"gain\", 7) 发布新快照。随后 Monitor 重新读取参数表，得到 7。这里由单个写者串行更新，源配置保持不变。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON\ncmake --build build --target lesson_22_live_parameters\n./build/examples/lesson_22_live_parameters 预期输出 before=3 after=7 动手实验 交换 Update 与 Monitor 的成员顺序，保留 Parameter 在首位。第二拍的读者会先看到旧值，再执行一拍验证新值。 排错提示 set 只能修改已有键，并且新值类型必须与初始化时相同。如果仍读到 3，检查是否复用了上一次读取的旧值。 "
+    "预计 10 分钟 · 准备工作 13 共享分组配置 · yaml-cpp 相关参考 沿着数据读代码 第一拍中，Parameter 已经从 YAML 加载整数 gain。Update 暂不改值，Monitor 通过只读句柄读到 3。 第二拍中，Update 调用 parameters_.set(\"gain\", 7) 发布新快照。随后 Monitor 重新读取参数表，得到 7。这里由单个写者串行更新，源配置保持不变。 完整示例代码 Update 每 500 毫秒先更新参数再发送 GainVersion，Monitor 收到通知后读取快照。基准增益为 3，新值从 7 递增到 16。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_22_live_parameters ./build/examples/lesson_22_live_parameters 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 before=3 after=7 before=3 after=8 … before=3 after=15 before=3 after=16 动手实验 交换 Update 与 Monitor 的声明顺序，保留 Parameter 在首位。检查通知到达后读者能否取得新快照。 排错提示 set 只能修改已有键，并且新值类型必须与初始化时相同。如果仍读到 3，检查是否复用了上一次读取的旧值。"
   ],
   [
     "Tutorial23.html",
     "23  采集、预览与录像",
-    "预计 20 分钟 · 准备工作 15 按掩码分发 运行入口组件源码相关参考 沿着数据读代码  在设备回调中发布第 41 帧，设置 mask 为 3，同时打开预览和录像。第 42 帧只开放预览。检查预览前进到 42，录像仍停在 41。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_23_camera ./build/examples/lesson_23_camera 预期输出 preview=42 record=41 动手实验 关闭录像后再输入一帧，比较两路帧号。 排错提示 录像分支当前保存的是帧号。实际录像还要选择缓存、丢帧和磁盘写入策略。 "
+    "预计 20 分钟 · 准备工作 15 按掩码分发 相关参考 沿着数据读代码 在设备回调中发布第 41 帧，设置 mask 为 3，同时打开预览和录像。 第 42 帧只开放预览。检查预览前进到 42，录像仍停在 41。 完整示例代码 FrameSource 每 475 毫秒调用相机回调并设置掩码，再同步执行分发。预览接收所有帧，录像只接收奇数帧。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_23_camera ./build/examples/lesson_23_camera 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 record=41 preview=41 … record=59 preview=60 动手实验 关闭录像后再输入一帧，比较两路帧号。 排错提示 录像分支当前保存的是帧号。实际录像还要选择缓存、丢帧和磁盘写入策略。"
   ],
   [
     "Tutorial24.html",
     "24  同步图像与姿态",
-    "预计 20 分钟 · 准备工作 11 按时间戳查历史 运行入口组件源码相关参考 沿着数据读代码  单独运行 Imu 一次，为时间键 10 和 20 准备姿态。回放时间键 10 和 11。第一帧取到 12，第二帧没有精确匹配，计数增加一次。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_24_fusion ./build/examples/lesson_24_fusion 预期输出 yaw=12 misses=1 动手实验 将第二帧改为 20，验证两帧均能对齐。 排错提示 若未命中后仍沿用上一帧角度，会把陈旧数据误当成同步结果。 "
+    "预计 20 分钟 · 准备工作 11 按时间戳查历史 相关参考 沿着数据读代码 每轮先运行 Imu，首轮写入时间键 10 和 20，下一轮两个键均增加 20。 首轮回放时间键 10 和 11。第一帧取到 12，第二帧没有精确匹配，计数增加一次。 完整示例代码 Imu 每 500 毫秒调用一次相机回调。Fusion 由 RawFrame 唤醒，按帧号检索姿态，每两帧报告一次匹配值和累计缺失次数。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_24_fusion ./build/examples/lesson_24_fusion 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 yaw=12 misses=1 yaw=32 misses=2 … yaw=172 misses=9 yaw=192 misses=10 动手实验 将第二帧改为 20，验证两帧均能对齐。 排错提示 若未命中后仍沿用上一帧角度，会把陈旧数据误当成同步结果。"
   ],
   [
     "Tutorial25.html",
     "25  检测与连续跟踪",
-    "预计 20 分钟 · 准备工作 08 共享模块内状态 运行入口组件源码相关参考 沿着数据读代码  按顺序输入亮度 60、70、0。Detector 将高于 50 的样本转换为可见标志。Tracker 通过 Count 累积连续命中。两次命中锁定，最后一次丢失清零。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_25_tracking ./build/examples/lesson_25_tracking 预期输出 locked=1 after_loss=0 动手实验 输入 60、0、70，确认非连续命中不会锁定。 排错提示 本课每个输入只推进一次。重复调度旧帧会重复计数，第 28 课演示如何去重。 "
+    "预计 20 分钟 · 准备工作 08 共享模块内状态 相关参考 沿着数据读代码 首组按顺序输入亮度 60、70、0。Detector 将高于 50 的样本转换为可见标志。 Tracker 通过 Count 累积连续命中。两次命中锁定，最后一次丢失清零。 完整示例代码 Replay 每 333 毫秒提交一帧。Detector 和 Tracker 分别等待 RawFrame 和 TargetVisible。每组三帧，首帧分数逐组减 2，第 6 组起无法连续命中。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_25_tracking ./build/examples/lesson_25_tracking 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 locked=1 after_loss=0 locked=1 after_loss=0 … locked=0 after_loss=0 locked=0 after_loss=0 动手实验 输入 60、0、70，确认非连续命中不会锁定。 排错提示 本课每个输入只推进一次。重复调度旧帧会重复计数，第 28 课演示如何去重。"
   ],
   [
     "Tutorial26.html",
     "26  切换自瞄与能量机关",
-    "预计 20 分钟 · 准备工作 16 动态选择输入 运行入口组件源码相关参考 沿着数据读代码  沿 RawFrame 分发到 AimFrame 和 BuffFrame，先用 mask 1 和 index 0 运行自瞄支路。第二拍同时切到 mask 2 和 index 1。两种模拟计算分别得到 1 × 10 和 2 × 100。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_26_mode_switch ./build/examples/lesson_26_mode_switch 预期输出 aim=10 buff=200 动手实验 只改 index 不改 mask，检查另一支路是否有本帧结果。 排错提示 只切换一条控制线可能选到没更新的分支。真实控制应校验命令帧号和模式。 "
+    "预计 20 分钟 · 准备工作 16 动态选择输入 相关参考 沿着数据读代码 沿 RawFrame 分发到 AimFrame 和 BuffFrame，先用 mask 1 和 index 0 运行自瞄支路。 第二拍同时切到 mask 2 和 index 1。两种模拟计算分别得到 1 × 10 和 2 × 100。 完整示例代码 ModeSource 每 500 毫秒切换模式，在同一线程内完成分发、选中支路的计算与合并。Receiver 在另一个线程等待 SelectedCommand。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_26_mode_switch ./build/examples/lesson_26_mode_switch 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 aim=10 buff=200 aim=30 buff=400 … aim=170 buff=1800 aim=190 buff=2000 动手实验 只改 index 不改 mask，检查另一支路是否有本帧结果。 排错提示 只切换一条控制线可能选到没更新的分支。真实控制应校验命令帧号和模式。"
   ],
   [
     "Tutorial27.html",
     "27  并行双相机",
-    "预计 20 分钟 · 准备工作 18 接入设备回调 运行入口组件源码相关参考 沿着数据读代码  左右相机在各自的 jthread 中发布 LeftFrame 和 RightFrame，两个生产者互不共享端口。等待两次回调都结束后再配对。只有左右帧号一致才返回该帧号。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_27_stereo ./build/examples/lesson_27_stereo 预期输出 paired=42 动手实验 将右相机帧号改为 43，确认拒绝跨帧配对。 排错提示 join 只保证两个回调结束。真实相机还要校准时钟、选择容差并限制等待时间。 "
+    "预计 20 分钟 · 准备工作 18 接入设备回调 相关参考 沿着数据读代码 左右相机在各自的 jthread 中发布 LeftFrame 和 RightFrame，两个生产者互不共享端口。 等待两次回调都结束后再配对。只有左右帧号一致才返回该帧号。 完整示例代码 StereoSource 每秒并发模拟两次设备回调。两个回调都结束后才用 notify 唤醒 Stereo，避免只到一侧就配对。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_27_stereo ./build/examples/lesson_27_stereo 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 paired=42 paired=43 … paired=50 paired=51 动手实验 将右相机帧号改为 43，确认拒绝跨帧配对。 排错提示 join 只保证两个回调结束。真实相机还要校准时钟、选择容差并限制等待时间。"
   ],
   [
     "Tutorial28.html",
     "28  装配完整自瞄回放",
-    "预计 20 分钟 · 准备工作 24 同步图像与姿态 运行入口组件源码相关参考 沿着数据读代码  从 Camera::replay 跟踪第 42 帧。先写姿态 3，再发送像素坐标 327。Solver 查同帧姿态，Aimer 得到 327 − 320 + 3 = 10。第 43 帧缺失姿态，第 44 帧不可见，两次都发无效指令。再次调度时检查 ProcessedFrame，避免重复计数。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_28_auto_aim ./build/examples/lesson_28_auto_aim 预期输出 correction=10 valid=1 invalid=2 动手实验 补齐第 43 帧姿态，并把第 44 帧改为可见，核对有效计数。 排错提示 初始姿态不能替代缺失的同帧姿态。检查输出的帧号、有效位和计数，不能只看修正量。 "
+    "预计 20 分钟 · 准备工作 24 同步图像与姿态 相关参考 沿着数据读代码 从 Camera::replay 跟踪第 42 帧。先写姿态 3，再发送像素坐标 327。Solver 查同帧姿态，Aimer 得到 327 − 320 + 3 = 10。 第 43 帧缺失姿态，第 44 帧不可见，两次都发无效指令。再次调度时检查 ProcessedFrame，避免重复计数。 完整示例代码 Replay 每 250 毫秒提交一次回调。每组包含三帧和一次末帧重发。Detector 等待 RawFrame，UartSink 等待 AimCommand，重复帧在检测端被过滤。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_28_auto_aim ./build/examples/lesson_28_auto_aim 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 correction=10 valid=1 invalid=2 correction=11 valid=2 invalid=4 … correction=18 valid=9 invalid=18 correction=19 valid=10 invalid=20 动手实验 补齐第 43 帧姿态，并把第 44 帧改为可见，核对有效计数。 排错提示 初始姿态不能替代缺失的同帧姿态。检查输出的帧号、有效位和计数，不能只看修正量。"
   ],
   [
     "Tutorial29.html",
     "29  排查载荷类型不一致",
-    "预计 10 分钟 · 准备工作 02 发布与接收 运行入口组件源码错误版本相关参考 沿着数据读代码  对照正常版本的 Source 与 Receiver，再打开错误版本 WrongReceiver。单独执行语法检查，找到同一 RawSample 的 int 和 double。修复后再次检查，命令应成功。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_29_payload ./build/examples/lesson_29_payload 预期输出 sample=7 动手实验 单独编译 broken.cpp，将 double 改成 int 后重试。 c++ -std=c++20 -I. -fsyntax-only examples/debugging/29_payload/broken.cpp 这条命令应失败。诊断中查找 同一 Topic 的 Type 必须相同。练习结束后恢复错误版本，保留诊断测试。 排错提示 先看 check_application 的静态断言，再看模板展开。只改变量名不会改变载荷类型。 "
+    "预计 10 分钟 · 准备工作 02 发布与接收 相关参考 沿着数据读代码 对照正常版本的 Source 与 Receiver，再打开错误版本 WrongReceiver。 单独执行语法检查，找到同一 RawSample 的 int 和 double。修复后再次检查，命令应成功。 完整示例代码 正常版本用 Timer 发送样本，Receiver 等待 RawSample。错误版本只用于编译诊断。 运行入口 · main.cpp 组件定义 · application.hpp 错误示例（预期编译失败） · broken.cpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_29_payload ./build/examples/lesson_29_payload 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 sample=7 sample=8 … sample=15 sample=16 动手实验 单独编译 broken.cpp，将 double 改成 int 后重试。 c++ -std=c++20 -I. -fsyntax-only examples/debugging/29_payload/broken.cpp 这条命令应失败。诊断中查找 同一 Topic 的 Type 必须相同 。练习结束后恢复错误版本，保留诊断测试。 排错提示 先看 check_application 的静态断言，再看模板展开。只改变量名不会改变载荷类型。"
   ],
   [
     "Tutorial30.html",
     "30  排查重复输出",
-    "预计 10 分钟 · 准备工作 14 显式多路输出 运行入口组件源码错误版本相关参考 沿着数据读代码  先数 MainFrame 和 BackupFrame 的发送与接收端。正确版本每个 Topic 各有一对端点。检查错误版本中重复的 MainFrame。把校验列表的 Duplicate 换成 Backup 后再次编译。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_30_duplicate ./build/examples/lesson_30_duplicate 预期输出 main=1 backup=2 动手实验 单独编译 broken.cpp，数出同一个 Topic 上的生产者。 c++ -std=c++20 -I. -fsyntax-only examples/debugging/30_duplicate/broken.cpp 这条命令应失败。诊断中查找 Topic 必须 1-1。练习结束后恢复错误版本，保留诊断测试。 排错提示 多生产者不能靠共用 Topic 合并。需要运行时选一路时使用 DataSelector。 "
+    "预计 10 分钟 · 准备工作 14 显式多路输出 相关参考 沿着数据读代码 先数 MainFrame 和 BackupFrame 的发送与接收端。正确版本每个 Topic 各有一对端点。 检查错误版本中重复的 MainFrame。把校验列表的 Duplicate 换成 Backup 后再次编译。 完整示例代码 两个定时源各自每秒发布一帧，主路为奇数，备路为偶数。两个接收线程都读到各自的末帧后才请求停机，输出顺序可能变化。 运行入口 · main.cpp 组件定义 · application.hpp 错误示例（预期编译失败） · broken.cpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_30_duplicate ./build/examples/lesson_30_duplicate 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 main=1 backup=2 … backup=20 main=19 动手实验 单独编译 broken.cpp，数出同一个 Topic 上的生产者。 c++ -std=c++20 -I. -fsyntax-only examples/debugging/30_duplicate/broken.cpp 这条命令应失败。诊断中查找 Topic 必须 1-1 。练习结束后恢复错误版本，保留诊断测试。 排错提示 多生产者不能靠共用 Topic 合并。需要运行时选一路时使用 DataSelector。"
   ],
   [
     "Tutorial31.html",
     "31  复现覆盖和跳帧",
-    "预计 10 分钟 · 准备工作 02 发布与接收 运行入口组件源码相关参考 沿着数据读代码  只推进 Camera 五次，不执行接收端。这个确定性回放可以复现慢消费者。让接收端读取一次，确认最新帧号是 5。逐次读取与延迟读取的最终值可能相同。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_31_slow_consumer ./build/examples/lesson_31_slow_consumer 预期输出 latest=5 动手实验 把接收端移入循环，比较各拍结果和最终值。 排错提示 普通端口只保留最新值。若每条都必须确认，应重新评估可靠交付与阻塞成本。 "
+    "预计 10 分钟 · 准备工作 02 发布与接收 相关参考 沿着数据读代码 比较两个 Timer 的周期，估算每次读取之间相机会发布多少帧。 用当前帧号减去上次帧号再减一，得到 skipped。系统调度会影响具体数值。 完整示例代码 Camera 每 180 毫秒发布一帧。Receiver 每秒采样一次，故意使用较慢的 Timer，观察最新帧号和跳过的帧数。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_31_slow_consumer ./build/examples/lesson_31_slow_consumer 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 latest=5 skipped=4 latest=10 skipped=4 … latest=49 skipped=5 latest=54 skipped=4 动手实验 缩短接收端周期，比较 skipped 的变化。 排错提示 普通端口只保留最新值。若每条都必须确认，应重新评估可靠交付与阻塞成本。"
   ],
   [
     "Tutorial32.html",
     "32  处理数据尚未到达",
-    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 运行入口组件源码相关参考 沿着数据读代码  先独立执行 Aim，此时已绑定 GimbalYaw，但没有任何样本。记录首次缺失，执行 Imu 后再执行 Aim。检查读取值恢复为 15。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_32_missing ./build/examples/lesson_32_missing 预期输出 missing=1 recovered=15 动手实验 删除写入步骤，确认接收端仍然走缺失分支。 排错提示 空槽访问 value 会抛出异常。允许延迟启动时使用 latest 并检查返回值。 "
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 相关参考 沿着数据读代码 在 Aim::init 中绑定 GimbalYaw，检查首次写入之前的空槽。 检查第一次 PoseReady 通知后读取值是否恢复为 15。 完整示例代码 Aim 在初始化时检查空槽。应用启动后，Imu 先写入姿态再发送 PoseReady，唤醒 Aim 读取新值。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_32_missing ./build/examples/lesson_32_missing 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 missing=1 recovered=15 missing=1 recovered=16 … missing=1 recovered=23 missing=1 recovered=24 动手实验 删除写入步骤，确认接收端仍然走缺失分支。 排错提示 空槽访问 value 会抛出异常。允许延迟启动时使用 latest 并检查返回值。"
   ],
   [
     "Tutorial33.html",
     "33  诊断未初始化调用",
-    "预计 10 分钟 · 准备工作 01 运行第一拍 运行入口组件源码相关参考 沿着数据读代码  在 try 块里先调用 spin_once，捕获未初始化产生的 logic_error。随后执行 init 和一次合法调度。确认拒绝标志为真，计数恰好为 1。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_33_init_order ./build/examples/lesson_33_init_order 预期输出 rejected=1 ticks=1 动手实验 把 init 移到 try 之前，检查保护逻辑是否仍会触发。 排错提示 这个示例故意违反调用顺序。业务入口应先完成初始化，再启动工作线程。 "
+    "预计 10 分钟 · 准备工作 01 运行第一拍 相关参考 沿着数据读代码 在 try 块里先调用 spin_once，捕获未初始化产生的 logic_error。 随后执行 init 并连续调度。确认先输出 rejected=1，再从 1 计数到 10。 完整示例代码 初始化前只试一次 spin_once() 验证错误路径。随后调用 init() 和 spin()，由 Timer 每秒驱动一次计数。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_33_init_order ./build/examples/lesson_33_init_order 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 rejected=1 ticks=1 … ticks=9 ticks=10 动手实验 把 init 移到 try 之前，检查保护逻辑是否仍会触发。 排错提示 这个示例故意违反调用顺序。业务入口应先完成初始化，再启动工作线程。"
   ],
   [
     "Tutorial34.html",
     "34  唤醒等待线程并退出",
-    "预计 10 分钟 · 准备工作 19 无载荷唤醒 运行入口组件源码相关参考 沿着数据读代码  让 Idle 停在信号等待中，由 Watchdog 的定时器发起整棵树的停止请求。等待 spin 返回。确认没有收到业务通知的 Idle 没有执行 run。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_34_shutdown ./build/examples/lesson_34_shutdown 预期输出 idle_calls=0 动手实验 在 spin 前通知一次，确认等待线程执行后仍可退出。 排错提示 仅设置自己的退出标志不一定能解除等待。需要调用框架的 request_stop，并回收外部线程。 "
+    "预计 10 分钟 · 准备工作 19 无载荷唤醒 相关参考 沿着数据读代码 让 Idle 停在信号等待中，由 Watchdog 的定时器发起整棵树的停止请求。 等待 spin 返回。确认没有收到业务通知的 Idle 没有执行 run。 完整示例代码 Watchdog 每 100 毫秒倒计时一次。Idle 一直等待信号，停机时被唤醒并退出，业务回调次数仍为 0。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_34_shutdown ./build/examples/lesson_34_shutdown 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 remaining_ticks=90 remaining_ticks=80 … remaining_ticks=0 idle_calls=0 动手实验 在 spin 前通知一次，确认等待线程执行后仍可退出。 排错提示 仅设置自己的退出标志不一定能解除等待。需要调用框架的 request_stop，并回收外部线程。"
   ],
   [
     "Tutorial35.html",
     "35  验证应用实例隔离",
-    "预计 10 分钟 · 准备工作 31 复现覆盖和跳帧 运行入口组件源码相关参考 沿着数据读代码  构造两个同类型应用，分别执行 init。第一个应用跑两拍，第二个只跑一拍。观察相同 RawFrame 在两个实例中分别为 2 和 1。用 CTest 复跑这一断言。 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_35_isolation ./build/examples/lesson_35_isolation 预期输出 first=2 second=1 动手实验 只让第二个实例再跑一拍，检查第一个实例是否变化。 排错提示 如果计数串扰，检查全局可变对象和静态局部变量。装配状态应由每个实例持有。 "
+    "预计 10 分钟 · 准备工作 31 复现覆盖和跳帧 相关参考 沿着数据读代码 构造两个同类型应用，分别执行 init。每轮第一个应用跑两拍，第二个只跑一拍。 观察同名 RawFrame 在两个实例中最终分别为 20 和 10。用 CTest 复跑这一断言。 完整示例代码 两个实例并行执行 spin()，各自管理工作线程。相机都每 500 毫秒醒来，第二个实例每两拍才发一帧。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_35_isolation ./build/examples/lesson_35_isolation 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 first=1 second=1 … second=10 first=20 second=10 动手实验 将第二个实例的 divider 改为 1，观察它提前退出后第一个实例是否继续运行。 排错提示 如果计数串扰，检查全局可变对象和静态局部变量。装配状态应由每个实例持有。"
   ],
   [
     "Tutorials.html",
     "分级教程",
-    "从第一拍开始 → 安装和构建 系统设计手册 第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序会自动退出并检查结果。修改实验数据后，原验收条件可能返回非零，请同时核对预期。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON\ncmake --build build --target lesson_01_hello\n./build/examples/lesson_01_hello 只安装了 C++20 和 CMake？按 精简构建说明 跳过第三方库。想按问题查找，可以从 跳帧 、 交付阻塞 或 姿态缺失 开始。 基础入门 从一次可观察的计算开始，区分逐拍执行和线程调度。 01 运行第一拍 由 Application 驱动一个 Module。 02 发布与接收 用同一载荷和 Topic 配对两个端口。 03 周期触发 让 Timer 唤醒模块三次后主动退出。 04 按输入唤醒 让接收线程等待新样本。 05 串联三级管线 沿两条 Wire 逐级校准样本。 06 导出系统结构 在运行前检查连接和 Topic。 过程与状态 从局部状态走向按时间查询的共享信息。第 12、13 课使用 YAML。 07 拆分同步过程 由 Module 同步调用 Process。 08 共享模块内状态 让过程更新模块持有的局部计数。 09 跨模块共享姿态 一个模块写入姿态，另一个模块只读访问。 10 写入初值 在 init 阶段准备共享姿态。 11 按时间戳查历史 使用采集时间查询对应姿态。 12 读取 YAML 参数 从内嵌配置取出整数增益。 13 共享分组配置 两个模块读取同一张表的不同子键。 通信与调度 分发、选择、可靠交付与设备回调。 14 显式多路输出 分别向显示和录像端发送同一帧号。 15 按掩码分发 改变掩码让两路分别接收不同帧。 16 动态选择输入 在主备输入之间切换。 17 请求与回复 通过可靠端口回传相机实际采用的曝光值。 18 接入设备回调 由外部线程向等待输入的模块交付一帧。 19 无载荷唤醒 让一次通知触发一次复位。 20 自定义触发条件 把两个外部脉冲合成一个唤醒事件。 21 组合自定义插件 通过 Plugin 将启动诊断加入组件树。 22 运行期调参 用 Parameter::set 更新已有键，核对连续两拍的增益。 系统设计 用模拟设备验证真实系统中的帧同步、控制切换和降级策略。 23 采集、预览与录像 用设备回调驱动可独立关闭的录像分支。 24 同步图像与姿态 回放一帧命中和一帧缺失的姿态数据。 25 检测与连续跟踪 用局部状态记录连续命中，模拟丢失后的复位。 26 切换自瞄与能量机关 同步切换帧分发掩码与指令选择索引。 27 并行双相机 让两个设备并发发布帧号，配对后再处理。 28 装配完整自瞄回放 组合设备、初始化、同步过程、两级总线与下行指令。 排错与测试 先复现问题，再通过编译诊断或可重复的输出验证修复。 29 排查载荷类型不一致 用编译期检查定位同一 Topic 两端的类型冲突。 30 排查重复输出 为两个输出分配独立的语义 Topic。 31 复现覆盖和跳帧 在消费者执行前连续发布五帧。 32 处理数据尚未到达 先读空槽，随后写入并恢复。 33 诊断未初始化调用 先触发生命周期异常，再按正确顺序启动。 34 唤醒等待线程并退出 一个定时模块主动停机，另一个模块一直等待外部通知。 35 验证应用实例隔离 用相同 Topic 的两个装配实例验证独立接线和状态。 "
+    "从第一拍开始 → 安装和构建 系统设计手册 第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序默认持续运行约 10 秒，期间输出状态并校验结果。加上 --fast 可减少运行拍数，触发周期保持不变。修改实验数据后，原验收条件可能返回非零，请同时核对预期。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON\ncmake --build build --target lesson_01_hello\n./build/examples/lesson_01_hello 只安装了 C++20 和 CMake？按 精简构建说明 跳过第三方库。想按问题查找，可以从 跳帧 、 交付阻塞 或 姿态缺失 开始。 基础入门 从定时心跳开始，沿着端口追踪跨线程的数据流。 01 运行第一拍 由 Application 驱动一个 Module。 02 发布与接收 用同一载荷和 Topic 配对两个端口。 03 周期触发 让 Timer 每 100 毫秒唤醒模块，累计 100 拍后退出。 04 按输入唤醒 让接收线程等待新样本。 05 串联三级管线 沿两条 Wire 逐级校准样本。 06 导出系统结构 在运行前检查连接和 Topic。 过程与状态 从局部状态走向按时间查询的共享信息。第 12、13 课使用 YAML。 07 拆分同步过程 由 Module 同步调用 Process。 08 共享模块内状态 让过程更新模块持有的局部计数。 09 跨模块共享姿态 一个模块写入姿态，另一个模块只读访问。 10 写入初值 在 init 阶段准备共享姿态。 11 按时间戳查历史 使用采集时间查询对应姿态。 12 读取 YAML 参数 从内嵌配置取出整数增益。 13 共享分组配置 两个模块读取同一张表的不同子键。 通信与调度 分发、选择、可靠交付与设备回调。 14 显式多路输出 分别向显示和录像端发送同一帧号。 15 按掩码分发 改变掩码让两路分别接收不同帧。 16 动态选择输入 在主备输入之间切换。 17 请求与回复 通过可靠端口回传相机实际采用的曝光值。 18 接入设备回调 用定时模块模拟设备回调，每秒交付一帧。 19 无载荷唤醒 让一次通知触发一次复位。 20 自定义触发条件 把两个外部脉冲合成一个唤醒事件。 21 组合自定义插件 通过 Plugin 将启动诊断加入组件树。 22 运行期调参 用 Parameter::set 更新已有键，核对连续两拍的增益。 系统设计 用模拟设备验证真实系统中的帧同步、控制切换和降级策略。 23 采集、预览与录像 用设备回调驱动可独立关闭的录像分支。 24 同步图像与姿态 回放一帧命中和一帧缺失的姿态数据。 25 检测与连续跟踪 用局部状态记录连续命中，模拟丢失后的复位。 26 切换自瞄与能量机关 同步切换帧分发掩码与指令选择索引。 27 并行双相机 让两个设备并发发布帧号，配对后再处理。 28 装配完整自瞄回放 组合设备、初始化、同步过程、两级总线与下行指令。 排错与测试 先复现问题，再通过编译诊断或可重复的输出验证修复。 29 排查载荷类型不一致 用编译期检查定位同一 Topic 两端的类型冲突。 30 排查重复输出 为两个输出分配独立的语义 Topic。 31 复现覆盖和跳帧 比较快采集与慢读取，观察普通端口跳过的帧数。 32 处理数据尚未到达 先读空槽，随后写入并恢复。 33 诊断未初始化调用 先触发生命周期异常，再按正确顺序启动。 34 唤醒等待线程并退出 一个定时模块主动停机，另一个模块一直等待外部通知。 35 验证应用实例隔离 用相同 Topic 的两个装配实例验证独立接线和状态。 "
   ]
 ];

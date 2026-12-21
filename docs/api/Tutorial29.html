@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,9 +66,6 @@
             <a href="Tutorial02.html">02 发布与接收</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/29_payload/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/29_payload/application.hpp">组件源码</a>
-            <a href="../../examples/debugging/29_payload/broken.cpp">错误版本</a>
             <a href="ports.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -80,24 +80,96 @@
             <li>对照正常版本的 Source 与 Receiver，再打开错误版本 WrongReceiver。</li>
             <li>单独执行语法检查，找到同一 RawSample 的 int 和 double。修复后再次检查，命令应成功。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>正常版本用 Timer 发送样本，Receiver 等待 RawSample。错误版本只用于编译诊断。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_29_payload::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.receiver.result;
-  std::cout &lt;&lt; "sample=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 7 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.receiver.result == 6 + app.receiver.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_29_PAYLOAD_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_29_PAYLOAD_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_29_payload
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 从 7 开始逐拍递增。</span>
+<span class="hljs-keyword">struct</span> Source : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">int</span> sample = 7;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { send&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;(sample++); }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;sample=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (result &gt;= 6 + limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 用编译期检查定位同一 Topic 两端的类型冲突。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Source source{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_29_payload</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_29_PAYLOAD_APPLICATION_HPP</span>
+</code></pre>
+          <h3>错误示例（预期编译失败） · <code>broken.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_29_payload
+{
+<span class="hljs-comment">/// 故意用 double 接收 int。改为 int 后可通过语法检查。</span>
+<span class="hljs-keyword">using</span> WrongReceiver =
+    tact::Module&lt;Host, tact::SelfTrigger, tact::InPort&lt;<span class="hljs-keyword">double</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;;
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, WrongReceiver&gt;());
+}  <span class="hljs-comment">// namespace lesson_29_payload</span>
+
+<span class="hljs-keyword">int</span> main() {}
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_29_payload
 ./build/examples/lesson_29_payload</code></pre>
-          <p>预期输出</p>
-          <pre><code>sample=7</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>sample=7
+sample=8
+…
+sample=15
+sample=16</code></pre>
           <h2 id="try">动手实验</h2>
           <p>单独编译 broken.cpp，将 double 改成 int 后重试。</p>
           <pre><code>c++ -std=c++20 -I. -fsyntax-only examples/debugging/29_payload/broken.cpp</code></pre>
@@ -123,6 +195,7 @@ cmake --build build --target lesson_29_payload
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

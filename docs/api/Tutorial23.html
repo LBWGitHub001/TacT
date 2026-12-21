@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial15.html">15 按掩码分发</a>
           </p>
           <div class="sources">
-            <a href="../../examples/systems/23_camera/main.cpp">运行入口</a>
-            <a href="../../examples/systems/23_camera/application.hpp">组件源码</a>
             <a href="router.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -79,28 +80,132 @@
             <li>在设备回调中发布第 41 帧，设置 mask 为 3，同时打开预览和录像。</li>
             <li>第 42 帧只开放预览。检查预览前进到 42，录像仍停在 41。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>FrameSource 每 475 毫秒调用相机回调并设置掩码，再同步执行分发。预览接收所有帧，录像只接收奇数帧。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_23_camera::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.driver.limit = 2;
   app.init();
-  app.policy.mask = 3;
-  app.camera.on_frame(41);
-  app.spin_once();
-  app.policy.mask = 1;
-  app.camera.on_frame(42);
-  app.spin_once();
-  std::cout &lt;&lt; "preview=" &lt;&lt; app.preview.result &lt;&lt; " record=" &lt;&lt; app.recorder.result &lt;&lt; '\n';
-  return app.preview.result == 42 &amp;&amp; app.recorder.result == 41 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.preview.result == 40 + 2 * app.driver.limit &amp;&amp;
+                 app.recorder.result == 39 + 2 * app.driver.limit
+             ? 0
+             : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_23_CAMERA_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_23_CAMERA_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;cstdint&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;string&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_23_camera
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 由调用方提交模拟相机帧号，Device 本身不开线程。</span>
+<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Device::Device;
+  <span class="hljs-comment">/// @param frame SDK 提供的帧号</span>
+  <span class="hljs-keyword">void</span> on_frame(<span class="hljs-keyword">int</span> frame) { send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame}); }
+};
+
+<span class="hljs-keyword">using</span> Split = tact::DataFanout&lt;Host, <span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>, <span class="hljs-string">&quot;PreviewFrame&quot;</span>,
+                               <span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;;
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Preview : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;PreviewFrame&quot;</span>&gt;,
+                              tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;PreviewFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;PreviewFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;preview=&quot;</span> + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Recorder : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RecordFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;record=&quot;</span> + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+  }
+};
+
+<span class="hljs-keyword">struct</span> FrameSource : tact::Module&lt;Host, tact::Timer&lt;475&gt;,
+                                  tact::OutPort&lt;tact::FanoutControl, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;&gt;
+{
+  FrameSource(Host &amp; host, Camera &amp; camera, Split &amp; split)
+      : Module(host), camera(camera), split(split)
+  {
+  }
+
+  Camera &amp; camera;
+  Split &amp; split;
+  <span class="hljs-keyword">int</span> frame = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (frame == 2 * limit)
+    {
+      <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      <span class="hljs-keyword">return</span>;
+    }
+    ++frame;
+    camera.on_frame(40 + frame);
+    <span class="hljs-keyword">const</span> std::uint64_t mask = frame % 2 ? 3 : 1;
+    send&lt;<span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;(tact::FanoutControl{mask});
+    split.run();
+  }
+};
+
+<span class="hljs-comment">/// 用设备回调驱动可独立关闭的录像分支。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Camera camera{*<span class="hljs-keyword">this</span>};
+  Split split{*<span class="hljs-keyword">this</span>};
+  Preview preview{*<span class="hljs-keyword">this</span>};
+  Recorder recorder{*<span class="hljs-keyword">this</span>};
+  FrameSource driver{*<span class="hljs-keyword">this</span>, camera, split};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, FrameSource, Split, Preview, Recorder&gt;());
+} <span class="hljs-comment">// namespace lesson_23_camera</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_23_CAMERA_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_23_camera
 ./build/examples/lesson_23_camera</code></pre>
-          <p>预期输出</p>
-          <pre><code>preview=42 record=41</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>record=41
+preview=41
+…
+record=59
+preview=60</code></pre>
           <h2 id="try">动手实验</h2>
           <p>关闭录像后再输入一帧，比较两路帧号。</p>
           <h2 id="debug">排错提示</h2>
@@ -120,6 +225,7 @@ cmake --build build --target lesson_23_camera
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

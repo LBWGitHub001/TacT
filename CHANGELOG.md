@@ -1,0 +1,38 @@
+# Changelog
+
+## Unreleased · 2.0.0
+
+### Added
+
+- 公共版本查询：`tact/version.hpp` 中的 `tact::version::major` / `minor` / `patch` / `string` 与 `at_least`。
+- 字面量 Topic 端口：`InPort<T, "Name">`、`OutPort`、`RequestPort`、`ResponsePort`。
+- 输入触发别名 `Listen<"Name">`，信号别名 `Signal`。
+- 总线句柄别名 `GlobalRead` / `GlobalWrite` / `GlobalRW`、`LocalRead` / `LocalWrite` / `LocalRW`。
+- `InitBus(...)` 按句柄作用域绑定一个或多个槽；支持混合全局与局部句柄。
+- YAML 参数读取器 `ParamReader` 与 `initParam(params)`；`get<T>`、`get_or` 与快照 `value()`。
+- `docs/Migration.md`、`docs/Versioning.md`。
+
+### Changed
+
+- 项目版本由 CMake `0.1.0` 调整为 `2.0.0`，并与 `tact/version.hpp` 交叉校验。
+- 普通非模板业务类可直接调用 `get` / `send` / `deliver` / `take` / `InitBus`。
+- `DataFanout`、`DataSelector`、`Server` 的 Topic 参数改为编译期字符串。
+- Apple Clang 下 `Topic<FixedString{...}>` 的可读名称还原为 `tact::Topic<"Name">`。
+- 35 节示例与测试迁移到 2.0 接口。
+
+### Breaking Changes
+
+- 公共端口不再接受自定义标签类型作为第二模板参数；请改用字符串，或内部 `TypedInPort` 等实现类型。
+- `InputTrigger<Topic<"X">>` 的推荐写法改为 `Listen<"X">`。
+- `CREATE_GLOBAL_BUS` / `CREATE_LOCAL_BUS` 已删除，改为 `InitBus`。
+- `get<TopicType>()` 仍可用于内部类型 Topic；业务代码应使用 `get<"Name">()`。
+
+### Removed
+
+- 业务侧 `CREATE_GLOBAL_BUS`、`CREATE_LOCAL_BUS` 宏。
+
+### Documentation
+
+- 新增 [2.0 诊断与错误码设计规范](docs/Diagnostics.md)，列出拟议的错误与告警编号、检查时机和排查方法。
+
+- 补充迁移指南与版本规则。教程 HTML 以示例源码为唯一来源同步。

@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -64,8 +67,6 @@
             · yaml-cpp
           </p>
           <div class="sources">
-            <a href="../../examples/advanced/22_live_parameters/main.cpp">运行入口</a>
-            <a href="../../examples/advanced/22_live_parameters/application.hpp">组件源码</a>
             <a href="parameters.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -80,29 +81,112 @@
             <li>第一拍中，Parameter 已经从 YAML 加载整数 gain。Update 暂不改值，Monitor 通过只读句柄读到 3。</li>
             <li>第二拍中，Update 调用 <code>parameters_.set("gain", 7)</code> 发布新快照。随后 Monitor 重新读取参数表，得到 7。这里由单个写者串行更新，源配置保持不变。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main()
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Update 每 500 毫秒先更新参数再发送 GainVersion，Monitor 收到通知后读取快照。基准增益为 3，新值从 7 递增到 16。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_22_live_parameters::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.monitor.limit = 2;
   app.init();
-  app.spin_once();
-  const int before = app.monitor.gain;
-  app.spin_once();
-  const int after = app.monitor.gain;
-  std::cout &lt;&lt; "before=" &lt;&lt; before &lt;&lt; " after=" &lt;&lt; after &lt;&lt; '\n';
-  return before == 3 &amp;&amp; after == 7 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.monitor.valid &amp;&amp; app.monitor.gain == 6 + app.monitor.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_22_live_parameters
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 偶数拍发布递增的增益，奇数拍恢复基准值 3。只有该模块写参数，避免多个写者覆盖彼此的修改。</span>
+<span class="hljs-keyword">struct</span> Update : tact::Module&lt;Host, tact::Timer&lt;500&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GainVersion&quot;</span>&gt;&gt;
+{
+  <span class="hljs-comment">/// @param parent 装配根</span>
+  <span class="hljs-comment">/// @param parameters 由装配根持有，生命周期覆盖本模块</span>
+  Update(Host &amp; parent, tact::Parameter&lt;Host&gt; &amp; parameters)
+      : Module(parent), parameters_(parameters)
+  {
+  }
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (++tick_ &gt; 1)
+    {
+      parameters_.set(<span class="hljs-string">&quot;gain&quot;</span>, tick_ % 2 == 0 ? 6 + tick_ / 2 : 3);
+    }
+    send&lt;<span class="hljs-string">&quot;GainVersion&quot;</span>&gt;(<span class="hljs-keyword">int</span>{tick_});
+  }
+
+ <span class="hljs-keyword">private</span>:
+  tact::Parameter&lt;Host&gt; &amp; parameters_;
+  <span class="hljs-keyword">int</span> tick_ = 0;
+};
+
+<span class="hljs-comment">/// 每拍从只读句柄取得当前快照，避免一直使用启动时的旧值。</span>
+<span class="hljs-keyword">struct</span> Monitor : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;GainVersion&quot;</span>&gt;,
+                              tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GainVersion&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  tact::ParamReader params;
+  <span class="hljs-keyword">int</span> gain = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> before = 0;
+  <span class="hljs-keyword">bool</span> valid = <span class="hljs-keyword">true</span>;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { initParam(params); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * event = get&lt;<span class="hljs-string">&quot;GainVersion&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!event) <span class="hljs-keyword">return</span>;
+    gain = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;gain&quot;</span>);
+    <span class="hljs-keyword">if</span> (*event % 2 == 1)
+    {
+      before = gain;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+      std::cout &lt;&lt; <span class="hljs-string">&quot;before=&quot;</span> &lt;&lt; before &lt;&lt; <span class="hljs-string">&quot; after=&quot;</span> &lt;&lt; gain &lt;&lt; std::endl;
+      valid &amp;= before == 3 &amp;&amp; gain == 6 + *event / 2;
+      <span class="hljs-keyword">if</span> (*event &gt;= limit * 2) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+    }
+  }
+};
+
+<span class="hljs-comment">/// 参数快照发布后再发送版本号，唤醒读者。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  tact::Parameter&lt;Host&gt; parameters{*<span class="hljs-keyword">this</span>, <span class="hljs-string">&quot;gain: 3\n&quot;</span>};
+  Update update{*<span class="hljs-keyword">this</span>, parameters};
+  Monitor monitor{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_22_live_parameters</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON
 cmake --build build --target lesson_22_live_parameters
 ./build/examples/lesson_22_live_parameters</code></pre>
-          <p>预期输出</p>
-          <pre><code>before=3 after=7</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>before=3 after=7
+before=3 after=8
+…
+before=3 after=15
+before=3 after=16</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>交换 Update 与 Monitor 的成员顺序，保留 Parameter 在首位。第二拍的读者会先看到旧值，再执行一拍验证新值。</p>
+          <p>交换 Update 与 Monitor 的声明顺序，保留 Parameter 在首位。检查通知到达后读者能否取得新快照。</p>
           <h2 id="debug">排错提示</h2>
           <p>set 只能修改已有键，并且新值类型必须与初始化时相同。如果仍读到 3，检查是否复用了上一次读取的旧值。</p>
         </article>
@@ -120,6 +204,7 @@ cmake --build build --target lesson_22_live_parameters
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

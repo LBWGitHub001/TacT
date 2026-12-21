@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,9 +66,6 @@
             <a href="Tutorial14.html">14 显式多路输出</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/30_duplicate/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/30_duplicate/application.hpp">组件源码</a>
-            <a href="../../examples/debugging/30_duplicate/broken.cpp">错误版本</a>
             <a href="ports.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -80,23 +80,146 @@
             <li>先数 MainFrame 和 BackupFrame 的发送与接收端。正确版本每个 Topic 各有一对端点。</li>
             <li>检查错误版本中重复的 MainFrame。把校验列表的 Duplicate 换成 Backup 后再次编译。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>两个定时源各自每秒发布一帧，主路为奇数，备路为偶数。两个接收线程都读到各自的末帧后才请求停机，输出顺序可能变化。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_30_duplicate::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.limit = 2;
   app.init();
-  app.spin_once();
-  std::cout &lt;&lt; "main=" &lt;&lt; app.preview.result &lt;&lt; " backup=" &lt;&lt; app.archive.result &lt;&lt; '\n';
-  return app.preview.result == 1 &amp;&amp; app.archive.result == 2 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> complete = app.preview.result == 2 * app.limit - 1 &amp;&amp;
+                        app.archive.result == 2 * app.limit;
+  <span class="hljs-keyword">return</span> complete ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_30_DUPLICATE_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_30_DUPLICATE_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;atomic&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;string&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_30_duplicate
+{
+<span class="hljs-keyword">struct</span> Host : tact::Application&lt;&gt;
+{
+  <span class="hljs-keyword">int</span> limit = 10;
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; finished{0};
+
+  <span class="hljs-comment">// 两路都已消费末帧后，统一唤醒并回收所有线程。</span>
+  <span class="hljs-keyword">void</span> stream_finished()
+  {
+    <span class="hljs-keyword">if</span> (++finished == 2) request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 产生一个可复现的样本。</span>
+<span class="hljs-keyword">struct</span> Primary : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MainFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">int</span> frame = 1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (frame &gt; 2 * <span class="hljs-keyword">this</span>-&gt;parent().limit) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;MainFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame});
+    frame += 2;
+  }
+};
+
+<span class="hljs-comment">/// 产生一个可复现的样本。</span>
+<span class="hljs-keyword">struct</span> Backup : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">int</span> frame = 2;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (frame &gt; 2 * <span class="hljs-keyword">this</span>-&gt;parent().limit) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame});
+    frame += 2;
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Preview : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;MainFrame&quot;</span>&gt;,
+                              tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MainFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;MainFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input || *input == result) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;main=&quot;</span> + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+    <span class="hljs-keyword">if</span> (result == 2 * <span class="hljs-keyword">this</span>-&gt;parent().limit - 1) <span class="hljs-keyword">this</span>-&gt;parent().stream_finished();
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Archive : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;,
+                              tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;BackupFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input || *input == result) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;backup=&quot;</span> + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+    <span class="hljs-keyword">if</span> (result == 2 * <span class="hljs-keyword">this</span>-&gt;parent().limit) <span class="hljs-keyword">this</span>-&gt;parent().stream_finished();
+  }
+};
+
+<span class="hljs-comment">/// 为两个输出分配独立的语义 Topic。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Primary primary{*<span class="hljs-keyword">this</span>};
+  Backup backup{*<span class="hljs-keyword">this</span>};
+  Preview preview{*<span class="hljs-keyword">this</span>};
+  Archive archive{*<span class="hljs-keyword">this</span>};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Primary, Backup, Preview, Archive&gt;());
+} <span class="hljs-comment">// namespace lesson_30_duplicate</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_30_DUPLICATE_APPLICATION_HPP</span>
+</code></pre>
+          <h3>错误示例（预期编译失败） · <code>broken.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_30_duplicate
+{
+<span class="hljs-comment">/// 两个生产者同时声明 MainFrame。把第二个改回 Backup 即可消除冲突。</span>
+<span class="hljs-keyword">using</span> Duplicate =
+    tact::Module&lt;Host, tact::SelfTrigger, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MainFrame&quot;</span>&gt;&gt;;
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Primary, Duplicate, Preview, Archive&gt;());
+}  <span class="hljs-comment">// namespace lesson_30_duplicate</span>
+
+<span class="hljs-keyword">int</span> main() {}
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_30_duplicate
 ./build/examples/lesson_30_duplicate</code></pre>
-          <p>预期输出</p>
-          <pre><code>main=1 backup=2</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>main=1
+backup=2
+…
+backup=20
+main=19</code></pre>
           <h2 id="try">动手实验</h2>
           <p>单独编译 broken.cpp，数出同一个 Topic 上的生产者。</p>
           <pre><code>c++ -std=c++20 -I. -fsyntax-only examples/debugging/30_duplicate/broken.cpp</code></pre>
@@ -122,6 +245,7 @@ cmake --build build --target lesson_30_duplicate
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

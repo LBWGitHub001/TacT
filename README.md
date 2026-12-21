@@ -4,7 +4,7 @@
 
 **Topics Are Compile-time Types.**
 
-RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。Topic 规范写法是 `tact::Topic<"Name">`：字符串字面量做成编译期类型，同一条线两端写同一个名字。
+RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。版本 **2.0.0**。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。端口写法是 `tact::InPort<T, "Name">`，触发写法是 `tact::Listen<"Name">`。
 
 公理与定义见 [docs/Axioms.md](docs/Axioms.md)。装配单位都是组件：`Application` → `Module` | `Device` | `Router` | `Initial`；**Process 只挂 Module，与 Module 不平级。** 数据走三条路：
 
@@ -38,7 +38,7 @@ ctest --test-dir build --output-on-failure
 xdg-open build/struct/lesson_01_hello.png
 ```
 
-示例打印 `ticks=1`，并以 0 退出。编译示例时把结构图写到 `build/struct/`（Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：`-DTACT_VIEW_STRUCT=OFF`。
+示例每秒打印一次，从 `ticks=1` 增至 `ticks=10`，约 10 秒后以 0 退出。编译示例时把结构图写到 `build/struct/`（Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：`-DTACT_VIEW_STRUCT=OFF`。
 
 可选开关：
 
@@ -91,7 +91,7 @@ cmake --build build-intro --target lesson_02_ports
 ./build-intro/examples/lesson_02_ports
 ```
 
-预期输出为 `sample=7`。普通课程的 `application.hpp` 声明组件与接线，`main.cpp` 负责运行和验收。开启测试并完整构建后，可以执行 `ctest --test-dir build -L tutorial --output-on-failure`。第 29、30 课的错误程序只在独立的诊断测试中编译。
+首轮输出包含 `sample=7`。`main.cpp` 调用 `init()` 和 `spin()`。`application.hpp` 中的定时源每秒发一个样本，接收模块由 `InputTrigger` 唤醒，收到第 10 个样本后请求停机。开启测试并完整构建后，可以执行 `ctest --test-dir build -L tutorial --output-on-failure`。第 29、30 课的错误程序只在独立的诊断测试中编译。
 
 ## 参数配置
 

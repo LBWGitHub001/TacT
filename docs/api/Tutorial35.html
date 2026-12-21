@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial31.html">31 复现覆盖和跳帧</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/35_isolation/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/35_isolation/application.hpp">组件源码</a>
             <a href="lifecycle.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -76,32 +77,107 @@
             />
           </a>
           <ol>
-            <li>构造两个同类型应用，分别执行 init。第一个应用跑两拍，第二个只跑一拍。</li>
-            <li>观察相同 RawFrame 在两个实例中分别为 2 和 1。用 CTest 复跑这一断言。</li>
+            <li>构造两个同类型应用，分别执行 init。每轮第一个应用跑两拍，第二个只跑一拍。</li>
+            <li>观察同名 RawFrame 在两个实例中最终分别为 20 和 10。用 CTest 复跑这一断言。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
-  lesson_35_isolation::Application app;
-  app.init();
-  lesson_35_isolation::Application other;
-  other.init();
-  app.spin_once();
-  app.spin_once();
-  other.spin_once();
-  std::cout &lt;&lt; "first=" &lt;&lt; app.receiver.result &lt;&lt; " second=" &lt;&lt; other.receiver.result &lt;&lt; '\n';
-  return app.receiver.result == 2 &amp;&amp; other.receiver.result == 1 ? 0 : 1;
-}</code></pre>
-          </details>
+          <h2 id="example-code">完整示例代码</h2>
+          <p>两个实例并行执行 spin()，各自管理工作线程。相机都每 500 毫秒醒来，第二个实例每两拍才发一帧。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+<span class="hljs-meta">#include &lt;thread&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  lesson_35_isolation::Application first;
+  lesson_35_isolation::Application second;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> rounds = argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span> ? 2 : 10;
+  first.receiver.limit = 2 * rounds;
+  second.receiver.limit = rounds;
+  second.receiver.label = <span class="hljs-string">&quot;second=&quot;</span>;
+  second.camera.divider = 2;
+  first.init();
+  second.init();
+  std::jthread worker([&amp;] { first.spin(); });
+  second.spin();
+  worker.join();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;first=&quot;</span> &lt;&lt; first.receiver.result &lt;&lt; <span class="hljs-string">&quot; second=&quot;</span> &lt;&lt; second.receiver.result &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+  <span class="hljs-keyword">return</span> first.receiver.result == 2 * rounds &amp;&amp; second.receiver.result == rounds ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_35_ISOLATION_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_35_ISOLATION_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;string&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_35_isolation
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 产生一个可复现的样本。</span>
+<span class="hljs-keyword">struct</span> Camera : tact::Module&lt;Host, tact::Timer&lt;500&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> frame = 0;
+  <span class="hljs-keyword">int</span> divider = 1;
+  <span class="hljs-keyword">int</span> ticks = 0;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (++ticks % divider != 0) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(frame + 1);
+    ++frame;
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> limit = 20;
+  std::string label = <span class="hljs-string">&quot;first=&quot;</span>;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; label + std::to_string(result) + <span class="hljs-string">&quot;\n&quot;</span> &lt;&lt; std::flush;
+    <span class="hljs-keyword">if</span> (result &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 用相同 Topic 的两个装配实例验证独立接线和状态。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Camera camera{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_35_isolation</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_35_ISOLATION_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_35_isolation
 ./build/examples/lesson_35_isolation</code></pre>
-          <p>预期输出</p>
-          <pre><code>first=2 second=1</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>first=1
+second=1
+…
+second=10
+first=20 second=10</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>只让第二个实例再跑一拍，检查第一个实例是否变化。</p>
+          <p>将第二个实例的 divider 改为 1，观察它提前退出后第一个实例是否继续运行。</p>
           <h2 id="debug">排错提示</h2>
           <p>如果计数串扰，检查全局可变对象和静态局部变量。装配状态应由每个实例持有。</p>
         </article>
@@ -119,6 +195,7 @@ cmake --build build --target lesson_35_isolation
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -123,7 +126,7 @@
          写入 │                     │ 读取
               │                     │
          Camera ── RawFrame ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink
-         设备回放               逐拍同步处理                                接收指令
+         设备回放               输入唤醒处理                                接收指令
 </code></pre>
           <p>跟随第 42 帧走一遍，检查每一步由谁推进。</p>
           <ol>
@@ -151,8 +154,7 @@
           </p>
           <h2 id="s2">3. 按等待条件划分组件</h2>
           <p>
-            把“谁需要独立等待”写在每个方框旁。第 28 课由 Device 回放图像，Detector 与 UartSink
-            各自成拍；连续运行时框架只给这两个 Module 开线程。Solver 和
+            把“谁需要独立等待”写在每个方框旁。第 28 课由 spin() 启动三个模块线程。Replay 每 250 毫秒调用 Camera 回放，Detector 等待 RawFrame，UartSink 等待 AimCommand。Solver 和
             Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。
           </p>
           <div class="table">
@@ -222,7 +224,7 @@
                 <tr>
                   <td>RawFrame · Frame</td>
                   <td>Camera → Detector</td>
-                  <td>回放后逐拍执行，普通 Port 保留最新帧</td>
+                  <td>新帧唤醒 Detector，普通 Port 保留最新帧</td>
                   <td>空输入跳过，重复帧不重算</td>
                 </tr>
                 <tr>
@@ -234,7 +236,7 @@
                 <tr>
                   <td>AimCommand · Command</td>
                   <td>Detector → UartSink</td>
-                  <td>逐拍读结果，普通 Port 保留最新值</td>
+                  <td>新指令唤醒 UartSink，普通 Port 保留最新值</td>
                   <td>可跳过旧结果，接收端检查来源帧号</td>
                 </tr>
               </tbody>
@@ -402,7 +404,7 @@
           <p>
             参考
             <a href="../../examples/systems/26_mode_switch/application.hpp">第 26 课</a>
-            ，由 Policy 和 Switch 分别发布掩码和选择索引，DataFanout 负责分发，DataSelector
+            ，由 ModeSource 在定时线程内依次发布掩码和选择索引，DataFanout 负责分发，DataSelector
             负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
           </p>
           <p>
@@ -426,10 +428,10 @@ cmake --build build --target lesson_28_auto_aim
 ./build/examples/lesson_28_auto_aim
 </code></pre>
           <p>
-            预期输出为
+            首组输出为
             <code>correction=10 valid=1 invalid=2</code>
             。第 42 帧命中姿态，第 43 帧缺少姿态，第 44
-            帧没有目标。重复执行最后一拍不会增加计数。这里验证的是串行回放，独立线程和等待唤醒另见
+            帧没有目标。重复发送第 44 帧不会增加计数。默认运行 10 组，最后累计 10 条有效指令和 20 条无效指令。设备回调与停机示例见
             <a href="Tutorial18.html">第 18 课</a>
             与
             <a href="Tutorial34.html">第 34 课</a>

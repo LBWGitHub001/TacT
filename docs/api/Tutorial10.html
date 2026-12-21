@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial09.html">09 跨模块共享姿态</a>
           </p>
           <div class="sources">
-            <a href="../../examples/intermediate/10_initial/main.cpp">运行入口</a>
-            <a href="../../examples/intermediate/10_initial/application.hpp">组件源码</a>
             <a href="memory.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -79,24 +80,86 @@
             <li>检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。</li>
             <li>查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Home 只在 init 时写入 8。Aim 每秒更新一次目标角度，观察偏差从 0 增至 9。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_10_initial::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.aim.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.aim.result;
-  std::cout &lt;&lt; "initial=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 8 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.aim.result == 8 &amp;&amp; app.aim.error == app.aim.limit - 1 ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_10_INITIAL_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_10_INITIAL_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_10_initial
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">using</span> Pose = tact::GlobalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;;
+<span class="hljs-comment">/// 在消费者运行之前写入安全初值。</span>
+<span class="hljs-keyword">struct</span> Home : tact::Initial&lt;Host&gt;
+{
+  <span class="hljs-keyword">using</span> Initial::Initial;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { <span class="hljs-keyword">this</span>-&gt;init_memory&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;(8); }
+};
+
+<span class="hljs-comment">/// 只读访问姿态，缺失时保持无效标志。</span>
+<span class="hljs-keyword">struct</span> Aim : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Pose::ReadOnly yaw;
+  <span class="hljs-keyword">int</span> target = 8;
+  <span class="hljs-keyword">int</span> error = 0;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * value = yaw.latest())
+    {
+      result = *value;
+      error = target - result;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&quot;initial=&quot;</span> &lt;&lt; result &lt;&lt; <span class="hljs-string">&quot; error=&quot;</span> &lt;&lt; error &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (++target == 8 + limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 在 init 阶段准备共享姿态。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Home home{*<span class="hljs-keyword">this</span>};
+  Aim aim{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_10_initial</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_10_INITIAL_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_10_initial
 ./build/examples/lesson_10_initial</code></pre>
-          <p>预期输出</p>
-          <pre><code>initial=8</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>initial=8 error=0
+initial=8 error=1
+…
+initial=8 error=8
+initial=8 error=9</code></pre>
           <h2 id="try">动手实验</h2>
           <p>删去 Home 成员，检查缺失分支和结构图。</p>
           <h2 id="debug">排错提示</h2>
@@ -116,6 +179,7 @@ cmake --build build --target lesson_10_initial
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

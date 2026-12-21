@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial03.html">03 周期触发</a>
           </p>
           <div class="sources">
-            <a href="../../examples/advanced/19_signal/main.cpp">运行入口</a>
-            <a href="../../examples/advanced/19_signal/application.hpp">组件源码</a>
             <a href="triggers.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -76,28 +77,81 @@
             />
           </a>
           <ol>
-            <li>在 spin 前对 Reset 调用 notify，观察预先到达的信号能否唤醒等待线程。</li>
-            <li>Reset::run 执行一次后请求停止。整个过程无需为通知额外定义数据端口。</li>
+            <li>事件线程每秒对 Reset 调用 notify，等待中的模块被唤醒后累计复位次数。</li>
+            <li>Reset 处理第 10 次通知后请求停止。整个过程无需为通知额外定义数据端口。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>PulseSource 和 Reset 各有一个线程。前者每秒通知一次，后者平时阻塞在 SignalTrigger 上。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_19_signal::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.reset.limit = 2;
   app.init();
-  app.reset.notify();
   app.spin();
-  const auto result = app.reset.count;
-  std::cout &lt;&lt; "resets=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 1 ? 0 : 1;
-}</code></pre>
-          </details>
+  <span class="hljs-keyword">return</span> app.reset.count == app.reset.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_19_SIGNAL_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_19_SIGNAL_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_19_signal
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 统计实际处理的复位信号。</span>
+<span class="hljs-keyword">struct</span> Reset : tact::Module&lt;Host, tact::Signal&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> count = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    ++count;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;resets=&quot;</span> &lt;&lt; count &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (count == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">struct</span> PulseSource : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
+{
+  PulseSource(Host &amp; host, Reset &amp; reset) : Module(host), reset(reset) {}
+
+  Reset &amp; reset;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { reset.notify(); }
+};
+
+<span class="hljs-comment">/// 让一次通知触发一次复位。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Reset reset{*<span class="hljs-keyword">this</span>};
+  PulseSource driver{*<span class="hljs-keyword">this</span>, reset};
+};
+
+} <span class="hljs-comment">// namespace lesson_19_signal</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_19_SIGNAL_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_19_signal
 ./build/examples/lesson_19_signal</code></pre>
-          <p>预期输出</p>
-          <pre><code>resets=1</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>resets=1
+resets=2
+…
+resets=9
+resets=10</code></pre>
           <h2 id="try">动手实验</h2>
           <p>在 spin 前连续通知两次，观察 pending 标记的合并行为。</p>
           <h2 id="debug">排错提示</h2>
@@ -117,6 +171,7 @@ cmake --build build --target lesson_19_signal
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

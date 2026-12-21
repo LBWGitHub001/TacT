@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial02.html">02 发布与接收</a>
           </p>
           <div class="sources">
-            <a href="../../examples/beginner/05_pipeline/main.cpp">运行入口</a>
-            <a href="../../examples/beginner/05_pipeline/application.hpp">组件源码</a>
             <a href="ports.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -77,30 +78,105 @@
           </a>
           <ol>
             <li>先沿 RawSample 找到校准模块，再沿 CalibratedSample 找到接收端。两条线分别做一对一检查。</li>
-            <li>按成员顺序手算一拍，原始值 7 减去零偏 2，接收端得到 5。</li>
+            <li>沿输入事件追踪首帧，原始值 7 减去零偏 2，接收端得到 5。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Source、Calibrator 和 Receiver 分别在线程中运行。只有源头使用 Timer，后两级各由上一级发布的数据唤醒。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_05_pipeline::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.receiver.result;
-  std::cout &lt;&lt; "calibrated=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 5 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.receiver.result == 4 + app.receiver.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_05_PIPELINE_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_05_PIPELINE_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_05_pipeline
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 从 7 开始逐拍递增。</span>
+<span class="hljs-keyword">struct</span> Source : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">int</span> sample = 7;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { send&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;(sample++); }
+};
+
+<span class="hljs-comment">/// 把原始读数换算成校准读数。</span>
+<span class="hljs-keyword">struct</span> Calibrator : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;,
+                                 tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;,
+                                 tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * sample = get&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;())
+    {
+      send&lt;<span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;(*sample - 2);
+    }
+  }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;calibrated=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (result &gt;= 4 + limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 沿两条 Wire 逐级校准样本。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Source source{*<span class="hljs-keyword">this</span>};
+  Calibrator calibrator{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, Calibrator, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_05_pipeline</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_05_PIPELINE_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_05_pipeline
 ./build/examples/lesson_05_pipeline</code></pre>
-          <p>预期输出</p>
-          <pre><code>calibrated=5</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>calibrated=5
+calibrated=6
+…
+calibrated=13
+calibrated=14</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>交换校准与接收组件的声明顺序，检查第一拍的空输入。</p>
+          <p>交换校准与接收组件的声明顺序，确认首个输出仍为 5。</p>
           <h2 id="debug">排错提示</h2>
-          <p>在逐拍模式下，提前运行的消费者可能读到上一拍的数据。检查 Application 的成员顺序。</p>
+          <p>如果下游一直等待，检查 InputTrigger 的 Topic 和上游实际发送的 Topic 是否一致。</p>
         </article>
         <footer>
           <a href="Tutorial04.html">
@@ -116,6 +192,7 @@ cmake --build build --target lesson_05_pipeline
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

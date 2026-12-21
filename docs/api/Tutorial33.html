@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial01.html">01 运行第一拍</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/33_init_order/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/33_init_order/application.hpp">组件源码</a>
             <a href="lifecycle.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -77,32 +78,80 @@
           </a>
           <ol>
             <li>在 try 块里先调用 spin_once，捕获未初始化产生的 logic_error。</li>
-            <li>随后执行 init 和一次合法调度。确认拒绝标志为真，计数恰好为 1。</li>
+            <li>随后执行 init 并连续调度。确认先输出 rejected=1，再从 1 计数到 10。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
-  lesson_33_init_order::Application app;
+          <h2 id="example-code">完整示例代码</h2>
+          <p>初始化前只试一次 spin_once() 验证错误路径。随后调用 init() 和 spin()，由 Timer 每秒驱动一次计数。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
 
-  bool rejected = false;
-  try {
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  lesson_33_init_order::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.counter.limit = 2;
+  <span class="hljs-keyword">try</span>
+  {
     app.spin_once();
-  } catch (const std::logic_error &amp;) {
-    rejected = true;
+    <span class="hljs-keyword">return</span> 1;
+  }
+  <span class="hljs-keyword">catch</span> (<span class="hljs-keyword">const</span> std::logic_error &amp;)
+  {
+    std::cout &lt;&lt; <span class="hljs-string">&quot;rejected=1&quot;</span> &lt;&lt; std::endl;
   }
   app.init();
-  app.spin_once();
-  std::cout &lt;&lt; "rejected=" &lt;&lt; rejected &lt;&lt; " ticks=" &lt;&lt; app.counter.ticks &lt;&lt; '\n';
-  return rejected == 1 &amp;&amp; app.counter.ticks == 1 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.counter.ticks == app.counter.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_33_INIT_ORDER_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_33_INIT_ORDER_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;stdexcept&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_33_init_order
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 只有成功调度才增加计数。</span>
+<span class="hljs-keyword">struct</span> Counter : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> ticks = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    std::cout &lt;&lt; <span class="hljs-string">&quot;ticks=&quot;</span> &lt;&lt; ++ticks &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (ticks == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 先触发生命周期异常，再按正确顺序启动。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Counter counter{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_33_init_order</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_33_INIT_ORDER_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_33_init_order
 ./build/examples/lesson_33_init_order</code></pre>
-          <p>预期输出</p>
-          <pre><code>rejected=1 ticks=1</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>rejected=1
+ticks=1
+…
+ticks=9
+ticks=10</code></pre>
           <h2 id="try">动手实验</h2>
           <p>把 init 移到 try 之前，检查保护逻辑是否仍会触发。</p>
           <h2 id="debug">排错提示</h2>
@@ -122,6 +171,7 @@ cmake --build build --target lesson_33_init_order
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

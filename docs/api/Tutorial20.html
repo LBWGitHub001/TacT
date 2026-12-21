@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial19.html">19 无载荷唤醒</a>
           </p>
           <div class="sources">
-            <a href="../../examples/advanced/20_custom_trigger/main.cpp">运行入口</a>
-            <a href="../../examples/advanced/20_custom_trigger/application.hpp">组件源码</a>
             <a href="triggers.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -77,28 +78,94 @@
           </a>
           <ol>
             <li>从 SignalTrigger 派生 PairTrigger。只允许一个事件源修改脉冲计数。</li>
-            <li>第一次 pulse 只增加计数，第二次调用 notify。Capture 得到一次唤醒后停机。</li>
+            <li>第一次 pulse 只增加计数，第二次调用 notify。每轮提交一对脉冲，观察 Capture 累计采集次数。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>PulseSource 每 500 毫秒调用一次 pulse()。Capture 每两个脉冲醒来一次，10 次采集后请求停机。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_20_custom_trigger::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.capture.limit = 2;
   app.init();
-  app.capture.pulse();
-  app.capture.pulse();
   app.spin();
-  const auto result = app.capture.frames;
-  std::cout &lt;&lt; "captures=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 1 ? 0 : 1;
-}</code></pre>
-          </details>
+  <span class="hljs-keyword">return</span> app.capture.frames == app.capture.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_20_CUSTOM_TRIGGER_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_20_CUSTOM_TRIGGER_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_20_custom_trigger
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 每两个外部脉冲唤醒一次，脉冲由同一事件线程顺序提交。</span>
+<span class="hljs-keyword">struct</span> PairTrigger : tact::Signal
+{
+  <span class="hljs-keyword">int</span> pulses = 0;
+  <span class="hljs-comment">/// 累计满一对后通知等待线程。</span>
+  <span class="hljs-keyword">void</span> pulse()
+  {
+    <span class="hljs-keyword">if</span> (++pulses % 2 == 0)
+    {
+      notify();
+    }
+  }
+};
+
+<span class="hljs-comment">/// 由成对脉冲驱动。</span>
+<span class="hljs-keyword">struct</span> Capture : tact::Module&lt;Host, PairTrigger&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> frames = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    ++frames;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;captures=&quot;</span> &lt;&lt; frames &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (frames == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">struct</span> PulseSource : tact::Module&lt;Host, tact::Timer&lt;500&gt;&gt;
+{
+  PulseSource(Host &amp; host, Capture &amp; capture) : Module(host), capture(capture) {}
+
+  Capture &amp; capture;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { capture.pulse(); }
+};
+
+<span class="hljs-comment">/// 把两个外部脉冲合成一个唤醒事件。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Capture capture{*<span class="hljs-keyword">this</span>};
+  PulseSource driver{*<span class="hljs-keyword">this</span>, capture};
+};
+
+} <span class="hljs-comment">// namespace lesson_20_custom_trigger</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_20_CUSTOM_TRIGGER_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_20_custom_trigger
 ./build/examples/lesson_20_custom_trigger</code></pre>
-          <p>预期输出</p>
-          <pre><code>captures=1</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>captures=1
+captures=2
+…
+captures=9
+captures=10</code></pre>
           <h2 id="try">动手实验</h2>
           <p>将阈值和提交的脉冲数量一同改为 3。</p>
           <h2 id="debug">排错提示</h2>
@@ -118,6 +185,7 @@ cmake --build build --target lesson_20_custom_trigger
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

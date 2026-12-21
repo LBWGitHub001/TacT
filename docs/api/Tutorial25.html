@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial08.html">08 共享模块内状态</a>
           </p>
           <div class="sources">
-            <a href="../../examples/systems/25_tracking/main.cpp">运行入口</a>
-            <a href="../../examples/systems/25_tracking/application.hpp">组件源码</a>
             <a href="memory.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -76,32 +77,146 @@
             />
           </a>
           <ol>
-            <li>按顺序输入亮度 60、70、0。Detector 将高于 50 的样本转换为可见标志。</li>
+            <li>首组按顺序输入亮度 60、70、0。Detector 将高于 50 的样本转换为可见标志。</li>
             <li>Tracker 通过 Count 累积连续命中。两次命中锁定，最后一次丢失清零。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Replay 每 333 毫秒提交一帧。Detector 和 Tracker 分别等待 RawFrame 和 TargetVisible。每组三帧，首帧分数逐组减 2，第 6 组起无法连续命中。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_25_tracking::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.tracker.limit = 2;
   app.init();
-  app.camera.on_frame(60);
-  app.spin_once();
-  app.camera.on_frame(70);
-  app.spin_once();
-  const bool locked = app.tracker.locked;
-  app.camera.on_frame(0);
-  app.spin_once();
-  std::cout &lt;&lt; "locked=" &lt;&lt; locked &lt;&lt; " after_loss=" &lt;&lt; app.tracker.locked &lt;&lt; '\n';
-  return locked == 1 &amp;&amp; app.tracker.locked == 0 ? 0 : 1;
-}</code></pre>
-          </details>
+  app.spin();
+  <span class="hljs-keyword">return</span> app.tracker.valid &amp;&amp; app.tracker.received == 3 * app.tracker.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_25_tracking
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 由调用方提交模拟相机帧号，Device 本身不开线程。</span>
+<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Device::Device;
+  <span class="hljs-comment">/// @param frame SDK 提供的帧号</span>
+  <span class="hljs-keyword">void</span> on_frame(<span class="hljs-keyword">int</span> frame) { send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame}); }
+};
+
+<span class="hljs-comment">/// 把模拟亮度转换为有效观测。</span>
+<span class="hljs-keyword">struct</span> Detector : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                               tact::OutPort&lt;<span class="hljs-keyword">bool</span>, <span class="hljs-string">&quot;TargetVisible&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * frame = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;())
+    {
+      send&lt;<span class="hljs-string">&quot;TargetVisible&quot;</span>&gt;(*frame &gt; 50);
+    }
+  }
+};
+<span class="hljs-keyword">using</span> State = tact::LocalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;TrackCount&quot;</span>&gt;&gt;;
+<span class="hljs-keyword">struct</span> Tracker;
+<span class="hljs-comment">/// 过程与所属模块访问同一局部槽。</span>
+<span class="hljs-keyword">struct</span> Count : tact::Process&lt;Tracker&gt;
+{
+  <span class="hljs-keyword">using</span> Process::Process;
+  State * state = <span class="hljs-keyword">nullptr</span>;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(state); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { state-&gt;put(state-&gt;get_or(0) + 1); }
+};
+
+<span class="hljs-comment">/// 连续两帧可见才确认目标，丢失时清零。</span>
+<span class="hljs-keyword">struct</span> Tracker : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;TargetVisible&quot;</span>&gt;,
+                              tact::InPort&lt;<span class="hljs-keyword">bool</span>, <span class="hljs-string">&quot;TargetVisible&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  State * state = <span class="hljs-keyword">nullptr</span>;
+  Count count{*<span class="hljs-keyword">this</span>};
+  <span class="hljs-keyword">bool</span> locked = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> valid = <span class="hljs-keyword">true</span>;
+  <span class="hljs-keyword">int</span> received = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(state); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> * seen = get&lt;<span class="hljs-string">&quot;TargetVisible&quot;</span>&gt;())
+    {
+      <span class="hljs-keyword">if</span> (*seen)
+      {
+        count.run();
+      }
+      <span class="hljs-keyword">else</span>
+      {
+        state-&gt;put(0);
+      }
+      <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> previous = locked;
+      locked = state-&gt;value() &gt;= 2;
+      <span class="hljs-keyword">if</span> (++received % 3 == 0)
+      {
+        std::cout &lt;&lt; <span class="hljs-string">&quot;locked=&quot;</span> &lt;&lt; previous &lt;&lt; <span class="hljs-string">&quot; after_loss=&quot;</span> &lt;&lt; locked &lt;&lt; std::endl;
+        valid &amp;= previous == (received / 3 &lt;= 5) &amp;&amp; !locked;
+        <span class="hljs-keyword">if</span> (received &gt;= limit * 3) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      }
+    }
+  }
+};
+
+<span class="hljs-keyword">struct</span> Replay : tact::Module&lt;Host, tact::Timer&lt;333&gt;&gt;
+{
+  Replay(Host &amp; host, Camera &amp; camera) : Module(host), camera(camera) {}
+
+  Camera &amp; camera;
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> score = tick % 3 == 0 ? 60 - 2 * (tick / 3) : (tick % 3 == 1 ? 70 : 0);
+    camera.on_frame(score);
+    ++tick;
+  }
+};
+
+<span class="hljs-comment">/// 用局部状态记录连续命中，模拟丢失后的复位。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Camera camera{*<span class="hljs-keyword">this</span>};
+  Detector detector{*<span class="hljs-keyword">this</span>};
+  Tracker tracker{*<span class="hljs-keyword">this</span>};
+  Replay driver{*<span class="hljs-keyword">this</span>, camera};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Detector, Tracker&gt;());
+} <span class="hljs-comment">// namespace lesson_25_tracking</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_25_tracking
 ./build/examples/lesson_25_tracking</code></pre>
-          <p>预期输出</p>
-          <pre><code>locked=1 after_loss=0</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>locked=1 after_loss=0
+locked=1 after_loss=0
+…
+locked=0 after_loss=0
+locked=0 after_loss=0</code></pre>
           <h2 id="try">动手实验</h2>
           <p>输入 60、0、70，确认非连续命中不会锁定。</p>
           <h2 id="debug">排错提示</h2>
@@ -121,6 +236,7 @@ cmake --build build --target lesson_25_tracking
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

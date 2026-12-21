@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial02.html">02 发布与接收</a>
           </p>
           <div class="sources">
-            <a href="../../examples/beginner/04_input_trigger/main.cpp">运行入口</a>
-            <a href="../../examples/beginner/04_input_trigger/application.hpp">组件源码</a>
             <a href="triggers.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -77,26 +78,85 @@
           </a>
           <ol>
             <li>让定时源发布 RawSample，并在接收端用同一 Topic 声明 InputTrigger 与 InPort。</li>
-            <li>运行 spin。接收线程等到输入更新后读取值并请求停机，源线程也随之退出。</li>
+            <li>运行 spin。接收线程随新样本唤醒，从 7 开始每隔 10 个值报告一次，读到 106 或更大值时请求停机。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Source 每 100 毫秒发布一个新值。Receiver 阻塞等待 RawSample 的更新，每隔 10 个值打印一次。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_04_input_trigger::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 10;
   app.init();
   app.spin();
-  const auto result = app.receiver.result;
-  std::cout &lt;&lt; "received=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 7 ? 0 : 1;
-}</code></pre>
-          </details>
+  <span class="hljs-keyword">return</span> app.receiver.result &gt;= 6 + app.receiver.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_04_INPUT_TRIGGER_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_04_INPUT_TRIGGER_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_04_input_trigger
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 从 7 开始逐拍递增。</span>
+<span class="hljs-keyword">struct</span> Source : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">int</span> sample = 7;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { send&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;(sample++); }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> limit = 100;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;())
+    {
+      result = *input;
+      <span class="hljs-keyword">if</span> ((result - 7) % 10 == 0) std::cout &lt;&lt; <span class="hljs-string">&quot;received=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+      <span class="hljs-keyword">if</span> (result &gt;= 6 + limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+    }
+  }
+};
+
+<span class="hljs-comment">/// 让接收线程等待新样本。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Source source{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_04_input_trigger</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_04_INPUT_TRIGGER_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_04_input_trigger
 ./build/examples/lesson_04_input_trigger</code></pre>
-          <p>预期输出</p>
-          <pre><code>received=7</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>received=7
+received=17
+…
+received=87
+received=97</code></pre>
           <h2 id="try">动手实验</h2>
           <p>调大源的周期，观察接收端何时退出。</p>
           <h2 id="debug">排错提示</h2>
@@ -116,6 +176,7 @@ cmake --build build --target lesson_04_input_trigger
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

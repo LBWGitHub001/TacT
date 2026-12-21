@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -56,15 +59,13 @@
           　/　通信与调度
         </div>
         <h1>18 接入设备回调</h1>
-        <p class="intro">由外部线程向等待输入的模块交付一帧。</p>
+        <p class="intro">用定时模块模拟设备回调，每秒交付一帧。</p>
         <article>
           <p>
             预计 15 分钟　·　准备工作　
             <a href="Tutorial04.html">04 按输入唤醒</a>
           </p>
           <div class="sources">
-            <a href="../../examples/advanced/18_device/main.cpp">运行入口</a>
-            <a href="../../examples/advanced/18_device/application.hpp">组件源码</a>
             <a href="components.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -77,28 +78,93 @@
           </a>
           <ol>
             <li>将 SDK 回调适配成 Camera::on_frame，设备只向 RawFrame 发送帧号。</li>
-            <li>创建外部 jthread 模拟设备线程。接收端由 InputTrigger 唤醒，结束时等待线程回收。</li>
+            <li>通过 spin 启动模拟设备和接收模块。设备回调在定时模块线程执行，接收端由 InputTrigger 唤醒。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>SimulatedSdk 每秒调用一次设备回调。Camera 发布 RawFrame，Receiver 在自己的线程中等待输入。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_18_device::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
   app.init();
-  std::jthread sdk([&amp;] { app.camera.on_frame(42); });
   app.spin();
-  sdk.join();
-  const auto result = app.receiver.result;
-  std::cout &lt;&lt; "frame=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 42 ? 0 : 1;
-}</code></pre>
-          </details>
+  <span class="hljs-keyword">return</span> app.receiver.result == 41 + app.receiver.limit ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_18_DEVICE_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_18_DEVICE_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_18_device
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 由调用方提交模拟相机帧号，Device 本身不开线程。</span>
+<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Device::Device;
+  <span class="hljs-comment">/// @param frame SDK 提供的帧号</span>
+  <span class="hljs-keyword">void</span> on_frame(<span class="hljs-keyword">int</span> frame) { send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame}); }
+};
+
+<span class="hljs-comment">/// 只在有数据时更新结果，保留最近一次有效值。</span>
+<span class="hljs-keyword">struct</span> Receiver : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                               tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> * input = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!input) <span class="hljs-keyword">return</span>;
+    result = *input;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;frame=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (result &gt;= 41 + limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">struct</span> SimulatedSdk : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
+{
+  SimulatedSdk(Host &amp; host, Camera &amp; camera) : Module(host), camera(camera) {}
+
+  Camera &amp; camera;
+  <span class="hljs-keyword">int</span> frame = 42;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { camera.on_frame(frame++); }
+};
+
+<span class="hljs-comment">/// 由外部线程向等待输入的模块连续交付帧号。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Camera camera{*<span class="hljs-keyword">this</span>};
+  Receiver receiver{*<span class="hljs-keyword">this</span>};
+  SimulatedSdk driver{*<span class="hljs-keyword">this</span>, camera};
+};
+
+<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Receiver&gt;());
+} <span class="hljs-comment">// namespace lesson_18_device</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_18_DEVICE_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_18_device
 ./build/examples/lesson_18_device</code></pre>
-          <p>预期输出</p>
-          <pre><code>frame=42</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>frame=42
+frame=43
+…
+frame=50
+frame=51</code></pre>
           <h2 id="try">动手实验</h2>
           <p>在回调前等待 50 毫秒，检查接收端是否仍能被唤醒。</p>
           <h2 id="debug">排错提示</h2>
@@ -118,6 +184,7 @@ cmake --build build --target lesson_18_device
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>

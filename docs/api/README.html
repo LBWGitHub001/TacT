@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -176,9 +179,9 @@ ctest --test-dir build --output-on-failure
 xdg-open build/struct/lesson_01_hello.png
 </code></pre>
           <p>
-            示例打印
+            示例每秒打印一次，从
             <code>ticks=1</code>
-            ，并以 0 退出。编译示例时把结构图写到
+             增至 ticks=10，约 10 秒后以 0 退出。编译示例时把结构图写到
             <code>build/struct/</code>
             （Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和
             PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：
@@ -288,13 +291,13 @@ cmake --build build-intro --target lesson_02_ports
 ./build-intro/examples/lesson_02_ports
 </code></pre>
           <p>
-            预期输出为
+            首轮输出包含
             <code>sample=7</code>
             。普通课程的
             <code>application.hpp</code>
             声明组件与接线，
             <code>main.cpp</code>
-            负责运行和验收。开启测试并完整构建后，可以执行
+            调用 <code>init()</code> 和 <code>spin()</code>。定时源每秒发一个样本，接收模块由 <code>InputTrigger</code> 唤醒，收到第 10 个样本后请求停机。开启测试并完整构建后，可以执行
             <code>ctest --test-dir build -L tutorial --output-on-failure</code>
             。第 29、30 课的错误程序只在独立的诊断测试中编译。
           </p>

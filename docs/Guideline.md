@@ -29,7 +29,7 @@
          写入 │                     │ 读取
               │                     │
          Camera ── RawFrame ──▶ Detector [Solver → Aimer] ── AimCommand ──▶ UartSink
-         设备回放               逐拍同步处理                                接收指令
+         设备回放               输入唤醒处理                                接收指令
 ```
 
 跟随第 42 帧走一遍，检查每一步由谁推进。
@@ -43,7 +43,7 @@
 
 ## 3. 按等待条件划分组件
 
-把“谁需要独立等待”写在每个方框旁。第 28 课由 Device 回放图像，Detector 与 UartSink 各自成拍；连续运行时框架只给这两个 Module 开线程。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。
+把“谁需要独立等待”写在每个方框旁。第 28 课由 spin() 启动三个模块线程。Replay 每 250 毫秒调用 Camera 回放，Detector 等待 RawFrame，UartSink 等待 AimCommand。Solver 和 Aimer 只消费同一次计算的上一步结果，拆成独立模块会增加两次交接，还要决定中间结果能否被覆盖。
 
 | 遇到的需求 | 从哪种设计开始 | 何时重新考虑 |
 |---|---|---|
@@ -62,9 +62,9 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 | 名称与载荷 | 写入方 → 读取方 | 触发与保留方式 | 缺失或积压时 |
 |---|---|---|---|
-| RawFrame · Frame | Camera → Detector | 回放后逐拍执行，普通 Port 保留最新帧 | 空输入跳过，重复帧不重算 |
+| RawFrame · Frame | Camera → Detector | 新帧唤醒 Detector，普通 Port 保留最新帧 | 空输入跳过，重复帧不重算 |
 | GimbalYaw · int | Camera → Solver | GlobalBus，按帧号查历史，不唤醒计算 | 记录未命中，按项目规定决定是否输出有效结果 |
-| AimCommand · Command | Detector → UartSink | 逐拍读结果，普通 Port 保留最新值 | 可跳过旧结果，接收端检查来源帧号 |
+| AimCommand · Command | Detector → UartSink | 新指令唤醒 UartSink，普通 Port 保留最新值 | 可跳过旧结果，接收端检查来源帧号 |
 
 **选择通信方式时，先问数据要保留多久。** 同一调用链用函数参数。模块内多个过程共享当前状态时用 LocalBus。跨模块按时间回查时用 GlobalBus。需要唤醒下游处理新数据时用 Port。可靠交付会让发送方等待对端取走数据，双方必须能独立推进。确认取走也不能证明业务执行成功。
 
@@ -101,7 +101,7 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 ### 增加模式切换与多路合并
 
-参考 [第 26 课](../examples/systems/26_mode_switch/application.hpp)，由 Policy 和 Switch 分别发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
+参考 [第 26 课](../examples/systems/26_mode_switch/application.hpp)，由 ModeSource 在定时线程内依次发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
 
 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。
 
@@ -119,7 +119,7 @@ cmake --build build --target lesson_28_auto_aim
 ./build/examples/lesson_28_auto_aim
 ```
 
-预期输出为 `correction=10 valid=1 invalid=2`。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复执行最后一拍不会增加计数。这里验证的是串行回放，独立线程和等待唤醒另见 [第 18 课](api/Tutorial18.html) 与 [第 34 课](api/Tutorial34.html)。
+首组输出为 `correction=10 valid=1 invalid=2`。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复发送第 44 帧不会增加计数。默认运行 10 组，最后累计 10 条有效指令和 20 条无效指令。设备回调与停机示例见 [第 18 课](api/Tutorial18.html) 与 [第 34 课](api/Tutorial34.html)。
 
 | 验收场景 | 怎么制造 | 应观察什么 |
 |---|---|---|

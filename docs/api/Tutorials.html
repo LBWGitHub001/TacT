@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,7 +66,7 @@
             <a href="Guideline.html">系统设计手册</a>
           </div>
           <p>
-            第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序会自动退出并检查结果。修改实验数据后，原验收条件可能返回非零，请同时核对预期。
+            各课调用 <code>init()</code> 后进入 <code>spin()</code>。<code>Timer</code> 驱动周期任务，<code>InputTrigger</code> 在新数据到达时唤醒下游。模块请求停机后，框架回收工作线程。第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序默认持续运行约 10 秒，期间输出状态并校验结果。加上 --fast 可减少运行拍数，触发周期保持不变。修改实验数据后，原验收条件可能返回非零，请同时核对预期。
           </p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_01_hello
@@ -80,7 +83,7 @@ cmake --build build --target lesson_01_hello
             开始。
           </p>
           <h2 id="beginner">基础入门</h2>
-          <p>从一次可观察的计算开始，区分逐拍执行和线程调度。</p>
+          <p>从定时心跳开始，沿着端口追踪跨线程的数据流。</p>
           <div class="cards">
             <a class="card" href="Tutorial01.html">
               <strong>01 运行第一拍</strong>
@@ -92,7 +95,7 @@ cmake --build build --target lesson_01_hello
             </a>
             <a class="card" href="Tutorial03.html">
               <strong>03 周期触发</strong>
-              <span>让 Timer 唤醒模块三次后主动退出。</span>
+              <span>让 Timer 每 100 毫秒唤醒模块，累计 100 拍后退出。</span>
             </a>
             <a class="card" href="Tutorial04.html">
               <strong>04 按输入唤醒</strong>
@@ -160,7 +163,7 @@ cmake --build build --target lesson_01_hello
             </a>
             <a class="card" href="Tutorial18.html">
               <strong>18 接入设备回调</strong>
-              <span>由外部线程向等待输入的模块交付一帧。</span>
+              <span>用定时模块模拟设备回调，每秒交付一帧。</span>
             </a>
             <a class="card" href="Tutorial19.html">
               <strong>19 无载荷唤醒</strong>
@@ -220,7 +223,7 @@ cmake --build build --target lesson_01_hello
             </a>
             <a class="card" href="Tutorial31.html">
               <strong>31 复现覆盖和跳帧</strong>
-              <span>在消费者执行前连续发布五帧。</span>
+              <span>比较快采集与慢读取，观察普通端口跳过的帧数。</span>
             </a>
             <a class="card" href="Tutorial32.html">
               <strong>32 处理数据尚未到达</strong>

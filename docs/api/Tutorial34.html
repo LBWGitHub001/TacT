@@ -47,6 +47,9 @@
         <a href="parameters.html">参数与在线更新</a>
         <a href="view-tools.html">StructView 与绘图工具</a>
         <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
       </nav>
       <main>
         <div class="crumb">
@@ -63,8 +66,6 @@
             <a href="Tutorial19.html">19 无载荷唤醒</a>
           </p>
           <div class="sources">
-            <a href="../../examples/debugging/34_shutdown/main.cpp">运行入口</a>
-            <a href="../../examples/debugging/34_shutdown/application.hpp">组件源码</a>
             <a href="Thread.html">相关参考</a>
           </div>
           <h2 id="trace">沿着数据读代码</h2>
@@ -79,24 +80,78 @@
             <li>让 Idle 停在信号等待中，由 Watchdog 的定时器发起整棵树的停止请求。</li>
             <li>等待 spin 返回。确认没有收到业务通知的 Idle 没有执行 run。</li>
           </ol>
-          <details>
-            <summary>展开本课入口代码</summary>
-            <pre><code>int main(){
+          <h2 id="example-code">完整示例代码</h2>
+          <p>Watchdog 每 100 毫秒倒计时一次。Idle 一直等待信号，停机时被唤醒并退出，业务回调次数仍为 0。</p>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
   lesson_34_shutdown::Application app;
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.watchdog.remaining = 10;
   app.init();
   app.spin();
-  const auto result = app.idle.calls;
-  std::cout &lt;&lt; "idle_calls=" &lt;&lt; result &lt;&lt; '\n';
-  return result == 0 ? 0 : 1;
-}</code></pre>
-          </details>
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> result = app.idle.calls;
+  std::cout &lt;&lt; <span class="hljs-string">&quot;idle_calls=&quot;</span> &lt;&lt; result &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+  <span class="hljs-keyword">return</span> result == 0 ? 0 : 1;
+}
+</code></pre>
+          <h3>组件定义 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_34_SHUTDOWN_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_34_SHUTDOWN_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_34_shutdown
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-comment">/// 倒计时结束后，递归停止等待中的组件。</span>
+<span class="hljs-keyword">struct</span> Watchdog : tact::Module&lt;Host, tact::Timer&lt;100&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+
+  <span class="hljs-keyword">int</span> remaining = 100;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (--remaining % 10 == 0) std::cout &lt;&lt; <span class="hljs-string">&quot;remaining_ticks=&quot;</span> &lt;&lt; remaining &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (remaining == 0) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 没有外部信号时，停机不应触发业务回调。</span>
+<span class="hljs-keyword">struct</span> Idle : tact::Module&lt;Host, tact::Signal&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> calls = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { ++calls; }
+};
+
+<span class="hljs-comment">/// 一个定时模块主动停机，另一个模块一直等待外部通知。</span>
+<span class="hljs-keyword">struct</span> Application : Host
+{
+  Idle idle{*<span class="hljs-keyword">this</span>};
+  Watchdog watchdog{*<span class="hljs-keyword">this</span>};
+};
+
+} <span class="hljs-comment">// namespace lesson_34_shutdown</span>
+
+<span class="hljs-meta">#endif // TACT_EXAMPLES_34_SHUTDOWN_APPLICATION_HPP</span>
+</code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_34_shutdown
 ./build/examples/lesson_34_shutdown</code></pre>
-          <p>预期输出</p>
-          <pre><code>idle_calls=0</code></pre>
+          <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
+          <pre><code>remaining_ticks=90
+remaining_ticks=80
+…
+remaining_ticks=0
+idle_calls=0</code></pre>
           <h2 id="try">动手实验</h2>
           <p>在 spin 前通知一次，确认等待线程执行后仍可退出。</p>
           <h2 id="debug">排错提示</h2>
@@ -116,6 +171,7 @@ cmake --build build --target lesson_34_shutdown
       <aside>
         <h4>本页目录</h4>
         <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
         <a class="h2" href="#run">构建与验收</a>
         <a class="h2" href="#try">动手实验</a>
         <a class="h2" href="#debug">排错提示</a>
