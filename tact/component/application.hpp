@@ -4,6 +4,7 @@
 #include <array>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 
 #include "tact/core/check/check_application.hpp"
 #include "tact/core/plugin/dependencies.hpp"
@@ -236,6 +237,19 @@ struct Order
   using At = std::tuple_element_t<indices[0] == n ? I : indices[I], std::tuple<Components...>>;
 };
 
+/// 保存传给组件构造函数的 `componentArgs` 左值引用。
+///
+/// GCC 11 拒绝在基类初始化列表中同时展开组件包和参数包。把参数包先收进这个对象，
+/// 每个 Slot 只展开一次组件包，再按原顺序取出这些引用交给 `construct`。
+/// 引用不复制参数，组件仍直接构造在最终存储位置。
+///
+/// @tparam Config `componentArgs` 的类型
+template <typename... Config>
+struct ConfigRefs
+{
+  std::tuple<Config &...> values;
+};
+
 // Base subobjects are constructed in declaration order and destroyed in reverse.
 // Each slot constructs a non-movable component directly in its final location.
 template <typename C>
@@ -268,15 +282,31 @@ struct Slot
     }
   }
 
+  /// 用保存的构造参数引用直接初始化组件。
+  ///
+  /// @param host 组件的宿主
+  /// @param config 与原构造参数一一对应的左值引用
   template <typename Host, typename... Config>
-  explicit Slot(Host & host, Config &... config) : value(construct(host, config...)) {}
+  explicit Slot(Host & host, ConfigRefs<Config...> config)
+    : value(std::apply(
+        [&host](Config &... args) -> C { return construct(host, args...); },
+        config.values))
+  {}
 };
 
 template <typename... C>
 struct Storage : Slot<C>...
 {
+  /// 按基类声明顺序构造全部组件，并把同一组构造参数传给每个 Slot。
+  ///
+  /// @param host 组件的宿主
+  /// @param config 用户传入的 `componentArgs`
   template <typename Host, typename... Config>
-  explicit Storage(Host & host, Config &... config) : Slot<C>(host, config...)... {}
+  explicit Storage(Host & host, Config &... config)
+    : Slot<C>(
+        host,
+        ConfigRefs<Config...>{std::forward_as_tuple(config...)})...
+  {}
 };
 
 template <typename... C, std::size_t... I>

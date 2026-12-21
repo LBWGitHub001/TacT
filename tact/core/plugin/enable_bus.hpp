@@ -215,7 +215,10 @@ class enable_bus_init
     static_assert(
       std::is_base_of_v<bus_capability<Global>, Derived>,
       "InitBus 全局指针需要 GlobalBus 能力");
-    static_cast<Derived &>(*this).GlobalAccess::bind(slot);
+    // GCC 11 无法解析依赖对象上的 `对象.GlobalAccess::bind`。
+    // 转换到 GlobalAccess 对应的基类引用后调用同一个 bind，绑定目标和重载选择保持不变。
+    static_cast<typename Derived::GlobalAccess &>(
+      static_cast<Derived &>(*this)).bind(slot);
   }
 
   template <typename Type, typename Topic>
@@ -224,7 +227,9 @@ class enable_bus_init
     static_assert(
       std::is_base_of_v<bus_capability<Local>, Derived>,
       "[TACT-E4002] 在没有局部存储宿主的层级使用 LocalBus");
-    static_cast<Derived &>(*this).LocalAccess::bind(slot);
+    // 与全局绑定相同，经 LocalAccess 基类引用调用原来的 bind。
+    static_cast<typename Derived::LocalAccess &>(
+      static_cast<Derived &>(*this)).bind(slot);
   }
 
   /// 绑定一个总线句柄。按 `scope_type` 选择全局或局部槽。
@@ -236,12 +241,12 @@ class enable_bus_init
       static_assert(
         std::is_base_of_v<bus_capability<Global>, Derived>,
         "InitBus 全局句柄需要 GlobalBus 能力");
-      self.GlobalAccess::bind(slot);
+      static_cast<typename Derived::GlobalAccess &>(self).bind(slot);
     } else if constexpr (std::is_same_v<typename Handle::scope_type, Local>) {
       static_assert(
         std::is_base_of_v<bus_capability<Local>, Derived>,
         "[TACT-E4002] 在没有局部存储宿主的层级使用 LocalBus");
-      self.LocalAccess::bind(slot);
+      static_cast<typename Derived::LocalAccess &>(self).bind(slot);
     } else {
       static_assert(
         enable_bus_detail::dependent_false_v<Handle>,
