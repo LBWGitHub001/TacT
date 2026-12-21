@@ -29,6 +29,7 @@ function(tact_gtest name)
 endfunction()
 
 tact_gtest(api_v2_test unit/api_v2_test.cpp)
+tact_gtest(diag_test unit/diag_test.cpp)
 tact_gtest(port_test unit/port_test.cpp)
 tact_gtest(binding_test unit/binding_test.cpp)
 tact_gtest(concurrency_test unit/concurrency_test.cpp)
@@ -121,27 +122,27 @@ endfunction()
 
 tact_compile_fail(
   input_trigger_zero_in compile_fail/input_trigger_zero_in.cpp
-  "DriveTopic 必须是本 Module 的入端")
+  "TACT-E2002")
 tact_compile_fail(
-  app_two_out compile_fail/app_two_out.cpp "check_application Topic 必须 1-1")
+  app_two_out compile_fail/app_two_out.cpp "TACT-E1003")
 tact_compile_fail(
-  app_two_in compile_fail/app_two_in.cpp "check_application Topic 必须 1-1")
+  app_two_in compile_fail/app_two_in.cpp "TACT-E1004")
 tact_compile_fail(
-  app_missing_in compile_fail/app_missing_in.cpp "check_application Topic 必须 1-1")
+  app_missing_in compile_fail/app_missing_in.cpp "TACT-E1002")
 tact_compile_fail(
-  app_missing_out compile_fail/app_missing_out.cpp "check_application Topic 必须 1-1")
+  app_missing_out compile_fail/app_missing_out.cpp "TACT-E1001")
 tact_compile_fail(
   app_type_mismatch compile_fail/app_type_mismatch.cpp
-  "check_application 同一 Topic 的 Type 必须相同")
+  "TACT-E1005")
 tact_compile_fail(
   module_duplicate_topic compile_fail/module_duplicate_topic.cpp
-  "同一 Module 内 Topic 不能重复")
+  "TACT-E1007")
 tact_compile_fail(
-  pick_memory_missing compile_fail/pick_memory_missing.cpp "pick_memory 缺 Topic")
+  pick_memory_missing compile_fail/pick_memory_missing.cpp "TACT-E4007")
 tact_compile_fail(
-  send_unknown_topic compile_fail/send_unknown_topic.cpp "send 未声明的 Topic")
+  send_unknown_topic compile_fail/send_unknown_topic.cpp "TACT-E1009")
 tact_compile_fail(
-  bad_trigger compile_fail/bad_trigger.cpp "Trig 必须是三种 Trigger 之一")
+  bad_trigger compile_fail/bad_trigger.cpp "TACT-E2001")
 tact_compile_fail(
   bus_standalone compile_fail/bus_standalone.cpp "protected")
 tact_compile_fail(
@@ -150,7 +151,7 @@ tact_compile_fail(
   create_local_on_app compile_fail/create_local_on_app.cpp
   "no member named|no template named")
 tact_compile_fail(
-  get_unknown_topic compile_fail/get_unknown_topic.cpp "get 未声明的 Topic")
+  get_unknown_topic compile_fail/get_unknown_topic.cpp "TACT-E1008")
 tact_compile_fail(
   create_global_without_bus compile_fail/create_global_without_bus.cpp "no member named")
 tact_compile_fail(
@@ -171,25 +172,31 @@ tact_compile_fail(
   "请 include tact/memory/memory.hpp")
 tact_compile_fail(
   port_kind_mismatch compile_fail/port_kind_mismatch.cpp
-  "同一 Topic 两端必须同种")
+  "TACT-E1006")
 tact_compile_fail(
   server_missing_trigger compile_fail/server_missing_trigger.cpp
   "请 include tact/trigger/input_trigger.hpp")
 tact_compile_fail(
   router_enable_thread compile_fail/router_enable_thread.cpp
-  "只有 Module 可以持有线程")
+  "TACT-E3010")
 tact_compile_fail(
   device_enable_thread compile_fail/device_enable_thread.cpp
-  "只有 Module 可以持有线程")
+  "TACT-E3003")
 tact_compile_fail(
   device_enable_trigger compile_fail/device_enable_trigger.cpp
-  "只有 Module 可以持有 Trigger")
+  "TACT-E2006")
 tact_compile_fail(
   fanout_zero_out compile_fail/fanout_zero_out.cpp "DataFanout 至少一路 Out")
 tact_compile_fail(
   selector_zero_in compile_fail/selector_zero_in.cpp "DataSelector 至少一路原始数据")
 tact_compile_fail(
   module_init_memory compile_fail/module_init_memory.cpp "no member named")
+tact_compile_fail(empty_topic compile_fail/empty_topic.cpp "TACT-E1012")
+tact_compile_fail(listen_on_out compile_fail/listen_on_out.cpp "TACT-E2003")
+tact_compile_fail(timer_zero compile_fail/timer_zero.cpp "TACT-E2004")
+tact_compile_fail(send_on_reliable compile_fail/send_on_reliable.cpp "TACT-E1011")
+tact_compile_fail(process_bad_parent compile_fail/process_bad_parent.cpp "TACT-E3001")
+tact_compile_fail(send_bad_payload compile_fail/send_bad_payload.cpp "TACT-E1010")
 
 add_test(
   NAME layer_boundary
@@ -206,10 +213,22 @@ if(TACT_BUILD_EXAMPLES)
   # 错误示范单独编译，并验证诊断内容。正常构建只编译修正后的版本。
   tact_compile_fail(
     tutorial_payload ../examples/debugging/29_payload/broken.cpp
-    "check_application 同一 Topic 的 Type 必须相同")
+    "TACT-E1005")
   tact_compile_fail(
     tutorial_duplicate ../examples/debugging/30_duplicate/broken.cpp
-    "check_application Topic 必须 1-1")
+    "TACT-E1003")
   set_tests_properties(compile_fail_tutorial_payload compile_fail_tutorial_duplicate
     PROPERTIES LABELS tutorial)
+endif()
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(
+    NAME doctor_catalog
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tact/tools/doctor.py" check)
+  add_test(
+    NAME doctor_explain
+    COMMAND
+      "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tact/tools/doctor.py" explain TACT-E1005)
+  set_tests_properties(doctor_explain PROPERTIES PASS_REGULAR_EXPRESSION "TACT-E1005")
 endif()

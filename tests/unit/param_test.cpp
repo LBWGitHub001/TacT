@@ -74,9 +74,9 @@ TEST(ParamTable, FlattenYamlAndFreezeKeys)
   table.get("fire_thresh") = 0.02;
   EXPECT_EQ(std::get<double>(table.get("fire_thresh")), 0.02);
 
-  EXPECT_THROW(table.set("missing_key", 1.0), std::runtime_error);
+  EXPECT_THROW(table.set("missing_key", 1.0), std::logic_error);
   EXPECT_EQ(table.generation(), 1u);
-  EXPECT_THROW(table.set("fire_thresh", true), std::runtime_error);
+  EXPECT_THROW(table.set("fire_thresh", true), std::logic_error);
 }
 
 TEST(Parameter, IsModuleWithThread)
@@ -123,7 +123,7 @@ TEST(Parameter, MissingKeyThrows)
   Host host(kYaml);
   Reader reader(host);
   host.init();
-  EXPECT_THROW(reader.parameter_.value().get("missing"), std::runtime_error);
+  EXPECT_THROW(reader.parameter_.value().get("missing"), std::logic_error);
 }
 
 TEST(Parameter, BadPathThrowsBeforePublish)
