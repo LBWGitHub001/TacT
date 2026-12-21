@@ -30,6 +30,8 @@ endfunction()
 
 tact_gtest(api_v2_test unit/api_v2_test.cpp)
 tact_gtest(diag_test unit/diag_test.cpp)
+tact_gtest(diag_stats_test unit/diag_stats_test.cpp)
+target_compile_definitions(diag_stats_test PRIVATE TACT_RUNTIME_STATS=1)
 tact_gtest(port_test unit/port_test.cpp)
 tact_gtest(binding_test unit/binding_test.cpp)
 tact_gtest(concurrency_test unit/concurrency_test.cpp)
@@ -117,6 +119,23 @@ function(tact_compile_fail name src needle)
       "-DGENERATOR=${CMAKE_GENERATOR}"
       "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
       "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+      "-DSINGLE_ROOT=ON"
+      -P "${PROJECT_SOURCE_DIR}/cmake/ExpectCompileFail.cmake")
+endfunction()
+
+function(tact_compile_fail_multi name src needle)
+  add_test(
+    NAME compile_fail_${name}
+    COMMAND
+      ${CMAKE_COMMAND}
+      "-DSOURCE_FILE=${CMAKE_CURRENT_SOURCE_DIR}/${src}"
+      "-DINCLUDE_DIR=${PROJECT_SOURCE_DIR}"
+      "-DWORKDIR=${CMAKE_CURRENT_BINARY_DIR}/compile_fail_${name}"
+      "-DNEEDLE=${needle}"
+      "-DGENERATOR=${CMAKE_GENERATOR}"
+      "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+      "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+      "-DSINGLE_ROOT=OFF"
       -P "${PROJECT_SOURCE_DIR}/cmake/ExpectCompileFail.cmake")
 endfunction()
 
@@ -138,7 +157,7 @@ tact_compile_fail(
   module_duplicate_topic compile_fail/module_duplicate_topic.cpp
   "TACT-E1007")
 tact_compile_fail(
-  pick_memory_missing compile_fail/pick_memory_missing.cpp "TACT-E4007")
+  pick_memory_missing compile_fail/pick_memory_missing.cpp "pick_memory 缺 Topic")
 tact_compile_fail(
   send_unknown_topic compile_fail/send_unknown_topic.cpp "TACT-E1009")
 tact_compile_fail(
@@ -197,6 +216,7 @@ tact_compile_fail(timer_zero compile_fail/timer_zero.cpp "TACT-E2004")
 tact_compile_fail(send_on_reliable compile_fail/send_on_reliable.cpp "TACT-E1011")
 tact_compile_fail(process_bad_parent compile_fail/process_bad_parent.cpp "TACT-E3001")
 tact_compile_fail(send_bad_payload compile_fail/send_bad_payload.cpp "TACT-E1010")
+tact_compile_fail(wait_cycle compile_fail/wait_cycle.cpp "TACT-E6001")
 
 add_test(
   NAME layer_boundary
@@ -214,7 +234,7 @@ if(TACT_BUILD_EXAMPLES)
   tact_compile_fail(
     tutorial_payload ../examples/debugging/29_payload/broken.cpp
     "TACT-E1005")
-  tact_compile_fail(
+  tact_compile_fail_multi(
     tutorial_duplicate ../examples/debugging/30_duplicate/broken.cpp
     "TACT-E1003")
   set_tests_properties(compile_fail_tutorial_payload compile_fail_tutorial_duplicate

@@ -76,3 +76,38 @@ TEST(Diagnostics, CheckApplicationTypeOnlyPayload)
 {
   static_assert(tact::check_application<Src, Dst>());
 }
+
+TEST(Diagnostics, EmptySlotIsNotE4007)
+{
+  Host host;
+  Src src(host);
+  Dst dst(host);
+  host.init();
+  tact::GlobalWrite<int, "G"> writer;
+  tact::GlobalRead<int, "G"> reader;
+  src.InitBus(writer, reader);
+  EXPECT_THROW(
+    {
+      try {
+        (void)reader.value();
+      } catch (const std::logic_error & e) {
+        EXPECT_EQ(std::string(e.what()).find("TACT-E4007"), std::string::npos);
+        throw;
+      }
+    },
+    std::logic_error);
+}
+
+TEST(Diagnostics, WorkerExceptionIsRethrown)
+{
+  struct Boom : tact::Module<Host, tact::SelfTrigger>
+  {
+    using Module::Module;
+    void run() override { throw std::runtime_error("boom-run"); }
+  };
+
+  Host host;
+  Boom boom(host);
+  host.init();
+  EXPECT_THROW(host.spin(), std::runtime_error);
+}
