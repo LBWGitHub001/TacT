@@ -10,6 +10,7 @@
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/topic.hpp"
+#include "tact/core/diag/runtime_stats.hpp"
 #include "tact/core/port/iport.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -98,6 +99,10 @@ class TypedOutPort : public IPort<Type, Topic>
     cv_.notify_all();
   }
 
+#if TACT_RUNTIME_STATS
+  const diag::RuntimeStats & stats() const { return stats_; }
+#endif
+
  private:
   void publish(DataHandle<Type> handle)
   {
@@ -105,21 +110,28 @@ class TypedOutPort : public IPort<Type, Topic>
       std::lock_guard<std::mutex> lock(mu_);
       handle_ = std::move(handle);
       ++generation_;
+#if TACT_RUNTIME_STATS
+      stats_.on_publish();
+#endif
     }
     cv_.notify_all();
   }
 
-  DataHandle<Type> handle() const
+  struct Snapshot
+  {
+    DataHandle<Type> handle;
+    std::uint64_t generation = 0;
+  };
+
+  Snapshot snapshot() const
   {
     std::lock_guard<std::mutex> lock(mu_);
-    return handle_;
+    return {handle_, generation_};
   }
 
-  std::uint64_t generation() const
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-    return generation_;
-  }
+  DataHandle<Type> handle() const { return snapshot().handle; }
+
+  std::uint64_t generation() const { return snapshot().generation; }
 
   PortBank * bank_ = nullptr;
   mutable std::mutex mu_;
@@ -127,6 +139,9 @@ class TypedOutPort : public IPort<Type, Topic>
   DataHandle<Type> handle_;
   std::uint64_t generation_ = 0;
   bool stop_ = false;
+#if TACT_RUNTIME_STATS
+  diag::RuntimeStats stats_;
+#endif
 };
 
 namespace check_detail

@@ -60,7 +60,7 @@ public:
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-      diag::fail(diag::E5002, "必需键不存在", key);
+      diag::fail_runtime(diag::E5002, "必需键不存在", key);
     }
     return it->second;
   }
@@ -72,7 +72,7 @@ public:
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-      diag::fail(diag::E5002, "必需键不存在", key);
+      diag::fail_runtime(diag::E5002, "必需键不存在", key);
     }
     return it->second;
   }
@@ -86,10 +86,10 @@ public:
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-      diag::fail(diag::E5002, "必需键不存在", key);
+      diag::fail_runtime(diag::E5002, "必需键不存在", key);
     }
     if (it->second.index() != value.index()) {
-      diag::fail(diag::E5008, "运行期更新试图改变原类型", key);
+      diag::fail_runtime(diag::E5008, "运行期更新试图改变原类型", key);
     }
     it->second = std::move(value);
     ++generation_;
@@ -106,7 +106,7 @@ public:
   {
     const ParameterValue & stored = get(key);
     if (!std::holds_alternative<T>(stored)) {
-      diag::fail(diag::E5003, "实际类型与读取类型不同", key);
+      diag::fail_runtime(diag::E5003, "实际类型与读取类型不同", key);
     }
     return std::get<T>(stored);
   }
@@ -189,6 +189,52 @@ private:
   }
 };
 
+/// 可选参数约束。加载后调用 `apply` 检查必需键、类型和数值范围。
+class ParamSchema
+{
+ public:
+  ParamSchema & require_double(std::string key, double lo, double hi)
+  {
+    rules_.push_back({std::move(key), 2, lo, hi});
+    return *this;
+  }
+
+  ParamSchema & require_int(std::string key)
+  {
+    rules_.push_back({std::move(key), 1, 0, 0});
+    return *this;
+  }
+
+  void apply(const ParamTable & table) const
+  {
+    for (const Rule & rule : rules_) {
+      if (!table.contains(rule.key)) {
+        diag::fail_runtime(diag::E5002, "必需键不存在", rule.key);
+      }
+      const ParameterValue & stored = table.get(rule.key);
+      if (stored.index() != rule.type_index) {
+        diag::fail_runtime(diag::E5003, "实际类型与读取类型不同", rule.key);
+      }
+      if (rule.type_index == 2) {
+        const double v = std::get<double>(stored);
+        if (v < rule.lo || v > rule.hi) {
+          diag::fail_runtime(diag::E5006, "参数值超出已声明范围", rule.key);
+        }
+      }
+    }
+  }
+
+ private:
+  struct Rule
+  {
+    std::string key;
+    std::size_t type_index = 0;
+    double lo = 0;
+    double hi = 0;
+  };
+  std::vector<Rule> rules_;
+};
+
 /// 只读参数读取器。`initParam(params)` 绑定当前应用的参数表。
 ///
 /// `value()` 返回的引用有效到下一次覆盖该总线最新槽，或本读取器销毁。
@@ -202,7 +248,7 @@ class ParamReader
   const ParamTable & value() const
   {
     if (!table.bound()) {
-      diag::fail(diag::E5004, "参数读取器尚未绑定");
+      diag::fail_runtime(diag::E5004, "参数读取器尚未绑定");
     }
     return table.value();
   }

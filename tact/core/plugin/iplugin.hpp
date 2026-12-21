@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <mutex>
+#include <exception>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -448,19 +449,43 @@ class IPlugin
 
   /// 给 `owns_thread()` 的直接子组件各开一条线程跑 `spin()`，阻塞到本节点
   /// 完成子树停机后 join 框架线程。
+  void capture_worker_exception(std::exception_ptr error)
+  {
+    bool first = false;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      if (!worker_error_) {
+        worker_error_ = std::move(error);
+        first = true;
+      }
+    }
+    if (first) {
+      request_stop();
+    }
+  }
+
   void spin_threaded_children()
   {
     ensure_inited();
     std::vector<std::thread> threads;
+    IPlugin * root = this;
     for (IPlugin * child : children_) {
       if (child->owns_thread()) {
-        threads.emplace_back([child] { child->spin(); });
+        threads.emplace_back([child, root] {
+          try {
+            child->spin();
+          } catch (...) {
+            root->capture_worker_exception(std::current_exception());
+          }
+        });
       }
     }
-    // 停机回调全部返回后才允许 spin 结束，调用者随后可以销毁组件。
     wait_until_stop();
     for (std::thread & th : threads) {
       th.join();
+    }
+    if (worker_error_) {
+      std::rethrow_exception(worker_error_);
     }
   }
 
@@ -1002,6 +1027,7 @@ class IPlugin
   bool stop_complete_ = false;
   std::mutex mu_;
   std::condition_variable cv_;
+  std::exception_ptr worker_error_;
 };
 
 inline void plugin_detail::note_bus(

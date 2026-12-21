@@ -11,6 +11,7 @@
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/reader_pins.hpp"
 #include "tact/core/data/topic.hpp"
+#include "tact/core/diag/runtime_stats.hpp"
 #include "tact/port/out_port.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -66,8 +67,19 @@ class TypedInPort : public IPort<Type, Topic>
     if (out == nullptr) {
       return {};
     }
-    return out->handle();
+    auto sample = out->snapshot();
+#if TACT_RUNTIME_STATS
+    stats_.on_consume(last_consumed_, sample.generation);
+    if (sample.generation != 0 && sample.generation != last_consumed_) {
+      last_consumed_ = sample.generation;
+    }
+#endif
+    return std::move(sample.handle);
   }
+
+#if TACT_RUNTIME_STATS
+  const diag::RuntimeStats & stats() const { return stats_; }
+#endif
 
   /// @return 对端 generation；未配对为 0
   std::uint64_t generation() const
@@ -141,6 +153,10 @@ class TypedInPort : public IPort<Type, Topic>
   mutable std::mutex mu_;
   std::condition_variable cv_;
   bool stop_ = false;
+#if TACT_RUNTIME_STATS
+  mutable diag::RuntimeStats stats_;
+  mutable std::uint64_t last_consumed_ = 0;
+#endif
 };
 
 namespace check_detail
