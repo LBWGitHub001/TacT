@@ -154,13 +154,12 @@
 };
 
 <span class="hljs-comment">/// 用相同 Topic 的两个装配实例验证独立接线和状态。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Receiver&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Receiver receiver{*<span class="hljs-keyword">this</span>};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Receiver&gt;());
 } <span class="hljs-comment">// namespace lesson_35_isolation</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_35_ISOLATION_APPLICATION_HPP</span>
@@ -186,9 +185,9 @@ first=20 second=10</code></pre>
             <small>← 上一课</small>
             34 唤醒等待线程并退出
           </a>
-          <a href="Tutorials.html">
+          <a href="Tutorial36.html">
             <small>下一课 →</small>
-            教程目录
+            36 定位连续执行超时
           </a>
         </footer>
       </main>

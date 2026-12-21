@@ -10,6 +10,7 @@
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/topic.hpp"
+#include "tact/core/diag/policy.hpp"
 #include "tact/core/port/iport.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -56,19 +57,21 @@ class TypedResponsePort : public IPort<Type, Topic>
   void deliver(DataHandle<Type> handle)
   {
     std::unique_lock<std::mutex> lock(mu_);
-    cv_.wait(lock, [&] { return stop_ || taken_ >= generation_; });
+    await_take(lock);
     if (stop_) {
       return;
     }
     handle_ = std::move(handle);
     ++generation_;
     cv_.notify_all();
-    cv_.wait(lock, [&] { return stop_ || taken_ >= generation_; });
+    await_take(lock);
   }
 
   /// 从左值拷进槽。会拷 `Type`，请改 `std::move` 或 `DataHandle`。
   /// @param value 载荷
-  [[deprecated("deliver 拷贝了 T，请 std::move 或送 DataHandle")]]
+#if !defined(TACT_DIAGNOSTICS_OFF)
+  [[deprecated("[TACT-W1001] deliver 拷贝了 T，请 std::move 或送 DataHandle")]]
+#endif
   void deliver(const Type & value)
   {
     deliver(DataHandle<Type>(Type(value)));
@@ -83,6 +86,9 @@ class TypedResponsePort : public IPort<Type, Topic>
     }
     // 登记可能因 Topic 冲突抛出异常，成功后才能更新析构时使用的指针。
     bank.register_out(*this);
+#if !defined(TACT_DIAGNOSTICS_OFF)
+    if constexpr (requires { host.diagnostics.delivery_budget; }) policy_ = &host.diagnostics;
+#endif
     bank_ = &bank;
   }
 
@@ -125,6 +131,23 @@ class TypedResponsePort : public IPort<Type, Topic>
     return generation_;
   }
 
+  void await_take(std::unique_lock<std::mutex> & lock)
+  {
+    const auto ready = [&] { return stop_ || taken_ >= generation_; };
+#if !defined(TACT_DIAGNOSTICS_OFF)
+    if (policy_ && policy_->delivery_budget.count() > 0 &&
+        !cv_.wait_for(lock, policy_->delivery_budget, ready)) {
+      lock.unlock();
+      diag::warn(*policy_, diag::W2005, "可靠交付仍在等待 take", topic_label<Topic>());
+      lock.lock();
+    }
+#endif
+    cv_.wait(lock, ready);
+  }
+
+#if !defined(TACT_DIAGNOSTICS_OFF)
+  const diag::Policy * policy_ = nullptr;
+#endif
   PortBank * bank_ = nullptr;
   mutable std::mutex mu_;
   std::condition_variable cv_;

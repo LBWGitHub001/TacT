@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>37 查找可靠交付的等待点 · TacT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="search-index.js"></script>
+    <script defer src="docs.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">
+        <i></i>
+        TACT
+        <span>文档</span>
+      </a>
+      <a href="README.html">指南</a>
+      <a href="index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="index.html">TACT 文档</a>
+        <h4>使用指南</h4>
+        <a href="Tutorials.html" aria-current="page">分级教程</a>
+        <a href="README.html">快速开始</a>
+        <a href="Guideline.html">系统设计手册</a>
+        <a href="Architecture.html">总体架构</a>
+        <a href="Axioms.html">公理与定义</a>
+        <a href="Layers.html">组件层级与选型</a>
+        <a href="Encapsulation.html">装配一个应用</a>
+        <a href="Dataflow.html">数据流机制</a>
+        <a href="Thread.html">线程持有与停机</a>
+        <a href="Trigger.html">触发机制</a>
+        <a href="ProjectLayers.html">业务工程分层</a>
+        <a href="StructView.html">StructView 绘图设计规范</a>
+        <h4>API 参考</h4>
+        <a href="components.html">组件与装配</a>
+        <a href="lifecycle.html">生命周期与线程</a>
+        <a href="ports.html">端口与可靠交付</a>
+        <a href="router.html">路由与分支</a>
+        <a href="memory.html">总线与存储</a>
+        <a href="triggers.html">触发器</a>
+        <a href="parameters.html">参数与在线更新</a>
+        <a href="view-tools.html">StructView 与绘图工具</a>
+        <a href="symbols.html">类型与能力索引</a>
+        <a href="Changelog.html">版本日志</a>
+        <a href="Migration.html">迁移指南</a>
+        <a href="Versioning.html">版本规则</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="index.html">TacT</a>
+          　/　
+          <a href="Tutorials.html">分级教程</a>
+          　/　排错与测试
+        </div>
+        <h1>37 查找可靠交付的等待点</h1>
+        <p class="intro">让发送端等一次迟到的确认，观察告警与消息交付的先后顺序。</p>
+        <article>
+          <h2 id="trace">沿着数据读代码</h2>
+          <a class="figure" href="figures/lesson_37_delivery.svg">
+            <img style="max-width: 100%; height: auto" src="figures/lesson_37_delivery.svg" alt="指令确认的线程与端口" />
+          </a>
+          <p>Controller 每 500 毫秒调用 deliver。Motor 收到 Command 后调用 take，发送线程才会继续。</p>
+          <p>--slow 只在第一条指令的 take 前等待 120 毫秒。发送端等待 40 毫秒时就能报告 Command，随后仍会等待确认。</p>
+          <h2 id="example-code">完整示例代码</h2>
+          <h3>运行入口 · <code>main.cpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  lesson_37_delivery::Application app;
+  app.diagnostics.delivery_budget = std::chrono::milliseconds(40);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i) {
+    <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) app.controller.limit = 4;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--slow&quot;</span>) app.motor.slow = <span class="hljs-keyword">true</span>;
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;confirmed=&quot;</span> &lt;&lt; app.controller.confirmed &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+  <span class="hljs-keyword">return</span> app.controller.confirmed == app.controller.limit &amp;&amp; app.motor.last == app.controller.confirmed ? 0 : 1;
+}
+</code></pre>
+          <h3>组件与装配 · <code>application.hpp</code></h3>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#pragma once</span>
+
+<span class="hljs-meta">#include &lt;chrono&gt;</span>
+<span class="hljs-meta">#include &lt;thread&gt;</span>
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> lesson_37_delivery
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Controller : tact::Module&lt;Host, tact::Timer&lt;500&gt;, tact::ResponsePort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;Command&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> limit = 20;
+  <span class="hljs-keyword">int</span> confirmed = 0;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    deliver&lt;<span class="hljs-string">&quot;Command&quot;</span>&gt;(confirmed + 1);
+    <span class="hljs-keyword">if</span> (++confirmed == limit) parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">struct</span> Motor : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;Command&quot;</span>&gt;, tact::RequestPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;Command&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">bool</span> slow = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">int</span> last = 0;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-comment">// 只延迟第一条指令，观察发送端在等谁。</span>
+    <span class="hljs-keyword">if</span> (slow &amp;&amp; last == 0) std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * command = take&lt;<span class="hljs-string">&quot;Command&quot;</span>&gt;()) last = *command;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Controller, Motor&gt;
+{
+  Controller controller{*<span class="hljs-keyword">this</span>};
+  Motor motor{*<span class="hljs-keyword">this</span>};
+};
+}  <span class="hljs-comment">// namespace lesson_37_delivery</span>
+</code></pre>
+          <h2 id="run">构建与验收</h2>
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_DIAGNOSTICS=DEBUG
+cmake --build build --target lesson_37_delivery
+./build/examples/lesson_37_delivery --fast --slow
+./build/examples/lesson_37_delivery --fast</code></pre>
+          <p>两次都应以 <code>confirmed=4</code> 结束。只有第一次会在标准错误流输出 <a href="Diagnostics.html#TACT-W2005">TACT-W2005</a>。去掉 --fast 后，正常路径持续约 10 秒，完成 20 次处理。</p>
+          <h2 id="try">动手实验</h2>
+          <p>把延迟移到 take 之后。确认会提前到达，W2005 应消失。只有业务允许先确认接收时才能这样调整。</p>
+          <h2 id="debug">排错提示</h2>
+          <p>若不停机，检查所有分支是否都能调用 take。DEBUG 中的告警不会替业务确认消息。</p>
+        </article>
+        <footer>
+          <a href="Tutorial36.html"><small>← 上一课</small>36 定位连续执行超时</a>
+          <a href="Tutorials.html"><small>下一课 →</small>教程目录</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#trace">沿着数据读代码</a>
+        <a class="h2" href="#example-code">完整示例代码</a>
+        <a class="h2" href="#run">构建与验收</a>
+        <a class="h2" href="#try">动手实验</a>
+        <a class="h2" href="#debug">排错提示</a>
+      </aside>
+    </div>
+  </body>
+</html>

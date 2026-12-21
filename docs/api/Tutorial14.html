@@ -163,14 +163,13 @@
 };
 
 <span class="hljs-comment">/// 分别向显示和录像端发送同一帧号。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Preview, Recorder&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Preview preview{*<span class="hljs-keyword">this</span>};
   Recorder recorder{*<span class="hljs-keyword">this</span>};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Preview, Recorder&gt;());
 } <span class="hljs-comment">// namespace lesson_14_outputs</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_14_OUTPUTS_APPLICATION_HPP</span>

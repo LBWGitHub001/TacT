@@ -32,15 +32,14 @@ struct Detector : tact::Module<Host, tact::Listen<"RawFrame">,
     }
   }
 };
-using State = tact::LocalBus<int, tact::Topic<"TrackCount">>;
 struct Tracker;
 /// 过程与所属模块访问同一局部槽。
 struct Count : tact::Process<Tracker>
 {
   using Process::Process;
-  State * state = nullptr;
+  tact::LocalRW<int, "TrackCount"> state;
   void init() override { InitBus(state); }
-  void run() override { state->put(state->get_or(0) + 1); }
+  void run() override { state.put(state.get_or(0) + 1); }
 };
 
 /// 连续两帧可见才确认目标，丢失时清零。
@@ -48,7 +47,7 @@ struct Tracker : tact::Module<Host, tact::Listen<"TargetVisible">,
                               tact::InPort<bool, "TargetVisible">>
 {
   using Module::Module;
-  State * state = nullptr;
+  tact::LocalRW<int, "TrackCount"> state;
   Count count{*this};
   bool locked = false;
   bool valid = true;
@@ -65,10 +64,10 @@ struct Tracker : tact::Module<Host, tact::Listen<"TargetVisible">,
       }
       else
       {
-        state->put(0);
+        state.put(0);
       }
       const bool previous = locked;
-      locked = state->value() >= 2;
+      locked = state.value() >= 2;
       if (++received % 3 == 0)
       {
         std::cout << "locked=" << previous << " after_loss=" << locked << std::endl;
@@ -94,7 +93,7 @@ struct Replay : tact::Module<Host, tact::Timer<333>>
 };
 
 /// 用局部状态记录连续命中，模拟丢失后的复位。
-struct Application : Host
+struct Application : tact::System<Camera, Detector, Tracker, Replay>
 {
   Camera camera{*this};
   Detector detector{*this};
@@ -102,7 +101,6 @@ struct Application : Host
   Replay driver{*this, camera};
 };
 
-static_assert(tact::check_application<Camera, Detector, Tracker>());
 } // namespace lesson_25_tracking
 
 #endif // TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP

@@ -150,14 +150,13 @@
 };
 
 <span class="hljs-comment">/// 沿两条 Wire 逐级校准样本。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Source, Calibrator, Receiver&gt;
 {
   Source source{*<span class="hljs-keyword">this</span>};
   Calibrator calibrator{*<span class="hljs-keyword">this</span>};
   Receiver receiver{*<span class="hljs-keyword">this</span>};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, Calibrator, Receiver&gt;());
 } <span class="hljs-comment">// namespace lesson_05_pipeline</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_05_PIPELINE_APPLICATION_HPP</span>
@@ -176,7 +175,7 @@ calibrated=14</code></pre>
           <h2 id="try">动手实验</h2>
           <p>交换校准与接收组件的声明顺序，确认首个输出仍为 5。</p>
           <h2 id="debug">排错提示</h2>
-          <p>如果下游一直等待，检查 InputTrigger 的 Topic 和上游实际发送的 Topic 是否一致。</p>
+          <p>如果下游一直等待，检查 Listen 的 Topic 和上游实际发送的 Topic 是否一致。</p>
         </article>
         <footer>
           <a href="Tutorial04.html">

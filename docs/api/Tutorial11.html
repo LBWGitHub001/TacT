@@ -108,18 +108,17 @@
 {
 <span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
 
-<span class="hljs-keyword">using</span> Pose = tact::GlobalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;;
 <span class="hljs-comment">/// 写入带时间戳的姿态。</span>
 <span class="hljs-keyword">struct</span> Imu : tact::Module&lt;Host, tact::Timer&lt;1000&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;FrameTime&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  Pose * yaw = <span class="hljs-keyword">nullptr</span>;
+  tact::GlobalWrite&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
   <span class="hljs-keyword">int</span> time = 10;
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
-    yaw-&gt;put(tact::Timestamp{time}, time + 2);
-    yaw-&gt;put(tact::Timestamp{time + 10}, time + 14);
+    yaw.put(tact::Timestamp{time}, time + 2);
+    yaw.put(tact::Timestamp{time + 10}, time + 14);
     send&lt;<span class="hljs-string">&quot;FrameTime&quot;</span>&gt;(<span class="hljs-keyword">int</span>{time});
     time += 20;
   }
@@ -130,7 +129,7 @@
                           tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;FrameTime&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  Pose::ReadOnly yaw;
+  tact::GlobalRead&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
   <span class="hljs-keyword">int</span> result = -1;
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
   <span class="hljs-keyword">int</span> limit = 10;
@@ -146,7 +145,7 @@
 };
 
 <span class="hljs-comment">/// 使用采集时间查询对应姿态。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Imu, Aim&gt;
 {
   Imu imu{*<span class="hljs-keyword">this</span>};
   Aim aim{*<span class="hljs-keyword">this</span>};

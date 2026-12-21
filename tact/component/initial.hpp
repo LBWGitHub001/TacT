@@ -2,6 +2,7 @@
 #define TACT_COMPONENT_INITIAL_HPP
 
 #include "tact/core/data/timestamp.hpp"
+#include "tact/core/data/topic.hpp"
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/plugin.hpp"
 
@@ -33,6 +34,12 @@ class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>
   explicit Initial(Parent & parent) : Base(parent) {}
   Initial(const Initial &) = delete;
   Initial & operator=(const Initial &) = delete;
+
+  template <typename Type, FixedString Name>
+  auto & init_memory(Type value)
+  {
+    return init_memory<Type, Topic<Name>>(std::move(value));
+  }
 
   /// 创建（或取得）GlobalMemory 并写入初值。仅 Initial 有此函数。
   ///

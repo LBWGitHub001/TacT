@@ -69,7 +69,7 @@ struct StereoSource : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 让两个设备并发发布帧号，配对后再处理。
-struct Application : Host
+struct Application : tact::System<LeftCamera, RightCamera, Stereo, StereoSource>
 {
   LeftCamera left{*this};
   RightCamera right{*this};
@@ -77,7 +77,6 @@ struct Application : Host
   StereoSource driver{*this, left, right, stereo};
 };
 
-static_assert(tact::check_application<LeftCamera, RightCamera, Stereo>());
 } // namespace lesson_27_stereo
 
 #endif // TACT_EXAMPLES_27_STEREO_APPLICATION_HPP

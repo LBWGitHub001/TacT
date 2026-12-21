@@ -51,14 +51,13 @@ struct Receiver : tact::Module<Host, tact::Listen<"CalibratedSample">,
 };
 
 /// 沿两条 Wire 逐级校准样本。
-struct Application : Host
+struct Application : tact::System<Source, Calibrator, Receiver>
 {
   Source source{*this};
   Calibrator calibrator{*this};
   Receiver receiver{*this};
 };
 
-static_assert(tact::check_application<Source, Calibrator, Receiver>());
 } // namespace lesson_05_pipeline
 
 #endif // TACT_EXAMPLES_05_PIPELINE_APPLICATION_HPP

@@ -4,7 +4,35 @@
 
 TacT 2.0 的诊断目标是让使用者能回答三个问题：**哪个组件出了问题、违反了什么约定、下一步改哪里**。能从完整声明确定的错误在编译时拦截。依赖实际装配、配置和设备的条件在启动时检查。运行后用数据定位阻塞、丢帧和性能瓶颈。
 
-**文档状态：2.0 已落地编号。** 编译期 `static_assert`、启动期 `PortBank` / 句柄 / 参数异常会带 `[TACT-Exxxx]`。`python3 tact/tools/doctor.py explain TACT-E1005` 可查阅目录。可选 `TACT_RUNTIME_STATS` 统计发布与跳过的更新。Doctor 不做全图等待分析；W 编号主要用于目录与观测约定。
+## 实际装配和告警预算
+
+68 个编号构成诊断目录，实际检测范围见下表与覆盖矩阵。可选告警目前有 W1001、W1004、W1006、W2002、W2004、W2005、W2009。其余 W 编号为规划项。
+
+在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。
+
+在 System 声明的组件中用 static constexpr bool initial_event = true 声明启动事件。此声明只影响编译期分析，init 必须真的发送。SDK 回调可在相应模块设置 external_event_source = true，此时 app.startup_unverified() 返回 true。外部事件是否到达仍需验证。
+
+在 app.init() 前配置 app.diagnostics，运行中不要修改策略。OFF 关闭可选告警，DEBUG 输出到标准错误流，STRICT 默认将运行与启动告警升级为异常。escalate 非空时只升级列出的编号。suppress 优先，模块自身可豁免 W1004 和 W2002。W1001 是编译器的弃用提示，受编译选项控制。
+
+时间预算和线程上限默认零，表示关闭。W2004 还需要 TACT_RUNTIME_STATS=ON。普通输入端口的多个读取线程共享该端口的消费进度。第一次读取建立基线，重复读取同一版本不增加计数。
+
+```cpp
+app.diagnostics.run_budget = std::chrono::milliseconds(40);
+app.diagnostics.escalate.insert(tact::diag::W2002);
+app.init();
+app.spin();
+```
+
+| 编号 | 设置 | 条件 |
+|---|---|---|
+| W1004 | min_period | Timer 周期低于下限 |
+| W1006 | max_threads | 直接启动的框架工作线程数超过上限 |
+| W2002 | run_budget | 连续三次执行超时。按时完成一次后重新计数 |
+| W2004 | max_skip_ratio / min_consumes | 消费样本达到下限且跳过量除以消费与跳过总量超过阈值。默认 1.0 和 10 |
+| W2005 | delivery_budget | deliver 等待 take 超过预算，DEBUG 中继续等待 |
+| W2009 | shutdown_budget | 递归停机完成后等待工作线程退出超时，仍须 join |
+
+[覆盖矩阵](DiagnosticsCoverage.md) · [执行超时](api/Tutorial36.html) · [可靠交付](api/Tutorial37.html)
 
 **编译通过的保证范围**是参与检查的框架声明满足已验证的约束。只有当声明完整覆盖实际装配时，才能把结论推广到整个应用。编译成功无法证明外部设备一定有数据、用户算法一定返回、每个条件分支都会发送消息，或系统一定达到实时指标。
 
@@ -29,7 +57,7 @@ TacT 2.0 的诊断目标是让使用者能回答三个问题：**哪个组件出
 
 编译期只分析声明中确实可见的事实。C++20 不能通用地枚举任意类的普通成员，也不能用模板推断任意函数体是否阻塞。设计上应让装配、检查和结构图共用同一份组件描述，按实例区分同类型组件。保留手工成员装配时，在启动阶段对照实际组件树，漏检的部分必须标为“未验证”。
 
-现有 `check_application<...>()` 检查传入的组件列表，遗漏组件会缩小检查范围。`PortBank` 还会在实际登记和初始化时检查接线。不要因为一处静态断言通过就跳过实际装配检查。
+System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。旧接口 check_application 只检查传入的组件列表。
 
 ## 如何读一条诊断
 
@@ -211,10 +239,15 @@ C++20 的静态断言使用固定编号和短消息，利用具名模板实参�
 
 ## 诊断工具与验收边界
 
-计划中的 TacT Doctor 汇总接线、等待、权限、配置和性能风险。编译失败时读取编译器输出，成功构建后才使用结构图和运行数据。结果区分“通过、错误、警告、未验证”。缺少证据时不能给出通过结论。
+Doctor 的 graph 检查端口数量和方向，不推断等待关系。runtime 接受含 codes 数组或 alerts 数组的快照，例如 {"codes":["TACT-W2005"]}。无证据返回 unverified。build 保留错误退出状态，未知日志、损坏输入和未验证结果均返回非零。
 
-- **发布构建**保留必要契约检查。可选统计关闭时，正常业务热路径不采样、不分配诊断对象、不逐帧打印日志。
-- **调试构建**可按模块开启计时、发布版本与等待观测。统计开销需要单独测量。
-- **严格检查**由项目选择升级为错误的告警编号。允许有理由的局部豁免，不能关闭必要的类型和权限检查。
+```bash
+python3 tact/tools/doctor.py explain TACT-E6001
+python3 tact/tools/doctor.py build --log build.log --format json
+python3 tact/tools/doctor.py graph build/struct/lesson_37_delivery.json
+python3 tact/tools/doctor.py runtime snapshot.json --format json
+python3 tact/tools/doctor.py fingerprint
+python3 tact/tools/doctor.py verify --report report.json
+```
 
-每条规则落地时，至少给出一个能触发的最小用例和一个不应触发的相邻用例。负向编译测试要断言目标编号和相关类型，避免因无关语法错误而误判通过。重点保留合法反馈环、外部事件源、同名局部槽、空闲等待和允许跳帧的反例。文档仅在实现与测试完成后将对应编号标为可用。
+check 仅检查目录和源文件引用。verify 需要 source 等于当前 fingerprint，并为每个编号提交 trigger 和 control 两条 results 记录。每条包含 code、case、test、status 和 observed。状态必须为 passed，触发记录的 observed 仅包含目标编号，对照记录为空数组。报告校验不能代替运行测试。

@@ -78,7 +78,7 @@
           </a>
           <ol>
             <li>对照正常版本的 Source 与 Receiver，再打开错误版本 WrongReceiver。</li>
-            <li>单独执行语法检查，找到同一 RawSample 的 int 和 double。修复后再次检查，命令应成功。</li>
+            <li>单独执行语法检查，主诊断是 <code>[TACT-E1005]</code>。同一 RawSample 两端分别是 int 与 double。把接收端改回 int 后再次检查，命令应成功。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
           <p>正常版本用 Timer 发送样本，Receiver 等待 RawSample。错误版本只用于编译诊断。</p>
@@ -135,13 +135,12 @@
 };
 
 <span class="hljs-comment">/// 用编译期检查定位同一 Topic 两端的类型冲突。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Source, Receiver&gt;
 {
   Source source{*<span class="hljs-keyword">this</span>};
   Receiver receiver{*<span class="hljs-keyword">this</span>};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, Receiver&gt;());
 } <span class="hljs-comment">// namespace lesson_29_payload</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_29_PAYLOAD_APPLICATION_HPP</span>
@@ -151,10 +150,11 @@
 
 <span class="hljs-keyword">namespace</span> lesson_29_payload
 {
-<span class="hljs-comment">/// 故意用 double 接收 int。改为 int 后可通过语法检查。</span>
+<span class="hljs-comment">/// 故意用 double 接收 int。主诊断是 [TACT-E1005]。把 double 改回 int 后可通过语法检查。</span>
 <span class="hljs-keyword">using</span> WrongReceiver =
     tact::Module&lt;Host, tact::SelfTrigger, tact::InPort&lt;<span class="hljs-keyword">double</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;;
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Source, WrongReceiver&gt;());
+<span class="hljs-keyword">struct</span> BrokenApplication : tact::System&lt;Source, WrongReceiver&gt;
+{};
 }  <span class="hljs-comment">// namespace lesson_29_payload</span>
 
 <span class="hljs-keyword">int</span> main() {}
@@ -175,11 +175,11 @@ sample=16</code></pre>
           <pre><code>c++ -std=c++20 -I. -fsyntax-only examples/debugging/29_payload/broken.cpp</code></pre>
           <p>
             这条命令应失败。诊断中查找
-            <code>同一 Topic 的 Type 必须相同</code>
+            <code>[TACT-E1005]</code>
             。练习结束后恢复错误版本，保留诊断测试。
           </p>
           <h2 id="debug">排错提示</h2>
-          <p>先看 check_application 的静态断言，再看模板展开。只改变量名不会改变载荷类型。</p>
+          <p>先看 System 实例化时给出的 TACT-E1005，再看模板展开。只改变量名不会改变载荷类型。</p>
         </article>
         <footer>
           <a href="Tutorial28.html">

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 from pathlib import Path
 
@@ -50,6 +51,8 @@ LESSONS = [
     "debugging/33_init_order",
     "debugging/34_shutdown",
     "debugging/35_isolation",
+    "debugging/36_run_budget",
+    "debugging/37_delivery",
 ]
 
 KEYWORDS = [
@@ -186,12 +189,21 @@ def write_guide_page(name: str, title: str, md_path: Path) -> None:
 def patch_search() -> None:
     index = API / "search-index.js"
     text = index.read_text()
-    extra = (
-        "Listen InitBus initParam ParamReader 2.0.0 GlobalRead LocalRW "
-        "TACT-E1005 TACT-E1002 TACT-E6001 TACT-W2004 doctor"
-    )
-    if "InitBus" not in text:
-        text = text.replace("sections = [", f'sections = [\n  ["Changelog.html", "版本日志", "{extra}"],\n', 1)
+    header, data = text.split("const sections = ", 1)
+    sections = json.loads(data.strip().rstrip(";"))
+    sections = [row for row in sections if not row[0].startswith(("Tutorial", "Diagnostics.html"))]
+    for page in sorted(API.glob("Tutorial*.html")):
+        markup = page.read_text()
+        title = re.search(r"<h1>(.*?)</h1>", markup).group(1)
+        article = re.search(r"<article>(.*?)</article>", markup, re.S).group(1)
+        article = CODE_RE.sub("", article)
+        plain = html.unescape(re.sub(r"<[^>]+>", " ", article))
+        sections.append([page.name, title, " ".join(plain.split())])
+    for item in json.loads((ROOT / "tact/tools/diag_catalog.json").read_text()):
+        code = item["code"]
+        sections.append(["Diagnostics.html#" + code, code + " " + item["title"], item["hint"]])
+    text = header + "const sections = " + json.dumps(sections, ensure_ascii=False, indent=2) + ";\n"
+    text = text.replace("35 节中文教程", "37 节中文教程").replace("29–35", "29–37")
     index.write_text(text)
 
 

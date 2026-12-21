@@ -59,7 +59,9 @@ class TypedOutPort : public IPort<Type, Topic>
 
   /// 从左值拷进槽。会拷 `Type`，请改 `std::move` 或 `DataHandle`。
   /// @param value 本拍载荷
-  [[deprecated("send 拷贝了 T，请 std::move 或送 DataHandle")]]
+#if !defined(TACT_DIAGNOSTICS_OFF)
+  [[deprecated("[TACT-W1001] send 拷贝了 T，请 std::move 或送 DataHandle")]]
+#endif
   void send(const Type & value)
   {
     publish(DataHandle<Type>(Type(value)));

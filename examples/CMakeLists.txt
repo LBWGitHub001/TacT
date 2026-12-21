@@ -57,3 +57,16 @@ tact_lesson(debugging/32_missing tact "missing=1 recovered=15")
 tact_lesson(debugging/33_init_order tact "rejected=1")
 tact_lesson(debugging/34_shutdown tact "idle_calls=0")
 tact_lesson(debugging/35_isolation tact "first=")
+tact_lesson(debugging/36_run_budget tact "processed=4")
+tact_lesson(debugging/37_delivery tact "confirmed=4")
+
+if(TACT_BUILD_TESTS AND TACT_DIAGNOSTICS STREQUAL "DEBUG")
+  foreach(pair IN ITEMS "36_run_budget;W2002" "37_delivery;W2005")
+    list(GET pair 0 lesson)
+    list(GET pair 1 warning)
+    add_test(NAME warning_${warning}
+      COMMAND "${CMAKE_COMMAND}" "-DPROGRAM=$<TARGET_FILE:lesson_${lesson}>"
+        "-DWARNING=TACT-${warning}" -P "${PROJECT_SOURCE_DIR}/cmake/CheckWarning.cmake")
+    set_tests_properties(warning_${warning} PROPERTIES TIMEOUT 15)
+  endforeach()
+endif()

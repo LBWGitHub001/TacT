@@ -79,7 +79,7 @@ struct FrameSource : tact::Module<Host, tact::Timer<475>,
 };
 
 /// 用设备回调驱动可独立关闭的录像分支。
-struct Application : Host
+struct Application : tact::System<Camera, Split, Preview, Recorder, FrameSource>
 {
   Camera camera{*this};
   Split split{*this};
@@ -88,7 +88,6 @@ struct Application : Host
   FrameSource driver{*this, camera, split};
 };
 
-static_assert(tact::check_application<Camera, FrameSource, Split, Preview, Recorder>());
 } // namespace lesson_23_camera
 
 #endif // TACT_EXAMPLES_23_CAMERA_APPLICATION_HPP

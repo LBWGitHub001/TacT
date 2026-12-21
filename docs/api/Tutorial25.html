@@ -131,15 +131,14 @@
     }
   }
 };
-<span class="hljs-keyword">using</span> State = tact::LocalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;TrackCount&quot;</span>&gt;&gt;;
 <span class="hljs-keyword">struct</span> Tracker;
 <span class="hljs-comment">/// 过程与所属模块访问同一局部槽。</span>
 <span class="hljs-keyword">struct</span> Count : tact::Process&lt;Tracker&gt;
 {
   <span class="hljs-keyword">using</span> Process::Process;
-  State * state = <span class="hljs-keyword">nullptr</span>;
+  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;TrackCount&quot;</span>&gt; state;
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(state); }
-  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { state-&gt;put(state-&gt;get_or(0) + 1); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { state.put(state.get_or(0) + 1); }
 };
 
 <span class="hljs-comment">/// 连续两帧可见才确认目标，丢失时清零。</span>
@@ -147,7 +146,7 @@
                               tact::InPort&lt;<span class="hljs-keyword">bool</span>, <span class="hljs-string">&quot;TargetVisible&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  State * state = <span class="hljs-keyword">nullptr</span>;
+  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;TrackCount&quot;</span>&gt; state;
   Count count{*<span class="hljs-keyword">this</span>};
   <span class="hljs-keyword">bool</span> locked = <span class="hljs-keyword">false</span>;
   <span class="hljs-keyword">bool</span> valid = <span class="hljs-keyword">true</span>;
@@ -164,10 +163,10 @@
       }
       <span class="hljs-keyword">else</span>
       {
-        state-&gt;put(0);
+        state.put(0);
       }
       <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> previous = locked;
-      locked = state-&gt;value() &gt;= 2;
+      locked = state.value() &gt;= 2;
       <span class="hljs-keyword">if</span> (++received % 3 == 0)
       {
         std::cout &lt;&lt; <span class="hljs-string">&quot;locked=&quot;</span> &lt;&lt; previous &lt;&lt; <span class="hljs-string">&quot; after_loss=&quot;</span> &lt;&lt; locked &lt;&lt; std::endl;
@@ -193,7 +192,7 @@
 };
 
 <span class="hljs-comment">/// 用局部状态记录连续命中，模拟丢失后的复位。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Detector, Tracker, Replay&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Detector detector{*<span class="hljs-keyword">this</span>};
@@ -201,7 +200,6 @@
   Replay driver{*<span class="hljs-keyword">this</span>, camera};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Detector, Tracker&gt;());
 } <span class="hljs-comment">// namespace lesson_25_tracking</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP</span>

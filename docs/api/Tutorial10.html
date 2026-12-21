@@ -108,19 +108,18 @@
 {
 <span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
 
-<span class="hljs-keyword">using</span> Pose = tact::GlobalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;;
 <span class="hljs-comment">/// 在消费者运行之前写入安全初值。</span>
 <span class="hljs-keyword">struct</span> Home : tact::Initial&lt;Host&gt;
 {
   <span class="hljs-keyword">using</span> Initial::Initial;
-  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { <span class="hljs-keyword">this</span>-&gt;init_memory&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;(8); }
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { init_memory&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;(8); }
 };
 
 <span class="hljs-comment">/// 只读访问姿态，缺失时保持无效标志。</span>
 <span class="hljs-keyword">struct</span> Aim : tact::Module&lt;Host, tact::Timer&lt;1000&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  Pose::ReadOnly yaw;
+  tact::GlobalRead&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
   <span class="hljs-keyword">int</span> target = 8;
   <span class="hljs-keyword">int</span> error = 0;
   <span class="hljs-keyword">int</span> result = -1;
@@ -139,7 +138,7 @@
 };
 
 <span class="hljs-comment">/// 在 init 阶段准备共享姿态。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Home, Aim&gt;
 {
   Home home{*<span class="hljs-keyword">this</span>};
   Aim aim{*<span class="hljs-keyword">this</span>};

@@ -77,7 +77,7 @@
             />
           </a>
           <ol>
-            <li>核对 Tracker 和 Count 的 CREATE_LOCAL_BUS。两处使用相同载荷、主题和宿主。</li>
+            <li>核对 Tracker 和 Count 的 InitBus(state)。两处使用相同载荷、主题和宿主。</li>
             <li>第一拍通过 get_or 取得初值 0，第二拍读取上次写入的 1。第 20 拍由模块读回 20。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
@@ -93,7 +93,7 @@
   <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.tracker.limit = 2;
   app.init();
   app.spin();
-  <span class="hljs-keyword">return</span> app.tracker.state-&gt;value() == app.tracker.limit ? 0 : 1;
+  <span class="hljs-keyword">return</span> app.tracker.state.value() == app.tracker.limit ? 0 : 1;
 }
 </code></pre>
           <h3>组件定义 · <code>application.hpp</code></h3>
@@ -108,35 +108,34 @@
 {
 <span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
 
-<span class="hljs-keyword">using</span> State = tact::LocalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;TrackCount&quot;</span>&gt;&gt;;
 <span class="hljs-keyword">struct</span> Tracker;
 <span class="hljs-comment">/// 过程与所属模块访问同一局部槽。</span>
 <span class="hljs-keyword">struct</span> Count : tact::Process&lt;Tracker&gt;
 {
   <span class="hljs-keyword">using</span> Process::Process;
-  State * state = <span class="hljs-keyword">nullptr</span>;
+  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;TrackCount&quot;</span>&gt; state;
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(state); }
-  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { state-&gt;put(state-&gt;get_or(0) + 1); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { state.put(state.get_or(0) + 1); }
 };
 
 <span class="hljs-comment">/// 局部槽的生命周期由本模块管理。</span>
 <span class="hljs-keyword">struct</span> Tracker : tact::Module&lt;Host, tact::Timer&lt;500&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  State * state = <span class="hljs-keyword">nullptr</span>;
+  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;TrackCount&quot;</span>&gt; state;
   Count count{*<span class="hljs-keyword">this</span>};
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(state); }
   <span class="hljs-keyword">int</span> limit = 20;
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
     count.run();
-    std::cout &lt;&lt; <span class="hljs-string">&quot;count=&quot;</span> &lt;&lt; state-&gt;value() &lt;&lt; std::endl;
-    <span class="hljs-keyword">if</span> (state-&gt;value() == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+    std::cout &lt;&lt; <span class="hljs-string">&quot;count=&quot;</span> &lt;&lt; state.value() &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (state.value() == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
   }
 };
 
 <span class="hljs-comment">/// 让过程更新模块持有的局部计数。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Tracker&gt;
 {
   Tracker tracker{*<span class="hljs-keyword">this</span>};
 };

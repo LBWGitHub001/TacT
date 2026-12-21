@@ -11,12 +11,11 @@ namespace lesson_28_auto_aim
 {
 using Host = tact::Application<>;
 
-using Pose = tact::GlobalBus<int, tact::Topic<"GimbalYaw">>;
 /// 在消费者运行之前写入安全初值。
 struct Home : tact::Initial<Host>
 {
   using Initial::Initial;
-  void init() override { this->init_memory<int, tact::Topic<"GimbalYaw">>(8); }
+  void init() override { init_memory<int, "GimbalYaw">(8); }
 };
 
 /// 帧号贯穿设备、检测和下行指令，缺失的观测不复用上帧。
@@ -36,13 +35,13 @@ struct Command
 struct Camera : tact::Device<Host, tact::OutPort<Frame, "RawFrame">>
 {
   using Device::Device;
-  Pose * yaw = nullptr;
+  tact::GlobalWrite<int, "GimbalYaw"> yaw;
   void init() override { InitBus(yaw); }
   /// @param frame 图像观测
   /// @param angle 对应姿态，空值模拟传感器丢包
   void replay(Frame frame, std::optional<int> angle)
   {
-    if (angle) yaw->put(tact::Timestamp{frame.id}, *angle);
+    if (angle) yaw.put(tact::Timestamp{frame.id}, *angle);
     send<"RawFrame">(std::move(frame));
   }
 };
@@ -51,7 +50,7 @@ struct Detector;
 struct Solver : tact::Process<Detector>
 {
   using Process::Process;
-  Pose::ReadOnly yaw;
+  tact::GlobalRead<int, "GimbalYaw"> yaw;
   void init() override { InitBus(yaw); }
   /// @return 模拟偏移，姿态或观测缺失时返回空。
   std::optional<int> solve(const Frame & frame)
@@ -156,7 +155,7 @@ struct Replay : tact::Module<Host, tact::Timer<250>>
 };
 
 /// 组合设备、初始化、同步过程、两级总线与下行指令。
-struct Application : Host
+struct Application : tact::System<Home, Camera, Detector, UartSink, Replay>
 {
   Home home{*this};
   Camera camera{*this};
@@ -165,7 +164,6 @@ struct Application : Host
   Replay driver{*this, camera};
 };
 
-static_assert(tact::check_application<Camera, Detector, UartSink>());
 } // namespace lesson_28_auto_aim
 
 #endif // TACT_EXAMPLES_28_AUTO_AIM_APPLICATION_HPP

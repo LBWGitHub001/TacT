@@ -39,20 +39,20 @@ struct Receiver : tact::Module<Host, tact::Timer<1000>, tact::InPort<int, "RawFr
       return;
     }
     result = *input;
-    std::cout << "latest=" << result << " skipped=" << result - previous - 1 << std::endl;
+    const int skipped = previous == 0 ? 0 : result - previous - 1;
+    std::cout << "latest=" << result << " skipped=" << skipped << std::endl;
     previous = result;
     if (++reads == limit) this->parent().request_stop();
   }
 };
 
 /// 采集周期比读取周期短，消费者只看最新帧。
-struct Application : Host
+struct Application : tact::System<Camera, Receiver>
 {
   Camera camera{*this};
   Receiver receiver{*this};
 };
 
-static_assert(tact::check_application<Camera, Receiver>());
 } // namespace lesson_31_slow_consumer
 
 #endif // TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP

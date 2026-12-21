@@ -38,6 +38,7 @@ class Application : public Plugin<
   /// @throws std::logic_error 已注册的 Topic 缺少对端
   void init() override
   {
+    validate_assembly();
     this->validate_wires();
     this->init_tree();
   }
@@ -49,6 +50,7 @@ class Application : public Plugin<
   /// 结构图导出不要定义该宏，以免改进程信号掩码。
   void spin() override
   {
+    validate_assembly();
 #ifdef TACT_RUNTIME
     exiter_.listen(*this);
     try {
@@ -63,8 +65,10 @@ class Application : public Plugin<
 #endif
   }
 
-#ifdef TACT_RUNTIME
  private:
+  virtual void validate_assembly() const {}
+
+#ifdef TACT_RUNTIME
   Exiter exiter_;
 #endif
 };

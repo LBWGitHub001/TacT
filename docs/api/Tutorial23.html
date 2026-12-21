@@ -181,7 +181,7 @@
 };
 
 <span class="hljs-comment">/// 用设备回调驱动可独立关闭的录像分支。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Split, Preview, Recorder, FrameSource&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Split split{*<span class="hljs-keyword">this</span>};
@@ -190,7 +190,6 @@
   FrameSource driver{*<span class="hljs-keyword">this</span>, camera, split};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, FrameSource, Split, Preview, Recorder&gt;());
 } <span class="hljs-comment">// namespace lesson_23_camera</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_23_CAMERA_APPLICATION_HPP</span>

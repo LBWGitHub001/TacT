@@ -43,14 +43,13 @@ struct SimulatedSdk : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 由外部线程向等待输入的模块连续交付帧号。
-struct Application : Host
+struct Application : tact::System<Camera, Receiver, SimulatedSdk>
 {
   Camera camera{*this};
   Receiver receiver{*this};
   SimulatedSdk driver{*this, camera};
 };
 
-static_assert(tact::check_application<Camera, Receiver>());
 } // namespace lesson_18_device
 
 #endif // TACT_EXAMPLES_18_DEVICE_APPLICATION_HPP

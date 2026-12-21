@@ -78,7 +78,7 @@
           </a>
           <ol>
             <li>将 SDK 回调适配成 Camera::on_frame，设备只向 RawFrame 发送帧号。</li>
-            <li>通过 spin 启动模拟设备和接收模块。设备回调在定时模块线程执行，接收端由 InputTrigger 唤醒。</li>
+            <li>通过 spin 启动模拟设备和接收模块。设备回调在定时模块线程执行，接收端由 Listen 唤醒。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
           <p>SimulatedSdk 每秒调用一次设备回调。Camera 发布 RawFrame，Receiver 在自己的线程中等待输入。</p>
@@ -142,14 +142,13 @@
 };
 
 <span class="hljs-comment">/// 由外部线程向等待输入的模块连续交付帧号。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Receiver, SimulatedSdk&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Receiver receiver{*<span class="hljs-keyword">this</span>};
   SimulatedSdk driver{*<span class="hljs-keyword">this</span>, camera};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Receiver&gt;());
 } <span class="hljs-comment">// namespace lesson_18_device</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_18_DEVICE_APPLICATION_HPP</span>

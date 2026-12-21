@@ -7,6 +7,8 @@
 #include "tact/core/diag/format.hpp"
 #include "tact/core/diag/runtime_stats.hpp"
 #include "tact/memory/memory.hpp"
+#include "tact/trigger/input_trigger.hpp"
+#include "tact/trigger/timer.hpp"
 
 TEST(Diagnostics, CatalogHasSixtyEightEntries)
 {
@@ -110,4 +112,111 @@ TEST(Diagnostics, WorkerExceptionIsRethrown)
   Boom boom(host);
   host.init();
   EXPECT_THROW(host.spin(), std::runtime_error);
+}
+
+
+namespace
+{
+struct Ping : tact::Module<Host, tact::Listen<"Pong">, tact::InPort<int, "Pong">,
+                           tact::OutPort<int, "Ping">>
+{
+  using Module::Module;
+  static constexpr bool initial_event = true;
+  bool seed = false;
+  void init() override { if (seed) send<"Ping">(1); }
+};
+
+struct Pong : tact::Module<Host, tact::Listen<"Ping">, tact::InPort<int, "Ping">,
+                           tact::OutPort<int, "Pong">>
+{
+  using Module::Module;
+};
+
+TEST(Diagnostics, ActualCycleNeedsRealSeed)
+{
+  static_assert(tact::check_application<Ping, Pong>());
+  Host app;
+  Ping a(app);
+  Pong b(app);
+  try {
+    app.init();
+    FAIL() << "unseeded cycle accepted";
+  } catch (const std::logic_error & e) {
+    EXPECT_NE(std::string(e.what()).find("TACT-E6001"), std::string::npos);
+  }
+}
+
+TEST(Diagnostics, InitialSendBreaksCycle)
+{
+  Host app;
+  Ping a(app);
+  Pong b(app);
+  a.seed = true;
+  app.init();
+  ASSERT_NE(b.get<"Ping">(), nullptr);
+  EXPECT_EQ(*b.get<"Ping">(), 1);
+}
+
+TEST(Diagnostics, ExternalSourceIsUnverified)
+{
+  Host app;
+  Ping a(app);
+  Pong b(app);
+  a.external_event_source = true;
+  app.init();
+  EXPECT_TRUE(app.startup_unverified());
+}
+
+TEST(Diagnostics, TimerBudgetAndExemption)
+{
+  using namespace std::chrono_literals;
+  Host app;
+  tact::Module<Host, tact::Timer<1>> timer(app);
+  app.diagnostics.min_period = 2ms;
+  app.diagnostics.escalate.insert(tact::diag::W1004);
+#if defined(TACT_DIAGNOSTICS_STRICT)
+  EXPECT_THROW(app.init(), std::logic_error);
+#elif defined(TACT_DIAGNOSTICS_OFF)
+  EXPECT_NO_THROW(app.init());
+#else
+  testing::internal::CaptureStderr();
+  app.init();
+  EXPECT_NE(testing::internal::GetCapturedStderr().find("TACT-W1004"), std::string::npos);
+#endif
+  Host other;
+  tact::Module<Host, tact::Timer<1>> exempt(other);
+  other.diagnostics.min_period = 2ms;
+  exempt.diagnostics.suppress.insert(tact::diag::W1004);
+  EXPECT_NO_THROW(other.init());
+}
+}  // namespace
+
+TEST(Diagnostics, ThreadCountAndShutdownBudgets)
+{
+  using namespace std::chrono_literals;
+  struct SlowExit : tact::Module<Host, tact::Timer<1>>
+  {
+    using Module::Module;
+    void run() override
+    {
+      parent().request_stop();
+      std::this_thread::sleep_for(100ms);
+    }
+  };
+  Host app;
+  SlowExit worker(app);
+  tact::Module<Host, tact::Timer<1000>> idle(app);
+  app.diagnostics.max_threads = 1;
+  app.diagnostics.shutdown_budget = 2ms;
+  app.diagnostics.escalate.insert(tact::diag::W2002);
+  testing::internal::CaptureStderr();
+  app.init();
+  app.spin();
+  const auto log = testing::internal::GetCapturedStderr();
+#if defined(TACT_DIAGNOSTICS_OFF)
+  EXPECT_TRUE(log.empty());
+#else
+  EXPECT_NE(log.find("TACT-W1006"), std::string::npos);
+  EXPECT_NE(log.find("TACT-W2009"), std::string::npos);
+#endif
 }

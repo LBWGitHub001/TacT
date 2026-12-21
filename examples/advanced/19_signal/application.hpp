@@ -32,7 +32,7 @@ struct PulseSource : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 让一次通知触发一次复位。
-struct Application : Host
+struct Application : tact::System<Reset, PulseSource>
 {
   Reset reset{*this};
   PulseSource driver{*this, reset};

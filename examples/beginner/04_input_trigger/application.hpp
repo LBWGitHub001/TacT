@@ -36,13 +36,12 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawSample">,
 };
 
 /// 让接收线程等待新样本。
-struct Application : Host
+struct Application : tact::System<Source, Receiver>
 {
   Source source{*this};
   Receiver receiver{*this};
 };
 
-static_assert(tact::check_application<Source, Receiver>());
 } // namespace lesson_04_input_trigger
 
 #endif // TACT_EXAMPLES_04_INPUT_TRIGGER_APPLICATION_HPP

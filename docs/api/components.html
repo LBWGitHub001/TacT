@@ -212,8 +212,7 @@
               <strong>不</strong>
               手写
               <code>connect()</code>
-              ：PortBank 按 Topic 把唯一 Out 与唯一 In 配成 Wire。派生 App 里
-              <code>static_assert(check_application&lt;带 PortsTuple 的组件...&gt;())</code>
+              ：PortBank 按 Topic 把唯一 Out 与唯一 In 配成 Wire。应用根继承 <code>tact::System&lt;直接子组件...&gt;</code>
             </li>
             <li>
               一拍跑整棵树：
@@ -227,16 +226,15 @@
               内部调用
             </li>
           </ul>
-          <pre><code><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Application</span> : tact::Application&lt;&gt; {
-  CameraModule camera;
-  DetectorModule detector;
-  RecorderModule recorder;
-  <span class="hljs-built_in">Application</span>();
+          <h3 id="system">System 统一检查</h3>
+          <p>System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。</p>
+          <p><a href="Tutorial24.html">第 24 课</a>中的 Imu 负责驱动相机回调。删除声明中的 Imu 并保留 driver 成员，程序会在初始化时拒绝额外实例。</p>
+          <pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Fusion, Imu&gt;
+{
+  Camera camera{*<span class="hljs-keyword">this</span>};
+  Fusion fusion{*<span class="hljs-keyword">this</span>};
+  Imu driver{*<span class="hljs-keyword">this</span>, camera};
 };
-
-<span class="hljs-keyword">static_assert</span>(
-  tact::<span class="hljs-built_in">check_application</span>&lt;CameraModule, DetectorModule, RecorderModule&gt;(),
-  <span class="hljs-string">"端口必须 1-1"</span>);
 </code></pre>
           <p>
             Port 的 Wire 不走构造参数，也不走进程级表。用户不写

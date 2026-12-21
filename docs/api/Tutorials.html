@@ -58,7 +58,7 @@
           <a href="Tutorials.html">分级教程</a>
         </div>
         <h1>分级教程</h1>
-        <p class="intro">35 节独立实验，从第一拍到完整自瞄回放。</p>
+        <p class="intro">37 节独立实验，从第一拍到多线程性能诊断。</p>
         <article>
           <div class="lead">
             <a href="Tutorial01.html">从第一拍开始 →</a>
@@ -66,7 +66,7 @@
             <a href="Guideline.html">系统设计手册</a>
           </div>
           <p>
-            各课调用 <code>init()</code> 后进入 <code>spin()</code>。<code>Timer</code> 驱动周期任务，<code>InputTrigger</code> 在新数据到达时唤醒下游。模块请求停机后，框架回收工作线程。第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序默认持续运行约 10 秒，期间输出状态并校验结果。加上 --fast 可减少运行拍数，触发周期保持不变。修改实验数据后，原验收条件可能返回非零，请同时核对预期。
+            各课调用 <code>init()</code> 后进入 <code>spin()</code>。<code>Timer</code> 驱动周期任务，<code>Listen</code> 在新数据到达时唤醒下游。模块请求停机后，框架回收工作线程。第一次使用时，先在仓库根目录配置一次。各课均可单独构建。普通课程使用模拟输入，程序默认持续运行约 10 秒，期间输出状态并校验结果。加上 --fast 可减少运行拍数，触发周期保持不变。修改实验数据后，原验收条件可能返回非零，请同时核对预期。
           </p>
           <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
 cmake --build build --target lesson_01_hello
@@ -240,6 +240,14 @@ cmake --build build --target lesson_01_hello
             <a class="card" href="Tutorial35.html">
               <strong>35 验证应用实例隔离</strong>
               <span>用相同 Topic 的两个装配实例验证独立接线和状态。</span>
+            </a>
+            <a class="card" href="Tutorial36.html">
+              <strong>36 定位连续执行超时</strong>
+              <span>用同一组帧比较正常处理和连续超时，观察告警何时触发。</span>
+            </a>
+            <a class="card" href="Tutorial37.html">
+              <strong>37 查找可靠交付的等待点</strong>
+              <span>让发送端等一次迟到的确认，观察告警与消息交付的先后顺序。</span>
             </a>
           </div>
         </article>

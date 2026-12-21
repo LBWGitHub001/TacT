@@ -9,7 +9,6 @@ namespace lesson_24_fusion
 {
 using Host = tact::Application<>;
 
-using Pose = tact::GlobalBus<int, tact::Topic<"GimbalYaw">>;
 /// 由调用方提交模拟相机帧号，Device 本身不开线程。
 struct Camera : tact::Device<Host, tact::OutPort<int, "RawFrame">>
 {
@@ -23,7 +22,7 @@ struct Fusion : tact::Module<Host, tact::Listen<"RawFrame">,
                              tact::InPort<int, "RawFrame">>
 {
   using Module::Module;
-  Pose::ReadOnly yaw;
+  tact::GlobalRead<int, "GimbalYaw"> yaw;
   int matched = -1;
   int misses = 0;
   int received = 0;
@@ -55,7 +54,7 @@ struct Imu : tact::Module<Host, tact::Timer<500>>
   Imu(Host & host, Camera & camera) : Module(host), camera(camera) {}
 
   Camera & camera;
-  Pose * yaw = nullptr;
+  tact::GlobalWrite<int, "GimbalYaw"> yaw;
   int time = 10;
   bool aligned = true;
   void init() override { InitBus(yaw); }
@@ -63,8 +62,8 @@ struct Imu : tact::Module<Host, tact::Timer<500>>
   {
     if (aligned)
     {
-      yaw->put(tact::Timestamp{time}, time + 2);
-      yaw->put(tact::Timestamp{time + 10}, time + 14);
+      yaw.put(tact::Timestamp{time}, time + 2);
+      yaw.put(tact::Timestamp{time + 10}, time + 14);
       camera.on_frame(time);
     }
     else
@@ -77,14 +76,13 @@ struct Imu : tact::Module<Host, tact::Timer<500>>
 };
 
 /// 回放一帧命中和一帧缺失的姿态数据。
-struct Application : Host
+struct Application : tact::System<Camera, Fusion, Imu>
 {
   Camera camera{*this};
   Fusion fusion{*this};
   Imu driver{*this, camera};
 };
 
-static_assert(tact::check_application<Camera, Fusion>());
 } // namespace lesson_24_fusion
 
 #endif // TACT_EXAMPLES_24_FUSION_APPLICATION_HPP

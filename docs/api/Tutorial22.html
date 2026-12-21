@@ -163,7 +163,7 @@
 };
 
 <span class="hljs-comment">/// 参数快照发布后再发送版本号，唤醒读者。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;tact::Parameter&lt;Host&gt;, Update, Monitor&gt;
 {
   tact::Parameter&lt;Host&gt; parameters{*<span class="hljs-keyword">this</span>, <span class="hljs-string">&quot;gain: 3\n&quot;</span>};
   Update update{*<span class="hljs-keyword">this</span>, parameters};

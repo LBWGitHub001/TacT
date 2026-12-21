@@ -143,3 +143,40 @@ TEST(Parameter, ViewShowsModuleAndTableBus)
   EXPECT_NE(view.find("ParamTopic"), std::string::npos);
   EXPECT_NE(view.find("\"thread\""), std::string::npos);
 }
+
+TEST(Parameter, ReaderAndSchemaDiagnostics)
+{
+  const auto expect_code = [](const char * code, auto action) {
+    try {
+      action();
+      FAIL() << "expected " << code;
+    } catch (const std::runtime_error & e) {
+      EXPECT_NE(std::string(e.what()).find(code), std::string::npos);
+    }
+  };
+  tact::ParamReader reader;
+  expect_code("TACT-E5004", [&] { reader.get_or<int>("x", 1); });
+  tact::Application<> empty;
+  tact::Module<tact::Application<>, tact::SelfTrigger> owner(empty);
+  owner.initParam(reader);
+  try {
+    reader.value();
+    FAIL() << "empty provider accepted";
+  } catch (const std::logic_error & e) {
+    EXPECT_NE(std::string(e.what()).find("TACT-E5005"), std::string::npos);
+  }
+  Host app(kYaml);
+  Reader module(app);
+  module.initParam(reader);
+  app.init();
+  EXPECT_EQ(reader.get_or<int>("absent", 9), 9);
+  expect_code("TACT-E5002", [&] { reader.get<int>("absent"); });
+  expect_code("TACT-E5003", [&] { reader.get_or<double>("roi.x", 0.0); });
+  tact::ParamSchema schema;
+  schema.require_int("roi.x").require_double("ekf.m_ax", 0, 15);
+  schema.apply(reader.value());
+  expect_code("TACT-E5007", [&] { schema.require_double("roi.x", 0, 10); });
+  expect_code("TACT-E5006", [&] {
+    tact::ParamSchema{}.require_double("ekf.m_ax", 0, 1).apply(reader.value());
+  });
+}

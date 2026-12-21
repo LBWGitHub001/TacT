@@ -5,6 +5,7 @@ struct Dummy : tact::Application<>
 
 struct Svc : tact::Module<Dummy, tact::SelfTrigger, tact::ResponsePort<int, "Ack">>
 {
+  using Module::Module;
   void go() { this->send<"Ack">(1); }
 };
 

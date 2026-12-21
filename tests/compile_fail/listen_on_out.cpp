@@ -5,7 +5,9 @@ struct Dummy : tact::Application<>
 {};
 
 struct Bad : tact::Module<Dummy, tact::Listen<"Raw">, tact::OutPort<int, "Raw">>
-{};
+{
+  using Module::Module;
+};
 
 int main()
 {

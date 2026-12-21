@@ -80,6 +80,7 @@
             <li>每轮先运行 Imu，首轮写入时间键 10 和 20，下一轮两个键均增加 20。</li>
             <li>首轮回放时间键 10 和 11。第一帧取到 12，第二帧没有精确匹配，计数增加一次。</li>
           </ol>
+          <p><code>System&lt;Camera, Fusion, Imu&gt;</code> 包含全部三个直接组件。Imu 没有端口，仍由系统核对。只从列表里删去 Imu，保留 driver 成员，观察 init 如何拦截漏报的驱动。</p>
           <h2 id="example-code">完整示例代码</h2>
           <p>Imu 每 500 毫秒调用一次相机回调。Fusion 由 RawFrame 唤醒，按帧号检索姿态，每两帧报告一次匹配值和累计缺失次数。</p>
           <h3>运行入口 · <code>main.cpp</code></h3>
@@ -108,7 +109,6 @@
 {
 <span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
 
-<span class="hljs-keyword">using</span> Pose = tact::GlobalBus&lt;<span class="hljs-keyword">int</span>, tact::Topic&lt;<span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;&gt;;
 <span class="hljs-comment">/// 由调用方提交模拟相机帧号，Device 本身不开线程。</span>
 <span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
 {
@@ -122,7 +122,7 @@
                              tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  Pose::ReadOnly yaw;
+  tact::GlobalRead&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
   <span class="hljs-keyword">int</span> matched = -1;
   <span class="hljs-keyword">int</span> misses = 0;
   <span class="hljs-keyword">int</span> received = 0;
@@ -154,7 +154,7 @@
   Imu(Host &amp; host, Camera &amp; camera) : Module(host), camera(camera) {}
 
   Camera &amp; camera;
-  Pose * yaw = <span class="hljs-keyword">nullptr</span>;
+  tact::GlobalWrite&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
   <span class="hljs-keyword">int</span> time = 10;
   <span class="hljs-keyword">bool</span> aligned = <span class="hljs-keyword">true</span>;
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
@@ -162,8 +162,8 @@
   {
     <span class="hljs-keyword">if</span> (aligned)
     {
-      yaw-&gt;put(tact::Timestamp{time}, time + 2);
-      yaw-&gt;put(tact::Timestamp{time + 10}, time + 14);
+      yaw.put(tact::Timestamp{time}, time + 2);
+      yaw.put(tact::Timestamp{time + 10}, time + 14);
       camera.on_frame(time);
     }
     <span class="hljs-keyword">else</span>
@@ -176,14 +176,13 @@
 };
 
 <span class="hljs-comment">/// 回放一帧命中和一帧缺失的姿态数据。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Fusion, Imu&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Fusion fusion{*<span class="hljs-keyword">this</span>};
   Imu driver{*<span class="hljs-keyword">this</span>, camera};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Fusion&gt;());
 } <span class="hljs-comment">// namespace lesson_24_fusion</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_24_FUSION_APPLICATION_HPP</span>

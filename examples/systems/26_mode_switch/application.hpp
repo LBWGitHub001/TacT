@@ -105,7 +105,7 @@ struct ModeSource
 };
 
 /// 同步切换帧分发掩码与指令选择索引。
-struct Application : Host
+struct Application : tact::System<Split, Aim, Buff, Select, Receiver, ModeSource>
 {
   Split split{*this};
   Aim aim{*this};
@@ -115,7 +115,6 @@ struct Application : Host
   ModeSource driver{*this, split, aim, buff, select};
 };
 
-static_assert(tact::check_application<ModeSource, Split, Aim, Buff, Select, Receiver>());
 } // namespace lesson_26_mode_switch
 
 #endif // TACT_EXAMPLES_26_MODE_SWITCH_APPLICATION_HPP

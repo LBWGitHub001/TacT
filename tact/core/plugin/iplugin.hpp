@@ -12,9 +12,12 @@
 #include <string>
 #include <thread>
 #include <typeinfo>
+#include <typeindex>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include "tact/core/diag/policy.hpp"
 
 #if defined(__has_include)
 #if __has_include(<cxxabi.h>)
@@ -265,6 +268,11 @@ class IPlugin
   /// 不要在这里调 `run` / `spin`。递归由 `init_tree()` 做，覆盖时不必调基类。
   virtual void init() {}
 
+  /// Project budgets at the root. Individual nodes may suppress a warning locally.
+  diag::Policy diagnostics;
+  bool external_event_source = false;
+  bool startup_unverified() const { return startup_unverified_; }
+
   /// 串行初始化本节点及子树：先 `init()`，再按登记顺序递归 `children_`。
   ///
   /// 链顶走完后置 `inited_`。公开入口是 `Application::init()`（内部调本函数）。
@@ -282,6 +290,7 @@ class IPlugin
       child->init_tree();
     }
     if (parent_plugin_ == nullptr) {
+      validate_startup();
       inited_.store(true);
     }
   }
@@ -363,6 +372,27 @@ class IPlugin
   }
 
  protected:
+  /// Compare direct children by exact dynamic type and multiplicity, per application.
+  template <typename... Components>
+  void require_children() const
+  {
+    std::unordered_map<std::type_index, std::size_t> expected;
+    (++expected[typeid(Components)], ...);
+    for (const IPlugin * child : children_) {
+      auto & remaining = expected[typeid(*child)];
+      if (remaining == 0)
+        throw std::logic_error("System 存在未声明或多余的直接组件 " +
+                               plugin_detail::type_label(typeid(*child), true));
+      --remaining;
+    }
+    const auto check = [&](const std::type_info & type) {
+      if (expected.at(type) != 0)
+        throw std::logic_error("System 缺少直接组件 " + plugin_detail::type_label(type, true) +
+                               "，缺少数量 " + std::to_string(expected.at(type)));
+    };
+    (check(typeid(Components)), ...);
+  }
+
   IPlugin() = default;
 
   /// Application::spin 是否为本组件开框架线程。由是否混入 `enable_thread` 决定。
@@ -381,7 +411,66 @@ class IPlugin
   /// @return 静态角色名；空指针表示直接使用层级名，不影响调度或能力判断。
   virtual const char * view_role() const { return nullptr; }
 
-  /// Trigger 名。仅 Module 覆盖；其它层为空串。
+  /// 未收到首帧的驱动输入。
+  virtual const std::type_info * pending_input() const { return nullptr; }
+  virtual void check_budget(const diag::Policy &) const {}
+
+  const diag::Policy & project_policy() const
+  {
+    return parent_plugin_ ? parent_plugin_->project_policy() : diagnostics;
+  }
+
+  void report_warning(const diag::Policy & policy, const char * code, const char * reason) const
+  {
+    if (!diagnostics.suppress.contains(code))
+      diag::warn(policy, code, reason, plugin_detail::type_label(typeid(*this), true));
+  }
+
+  // Follow only the input that wakes each module. A seeded input breaks the chain.
+  void validate_startup()
+  {
+    startup_unverified_ = false;
+    if (!(diagnostics.max_skip_ratio >= 0 && diagnostics.max_skip_ratio <= 1) ||
+        diagnostics.min_consumes == 0 || diagnostics.run_budget.count() < 0 ||
+        diagnostics.min_period.count() < 0 || diagnostics.delivery_budget.count() < 0 ||
+        diagnostics.shutdown_budget.count() < 0)
+      throw std::invalid_argument("无效的 diagnostics 阈值");
+    std::vector<plugin_detail::PortInfo> ports;
+    gather_ports(ports);
+    std::unordered_map<std::string, const IPlugin *> writers;
+    for (const auto & p : ports)
+      if (p.is_out && p.topic) writers.emplace(p.topic->name(), p.node);
+
+    std::unordered_map<const IPlugin *, bool> done;
+    std::size_t threads = 0;
+    for (const IPlugin * child : children_) {
+      if (child->owns_thread()) ++threads;
+      std::vector<const IPlugin *> path;
+      const IPlugin * node = child;
+      while (node && !node->external_event_source) {
+        auto [it, fresh] = done.emplace(node, false);
+        if (!fresh) {
+          if (!it->second)
+            diag::fail(diag::E6001, "等待环没有首个事件，请用 Timer 或在 init 中发送首帧",
+                       plugin_detail::type_label(typeid(*node), true));
+          break;
+        }
+        path.push_back(node);
+        const auto * topic = node->pending_input();
+        if (!topic) break;
+        auto writer = writers.find(topic->name());
+        node = writer == writers.end() ? nullptr : writer->second;
+      }
+      if (node && node->external_event_source) startup_unverified_ = true;
+      for (auto * item : path) done[item] = true;
+    }
+#if !defined(TACT_DIAGNOSTICS_OFF)
+    if (diagnostics.max_threads && threads > diagnostics.max_threads)
+      report_warning(diagnostics, diag::W1006, "工作线程数超过 max_threads");
+    for (const auto * child : children_) child->check_budget(diagnostics);
+#endif
+  }
+
   virtual const char * trigger_name() const { return ""; }
 
   /// 把本组件的 In/Out Topic 追加到 `out`。默认没有端口。
@@ -468,19 +557,41 @@ class IPlugin
   {
     ensure_inited();
     std::vector<std::thread> threads;
-    IPlugin * root = this;
-    for (IPlugin * child : children_) {
-      if (child->owns_thread()) {
-        threads.emplace_back([child, root] {
+    std::size_t finished = 0;
+    try {
+      for (IPlugin * child : children_) {
+        if (!child->owns_thread()) continue;
+        threads.emplace_back([child, this, &finished] {
           try {
             child->spin();
           } catch (...) {
-            root->capture_worker_exception(std::current_exception());
+            capture_worker_exception(std::current_exception());
           }
+          {
+            std::lock_guard<std::mutex> lock(mu_);
+            ++finished;
+          }
+          cv_.notify_all();
         });
       }
+    } catch (...) {
+      capture_worker_exception(std::current_exception());
     }
     wait_until_stop();
+#if !defined(TACT_DIAGNOSTICS_OFF)
+    if (diagnostics.shutdown_budget.count() > 0) {
+      std::unique_lock<std::mutex> lock(mu_);
+      if (!cv_.wait_for(lock, diagnostics.shutdown_budget,
+                        [&] { return finished == threads.size(); })) {
+        lock.unlock();
+        try {
+          report_warning(diagnostics, diag::W2009, "停机后仍有工作线程未退出");
+        } catch (...) {
+          capture_worker_exception(std::current_exception());
+        }
+      }
+    }
+#endif
     for (std::thread & th : threads) {
       th.join();
     }
@@ -1024,6 +1135,7 @@ class IPlugin
   std::vector<plugin_detail::BusUse> bus_uses_;
   std::atomic<bool> inited_{false};
   std::atomic<bool> stop_{false};
+  bool startup_unverified_ = false;
   bool stop_complete_ = false;
   std::mutex mu_;
   std::condition_variable cv_;

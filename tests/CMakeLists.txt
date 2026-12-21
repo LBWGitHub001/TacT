@@ -252,3 +252,17 @@ if(Python3_Interpreter_FOUND)
       "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tact/tools/doctor.py" explain TACT-E1005)
   set_tests_properties(doctor_explain PROPERTIES PASS_REGULAR_EXPRESSION "TACT-E1005")
 endif()
+
+if(Python3_Interpreter_FOUND)
+  add_test(NAME doctor_invalid_inputs
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/doctor_test.py")
+endif()
+tact_compile_fail(router_enable_trigger compile_fail/router_enable_trigger.cpp "TACT-E3004")
+tact_compile_fail(initial_enable_thread compile_fail/initial_enable_thread.cpp "TACT-E3005")
+if(Python3_Interpreter_FOUND)
+  add_test(NAME tutorial_embedded_sources
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tutorial_sources_test.py")
+endif()
+
+tact_gtest(system_test unit/system_test.cpp)
+tact_compile_fail(system_cycle compile_fail/system_cycle.cpp "TACT-E6001")

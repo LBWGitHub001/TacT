@@ -36,7 +36,7 @@ struct Detector : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 由 Module 同步调用 Process。
-struct Application : Host
+struct Application : tact::System<Detector>
 {
   Detector detector{*this};
 };

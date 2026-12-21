@@ -10,9 +10,9 @@ cmake --build build --target lesson_01_hello
 ./build/examples/lesson_01_hello
 ```
 
-各课默认运行约 10 秒。入口调用 `init()` 和 `spin()`，框架为各 Module 启动线程。`Timer` 驱动周期任务，`InputTrigger` 在输入更新时唤醒下游。模块调用 `request_stop()` 后，框架回收线程。加 `--fast` 会减少拍数，保留触发周期。下表列出输出片段，多线程输出的先后次序可能不同。
+各课默认运行约 10 秒。入口调用 `init()` 和 `spin()`，框架为各 Module 启动线程。`Timer` 驱动周期任务，`Listen` 在输入更新时唤醒下游。模块调用 `request_stop()` 后，框架回收线程。加 `--fast` 会减少拍数，保留触发周期。下表列出输出片段，多线程输出的先后次序可能不同。
 
-普通课程由 `application.hpp` 装配系统，`main.cpp` 演示调度并校验结果。第 12、13、22 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
+普通课程在 `application.hpp` 中通过 `tact::System<...>` 声明全部直接组件，`main.cpp` 演示调度并校验结果。第 12、13、22 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
 
 ## 基础入门
 
@@ -73,3 +73,5 @@ cmake --build build --target lesson_01_hello
 | [33  诊断未初始化调用](../docs/api/Tutorial33.html) | [33_init_order](debugging/33_init_order/) | `rejected=1` |
 | [34  唤醒等待线程并退出](../docs/api/Tutorial34.html) | [34_shutdown](debugging/34_shutdown/) | `idle_calls=0` |
 | [35  验证应用实例隔离](../docs/api/Tutorial35.html) | [35_isolation](debugging/35_isolation/) | `first=` |
+| [36 定位连续执行超时](../docs/api/Tutorial36.html) | [36_run_budget](debugging/36_run_budget/) | `processed=4` |
+| [37 查找可靠交付的等待点](../docs/api/Tutorial37.html) | [37_delivery](debugging/37_delivery/) | `confirmed=4` |

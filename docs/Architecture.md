@@ -10,6 +10,10 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
 [诊断与错误码设计规范](Diagnostics.md)定义编译期契约、静态风险、启动校验和运行观测。完整装配描述是全应用检查的前提。尚未覆盖的依赖应明确标记为未验证。
 
+在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。
+
+System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。
+
 ## 组件
 
 **装配单位都是组件**：`IPlugin`，经 `Plugin<Parent, Layer, 能力...>` 打开一组能力。App / Module / Process / Initial / Router / Device 是同一类事物的不同层级，不是多套对象模型。定义见 [Axioms.md](Axioms.md)。
@@ -114,7 +118,7 @@ flowchart TB
 
 | 层 | 职责 |
 |----|------|
-| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Device / Router / Initial，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`init()` 串行走整树。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。派生 App 里写 `static_assert(check_application<带 PortsTuple 的组件...>())`。见 [Encapsulation.md](Encapsulation.md)。 |
+| Application | `Plugin<Highest, layer::Application, enable_memory<Global>, enable_bus<Application, Global>, enable_wire>`。组合各 Module / Device / Router / Initial，构造时全部收 `*this`。Port 登记到本实例 PortBank，不手写 `connect()`。`init()` 串行走整树。`spin_once` / `spin` / `struct_info` 在 IPlugin 上。应用根继承 `tact::System<直接子组件...>`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Module | `Module<Parent, Trig, Ports...>`。入口是无参 `run`。一律混 `enable_thread`。mixin 调用必须写 `this->Port::get<Topic>()` / `this->Port::send<Topic>()` / `this->Trigger::period()`；Bus 绑定用 `CREATE_GLOBAL_BUS(slot)`。见 [Encapsulation.md](Encapsulation.md)。 |
 | Trigger | Module 框架线程的停车位。`enable_trigger<Derived, Trig>` 只存在于 Module。契约：自触发、输入、信号触发；预设 `InputTrigger<Topic>` 听该 InPort。见 [Trigger.md](Trigger.md)、[Axioms.md](Axioms.md)。 |
 | enable_thread | 声明框架线程。只有 Module 可混入。`Application::spin()` 只给带此能力的直接子组件开线程并 join。见 [Thread.md](Thread.md)。 |

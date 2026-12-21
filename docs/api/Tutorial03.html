@@ -124,7 +124,7 @@
 };
 
 <span class="hljs-comment">/// 让 Timer 唤醒模块并定期报告拍数。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Metronome&gt;
 {
   Metronome clock{*<span class="hljs-keyword">this</span>};
 };

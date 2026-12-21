@@ -1,6 +1,6 @@
 # TACT
 
-[文档首页](docs/api/index.html) · [35 节教程](docs/api/Tutorials.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
+[文档首页](docs/api/index.html) · [37 节教程](docs/api/Tutorials.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
 
 **Topics Are Compile-time Types.**
 
@@ -48,6 +48,8 @@ xdg-open build/struct/lesson_01_hello.png
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
 | `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
 | `TACT_WITH_YAML` | ON | 预设 `Parameter`，需要 yaml-cpp（`tact::yaml`） |
+| `TACT_DIAGNOSTICS` | DEBUG | OFF、DEBUG、STRICT 控制可选告警，必要契约检查始终开启 |
+| `TACT_RUNTIME_STATS` | OFF | 记录普通端口的发布、不同版本消费和跳过量 |
 | `TACT_SANITIZER` | 空 | GCC / Clang 可选 `address`（ASan）或 `thread`（TSan） |
 
 用独立构建目录运行并发压力测试。启用消毒器后，CTest 按测试程序分组，普通构建仍逐用例登记。
@@ -75,13 +77,21 @@ examples/beginner/       01–06  第一拍、端口和触发
 examples/intermediate/   07–13  过程、状态与参数
 examples/advanced/       14–22  路由、服务、设备与扩展
 examples/systems/        23–28  相机、跟踪、模式切换和自瞄回放
-examples/debugging/      29–35  编译诊断、数据丢失、停机与隔离
+examples/debugging/      29–37  编译诊断、数据丢失、停机与隔离
 tests/                   单元、集成、编译失败测试及私有夹具
 ```
 
+## 声明系统
+
+[第 24 课](docs/api/Tutorial24.html)用 `tact::System<Camera, Fusion, Imu>` 声明完整装配。System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。
+
+## 诊断
+
+遇到编号时可运行 `python3 tact/tools/doctor.py explain TACT-E6001`。详见[诊断指南](docs/api/Diagnostics.html)。[第 36 课](docs/api/Tutorial36.html)对比连续执行超时，[第 37 课](docs/api/Tutorial37.html)追踪可靠交付等待。
+
 ## 分级教程
 
-[教程目录](docs/api/Tutorials.html) 提供 35 节中文教程。建议先运行 [第一拍](docs/api/Tutorial01.html)，再学习 [端口配对](docs/api/Tutorial02.html)。有经验的用户可直接查看 [模式切换](docs/api/Tutorial26.html) 或 [自瞄回放](docs/api/Tutorial28.html)。模拟采集无需相机、串口或 GPU。
+[教程目录](docs/api/Tutorials.html) 提供 37 节中文教程。建议先运行 [第一拍](docs/api/Tutorial01.html)，再学习 [端口配对](docs/api/Tutorial02.html)。有经验的用户可直接查看 [模式切换](docs/api/Tutorial26.html) 或 [自瞄回放](docs/api/Tutorial28.html)。模拟采集无需相机、串口或 GPU。
 
 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。
 

@@ -136,7 +136,7 @@
 };
 
 <span class="hljs-comment">/// 通过 Plugin 将启动诊断加入组件树。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Probe, Heartbeat&gt;
 {
   Probe probe{*<span class="hljs-keyword">this</span>};
   Heartbeat heartbeat{*<span class="hljs-keyword">this</span>};

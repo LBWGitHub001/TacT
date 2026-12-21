@@ -14,7 +14,20 @@
 | 收发 | `this->Port::get<Topic<"X">>()` | `get<"X">()` |
 | 总线 | `CREATE_GLOBAL_BUS(yaw)` | `InitBus(yaw)` |
 | 句柄 | `GlobalBus<T, Topic<"N">>::ReadOnly` | `GlobalRead<T, "N">` |
+| 初值 | `init_memory<int, Topic<"GimbalYaw">>(8)` | `init_memory<int, "GimbalYaw">(8)` |
 | 参数 | `std::get<int>(table.value().get("gain"))` | `initParam(params); params.get<int>("gain")` |
+
+## System 统一检查
+
+保留组件定义中的 `using Host = tact::Application<>;`。把应用根从 `struct Application : Host` 迁移到 `struct Application : tact::System<Camera, Fusion, Imu>`，保留成员构造和依赖注入，删除文件末尾的手写断言。
+
+System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。
+
+旧版 Application 和 check_application 继续可用。只有实例化完整的 System 类型才会触发检查，单独写一个未使用的类型别名不会强制实例化。
+
+## 启动检查
+
+原先由两个 Listen 互相等待的应用会在 `init()` 抛出 E6001。让一个组件由 Timer 驱动，或在初始化时实际发布首帧。只有确实由外部回调启动的模块才声明 `external_event_source = true`，这部分依赖仍需实机确认。
 
 ## 语义
 

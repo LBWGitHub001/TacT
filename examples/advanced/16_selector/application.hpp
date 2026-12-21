@@ -61,14 +61,13 @@ struct ModeSource
 };
 
 /// 在主备输入之间切换。
-struct Application : Host
+struct Application : tact::System<Select, Receiver, ModeSource>
 {
   Select select{*this};
   Receiver receiver{*this};
   ModeSource driver{*this, select};
 };
 
-static_assert(tact::check_application<ModeSource, Select, Receiver>());
 } // namespace lesson_16_selector
 
 #endif // TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP

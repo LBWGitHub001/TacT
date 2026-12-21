@@ -135,7 +135,7 @@
 };
 
 <span class="hljs-comment">/// 由 Module 同步调用 Process。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Detector&gt;
 {
   Detector detector{*<span class="hljs-keyword">this</span>};
 };

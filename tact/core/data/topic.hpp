@@ -2,6 +2,7 @@
 #define TACT_CORE_DATA_TOPIC_HPP
 
 #include <cstddef>
+#include <typeinfo>
 
 namespace tact
 {
@@ -36,8 +37,19 @@ FixedString(const char (&)[N]) -> FixedString<N>;
 template <FixedString Name>
 struct Topic
 {
+  static constexpr auto name = Name;
   static_assert(Name.value[0] != '\0', "[TACT-E1012] Topic 名称为空");
 };
+
+template <typename Tag>
+const char * topic_label()
+{
+  if constexpr (requires { static_cast<const char *>(Tag::name.value); }) {
+    return Tag::name.value;
+  } else {
+    return typeid(Tag).name();
+  }
+}
 
 }  // namespace tact
 

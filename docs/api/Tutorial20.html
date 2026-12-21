@@ -77,7 +77,7 @@
             />
           </a>
           <ol>
-            <li>从 SignalTrigger 派生 PairTrigger。只允许一个事件源修改脉冲计数。</li>
+            <li>从 Signal 派生 PairTrigger。只允许一个事件源修改脉冲计数。</li>
             <li>第一次 pulse 只增加计数，第二次调用 notify。每轮提交一对脉冲，观察 Capture 累计采集次数。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
@@ -145,7 +145,7 @@
 };
 
 <span class="hljs-comment">/// 把两个外部脉冲合成一个唤醒事件。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Capture, PulseSource&gt;
 {
   Capture capture{*<span class="hljs-keyword">this</span>};
   PulseSource driver{*<span class="hljs-keyword">this</span>, capture};

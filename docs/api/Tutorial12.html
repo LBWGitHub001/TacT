@@ -79,7 +79,7 @@
           </a>
           <ol>
             <li>找到带换行的 YAML 字符串和 Parameter 成员，确认它先于 Gain 注册。</li>
-            <li>通过只读 ParamTopic 取得表，用 get 找到 gain，再用 std::get&lt;int&gt; 读取整数。</li>
+            <li>在 init 中调用 initParam(params)，在 run 中用 params.get&lt;int&gt;(&quot;gain&quot;) 读出增益。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
           <p>Gain 每秒从参数表读取增益。输入从 1 增至 10，放大后的结果从 3 增至 30。</p>
@@ -129,7 +129,7 @@
 };
 
 <span class="hljs-comment">/// 从内嵌配置取出整数增益。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;tact::Parameter&lt;Host&gt;, Gain&gt;
 {
   tact::Parameter&lt;Host&gt; parameters{*<span class="hljs-keyword">this</span>, <span class="hljs-string">&quot;gain: 3\n&quot;</span>};
   Gain gain{*<span class="hljs-keyword">this</span>};

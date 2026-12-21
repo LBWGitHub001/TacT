@@ -7,6 +7,7 @@ struct Dummy : tact::Application<>
 
 struct Src : tact::Module<Dummy, tact::SelfTrigger, tact::OutPort<int, "N">>
 {
+  using Module::Module;
   void go() { this->send<"N">(std::string("nope")); }
 };
 

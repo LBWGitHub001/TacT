@@ -61,6 +61,7 @@
         <h1>01 运行第一拍</h1>
         <p class="intro">由 Application 驱动一个 Module。</p>
         <article>
+          <p>Host 是组件共享的父类型。应用根继承 <code>tact::System&lt;Heartbeat&gt;</code>，自动检查声明。成员 <code>heartbeat{*this}</code> 创建并登记实际实例。</p>
           <p>预计 5 分钟　·　准备工作　CMake 3.16+、C++20 和线程库</p>
           <div class="sources">
             <a href="lifecycle.html">相关参考</a>
@@ -119,7 +120,7 @@
 };
 
 <span class="hljs-comment">/// 由 Application 驱动一个 Module。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Heartbeat&gt;
 {
   Heartbeat heartbeat{*<span class="hljs-keyword">this</span>};
 };

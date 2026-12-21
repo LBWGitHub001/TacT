@@ -45,13 +45,12 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawFrame">,
 };
 
 /// 用相同 Topic 的两个装配实例验证独立接线和状态。
-struct Application : Host
+struct Application : tact::System<Camera, Receiver>
 {
   Camera camera{*this};
   Receiver receiver{*this};
 };
 
-static_assert(tact::check_application<Camera, Receiver>());
 } // namespace lesson_35_isolation
 
 #endif // TACT_EXAMPLES_35_ISOLATION_APPLICATION_HPP

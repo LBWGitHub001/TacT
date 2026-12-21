@@ -253,14 +253,12 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><a href="components.html">check_application</a></td>
-                  <td>
-                    编译期从带
-                    <code>PortsTuple</code>
-                    的组件（Module / Router / Device）收齐端口，校验 Topic 1-1 且 Type 相同。须在派生 App 里
-                    <code>static_assert</code>
-                    。
-                  </td>
+                  <td><a href="components.html#system">System</a></td>
+                  <td>声明全部直接组件，自动检查编译期契约与实际装配。</td>
+                </tr>
+                <tr>
+                  <td><a href="components.html#system">check_application</a></td>
+                  <td>底层编译期检查函数。业务应用使用 System 即可。</td>
                 </tr>
                 <tr>
                   <td><a href="lifecycle.html">run</a></td>

@@ -4,6 +4,12 @@
 
 ### Added
 
+- 新增 `tact::System<...>`，统一组件契约检查与实际装配核对。37 节教程和两份故障示例改由 System 自动触发检查。
+
+- `Application::init()` 在实际组件树上检查未收到首帧的 Listen 等待环。可用 `initial_event` 声明初始化发送，启动时复核。
+- 新增 Timer 周期、线程数、执行耗时、跳帧、可靠交付和停机预算。第 36、37 课演示告警与正常路径。
+- Doctor 校验报告来源、逐条结果与正反例，拒绝损坏的快照和拓扑。新增 `init_memory<int, "GimbalYaw">(8)`。
+
 - 统一诊断编号 `TACT-E1001`–`TACT-E6001`、`TACT-W1001`–`TACT-W2010`；`tact/tools/doctor.py` 可列出并解释编号。
 - 可选运行统计 `TACT_RUNTIME_STATS`：按不同发布版本计数消费与跳过。
 - Doctor 子命令 `build` / `graph` / `runtime` / `verify`；负向编译只保留单一根因编号。
@@ -38,6 +44,6 @@
 
 ### Documentation
 
-- 新增 [2.0 诊断与错误码设计规范](docs/Diagnostics.md)，列出拟议的错误与告警编号、检查时机和排查方法。
+- 新增 [2.0 诊断与错误码设计规范](docs/Diagnostics.md)，列出错误与告警编号、检查时机和排查方法。
 
 - 补充迁移指南与版本规则。教程 HTML 以示例源码为唯一来源同步。

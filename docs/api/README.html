@@ -58,6 +58,7 @@
         </div>
         <h1>快速开始</h1>
         <article>
+          <p>用 <a href="components.html#system">tact::System</a> 声明完整装配。System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。</p>
           <p><strong>Topics Are Compile-time Types.</strong></p>
           <p>
             RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。热路径按编译期类型访问，不按 Topic
@@ -231,6 +232,13 @@ xdg-open build/struct/lesson_01_hello.png
                   </td>
                 </tr>
                 <tr>
+                  <td><code>TACT_DIAGNOSTICS</code></td><td>DEBUG</td>
+                  <td><a href="Diagnostics.html#budgets">可选告警策略</a>，支持 OFF、DEBUG、STRICT</td>
+                </tr>
+                <tr>
+                  <td><code>TACT_RUNTIME_STATS</code></td><td>OFF</td><td>普通端口版本统计</td>
+                </tr>
+                <tr>
                   <td><code>TACT_SANITIZER</code></td>
                   <td>空</td>
                   <td>
@@ -269,13 +277,13 @@ examples/beginner/       01–06  第一拍、端口和触发
 examples/intermediate/   07–13  过程、状态与参数
 examples/advanced/       14–22  路由、服务、设备与扩展
 examples/systems/        23–28  相机、跟踪、模式切换和自瞄回放
-examples/debugging/      29–35  编译诊断、数据丢失、停机与隔离
+examples/debugging/      29–37  编译诊断、数据丢失、停机与隔离
 tests/                   单元、集成、编译失败测试及私有夹具
 </code></pre>
           <h2 id="s3">分级教程</h2>
           <p>
             <a href="Tutorials.html">教程目录</a>
-            提供 35 节中文教程。建议先运行
+            提供 37 节中文教程。建议先运行
             <a href="Tutorial01.html">第一拍</a>
             ，再学习
             <a href="Tutorial02.html">端口配对</a>

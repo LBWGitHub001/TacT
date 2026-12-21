@@ -186,11 +186,10 @@ constexpr bool check_application()
     "check_application 含非法组件");
   using All = decltype(std::tuple_cat(std::declval<typename Comps::PortsTuple>()...));
   constexpr bool paired = check_detail::AppFromTuple<All>::value;
-  if constexpr (!paired) {
-    return false;
-  } else {
-    return check_wait_graph<Comps...>();
-  }
+  // Invalid pairs have already issued a mandatory static_assert in topic_pair_ok.
+  // Only instantiate the wait analysis after pairing succeeds.
+  if constexpr (paired) check_wait_graph<Comps...>();
+  return true;
 }
 
 }  // namespace tact

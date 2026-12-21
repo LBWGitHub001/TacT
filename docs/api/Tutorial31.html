@@ -78,7 +78,7 @@
           </a>
           <ol>
             <li>比较两个 Timer 的周期，估算每次读取之间相机会发布多少帧。</li>
-            <li>用当前帧号减去上次帧号再减一，得到 skipped。系统调度会影响具体数值。</li>
+            <li>用当前帧号减去上次帧号再减一，得到 skipped。开启运行统计后，框架从第二次消费起检查累计跳过比例。系统调度会影响具体数值。这是普通端口覆盖，不是接线错误。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
           <p>Camera 每 180 毫秒发布一帧。Receiver 每秒采样一次，故意使用较慢的 Timer，观察最新帧号和跳过的帧数。</p>
@@ -91,6 +91,10 @@
 {
   lesson_31_slow_consumer::Application app;
   <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
+  <span class="hljs-comment">// 跳帧在此预览中可接受。严格模式只升级执行超时。</span>
+  app.diagnostics.escalate.insert(tact::diag::W2002);
+  app.diagnostics.max_skip_ratio = 0.1;
+  app.diagnostics.min_consumes = 2;
   app.init();
   app.spin();
   <span class="hljs-keyword">return</span> app.receiver.result &gt; app.receiver.reads ? 0 : 1;
@@ -138,39 +142,37 @@
       <span class="hljs-keyword">return</span>;
     }
     result = *input;
-    std::cout &lt;&lt; <span class="hljs-string">&quot;latest=&quot;</span> &lt;&lt; result &lt;&lt; <span class="hljs-string">&quot; skipped=&quot;</span> &lt;&lt; result - previous - 1 &lt;&lt; std::endl;
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> skipped = previous == 0 ? 0 : result - previous - 1;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;latest=&quot;</span> &lt;&lt; result &lt;&lt; <span class="hljs-string">&quot; skipped=&quot;</span> &lt;&lt; skipped &lt;&lt; std::endl;
     previous = result;
     <span class="hljs-keyword">if</span> (++reads == limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
   }
 };
 
 <span class="hljs-comment">/// 采集周期比读取周期短，消费者只看最新帧。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Receiver&gt;
 {
   Camera camera{*<span class="hljs-keyword">this</span>};
   Receiver receiver{*<span class="hljs-keyword">this</span>};
 };
 
-<span class="hljs-keyword">static_assert</span>(tact::check_application&lt;Camera, Receiver&gt;());
 } <span class="hljs-comment">// namespace lesson_31_slow_consumer</span>
 
 <span class="hljs-meta">#endif // TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP</span>
 </code></pre>
           <h2 id="run">构建与验收</h2>
           <p>在仓库根目录运行。已配置同一构建目录时，可跳过第一行。</p>
-          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
+          <pre><code>cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_RUNTIME_STATS=ON -DTACT_DIAGNOSTICS=DEBUG
 cmake --build build --target lesson_31_slow_consumer
 ./build/examples/lesson_31_slow_consumer</code></pre>
           <p>默认运行约 10 秒，以下为输出节选。加 <code>--fast</code> 可减少运行拍数。</p>
-          <pre><code>latest=5 skipped=4
-latest=10 skipped=4
-…
-latest=49 skipped=5
-latest=54 skipped=4</code></pre>
+          <pre><code>latest=5 skipped=0
+[TACT-W2004] 跳过更新比例超过 max_skip_ratio: RawFrame
+latest=10 skipped=4</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>缩短接收端周期，比较 skipped 的变化。</p>
+          <p>缩短接收端周期，比较 skipped 的变化。累计跳过比例回落到 10% 以下后，再次超标才会重新告警。第一帧之前的更新不计入跳过量。</p>
           <h2 id="debug">排错提示</h2>
-          <p>普通端口只保留最新值。若每条都必须确认，应重新评估可靠交付与阻塞成本。</p>
+          <p>普通端口只保留最新值，跳帧告警不表示装配失败。若每条都必须确认，应重新评估可靠交付与阻塞成本。</p>
         </article>
         <footer>
           <a href="Tutorial30.html">

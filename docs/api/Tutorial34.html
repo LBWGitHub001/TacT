@@ -131,7 +131,7 @@
 };
 
 <span class="hljs-comment">/// 一个定时模块主动停机，另一个模块一直等待外部通知。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Idle, Watchdog&gt;
 {
   Idle idle{*<span class="hljs-keyword">this</span>};
   Watchdog watchdog{*<span class="hljs-keyword">this</span>};

@@ -68,7 +68,7 @@ struct FrameSource
 };
 
 /// 改变掩码让两路分别接收不同帧。
-struct Application : Host
+struct Application : tact::System<Split, Preview, Recorder, FrameSource>
 {
   Split split{*this};
   Preview preview{*this};
@@ -76,7 +76,6 @@ struct Application : Host
   FrameSource driver{*this, split};
 };
 
-static_assert(tact::check_application<FrameSource, Split, Preview, Recorder>());
 } // namespace lesson_15_fanout
 
 #endif // TACT_EXAMPLES_15_FANOUT_APPLICATION_HPP

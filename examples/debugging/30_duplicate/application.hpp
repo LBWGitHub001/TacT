@@ -82,7 +82,7 @@ struct Archive : tact::Module<Host, tact::Listen<"BackupFrame">,
 };
 
 /// 为两个输出分配独立的语义 Topic。
-struct Application : Host
+struct Application : tact::System<Primary, Backup, Preview, Archive>
 {
   Primary primary{*this};
   Backup backup{*this};
@@ -90,7 +90,6 @@ struct Application : Host
   Archive archive{*this};
 };
 
-static_assert(tact::check_application<Primary, Backup, Preview, Archive>());
 } // namespace lesson_30_duplicate
 
 #endif // TACT_EXAMPLES_30_DUPLICATE_APPLICATION_HPP

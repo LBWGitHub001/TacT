@@ -81,7 +81,7 @@
             <li>Reset 处理第 10 次通知后请求停止。整个过程无需为通知额外定义数据端口。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
-          <p>PulseSource 和 Reset 各有一个线程。前者每秒通知一次，后者平时阻塞在 SignalTrigger 上。</p>
+          <p>PulseSource 和 Reset 各有一个线程。前者每秒通知一次，后者平时阻塞在 Signal 上。</p>
           <h3>运行入口 · <code>main.cpp</code></h3>
           <pre class="example-code"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
 
@@ -131,7 +131,7 @@
 };
 
 <span class="hljs-comment">/// 让一次通知触发一次复位。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Reset, PulseSource&gt;
 {
   Reset reset{*<span class="hljs-keyword">this</span>};
   PulseSource driver{*<span class="hljs-keyword">this</span>, reset};
@@ -155,7 +155,7 @@ resets=10</code></pre>
           <h2 id="try">动手实验</h2>
           <p>在 spin 前连续通知两次，观察 pending 标记的合并行为。</p>
           <h2 id="debug">排错提示</h2>
-          <p>SignalTrigger 保存待处理标志，不能用于逐条计数或传递载荷。</p>
+          <p>Signal 保存待处理标志，不能用于逐条计数或传递载荷。</p>
         </article>
         <footer>
           <a href="Tutorial18.html">

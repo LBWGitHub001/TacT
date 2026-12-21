@@ -87,13 +87,29 @@ class Module : public Plugin<
   void spin() override
   {
     this->ensure_inited();
+#if !defined(TACT_DIAGNOSTICS_OFF)
+    const auto & policy = this->project_policy();
+    unsigned overruns = 0;
+#endif
     while (!this->TriggerBase::stopped()) {
       // wait 在 enable_trigger 上：带 DriveTopic 时转到 wait_for_input，
       // 不能写 Trigger::wait()，那会落到 ITrigger 空操作。
-      this->TriggerBase::wait();
+      if constexpr (valid_drive) this->TriggerBase::wait();
       if (this->TriggerBase::stopped()) {
         break;
       }
+#if !defined(TACT_DIAGNOSTICS_OFF)
+      if (policy.run_budget.count() > 0) {
+        const auto start = std::chrono::steady_clock::now();
+        this->run();
+        if (std::chrono::steady_clock::now() - start <= policy.run_budget) {
+          overruns = 0;
+        } else if (overruns < 3 && ++overruns == 3) {
+          this->report_warning(policy, diag::W2002, "run 连续三次超过 run_budget");
+        }
+        continue;
+      }
+#endif
       this->run();
     }
   }
@@ -109,6 +125,22 @@ class Module : public Plugin<
   }
 
  protected:
+  const std::type_info * pending_input() const override
+  {
+    if constexpr (has_drive_topic_v<Trig> && valid_drive) {
+      if (this->TriggerBase::input_generation() == 0) return &typeid(typename Trig::DriveTopic);
+    }
+    return nullptr;
+  }
+
+  void check_budget(const diag::Policy & policy) const override
+  {
+    if constexpr (requires { std::chrono::duration_cast<std::chrono::nanoseconds>(Trig::period()); }) {
+      if (Trig::period() < policy.min_period)
+        this->report_warning(policy, diag::W1004, "Timer 周期低于 min_period");
+    }
+  }
+
   const char * trigger_name() const override
   {
     return trigger_label(static_cast<Trig *>(nullptr));
@@ -120,6 +152,14 @@ class Module : public Plugin<
   }
 
  private:
+  // module_pack_ok already diagnoses invalid Listen declarations. Avoid
+  // instantiating two additional port queries for the same bad input.
+  static constexpr bool valid_drive = [] {
+    if constexpr (has_drive_topic_v<Trig>)
+      return check_detail::has_in_topic<typename Trig::DriveTopic, Ports...>();
+    return true;
+  }();
+
   static const char * trigger_label(SelfTrigger *) { return "SelfTrigger"; }
   static const char * trigger_label(SignalTrigger *) { return "SignalTrigger"; }
 

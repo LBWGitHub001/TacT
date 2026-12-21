@@ -150,7 +150,7 @@
 };
 
 <span class="hljs-comment">/// 两个模块读取同一张表的不同子键。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;tact::Parameter&lt;Host&gt;, Camera, Tracker&gt;
 {
   tact::Parameter&lt;Host&gt; parameters{*<span class="hljs-keyword">this</span>, <span class="hljs-string">&quot;camera:\n  exposure: 8\ntracker:\n  threshold: 4\n&quot;</span>};
   Camera camera{*<span class="hljs-keyword">this</span>};

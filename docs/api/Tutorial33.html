@@ -132,7 +132,7 @@
 };
 
 <span class="hljs-comment">/// 先触发生命周期异常，再按正确顺序启动。</span>
-<span class="hljs-keyword">struct</span> Application : Host
+<span class="hljs-keyword">struct</span> Application : tact::System&lt;Counter&gt;
 {
   Counter counter{*<span class="hljs-keyword">this</span>};
 };

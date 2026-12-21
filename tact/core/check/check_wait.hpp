@@ -63,9 +63,13 @@ template <typename Comp>
 struct event_source<Comp, std::void_t<typename Comp::TriggerType>>
 {
   using Trig = typename Comp::TriggerType;
-  static constexpr bool value =
-    !has_drive_topic_v<Trig> &&
-    (std::is_base_of_v<SelfTrigger, Trig> || std::is_base_of_v<SignalTrigger, Trig>);
+  // Explicit seeds are verified against actual generations at init().
+  static constexpr bool value = [] {
+    if constexpr (requires { typename std::bool_constant<Comp::initial_event>; }) {
+      if (Comp::initial_event) return true;
+    }
+    return !has_drive_topic_v<Trig>;
+  }();
 };
 
 template <typename Waiter, typename Producer>

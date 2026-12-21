@@ -9,18 +9,17 @@ namespace lesson_09_global_bus
 {
 using Host = tact::Application<>;
 
-using Pose = tact::GlobalBus<int, tact::Topic<"GimbalYaw">>;
 /// 写入带时间戳的姿态。
 struct Imu : tact::Module<Host, tact::Timer<1000>, tact::OutPort<int, "PoseReady">>
 {
   using Module::Module;
-  Pose * yaw = nullptr;
+  tact::GlobalWrite<int, "GimbalYaw"> yaw;
   void init() override { InitBus(yaw); }
   int tick = 0;
   void run() override
   {
     ++tick;
-    yaw->put(tact::Timestamp{tick}, 14 + tick);
+    yaw.put(tact::Timestamp{tick}, 14 + tick);
     send<"PoseReady">(int{tick});
   }
 };
@@ -30,7 +29,7 @@ struct Aim : tact::Module<Host, tact::Listen<"PoseReady">,
                           tact::InPort<int, "PoseReady">>
 {
   using Module::Module;
-  Pose::ReadOnly yaw;
+  tact::GlobalRead<int, "GimbalYaw"> yaw;
   int result = -1;
   void init() override { InitBus(yaw); }
   int limit = 10;
@@ -45,7 +44,7 @@ struct Aim : tact::Module<Host, tact::Listen<"PoseReady">,
 };
 
 /// 一个模块写入姿态，另一个模块只读访问。
-struct Application : Host
+struct Application : tact::System<Imu, Aim>
 {
   Imu imu{*this};
   Aim aim{*this};

@@ -12,6 +12,7 @@
 #include "tact/core/data/reader_pins.hpp"
 #include "tact/core/data/topic.hpp"
 #include "tact/core/diag/runtime_stats.hpp"
+#include "tact/core/diag/policy.hpp"
 #include "tact/port/out_port.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -67,11 +68,29 @@ class TypedInPort : public IPort<Type, Topic>
     if (out == nullptr) {
       return {};
     }
+#if TACT_RUNTIME_STATS
+    // Serialize snapshots so two readers cannot count versions out of order.
+    std::unique_lock<std::mutex> stats_lock(mu_);
+#endif
     auto sample = out->snapshot();
 #if TACT_RUNTIME_STATS
     stats_.on_consume(last_consumed_, sample.generation);
     if (sample.generation != 0 && sample.generation != last_consumed_) {
       last_consumed_ = sample.generation;
+#if !defined(TACT_DIAGNOSTICS_OFF)
+      if (policy_ && policy_->max_skip_ratio < 1.0) {
+        const auto reads = stats_.consume_count.load();
+        const auto skips = stats_.skip_count.load();
+        const bool high = reads >= policy_->min_consumes &&
+          double(skips) / double(reads + skips) > policy_->max_skip_ratio;
+        const bool emit = high && !reported_;
+        reported_ = high;
+        if (emit) {
+          stats_lock.unlock();
+          diag::warn(*policy_, diag::W2004, "跳过更新比例超过 max_skip_ratio", topic_label<Topic>());
+        }
+      }
+#endif
     }
 #endif
     return std::move(sample.handle);
@@ -104,6 +123,9 @@ class TypedInPort : public IPort<Type, Topic>
     }
     // 登记可能因 Topic 冲突抛出异常，成功后才能更新析构时使用的指针。
     bank.register_in(*this);
+#if TACT_RUNTIME_STATS && !defined(TACT_DIAGNOSTICS_OFF)
+    if constexpr (requires { host.diagnostics.max_skip_ratio; }) policy_ = &host.diagnostics;
+#endif
     bank_ = &bank;
   }
 
@@ -154,6 +176,10 @@ class TypedInPort : public IPort<Type, Topic>
   std::condition_variable cv_;
   bool stop_ = false;
 #if TACT_RUNTIME_STATS
+#if !defined(TACT_DIAGNOSTICS_OFF)
+  const diag::Policy * policy_ = nullptr;
+  mutable bool reported_ = false;
+#endif
   mutable diag::RuntimeStats stats_;
   mutable std::uint64_t last_consumed_ = 0;
 #endif

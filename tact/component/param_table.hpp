@@ -11,6 +11,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -104,11 +105,18 @@ public:
   template <typename T>
   T get_as(const std::string & key) const
   {
-    const ParameterValue & stored = get(key);
-    if (!std::holds_alternative<T>(stored)) {
-      diag::fail_runtime(diag::E5003, "实际类型与读取类型不同", key);
+    constexpr bool supported = []<typename... Values>(std::variant<Values...> *) {
+      return (std::is_same_v<T, Values> || ...);
+    }(static_cast<ParameterValue *>(nullptr));
+    if constexpr (supported) {
+      const ParameterValue & stored = get(key);
+      if (!std::holds_alternative<T>(stored)) {
+        diag::fail_runtime(diag::E5003, "实际类型与读取类型不同", key);
+      }
+      return std::get<T>(stored);
+    } else {
+      static_assert(supported, "[TACT-E5001] 请求了不支持的参数类型");
     }
-    return std::get<T>(stored);
   }
 
   /// @return 成功 `set` 的次数。组装侧用它判断要不要写回算法对象。
@@ -195,13 +203,14 @@ class ParamSchema
  public:
   ParamSchema & require_double(std::string key, double lo, double hi)
   {
-    rules_.push_back({std::move(key), 2, lo, hi});
+    if (!(lo <= hi)) diag::fail_runtime(diag::E5006, "参数范围无效", key);
+    add({std::move(key), 2, lo, hi});
     return *this;
   }
 
   ParamSchema & require_int(std::string key)
   {
-    rules_.push_back({std::move(key), 1, 0, 0});
+    add({std::move(key), 1, 0, 0});
     return *this;
   }
 
@@ -217,7 +226,7 @@ class ParamSchema
       }
       if (rule.type_index == 2) {
         const double v = std::get<double>(stored);
-        if (v < rule.lo || v > rule.hi) {
+        if (!(v >= rule.lo && v <= rule.hi)) {
           diag::fail_runtime(diag::E5006, "参数值超出已声明范围", rule.key);
         }
       }
@@ -232,6 +241,15 @@ class ParamSchema
     double lo = 0;
     double hi = 0;
   };
+  void add(Rule next)
+  {
+    for (const auto & existing : rules_) {
+      if (existing.key == next.key && existing.type_index != next.type_index)
+        diag::fail_runtime(diag::E5007, "同一键被声明为不同类型", next.key);
+    }
+    rules_.push_back(std::move(next));
+  }
+
   std::vector<Rule> rules_;
 };
 
@@ -250,7 +268,9 @@ class ParamReader
     if (!table.bound()) {
       diag::fail_runtime(diag::E5004, "参数读取器尚未绑定");
     }
-    return table.value();
+    const auto * snapshot = table.latest();
+    if (!snapshot) diag::fail(diag::E5005, "参数提供者尚未发布，请检查 Parameter 和初始化顺序");
+    return *snapshot;
   }
 
   template <typename T>

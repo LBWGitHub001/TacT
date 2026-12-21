@@ -16,6 +16,7 @@
 #include "tact/trigger/timer.hpp"
 #include "tact/trigger/input_trigger.hpp"
 #include "tact/trigger/impl/task_loop.hpp"
+#include "tact/component/system.hpp"
 #include "tact/component/module.hpp"
 #include "tact/component/process.hpp"
 #include "tact/component/initial.hpp"

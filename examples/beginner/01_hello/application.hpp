@@ -23,7 +23,7 @@ struct Heartbeat : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 由 Application 驱动一个 Module。
-struct Application : Host
+struct Application : tact::System<Heartbeat>
 {
   Heartbeat heartbeat{*this};
 };
