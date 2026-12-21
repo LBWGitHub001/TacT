@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>同步图像与姿态 · TacT</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../learn.css" />
+    <script defer src="../search-index.js"></script>
+    <script defer src="../docs.js"></script>
+    <script defer src="../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../README.html">指南</a>
+      <a href="../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../index.html">TACT 文档</a>
+<a href="../learn/index.html">项目教程 2.0</a>
+<a href="../README.html">快速开始</a>
+<a href="../Guideline.html">系统设计手册</a>
+<a href="../Diagnostics.html">诊断与错误码</a>
+<a href="../components.html">组件与装配</a>
+<a href="../Changelog.html">版本日志</a>
+<a href="../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="02-wiring.html">两个模块如何连线</a>
+<a href="03-wakeup.html">相机暂停一秒，接收端还会运行吗？</a>
+<a href="04-threads.html">多一个步骤要不要多一条线程</a>
+<a href="05-assembly.html">Application 怎样装配</a>
+<a href="06-device.html">模拟设备接入</a>
+<a href="07-dedup.html">识别重复帧</a>
+<a href="08-pose.html">姿态还没到</a>
+<a href="09-sync.html" aria-current="page">同步图像与姿态</a>
+<a href="10-backpressure.html">消费者跟不上</a>
+<a href="11-timeout.html">定位超时</a>
+<a href="12-replay.html">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="../learn/projects/01-infantry.html">系统示例：步兵自瞄</a>
+<a href="../learn/projects/02-energy.html">系统示例：能量机关</a>
+<a href="../learn/projects/03-radar.html">系统示例：雷达站</a>
+<a href="../learn/projects/04-gimbal.html">系统示例：云台底盘</a>
+<a href="../learn/projects/05-referee.html">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="../learn/faults/e1005.html">编译失败：载荷类型不一致</a>
+<a href="../learn/faults/duplicate.html">编译失败：重复输出</a>
+<a href="../learn/faults/init.html">启动失败：未初始化就调度</a>
+<a href="../learn/faults/silent.html">无输出：停机或触发不匹配</a>
+<a href="../learn/faults/index.html">按现象排错</a>
+<a href="mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../index.html">TacT</a>
+          　/　
+          <a href="../learn/index.html">项目教程</a>
+        </div>
+        <h1>同步图像与姿态</h1>
+        <article>
+        
+<p class="intro">写入时间键 10、20，分别处理帧 10、11。</p>
+<div class="meta">
+  <span>先修 第 08 课</span>
+  <span>约 15 分钟</span>
+  <span>成功标志：帧 10 命中 yaw=12，帧 11 无效，不用样本 20</span>
+</div>
+<div class="callout success-flag"><strong>第一条命令</strong>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_09_sync
+./build-learn/examples/learn_09_sync --fast</code></pre>
+</div>
+<h2 id="why">为什么学</h2>
+<p>最新姿态不一定适合这张图。at(t) 默认精确匹配。</p>
+<h2 id="run">运行什么</h2>
+<p>在仓库根目录构建并运行。</p>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_09_sync
+./build-learn/examples/learn_09_sync --fast</code></pre>
+<p>下面是确定项与调度相关变化的区别。线程 ID 和精确拍数会随机器变化。</p>
+<pre><code>frame=10 yaw=12 misses=0
+frame=11 yaw=invalid misses=1</code></pre>
+<h2 id="trace">跟踪一帧</h2>
+<svg viewBox="0 0 520 100" width="100%" role="img" aria-label="结构：所有权与通信"><rect x="1" y="1" width="518" height="98" fill="#f6f8fa" stroke="#dfe4e9"/><text x="16" y="20" font-size="14" font-weight="700">结构：所有权与通信</text><text x="16" y="36" font-size="13">Camera 写 GlobalWrite</text><text x="16" y="56" font-size="13">Fusion at(Timestamp{frame.id})</text><text x="16" y="76" font-size="13">键 20 是未来样本</text></svg>
+<p class="svg-caption">箭头表示端口或依赖，不是全局执行顺序。</p>
+<div class="timeline-controls" hidden><button type="button" data-prev>上一事件</button><button type="button" data-next>下一事件</button><button type="button" data-reset>重置</button></div><ol class="timeline" data-timeline><li class="event-write"><strong>write</strong> 先写 10→12 与 20→20</li><li class="event-hit"><strong>hit</strong> 帧 10 精确命中 12</li><li class="event-miss"><strong>miss</strong> 帧 11 没有键，不能借用 20</li></ol><p class="svg-caption">上表是示意时间线。实测事件以程序日志中的 phase / role 为准。</p>
+<ol><li>不要用 latest() 代替 at(frame.id)。</li></ol>
+<h2 id="change">本课关键变化</h2>
+<p>时间键来自采集时刻，不是“当前墙上时钟”。</p>
+<h2 id="code">完整源码</h2>
+<div class="code-block" data-file="main.cpp"><div class="code-toolbar"><span>main.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="main.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  learn_09_sync::Application app;
+  <span class="hljs-keyword">auto</span> &amp; fusion = app.getComponent&lt;learn_09_sync::Fusion&gt;();
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>)
+  {
+    app.getComponent&lt;learn_09_sync::Replay&gt;().limit = 2;
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;yaw=&quot;</span> &lt;&lt; fusion.matched &lt;&lt; <span class="hljs-string">&quot; misses=&quot;</span> &lt;&lt; fusion.misses &lt;&lt; std::endl;
+  <span class="hljs-keyword">return</span> fusion.matched == 12 &amp;&amp; fusion.misses == 1 ? 0 : 1;
+}
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;application.hpp&quot;
+
+#include &lt;string_view&gt;
+
+int main(int argc, char ** argv)
+{
+  learn_09_sync::Application app;
+  auto &amp; fusion = app.getComponent&lt;learn_09_sync::Fusion&gt;();
+  if (argc == 2 &amp;&amp; std::string_view(argv[1]) == &quot;--fast&quot;)
+  {
+    app.getComponent&lt;learn_09_sync::Replay&gt;().limit = 2;
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; &quot;yaw=&quot; &lt;&lt; fusion.matched &lt;&lt; &quot; misses=&quot; &lt;&lt; fusion.misses &lt;&lt; std::endl;
+  return fusion.matched == 12 &amp;&amp; fusion.misses == 1 ? 0 : 1;
+}
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="application.hpp"><div class="code-toolbar"><span>application.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="application.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_LEARN_09_SYNC_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_LEARN_09_SYNC_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;optional&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> learn_09_sync
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Frame
+{
+  <span class="hljs-keyword">int</span> id;
+};
+
+<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Device::Device;
+  tact::GlobalWrite&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  <span class="hljs-keyword">void</span> replay(<span class="hljs-keyword">int</span> id, std::optional&lt;<span class="hljs-keyword">int</span>&gt; pose)
+  {
+    <span class="hljs-keyword">if</span> (pose) yaw.put(tact::Timestamp{*pose == 12 ? 10 : *pose}, *pose);
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(Frame{id});
+  }
+};
+
+<span class="hljs-keyword">struct</span> Fusion : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;, tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  tact::GlobalRead&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
+  <span class="hljs-keyword">int</span> matched = -1;
+  <span class="hljs-keyword">int</span> misses = 0;
+  <span class="hljs-keyword">int</span> received = 0;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Frame * frame = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!frame) <span class="hljs-keyword">return</span>;
+    ++received;
+    <span class="hljs-keyword">auto</span> sample = yaw.at(tact::Timestamp{frame-&gt;id});
+    <span class="hljs-keyword">if</span> (sample)
+    {
+      matched = *sample-&gt;get();
+      std::cout &lt;&lt; <span class="hljs-string">&quot;frame=&quot;</span> &lt;&lt; frame-&gt;id &lt;&lt; <span class="hljs-string">&quot; yaw=&quot;</span> &lt;&lt; matched &lt;&lt; <span class="hljs-string">&quot; misses=&quot;</span> &lt;&lt; misses &lt;&lt; std::endl;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+      ++misses;
+      std::cout &lt;&lt; <span class="hljs-string">&quot;frame=&quot;</span> &lt;&lt; frame-&gt;id &lt;&lt; <span class="hljs-string">&quot; yaw=invalid misses=&quot;</span> &lt;&lt; misses &lt;&lt; std::endl;
+    }
+    <span class="hljs-keyword">if</span> (received &gt;= 2) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">struct</span> Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::Depends&lt;Camera&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">int</span> limit = 2;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">auto</span> &amp; camera = getComponent&lt;Camera&gt;();
+    <span class="hljs-keyword">if</span> (tick == 0)
+    {
+      camera.yaw.put(tact::Timestamp{10}, 12);
+      camera.yaw.put(tact::Timestamp{20}, 20);
+      camera.replay(10, std::nullopt);
+    }
+    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (tick == 1)
+    {
+      camera.replay(11, std::nullopt);
+    }
+    ++tick;
+  }
+};
+
+<span class="hljs-keyword">using</span> Application = tact::Application&lt;Camera, Fusion, Replay&gt;;
+
+}  <span class="hljs-comment">// namespace learn_09_sync</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_EXAMPLES_LEARN_09_SYNC_APPLICATION_HPP
+#define TACT_EXAMPLES_LEARN_09_SYNC_APPLICATION_HPP
+
+#include &lt;iostream&gt;
+#include &lt;optional&gt;
+
+#include &quot;tact/tact.hpp&quot;
+
+namespace learn_09_sync
+{
+using Host = tact::Application&lt;&gt;;
+
+struct Frame
+{
+  int id;
+};
+
+struct Camera : tact::Device&lt;Host, tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Device::Device;
+  tact::GlobalWrite&lt;int, &quot;GimbalYaw&quot;&gt; yaw;
+  void init() override { InitBus(yaw); }
+  void replay(int id, std::optional&lt;int&gt; pose)
+  {
+    if (pose) yaw.put(tact::Timestamp{*pose == 12 ? 10 : *pose}, *pose);
+    send&lt;&quot;RawFrame&quot;&gt;(Frame{id});
+  }
+};
+
+struct Fusion : tact::Module&lt;Host, tact::Listen&lt;&quot;RawFrame&quot;&gt;, tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Module::Module;
+  tact::GlobalRead&lt;int, &quot;GimbalYaw&quot;&gt; yaw;
+  int matched = -1;
+  int misses = 0;
+  int received = 0;
+  void init() override { InitBus(yaw); }
+  void run() override
+  {
+    const Frame * frame = get&lt;&quot;RawFrame&quot;&gt;();
+    if (!frame) return;
+    ++received;
+    auto sample = yaw.at(tact::Timestamp{frame-&gt;id});
+    if (sample)
+    {
+      matched = *sample-&gt;get();
+      std::cout &lt;&lt; &quot;frame=&quot; &lt;&lt; frame-&gt;id &lt;&lt; &quot; yaw=&quot; &lt;&lt; matched &lt;&lt; &quot; misses=&quot; &lt;&lt; misses &lt;&lt; std::endl;
+    }
+    else
+    {
+      ++misses;
+      std::cout &lt;&lt; &quot;frame=&quot; &lt;&lt; frame-&gt;id &lt;&lt; &quot; yaw=invalid misses=&quot; &lt;&lt; misses &lt;&lt; std::endl;
+    }
+    if (received &gt;= 2) this-&gt;parent().request_stop();
+  }
+};
+
+struct Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::Depends&lt;Camera&gt;&gt;
+{
+  using Module::Module;
+  int tick = 0;
+  int limit = 2;
+  void run() override
+  {
+    auto &amp; camera = getComponent&lt;Camera&gt;();
+    if (tick == 0)
+    {
+      camera.yaw.put(tact::Timestamp{10}, 12);
+      camera.yaw.put(tact::Timestamp{20}, 20);
+      camera.replay(10, std::nullopt);
+    }
+    else if (tick == 1)
+    {
+      camera.replay(11, std::nullopt);
+    }
+    ++tick;
+  }
+};
+
+using Application = tact::Application&lt;Camera, Fusion, Replay&gt;;
+
+}  // namespace learn_09_sync
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div>
+<h2 id="lab">对照实验</h2>
+<div class="predict"><p><strong>先预测。</strong> 帧 11 能否使用姿态 20？</p></div>
+<p>把 at(11) 改成 latest()，观察错误结果，再改回来。</p>
+<div class="fault-box"><p><strong>可恢复故障。</strong> 若两帧都命中，说明用了 latest 或写错了键。</p></div>
+<h2 id="quiz">自测</h2>
+<details class="answer"><summary>为什么 20 不能用于 11？</summary><p>那是未来样本，精确匹配要求键相等。</p></details><details class="answer"><summary>缺失时输出什么？</summary><p>无效标志，而不是沿用上一帧。</p></details>
+<p><button type="button" data-mark-done="L09">标记本课完成</button></p>
+
+        </article>
+        <footer>
+          <a href="../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../learn/snapshots/s3-validity.html"><small>下一课 →</small>快照 3：带时间与有效性的数据链</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">为什么学</a><a class="h2" href="#run">运行什么</a><a class="h2" href="#trace">跟踪一帧</a><a class="h2" href="#change">本课关键变化</a><a class="h2" href="#code">完整源码</a><a class="h2" href="#lab">对照实验</a><a class="h2" href="#quiz">自测</a>
+      </aside>
+    </div>
+  </body>
+</html>

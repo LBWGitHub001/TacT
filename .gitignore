@@ -1,6 +1,7 @@
 # CMake / CLion
 cmake-build-*/
 build/
+build-noyaml/
 build-tact-*/
 CMakeCache.txt
 CMakeFiles/
@@ -23,3 +24,6 @@ __pycache__/
 
 # Local OmniScope checkout
 /third_party/OmniScope/
+
+# Tutorial verification logs and machine-local screenshots
+artifacts/

@@ -25,7 +25,7 @@
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
-        <a href="Tutorials.html">分级教程</a>
+        <a href="learn/index.html">项目教程</a>
         <a href="README.html">快速开始</a>
         <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
@@ -227,10 +227,10 @@
             </li>
           </ul>
           <h3 id="system">Application 自动装配与统一检查</h3>
-          <p><a href="Tutorial02.html">第 2 课</a>把接收端写在前面。框架从端口得知 Source 向 Receiver 发送 RawSample，所以先构造 Source。即使接收端由 Timer 驱动，端口仍参与排序。</p>
+          <p><a href="learn/02-wiring.html">第 2 课</a>把接收端写在前面。框架从端口得知 Source 向 Receiver 发送 RawSample，所以先构造 Source。即使接收端由 Timer 驱动，端口仍参与排序。</p>
           <p>如果反馈环中所有候选都在等上游，框架选择声明中第一个已满足 Depends 的组件。Depends 自身成环会导致编译失败。构造顺序不会强制线程按相同次序执行。总线和 SDK 回调的业务依赖需要显式声明。</p>
           <p>Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。</p>
-          <p><a href="Tutorial24.html">第 24 课</a>里，相机由 Imu 回调驱动。组件由 Application 按值持有。访问返回引用，生命周期由应用管理。</p>
+          <p><a href="learn/05-assembly.html">第 24 课</a>里，相机由 Imu 回调驱动。组件由 Application 按值持有。访问返回引用，生命周期由应用管理。</p>
 <pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">using</span> App = tact::Application&lt;Camera, Fusion, Imu&gt;;
 App app;
 app.getComponent&lt;Fusion&gt;().limit = 10;
@@ -244,12 +244,12 @@ app.spin();</code></pre>
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { getComponent&lt;Camera&gt;().on_frame(++tick); }
 };</code></pre>
           <p>Depends 不会唤醒线程，也不提供并发保护。事件通知仍使用 Listen 或 Signal。循环依赖、缺少依赖、重复类型都会在编译时被拒绝。若两个同类型设备需要不同身份，可分别定义 LeftCamera、RightCamera。</p>
-          <p>派生 App 可封装配置和额外状态。无需重新声明组件。参阅<a href="Tutorial35.html">第 35 课</a>。</p>
+          <p>派生 App 可封装配置和额外状态。无需重新声明组件。参阅<a href="learn/05-assembly.html">第 35 课</a>。</p>
 <pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">struct</span> App : tact::Application&lt;Camera, Fusion, Imu&gt;
 {
   <span class="hljs-keyword">void</span> configure(<span class="hljs-keyword">int</span> frames) { getComponent&lt;Fusion&gt;().limit = frames; }
 };</code></pre>
-          <p>需要额外构造参数时，使用 <code>tact::componentArgs&lt;T&gt;(...)</code>。参阅<a href="Tutorial12.html">第 12 课</a>。旧的手写装配使用 <code>ManualApplication</code>，由业务类持有成员。</p>
+          <p>需要额外构造参数时，使用 <code>tact::componentArgs&lt;T&gt;(...)</code>。参阅<a href="learn/labs/b-params.html">第 12 课</a>。旧的手写装配使用 <code>ManualApplication</code>，由业务类持有成员。</p>
           <p>
             Port 的 Wire 不走构造参数，也不走进程级表。用户不写
             <code>GlobalMemory gimbal{16}</code>

@@ -25,7 +25,7 @@
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
-        <a href="Tutorials.html">分级教程</a>
+        <a href="learn/index.html">项目教程</a>
         <a href="README.html">快速开始</a>
         <a href="Guideline.html" aria-current="page">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
@@ -60,7 +60,7 @@
         <article>
           <p>
             拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用
-            <a href="../../examples/systems/28_auto_aim/application.hpp">第 28 课自瞄回放</a>
+            <a href="../../examples/learn/12_replay/application.hpp">第 12 课自瞄回放</a>
             走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。
           </p>
           <p>已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。</p>
@@ -131,21 +131,21 @@
           <p>跟随第 42 帧走一遍，检查每一步由谁推进。</p>
           <ol>
             <li>
-              <a href="../../examples/systems/28_auto_aim/application.hpp">Camera</a>
+              <a href="../../examples/learn/12_replay/application.hpp">Camera</a>
               先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。
             </li>
             <li>
-              <a href="../../examples/systems/28_auto_aim/application.hpp">Detector</a>
+              <a href="../../examples/learn/12_replay/application.hpp">Detector</a>
               跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。
             </li>
             <li>
-              <a href="../../examples/systems/28_auto_aim/application.hpp">Solver</a>
+              <a href="../../examples/learn/12_replay/application.hpp">Solver</a>
               用 42 查询姿态。
-              <a href="../../examples/systems/28_auto_aim/application.hpp">Aimer</a>
+              <a href="../../examples/learn/12_replay/application.hpp">Aimer</a>
               生成结果并保留帧号。两步之间通过函数参数传值。
             </li>
             <li>
-              <a href="../../examples/systems/28_auto_aim/application.hpp">UartSink</a>
+              <a href="../../examples/learn/12_replay/application.hpp">UartSink</a>
               读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。
             </li>
           </ol>
@@ -394,7 +394,7 @@
             给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire
             仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95
             帧龄和录像跳帧数。参考
-            <a href="../../examples/advanced/14_outputs/application.hpp">第 14 课</a>
+            <a href="../../examples/learn/lab_a_fanout/application.hpp">实验 A</a>
             。
           </p>
           <p>
@@ -403,7 +403,7 @@
           <h3 id="s7">增加模式切换与多路合并</h3>
           <p>
             参考
-            <a href="../../examples/systems/26_mode_switch/application.hpp">第 26 课</a>
+            <a href="../../examples/learn/lab_c_selector/application.hpp">实验 C</a>
             ，由 ModeSource 在定时线程内依次发布掩码和选择索引，DataFanout 负责分发，DataSelector
             负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
           </p>
@@ -414,7 +414,7 @@
           <p>
             将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module
             等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考
-            <a href="../../examples/advanced/18_device/application.hpp">第 18 课</a>
+            <a href="../../examples/learn/06_device/application.hpp">第 06 课</a>
             。
           </p>
           <h2 id="s9">6. 先验证正确性，再测并发</h2>
@@ -424,17 +424,17 @@
             。
           </p>
           <pre><code class="language-bash">cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
-cmake --build build --target lesson_28_auto_aim
-./build/examples/lesson_28_auto_aim
+cmake --build build --target project_01_infantry_aim
+./build/examples/project_01_infantry_aim
 </code></pre>
           <p>
             首组输出为
             <code>correction=10 valid=1 invalid=2</code>
             。第 42 帧命中姿态，第 43 帧缺少姿态，第 44
             帧没有目标。重复发送第 44 帧不会增加计数。默认运行 10 组，最后累计 10 条有效指令和 20 条无效指令。设备回调与停机示例见
-            <a href="Tutorial18.html">第 18 课</a>
+            <a href="learn/06-device.html">第 06 课</a>
             与
-            <a href="Tutorial34.html">第 34 课</a>
+            <a href="learn/01-first-run.html">第 34 课</a>
             。
           </p>
           <div class="table">

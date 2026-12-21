@@ -1,0 +1,6 @@
+#ifndef TACT_PROJECTS_04_GIMBAL_CHASSIS_METHODS_ATTITUDE_HPP
+#define TACT_PROJECTS_04_GIMBAL_CHASSIS_METHODS_ATTITUDE_HPP
+
+inline int wrap_yaw(int yaw) { return yaw % 360; }
+
+#endif

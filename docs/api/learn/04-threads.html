@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>多一个步骤要不要多一条线程 · TacT</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../learn.css" />
+    <script defer src="../search-index.js"></script>
+    <script defer src="../docs.js"></script>
+    <script defer src="../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../README.html">指南</a>
+      <a href="../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../index.html">TACT 文档</a>
+<a href="../learn/index.html">项目教程 2.0</a>
+<a href="../README.html">快速开始</a>
+<a href="../Guideline.html">系统设计手册</a>
+<a href="../Diagnostics.html">诊断与错误码</a>
+<a href="../components.html">组件与装配</a>
+<a href="../Changelog.html">版本日志</a>
+<a href="../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="02-wiring.html">两个模块如何连线</a>
+<a href="03-wakeup.html">相机暂停一秒，接收端还会运行吗？</a>
+<a href="04-threads.html" aria-current="page">多一个步骤要不要多一条线程</a>
+<a href="05-assembly.html">Application 怎样装配</a>
+<a href="06-device.html">模拟设备接入</a>
+<a href="07-dedup.html">识别重复帧</a>
+<a href="08-pose.html">姿态还没到</a>
+<a href="09-sync.html">同步图像与姿态</a>
+<a href="10-backpressure.html">消费者跟不上</a>
+<a href="11-timeout.html">定位超时</a>
+<a href="12-replay.html">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="../learn/projects/01-infantry.html">系统示例：步兵自瞄</a>
+<a href="../learn/projects/02-energy.html">系统示例：能量机关</a>
+<a href="../learn/projects/03-radar.html">系统示例：雷达站</a>
+<a href="../learn/projects/04-gimbal.html">系统示例：云台底盘</a>
+<a href="../learn/projects/05-referee.html">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="../learn/faults/e1005.html">编译失败：载荷类型不一致</a>
+<a href="../learn/faults/duplicate.html">编译失败：重复输出</a>
+<a href="../learn/faults/init.html">启动失败：未初始化就调度</a>
+<a href="../learn/faults/silent.html">无输出：停机或触发不匹配</a>
+<a href="../learn/faults/index.html">按现象排错</a>
+<a href="mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../index.html">TacT</a>
+          　/　
+          <a href="../learn/index.html">项目教程</a>
+        </div>
+        <h1>多一个步骤要不要多一条线程</h1>
+        <article>
+        
+<p class="intro">把同一计算分别放进 Module 和 Process，比较线程与等待点。</p>
+<div class="meta">
+  <span>先修 第 03 课 / 快照 1</span>
+  <span>约 15 分钟</span>
+  <span>成功标志：两种设计输出相同 offset=7，并能指出多出来的等待点</span>
+</div>
+<div class="callout success-flag"><strong>第一条命令</strong>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_04_threads
+./build-learn/examples/learn_04_threads --fast</code></pre>
+</div>
+<h2 id="why">为什么学</h2>
+<p>多一个处理步骤不等于多一条线程。同步 Process 在所属模块的 run 里直接调用。</p>
+<h2 id="run">运行什么</h2>
+<p>在仓库根目录构建并运行。</p>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_04_threads
+./build-learn/examples/learn_04_threads --fast</code></pre>
+<p>下面是确定项与调度相关变化的区别。线程 ID 和精确拍数会随机器变化。</p>
+<pre><code>mode=module offset=7 received=2
+mode=process offset=7 received=2</code></pre>
+<h2 id="trace">跟踪一帧</h2>
+<svg viewBox="0 0 520 80" width="100%" role="img" aria-label="结构：所有权与通信"><rect x="1" y="1" width="518" height="78" fill="#f6f8fa" stroke="#dfe4e9"/><text x="16" y="20" font-size="14" font-weight="700">结构：所有权与通信</text><text x="16" y="36" font-size="13">Module 方案：Source / Calibrator / Sink 三条模块线程</text><text x="16" y="56" font-size="13">Process 方案：Replay 与 Detector+Process，Calibrator 不再占线程</text></svg>
+<p class="svg-caption">箭头表示端口或依赖，不是全局执行顺序。</p>
+<div class="timeline-controls" hidden><button type="button" data-prev>上一事件</button><button type="button" data-next>下一事件</button><button type="button" data-reset>重置</button></div><ol class="timeline" data-timeline><li class="event-wake"><strong>wake</strong> Source/Replay 发布帧 42</li><li class="event-sync"><strong>sync</strong> Process 方案在同一 Detector 线程内计算 offset</li><li class="event-cover"><strong>cover</strong> 模块之间的普通端口仍可能覆盖</li></ol><p class="svg-caption">上表是示意时间线。实测事件以程序日志中的 phase / role 为准。</p>
+<ol><li>运行默认模式，再加 --process。</li><li>对比日志中的 thread= 是否相同。</li></ol>
+<h2 id="change">本课关键变化</h2>
+<p>Process 没有自己的框架线程，也不能声明与 Module 平级。</p>
+<h2 id="code">完整源码</h2>
+<div class="code-block" data-file="main.cpp"><div class="code-toolbar"><span>main.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="main.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  <span class="hljs-keyword">bool</span> process = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> fast = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i)
+  {
+    <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) fast = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--process&quot;</span>) process = <span class="hljs-keyword">true</span>;
+  }
+  <span class="hljs-keyword">if</span> (process)
+  {
+    learn_04_threads::ProcessApp app;
+    <span class="hljs-keyword">auto</span> &amp; replay = app.getComponent&lt;learn_04_threads::Replay&gt;();
+    <span class="hljs-keyword">auto</span> &amp; sink = app.getComponent&lt;learn_04_threads::Sink&gt;();
+    <span class="hljs-keyword">if</span> (fast)
+    {
+      replay.limit = 2;
+      sink.limit = 2;
+    }
+    app.init();
+    app.spin();
+    std::cout &lt;&lt; <span class="hljs-string">&quot;mode=process offset=&quot;</span> &lt;&lt; sink.last &lt;&lt; <span class="hljs-string">&quot; received=&quot;</span> &lt;&lt; sink.received &lt;&lt; std::endl;
+    <span class="hljs-keyword">return</span> sink.last == 7 &amp;&amp; sink.received == replay.limit ? 0 : 1;
+  }
+  learn_04_threads::ModuleApp app;
+  <span class="hljs-keyword">auto</span> &amp; source = app.getComponent&lt;learn_04_threads::Source&gt;();
+  <span class="hljs-keyword">auto</span> &amp; sink = app.getComponent&lt;learn_04_threads::Sink&gt;();
+  <span class="hljs-keyword">if</span> (fast)
+  {
+    source.limit = 2;
+    sink.limit = 2;
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;mode=module offset=&quot;</span> &lt;&lt; sink.last &lt;&lt; <span class="hljs-string">&quot; received=&quot;</span> &lt;&lt; sink.received &lt;&lt; std::endl;
+  <span class="hljs-keyword">return</span> sink.last == 7 &amp;&amp; sink.received == source.limit ? 0 : 1;
+}
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;application.hpp&quot;
+
+#include &lt;string_view&gt;
+
+int main(int argc, char ** argv)
+{
+  bool process = false;
+  bool fast = false;
+  for (int i = 1; i &lt; argc; ++i)
+  {
+    const std::string_view arg(argv[i]);
+    if (arg == &quot;--fast&quot;) fast = true;
+    if (arg == &quot;--process&quot;) process = true;
+  }
+  if (process)
+  {
+    learn_04_threads::ProcessApp app;
+    auto &amp; replay = app.getComponent&lt;learn_04_threads::Replay&gt;();
+    auto &amp; sink = app.getComponent&lt;learn_04_threads::Sink&gt;();
+    if (fast)
+    {
+      replay.limit = 2;
+      sink.limit = 2;
+    }
+    app.init();
+    app.spin();
+    std::cout &lt;&lt; &quot;mode=process offset=&quot; &lt;&lt; sink.last &lt;&lt; &quot; received=&quot; &lt;&lt; sink.received &lt;&lt; std::endl;
+    return sink.last == 7 &amp;&amp; sink.received == replay.limit ? 0 : 1;
+  }
+  learn_04_threads::ModuleApp app;
+  auto &amp; source = app.getComponent&lt;learn_04_threads::Source&gt;();
+  auto &amp; sink = app.getComponent&lt;learn_04_threads::Sink&gt;();
+  if (fast)
+  {
+    source.limit = 2;
+    sink.limit = 2;
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; &quot;mode=module offset=&quot; &lt;&lt; sink.last &lt;&lt; &quot; received=&quot; &lt;&lt; sink.received &lt;&lt; std::endl;
+  return sink.last == 7 &amp;&amp; sink.received == source.limit ? 0 : 1;
+}
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="application.hpp"><div class="code-toolbar"><span>application.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="application.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_LEARN_04_THREADS_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_LEARN_04_THREADS_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;thread&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> learn_04_threads
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Frame
+{
+  <span class="hljs-keyword">int</span> id;
+  <span class="hljs-keyword">int</span> pixel;
+};
+
+<span class="hljs-keyword">struct</span> Command
+{
+  <span class="hljs-keyword">int</span> id;
+  <span class="hljs-keyword">int</span> offset;
+};
+
+<span class="hljs-keyword">inline</span> <span class="hljs-keyword">int</span> offset_of(<span class="hljs-keyword">int</span> pixel) { <span class="hljs-keyword">return</span> pixel - 320; }
+
+<span class="hljs-keyword">struct</span> Source : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> next = 42;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (next &gt;= 42 + limit) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(Frame{next, 327});
+    std::cout &lt;&lt; <span class="hljs-string">&quot;role=source id=&quot;</span> &lt;&lt; next &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+    ++next;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Calibrator : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;, tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                                 tact::OutPort&lt;Command, <span class="hljs-string">&quot;AimCommand&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Frame * frame = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!frame) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;(Command{frame-&gt;id, offset_of(frame-&gt;pixel)});
+    std::cout &lt;&lt; <span class="hljs-string">&quot;role=calibrator id=&quot;</span> &lt;&lt; frame-&gt;id &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id()
+              &lt;&lt; std::endl;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Sink : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;, tact::InPort&lt;Command, <span class="hljs-string">&quot;AimCommand&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> last = 0;
+  <span class="hljs-keyword">int</span> received = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Command * cmd = get&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!cmd) <span class="hljs-keyword">return</span>;
+    last = cmd-&gt;offset;
+    ++received;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;role=sink id=&quot;</span> &lt;&lt; cmd-&gt;id &lt;&lt; <span class="hljs-string">&quot; offset=&quot;</span> &lt;&lt; cmd-&gt;offset
+              &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+    <span class="hljs-keyword">if</span> (received &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">using</span> ModuleApp = tact::Application&lt;Source, Calibrator, Sink&gt;;
+
+<span class="hljs-keyword">struct</span> Detector;
+<span class="hljs-keyword">struct</span> Correct : tact::Process&lt;Detector&gt;
+{
+  <span class="hljs-keyword">using</span> Process::Process;
+  <span class="hljs-keyword">int</span> apply(<span class="hljs-keyword">int</span> pixel) <span class="hljs-keyword">const</span> { <span class="hljs-keyword">return</span> offset_of(pixel); }
+};
+
+<span class="hljs-keyword">struct</span> Detector : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;, tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                               tact::OutPort&lt;Command, <span class="hljs-string">&quot;AimCommand&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Correct correct{*<span class="hljs-keyword">this</span>};
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Frame * frame = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!frame) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> offset = correct.apply(frame-&gt;pixel);
+    send&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;(Command{frame-&gt;id, offset});
+    std::cout &lt;&lt; <span class="hljs-string">&quot;role=process id=&quot;</span> &lt;&lt; frame-&gt;id &lt;&lt; <span class="hljs-string">&quot; offset=&quot;</span> &lt;&lt; offset
+              &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> next = 42;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (next &gt;= 42 + limit) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(Frame{next, 327});
+    ++next;
+  }
+};
+
+<span class="hljs-keyword">using</span> ProcessApp = tact::Application&lt;Replay, Detector, Sink&gt;;
+<span class="hljs-keyword">using</span> Application = ModuleApp;
+
+}  <span class="hljs-comment">// namespace learn_04_threads</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_EXAMPLES_LEARN_04_THREADS_APPLICATION_HPP
+#define TACT_EXAMPLES_LEARN_04_THREADS_APPLICATION_HPP
+
+#include &lt;iostream&gt;
+#include &lt;thread&gt;
+
+#include &quot;tact/tact.hpp&quot;
+
+namespace learn_04_threads
+{
+using Host = tact::Application&lt;&gt;;
+
+struct Frame
+{
+  int id;
+  int pixel;
+};
+
+struct Command
+{
+  int id;
+  int offset;
+};
+
+inline int offset_of(int pixel) { return pixel - 320; }
+
+struct Source : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Module::Module;
+  int next = 42;
+  int limit = 10;
+  void run() override
+  {
+    if (next &gt;= 42 + limit) return;
+    send&lt;&quot;RawFrame&quot;&gt;(Frame{next, 327});
+    std::cout &lt;&lt; &quot;role=source id=&quot; &lt;&lt; next &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+    ++next;
+  }
+};
+
+struct Calibrator : tact::Module&lt;Host, tact::Listen&lt;&quot;RawFrame&quot;&gt;, tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt;,
+                                 tact::OutPort&lt;Command, &quot;AimCommand&quot;&gt;&gt;
+{
+  using Module::Module;
+  void run() override
+  {
+    const Frame * frame = get&lt;&quot;RawFrame&quot;&gt;();
+    if (!frame) return;
+    send&lt;&quot;AimCommand&quot;&gt;(Command{frame-&gt;id, offset_of(frame-&gt;pixel)});
+    std::cout &lt;&lt; &quot;role=calibrator id=&quot; &lt;&lt; frame-&gt;id &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id()
+              &lt;&lt; std::endl;
+  }
+};
+
+struct Sink : tact::Module&lt;Host, tact::Listen&lt;&quot;AimCommand&quot;&gt;, tact::InPort&lt;Command, &quot;AimCommand&quot;&gt;&gt;
+{
+  using Module::Module;
+  int last = 0;
+  int received = 0;
+  int limit = 10;
+  void run() override
+  {
+    const Command * cmd = get&lt;&quot;AimCommand&quot;&gt;();
+    if (!cmd) return;
+    last = cmd-&gt;offset;
+    ++received;
+    std::cout &lt;&lt; &quot;role=sink id=&quot; &lt;&lt; cmd-&gt;id &lt;&lt; &quot; offset=&quot; &lt;&lt; cmd-&gt;offset
+              &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+    if (received &gt;= limit) this-&gt;parent().request_stop();
+  }
+};
+
+using ModuleApp = tact::Application&lt;Source, Calibrator, Sink&gt;;
+
+struct Detector;
+struct Correct : tact::Process&lt;Detector&gt;
+{
+  using Process::Process;
+  int apply(int pixel) const { return offset_of(pixel); }
+};
+
+struct Detector : tact::Module&lt;Host, tact::Listen&lt;&quot;RawFrame&quot;&gt;, tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt;,
+                               tact::OutPort&lt;Command, &quot;AimCommand&quot;&gt;&gt;
+{
+  using Module::Module;
+  Correct correct{*this};
+  void run() override
+  {
+    const Frame * frame = get&lt;&quot;RawFrame&quot;&gt;();
+    if (!frame) return;
+    const int offset = correct.apply(frame-&gt;pixel);
+    send&lt;&quot;AimCommand&quot;&gt;(Command{frame-&gt;id, offset});
+    std::cout &lt;&lt; &quot;role=process id=&quot; &lt;&lt; frame-&gt;id &lt;&lt; &quot; offset=&quot; &lt;&lt; offset
+              &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+  }
+};
+
+struct Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Module::Module;
+  int next = 42;
+  int limit = 10;
+  void run() override
+  {
+    if (next &gt;= 42 + limit) return;
+    send&lt;&quot;RawFrame&quot;&gt;(Frame{next, 327});
+    ++next;
+  }
+};
+
+using ProcessApp = tact::Application&lt;Replay, Detector, Sink&gt;;
+using Application = ModuleApp;
+
+}  // namespace learn_04_threads
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div>
+<h2 id="lab">对照实验</h2>
+<div class="predict"><p><strong>先预测。</strong> 若把校准做成第三个 Module，会多出哪个等待点？</p></div>
+<p>只改 --process，保持输入像素 327。</p>
+<div class="fault-box"><p><strong>可恢复故障。</strong> 若 Sink 收不到，检查 Listen 的 Topic 是否与上游 OutPort 一致。</p></div>
+<h2 id="quiz">自测</h2>
+<details class="answer"><summary>为什么输出一致仍可能架构不同？</summary><p>业务公式相同，但等待、覆盖和停机边界不同。</p></details><details class="answer"><summary>何时值得新增 Module？</summary><p>当该步骤需要独立等待条件或独立节奏时。</p></details>
+<p><button type="button" data-mark-done="L04">标记本课完成</button></p>
+
+        </article>
+        <footer>
+          <a href="../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../learn/05-assembly.html"><small>下一课 →</small>Application 怎样装配</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">为什么学</a><a class="h2" href="#run">运行什么</a><a class="h2" href="#trace">跟踪一帧</a><a class="h2" href="#change">本课关键变化</a><a class="h2" href="#code">完整源码</a><a class="h2" href="#lab">对照实验</a><a class="h2" href="#quiz">自测</a>
+      </aside>
+    </div>
+  </body>
+</html>

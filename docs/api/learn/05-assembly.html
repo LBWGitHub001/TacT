@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Application 怎样装配 · TacT</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../learn.css" />
+    <script defer src="../search-index.js"></script>
+    <script defer src="../docs.js"></script>
+    <script defer src="../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../README.html">指南</a>
+      <a href="../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../index.html">TACT 文档</a>
+<a href="../learn/index.html">项目教程 2.0</a>
+<a href="../README.html">快速开始</a>
+<a href="../Guideline.html">系统设计手册</a>
+<a href="../Diagnostics.html">诊断与错误码</a>
+<a href="../components.html">组件与装配</a>
+<a href="../Changelog.html">版本日志</a>
+<a href="../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="02-wiring.html">两个模块如何连线</a>
+<a href="03-wakeup.html">相机暂停一秒，接收端还会运行吗？</a>
+<a href="04-threads.html">多一个步骤要不要多一条线程</a>
+<a href="05-assembly.html" aria-current="page">Application 怎样装配</a>
+<a href="06-device.html">模拟设备接入</a>
+<a href="07-dedup.html">识别重复帧</a>
+<a href="08-pose.html">姿态还没到</a>
+<a href="09-sync.html">同步图像与姿态</a>
+<a href="10-backpressure.html">消费者跟不上</a>
+<a href="11-timeout.html">定位超时</a>
+<a href="12-replay.html">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="../learn/projects/01-infantry.html">系统示例：步兵自瞄</a>
+<a href="../learn/projects/02-energy.html">系统示例：能量机关</a>
+<a href="../learn/projects/03-radar.html">系统示例：雷达站</a>
+<a href="../learn/projects/04-gimbal.html">系统示例：云台底盘</a>
+<a href="../learn/projects/05-referee.html">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="../learn/faults/e1005.html">编译失败：载荷类型不一致</a>
+<a href="../learn/faults/duplicate.html">编译失败：重复输出</a>
+<a href="../learn/faults/init.html">启动失败：未初始化就调度</a>
+<a href="../learn/faults/silent.html">无输出：停机或触发不匹配</a>
+<a href="../learn/faults/index.html">按现象排错</a>
+<a href="mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../index.html">TacT</a>
+          　/　
+          <a href="../learn/index.html">项目教程</a>
+        </div>
+        <h1>Application 怎样装配</h1>
+        <article>
+        
+<p class="intro">反向声明三级流水线，观察 Depends、缺失依赖和实例隔离。</p>
+<div class="meta">
+  <span>先修 第 04 课</span>
+  <span>约 15 分钟</span>
+  <span>成功标志：init_source=1，隔离实例输出不同，反馈环可以运行</span>
+</div>
+<div class="callout success-flag"><strong>第一条命令</strong>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_05_assembly
+./build-learn/examples/learn_05_assembly --fast</code></pre>
+</div>
+<h2 id="why">为什么学</h2>
+<p>构造顺序、初始化顺序和线程执行顺序是三件不同的事。</p>
+<h2 id="run">运行什么</h2>
+<p>在仓库根目录构建并运行。</p>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_05_assembly
+./build-learn/examples/learn_05_assembly --fast</code></pre>
+<p>下面是确定项与调度相关变化的区别。线程 ID 和精确拍数会随机器变化。</p>
+<pre><code>init Source order=1
+init Mid order=2
+init Sink order=3
+calibrated=5</code></pre>
+<h2 id="trace">跟踪一帧</h2>
+<svg viewBox="0 0 520 100" width="100%" role="img" aria-label="结构：所有权与通信"><rect x="1" y="1" width="518" height="98" fill="#f6f8fa" stroke="#dfe4e9"/><text x="16" y="20" font-size="14" font-weight="700">结构：所有权与通信</text><text x="16" y="36" font-size="13">声明顺序 Sink, Mid, Source</text><text x="16" y="56" font-size="13">Depends&lt;Source&gt; 强制 Mid 在 Source 之后</text><text x="16" y="76" font-size="13">端口上游优先于声明顺序</text></svg>
+<p class="svg-caption">箭头表示端口或依赖，不是全局执行顺序。</p>
+<div class="timeline-controls" hidden><button type="button" data-prev>上一事件</button><button type="button" data-next>下一事件</button><button type="button" data-reset>重置</button></div><ol class="timeline" data-timeline><li class="event-construct"><strong>construct</strong> Source → Mid → Sink</li><li class="event-init"><strong>init</strong> 同一顺序调用 init</li><li class="event-run"><strong>run</strong> 各模块按自己的触发器运行，不能从构造顺序推断</li></ol><p class="svg-caption">上表是示意时间线。实测事件以程序日志中的 phase / role 为准。</p>
+<ol><li>查看 struct_for_view JSON。</li><li>再运行 --isolate 与 --feedback。</li></ol>
+<h2 id="change">本课关键变化</h2>
+<p>数据反馈环不等于 Depends 循环。后者会拒绝编译。</p>
+<h2 id="code">完整源码</h2>
+<div class="code-block" data-file="main.cpp"><div class="code-toolbar"><span>main.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="main.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+<span class="hljs-meta">#include &lt;thread&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  <span class="hljs-keyword">bool</span> fast = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> isolate = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> feedback = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i)
+  {
+    <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) fast = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--isolate&quot;</span>) isolate = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--feedback&quot;</span>) feedback = <span class="hljs-keyword">true</span>;
+  }
+  <span class="hljs-keyword">if</span> (feedback)
+  {
+    learn_05_assembly::FeedbackApp app;
+    <span class="hljs-keyword">auto</span> &amp; ping = app.getComponent&lt;learn_05_assembly::Ping&gt;();
+    <span class="hljs-keyword">if</span> (fast) ping.limit = 2;
+    app.init();
+    app.spin();
+    std::cout &lt;&lt; <span class="hljs-string">&quot;feedback_ok=&quot;</span> &lt;&lt; app.getComponent&lt;learn_05_assembly::Pong&gt;().last &lt;&lt; std::endl;
+    <span class="hljs-keyword">return</span> app.getComponent&lt;learn_05_assembly::Pong&gt;().last &gt;= 1 ? 0 : 1;
+  }
+  <span class="hljs-keyword">if</span> (isolate)
+  {
+    learn_05_assembly::g_init_order = 0;
+    learn_05_assembly::PipelineApp first;
+    learn_05_assembly::g_init_order = 0;
+    learn_05_assembly::PipelineApp second;
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> n = fast ? 2 : 4;
+    first.getComponent&lt;learn_05_assembly::Source&gt;().limit = n;
+    second.getComponent&lt;learn_05_assembly::Source&gt;().limit = n;
+    first.getComponent&lt;learn_05_assembly::Sink&gt;().limit = n;
+    second.getComponent&lt;learn_05_assembly::Sink&gt;().limit = n;
+    first.getComponent&lt;learn_05_assembly::Source&gt;().sample = 7;
+    second.getComponent&lt;learn_05_assembly::Source&gt;().sample = 20;
+    first.init();
+    second.init();
+    std::jthread worker([&amp;] { first.spin(); });
+    second.spin();
+    worker.join();
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> a = first.getComponent&lt;learn_05_assembly::Sink&gt;().result;
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> b = second.getComponent&lt;learn_05_assembly::Sink&gt;().result;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;first=&quot;</span> &lt;&lt; a &lt;&lt; <span class="hljs-string">&quot; second=&quot;</span> &lt;&lt; b &lt;&lt; std::endl;
+    <span class="hljs-keyword">return</span> a != b &amp;&amp; a &gt; 0 &amp;&amp; b &gt; 0 ? 0 : 1;
+  }
+  learn_05_assembly::g_init_order = 0;
+  learn_05_assembly::PipelineApp app;
+  <span class="hljs-keyword">auto</span> &amp; source = app.getComponent&lt;learn_05_assembly::Source&gt;();
+  <span class="hljs-keyword">auto</span> &amp; mid = app.getComponent&lt;learn_05_assembly::Mid&gt;();
+  <span class="hljs-keyword">auto</span> &amp; sink = app.getComponent&lt;learn_05_assembly::Sink&gt;();
+  <span class="hljs-keyword">if</span> (fast)
+  {
+    source.limit = 2;
+    sink.limit = 2;
+  }
+  app.init();
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> json = app.struct_for_view();
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> children = json.find(<span class="hljs-string">&quot;\&quot;children\&quot;&quot;</span>);
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> source_first =
+      json.find(<span class="hljs-string">&quot;learn_05_assembly::Source&quot;</span>, children) &lt;
+      json.find(<span class="hljs-string">&quot;learn_05_assembly::Mid&quot;</span>, children);
+  std::cout &lt;&lt; json &lt;&lt; std::endl;
+  std::cout &lt;&lt; <span class="hljs-string">&quot;init_source=&quot;</span> &lt;&lt; source.init_order &lt;&lt; <span class="hljs-string">&quot; init_mid=&quot;</span> &lt;&lt; mid.init_order
+            &lt;&lt; <span class="hljs-string">&quot; init_sink=&quot;</span> &lt;&lt; sink.init_order &lt;&lt; std::endl;
+  app.spin();
+  <span class="hljs-keyword">return</span> source_first &amp;&amp; source.init_order == 1 &amp;&amp; mid.init_order == 2 &amp;&amp; sink.result &gt; 0 ? 0 : 1;
+}
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;application.hpp&quot;
+
+#include &lt;string_view&gt;
+#include &lt;thread&gt;
+
+int main(int argc, char ** argv)
+{
+  bool fast = false;
+  bool isolate = false;
+  bool feedback = false;
+  for (int i = 1; i &lt; argc; ++i)
+  {
+    const std::string_view arg(argv[i]);
+    if (arg == &quot;--fast&quot;) fast = true;
+    if (arg == &quot;--isolate&quot;) isolate = true;
+    if (arg == &quot;--feedback&quot;) feedback = true;
+  }
+  if (feedback)
+  {
+    learn_05_assembly::FeedbackApp app;
+    auto &amp; ping = app.getComponent&lt;learn_05_assembly::Ping&gt;();
+    if (fast) ping.limit = 2;
+    app.init();
+    app.spin();
+    std::cout &lt;&lt; &quot;feedback_ok=&quot; &lt;&lt; app.getComponent&lt;learn_05_assembly::Pong&gt;().last &lt;&lt; std::endl;
+    return app.getComponent&lt;learn_05_assembly::Pong&gt;().last &gt;= 1 ? 0 : 1;
+  }
+  if (isolate)
+  {
+    learn_05_assembly::g_init_order = 0;
+    learn_05_assembly::PipelineApp first;
+    learn_05_assembly::g_init_order = 0;
+    learn_05_assembly::PipelineApp second;
+    const int n = fast ? 2 : 4;
+    first.getComponent&lt;learn_05_assembly::Source&gt;().limit = n;
+    second.getComponent&lt;learn_05_assembly::Source&gt;().limit = n;
+    first.getComponent&lt;learn_05_assembly::Sink&gt;().limit = n;
+    second.getComponent&lt;learn_05_assembly::Sink&gt;().limit = n;
+    first.getComponent&lt;learn_05_assembly::Source&gt;().sample = 7;
+    second.getComponent&lt;learn_05_assembly::Source&gt;().sample = 20;
+    first.init();
+    second.init();
+    std::jthread worker([&amp;] { first.spin(); });
+    second.spin();
+    worker.join();
+    const int a = first.getComponent&lt;learn_05_assembly::Sink&gt;().result;
+    const int b = second.getComponent&lt;learn_05_assembly::Sink&gt;().result;
+    std::cout &lt;&lt; &quot;first=&quot; &lt;&lt; a &lt;&lt; &quot; second=&quot; &lt;&lt; b &lt;&lt; std::endl;
+    return a != b &amp;&amp; a &gt; 0 &amp;&amp; b &gt; 0 ? 0 : 1;
+  }
+  learn_05_assembly::g_init_order = 0;
+  learn_05_assembly::PipelineApp app;
+  auto &amp; source = app.getComponent&lt;learn_05_assembly::Source&gt;();
+  auto &amp; mid = app.getComponent&lt;learn_05_assembly::Mid&gt;();
+  auto &amp; sink = app.getComponent&lt;learn_05_assembly::Sink&gt;();
+  if (fast)
+  {
+    source.limit = 2;
+    sink.limit = 2;
+  }
+  app.init();
+  const auto json = app.struct_for_view();
+  const auto children = json.find(&quot;\&quot;children\&quot;&quot;);
+  const bool source_first =
+      json.find(&quot;learn_05_assembly::Source&quot;, children) &lt;
+      json.find(&quot;learn_05_assembly::Mid&quot;, children);
+  std::cout &lt;&lt; json &lt;&lt; std::endl;
+  std::cout &lt;&lt; &quot;init_source=&quot; &lt;&lt; source.init_order &lt;&lt; &quot; init_mid=&quot; &lt;&lt; mid.init_order
+            &lt;&lt; &quot; init_sink=&quot; &lt;&lt; sink.init_order &lt;&lt; std::endl;
+  app.spin();
+  return source_first &amp;&amp; source.init_order == 1 &amp;&amp; mid.init_order == 2 &amp;&amp; sink.result &gt; 0 ? 0 : 1;
+}
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="application.hpp"><div class="code-toolbar"><span>application.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="application.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_LEARN_05_ASSEMBLY_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_LEARN_05_ASSEMBLY_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;atomic&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> learn_05_assembly
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+<span class="hljs-keyword">inline</span> std::atomic&lt;<span class="hljs-keyword">int</span>&gt; g_init_order{0};
+
+<span class="hljs-keyword">struct</span> Source : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> sample = 7;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> sent = 0;
+  <span class="hljs-keyword">int</span> init_order = 0;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span>
+  {
+    init_order = ++g_init_order;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;init Source order=&quot;</span> &lt;&lt; init_order &lt;&lt; std::endl;
+  }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (sent &gt;= limit) <span class="hljs-keyword">return</span>;
+    send&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;(sample++);
+    ++sent;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Mid : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;, tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawSample&quot;</span>&gt;,
+                          tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;, tact::Depends&lt;Source&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> init_order = 0;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span>
+  {
+    init_order = ++g_init_order;
+    (<span class="hljs-keyword">void</span>)getComponent&lt;Source&gt;().sample;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;init Mid order=&quot;</span> &lt;&lt; init_order &lt;&lt; std::endl;
+  }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * sample = get&lt;<span class="hljs-string">&quot;RawSample&quot;</span>&gt;()) send&lt;<span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;(*sample - 2);
+  }
+};
+
+<span class="hljs-keyword">struct</span> Sink : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;,
+                           tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> result = -1;
+  <span class="hljs-keyword">int</span> received = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">int</span> init_order = 0;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span>
+  {
+    init_order = ++g_init_order;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;init Sink order=&quot;</span> &lt;&lt; init_order &lt;&lt; std::endl;
+  }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * input = get&lt;<span class="hljs-string">&quot;CalibratedSample&quot;</span>&gt;())
+    {
+      result = *input;
+      ++received;
+      std::cout &lt;&lt; <span class="hljs-string">&quot;calibrated=&quot;</span> &lt;&lt; result &lt;&lt; std::endl;
+      <span class="hljs-keyword">if</span> (received &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+    }
+  }
+};
+
+<span class="hljs-comment">/// 反向声明三级管线。Depends 与端口上游仍先构造 Source。</span>
+<span class="hljs-keyword">using</span> PipelineApp = tact::Application&lt;Sink, Mid, Source&gt;;
+<span class="hljs-keyword">using</span> Application = PipelineApp;
+
+<span class="hljs-keyword">struct</span> Ping : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;Ping&quot;</span>&gt;, tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;Pong&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> ticks = 0;
+  <span class="hljs-keyword">int</span> limit = 10;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    send&lt;<span class="hljs-string">&quot;Ping&quot;</span>&gt;(++ticks);
+    <span class="hljs-keyword">if</span> (ticks &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-keyword">struct</span> Pong : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;Ping&quot;</span>&gt;, tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;Ping&quot;</span>&gt;,
+                           tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;Pong&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> last = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * ping = get&lt;<span class="hljs-string">&quot;Ping&quot;</span>&gt;())
+    {
+      last = *ping;
+      send&lt;<span class="hljs-string">&quot;Pong&quot;</span>&gt;(last);
+      std::cout &lt;&lt; <span class="hljs-string">&quot;feedback=&quot;</span> &lt;&lt; last &lt;&lt; std::endl;
+    }
+  }
+};
+
+<span class="hljs-comment">/// 数据反馈环合法；Depends 循环才会被拒绝。</span>
+<span class="hljs-keyword">using</span> FeedbackApp = tact::Application&lt;Ping, Pong&gt;;
+
+}  <span class="hljs-comment">// namespace learn_05_assembly</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_EXAMPLES_LEARN_05_ASSEMBLY_APPLICATION_HPP
+#define TACT_EXAMPLES_LEARN_05_ASSEMBLY_APPLICATION_HPP
+
+#include &lt;atomic&gt;
+#include &lt;iostream&gt;
+
+#include &quot;tact/tact.hpp&quot;
+
+namespace learn_05_assembly
+{
+using Host = tact::Application&lt;&gt;;
+inline std::atomic&lt;int&gt; g_init_order{0};
+
+struct Source : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;int, &quot;RawSample&quot;&gt;&gt;
+{
+  using Module::Module;
+  int sample = 7;
+  int limit = 10;
+  int sent = 0;
+  int init_order = 0;
+  void init() override
+  {
+    init_order = ++g_init_order;
+    std::cout &lt;&lt; &quot;init Source order=&quot; &lt;&lt; init_order &lt;&lt; std::endl;
+  }
+  void run() override
+  {
+    if (sent &gt;= limit) return;
+    send&lt;&quot;RawSample&quot;&gt;(sample++);
+    ++sent;
+  }
+};
+
+struct Mid : tact::Module&lt;Host, tact::Listen&lt;&quot;RawSample&quot;&gt;, tact::InPort&lt;int, &quot;RawSample&quot;&gt;,
+                          tact::OutPort&lt;int, &quot;CalibratedSample&quot;&gt;, tact::Depends&lt;Source&gt;&gt;
+{
+  using Module::Module;
+  int init_order = 0;
+  void init() override
+  {
+    init_order = ++g_init_order;
+    (void)getComponent&lt;Source&gt;().sample;
+    std::cout &lt;&lt; &quot;init Mid order=&quot; &lt;&lt; init_order &lt;&lt; std::endl;
+  }
+  void run() override
+  {
+    if (const int * sample = get&lt;&quot;RawSample&quot;&gt;()) send&lt;&quot;CalibratedSample&quot;&gt;(*sample - 2);
+  }
+};
+
+struct Sink : tact::Module&lt;Host, tact::Listen&lt;&quot;CalibratedSample&quot;&gt;,
+                           tact::InPort&lt;int, &quot;CalibratedSample&quot;&gt;&gt;
+{
+  using Module::Module;
+  int result = -1;
+  int received = 0;
+  int limit = 10;
+  int init_order = 0;
+  void init() override
+  {
+    init_order = ++g_init_order;
+    std::cout &lt;&lt; &quot;init Sink order=&quot; &lt;&lt; init_order &lt;&lt; std::endl;
+  }
+  void run() override
+  {
+    if (const int * input = get&lt;&quot;CalibratedSample&quot;&gt;())
+    {
+      result = *input;
+      ++received;
+      std::cout &lt;&lt; &quot;calibrated=&quot; &lt;&lt; result &lt;&lt; std::endl;
+      if (received &gt;= limit) this-&gt;parent().request_stop();
+    }
+  }
+};
+
+/// 反向声明三级管线。Depends 与端口上游仍先构造 Source。
+using PipelineApp = tact::Application&lt;Sink, Mid, Source&gt;;
+using Application = PipelineApp;
+
+struct Ping : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;int, &quot;Ping&quot;&gt;, tact::InPort&lt;int, &quot;Pong&quot;&gt;&gt;
+{
+  using Module::Module;
+  int ticks = 0;
+  int limit = 10;
+  void run() override
+  {
+    send&lt;&quot;Ping&quot;&gt;(++ticks);
+    if (ticks &gt;= limit) this-&gt;parent().request_stop();
+  }
+};
+
+struct Pong : tact::Module&lt;Host, tact::Listen&lt;&quot;Ping&quot;&gt;, tact::InPort&lt;int, &quot;Ping&quot;&gt;,
+                           tact::OutPort&lt;int, &quot;Pong&quot;&gt;&gt;
+{
+  using Module::Module;
+  int last = 0;
+  void run() override
+  {
+    if (const int * ping = get&lt;&quot;Ping&quot;&gt;())
+    {
+      last = *ping;
+      send&lt;&quot;Pong&quot;&gt;(last);
+      std::cout &lt;&lt; &quot;feedback=&quot; &lt;&lt; last &lt;&lt; std::endl;
+    }
+  }
+};
+
+/// 数据反馈环合法；Depends 循环才会被拒绝。
+using FeedbackApp = tact::Application&lt;Ping, Pong&gt;;
+
+}  // namespace learn_05_assembly
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="broken.cpp"><div class="code-toolbar"><span>broken.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="broken.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+<span class="hljs-keyword">struct</span> Needed : tact::Initial&lt;Host&gt;
+{
+  <span class="hljs-keyword">using</span> Initial::Initial;
+};
+<span class="hljs-keyword">struct</span> Client : tact::Module&lt;Host, tact::Timer&lt;1&gt;, tact::Depends&lt;Needed&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+};
+<span class="hljs-keyword">int</span> main() { tact::Application&lt;Client&gt; app; }
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;tact/tact.hpp&quot;
+using Host = tact::Application&lt;&gt;;
+struct Needed : tact::Initial&lt;Host&gt;
+{
+  using Initial::Initial;
+};
+struct Client : tact::Module&lt;Host, tact::Timer&lt;1&gt;, tact::Depends&lt;Needed&gt;&gt;
+{
+  using Module::Module;
+};
+int main() { tact::Application&lt;Client&gt; app; }
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div>
+<h2 id="lab">对照实验</h2>
+<div class="predict"><p><strong>先预测。</strong> 把 Mid 的 Depends 删掉会在什么阶段失败？</p></div>
+<p>编译 examples/learn/05_assembly/broken.cpp，应看到缺少 Depends。</p>
+<div class="fault-box"><p><strong>可恢复故障。</strong> 从构造函数里 getComponent 会失败，因为依赖在全部 Slot 构造完后才绑定。</p></div>
+<h2 id="quiz">自测</h2>
+<details class="answer"><summary>为什么 Sink 声明在最前仍最后初始化？</summary><p>它依赖校准样本，属于下游。</p></details><details class="answer"><summary>两个 Application 实例为何互不影响？</summary><p>PortBank 和组件状态按实例隔离。</p></details>
+<p><button type="button" data-mark-done="L05">标记本课完成</button></p>
+
+        </article>
+        <footer>
+          <a href="../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../learn/06-device.html"><small>下一课 →</small>模拟设备接入</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">为什么学</a><a class="h2" href="#run">运行什么</a><a class="h2" href="#trace">跟踪一帧</a><a class="h2" href="#change">本课关键变化</a><a class="h2" href="#code">完整源码</a><a class="h2" href="#lab">对照实验</a><a class="h2" href="#quiz">自测</a>
+      </aside>
+    </div>
+  </body>
+</html>

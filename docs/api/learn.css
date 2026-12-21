@@ -1,0 +1,129 @@
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+.meta span {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.callout,
+.predict,
+.fault-box {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  background: #fff8f5;
+  padding: 12px 16px;
+  margin: 20px 0;
+}
+.predict {
+  border-left-color: #185a91;
+  background: #f4f8fc;
+}
+.success-flag {
+  border-left-color: #07634c;
+  background: #f3faf6;
+}
+.code-block {
+  margin: 20px 0;
+}
+.code-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.copy-btn {
+  cursor: pointer;
+}
+.copy-fallback {
+  width: 100%;
+  min-height: 8em;
+  font:
+    13px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.timeline {
+  list-style: none;
+  padding-left: 0;
+  border-left: 2px dashed var(--line);
+  margin-left: 8px;
+}
+.timeline li {
+  position: relative;
+  padding: 8px 0 8px 18px;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  background: white;
+  border-radius: 50%;
+}
+.timeline .event-wait::before {
+  border-style: dashed;
+  border-radius: 0;
+}
+.timeline-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 16px;
+}
+.timeline[data-step] li {
+  opacity: 0.35;
+}
+.timeline[data-step] li.is-current,
+.timeline[data-step] li.is-past {
+  opacity: 1;
+}
+.answer {
+  margin: 12px 0;
+}
+.answer > :not(summary) {
+  margin-top: 8px;
+}
+.route a {
+  display: block;
+  padding: 4px 12px;
+}
+.progress-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.gates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.svg-caption {
+  color: var(--muted);
+  font-size: 13px;
+}
+pre {
+  overflow-x: auto;
+}
+@media (max-width: 760px) {
+  .gates,
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .copy-fallback {
+    min-height: 6em;
+  }
+}

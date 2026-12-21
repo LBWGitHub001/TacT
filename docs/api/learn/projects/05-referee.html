@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>系统示例：裁判地面站 · TacT</title>
+    <link rel="stylesheet" href="../../style.css" />
+    <link rel="stylesheet" href="../../learn.css" />
+    <script defer src="../../search-index.js"></script>
+    <script defer src="../../docs.js"></script>
+    <script defer src="../../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../../README.html">指南</a>
+      <a href="../../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../../index.html">TACT 文档</a>
+<a href="../../learn/index.html">项目教程 2.0</a>
+<a href="../../README.html">快速开始</a>
+<a href="../../Guideline.html">系统设计手册</a>
+<a href="../../Diagnostics.html">诊断与错误码</a>
+<a href="../../components.html">组件与装配</a>
+<a href="../../Changelog.html">版本日志</a>
+<a href="../../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="../../learn/01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="../../learn/02-wiring.html">两个模块如何连线</a>
+<a href="../../learn/03-wakeup.html">相机暂停一秒，接收端还会运行吗？</a>
+<a href="../../learn/04-threads.html">多一个步骤要不要多一条线程</a>
+<a href="../../learn/05-assembly.html">Application 怎样装配</a>
+<a href="../../learn/06-device.html">模拟设备接入</a>
+<a href="../../learn/07-dedup.html">识别重复帧</a>
+<a href="../../learn/08-pose.html">姿态还没到</a>
+<a href="../../learn/09-sync.html">同步图像与姿态</a>
+<a href="../../learn/10-backpressure.html">消费者跟不上</a>
+<a href="../../learn/11-timeout.html">定位超时</a>
+<a href="../../learn/12-replay.html">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="01-infantry.html">系统示例：步兵自瞄</a>
+<a href="02-energy.html">系统示例：能量机关</a>
+<a href="03-radar.html">系统示例：雷达站</a>
+<a href="04-gimbal.html">系统示例：云台底盘</a>
+<a href="05-referee.html" aria-current="page">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="../../learn/faults/e1005.html">编译失败：载荷类型不一致</a>
+<a href="../../learn/faults/duplicate.html">编译失败：重复输出</a>
+<a href="../../learn/faults/init.html">启动失败：未初始化就调度</a>
+<a href="../../learn/faults/silent.html">无输出：停机或触发不匹配</a>
+<a href="../../learn/faults/index.html">按现象排错</a>
+<a href="../../learn/mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../../index.html">TacT</a>
+          　/　
+          <a href="../../learn/index.html">项目教程</a>
+        </div>
+        <h1>系统示例：裁判地面站</h1>
+        <article>
+        
+<p class="intro">比赛编排与运维：裁判事件分流到 HUD 与日志，在线改参，双操作席隔离。 这是系统示例，不是主课续篇。</p>
+<p>对照实验 A / 实验 B / 实验 F。场景：<code>--isolate</code>。需要 YAML。</p>
+<div class="meta"><span>目标 project_05_referee_station</span>
+<span>场景 <code>--isolate</code>、<code>TACT_WITH_YAML</code></span></div>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target project_05_referee_station
+./build-learn/examples/project_05_referee_station --fast</code></pre>
+<div class="code-block" data-file="main.cpp"><div class="code-toolbar"><span>main.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="main.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string&gt;</span>
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+<span class="hljs-meta">#include &lt;thread&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  <span class="hljs-keyword">bool</span> fast = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> isolate = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> live = <span class="hljs-keyword">true</span>;
+  <span class="hljs-keyword">const</span> std::string path = tact::config_path(argc, argv, <span class="hljs-string">&quot;hp_warn: 50\n&quot;</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i)
+  {
+    <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) fast = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--isolate&quot;</span>) isolate = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--no-live&quot;</span>) live = <span class="hljs-keyword">false</span>;
+  }
+  <span class="hljs-keyword">if</span> (path.empty()) <span class="hljs-keyword">return</span> 0;
+  <span class="hljs-keyword">const</span> std::string yaml = path;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> configure = [&amp;](project_05_referee_station::Application &amp; app)
+  {
+    <span class="hljs-keyword">auto</span> &amp; tuner = app.getComponent&lt;project_05_referee_station::Tuner&gt;();
+    <span class="hljs-keyword">auto</span> &amp; watchdog = app.getComponent&lt;project_05_referee_station::Watchdog&gt;();
+    tuner.live = live;
+    tuner.limit = fast ? 3 : 6;
+    watchdog.limit = fast ? 40 : 80;
+  };
+  <span class="hljs-keyword">if</span> (isolate)
+  {
+    project_05_referee_station::Application first(yaml);
+    project_05_referee_station::Application second(<span class="hljs-string">&quot;hp_warn: 20\n&quot;</span>);
+    configure(first);
+    configure(second);
+    first.getComponent&lt;project_05_referee_station::Tuner&gt;().live = <span class="hljs-keyword">false</span>;
+    second.getComponent&lt;project_05_referee_station::Tuner&gt;().live = <span class="hljs-keyword">false</span>;
+    first.init();
+    second.init();
+    std::jthread worker([&amp;] { first.spin(); });
+    second.spin();
+    worker.join();
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> a = first.getComponent&lt;project_05_referee_station::Tuner&gt;().before;
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> b = second.getComponent&lt;project_05_referee_station::Tuner&gt;().before;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;first=&quot;</span> &lt;&lt; a &lt;&lt; <span class="hljs-string">&quot; second=&quot;</span> &lt;&lt; b &lt;&lt; std::endl;
+    <span class="hljs-keyword">return</span> a != b &amp;&amp; a &gt; 0 &amp;&amp; b &gt; 0 ? 0 : 1;
+  }
+  project_05_referee_station::Application app(yaml);
+  configure(app);
+  <span class="hljs-keyword">auto</span> &amp; hud = app.getComponent&lt;project_05_referee_station::Hud&gt;();
+  <span class="hljs-keyword">auto</span> &amp; log = app.getComponent&lt;project_05_referee_station::Log&gt;();
+  <span class="hljs-keyword">auto</span> &amp; probe = app.getComponent&lt;project_05_referee_station::Probe&gt;();
+  <span class="hljs-keyword">auto</span> &amp; tuner = app.getComponent&lt;project_05_referee_station::Tuner&gt;();
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;phase=&quot;</span> &lt;&lt; hud.last_phase &lt;&lt; <span class="hljs-string">&quot; hud_n=&quot;</span> &lt;&lt; hud.count &lt;&lt; <span class="hljs-string">&quot; log_n=&quot;</span> &lt;&lt; log.count
+            &lt;&lt; <span class="hljs-string">&quot; boots=&quot;</span> &lt;&lt; probe.boots &lt;&lt; <span class="hljs-string">&quot; warn=&quot;</span> &lt;&lt; tuner.after &lt;&lt; std::endl;
+  <span class="hljs-keyword">return</span> hud.last_phase == 9 &amp;&amp; hud.count &gt;= 1 &amp;&amp; probe.boots == 1 ? 0 : 1;
+}
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;application.hpp&quot;
+
+#include &lt;string&gt;
+#include &lt;string_view&gt;
+#include &lt;thread&gt;
+
+int main(int argc, char ** argv)
+{
+  bool fast = false;
+  bool isolate = false;
+  bool live = true;
+  const std::string path = tact::config_path(argc, argv, &quot;hp_warn: 50\n&quot;);
+  for (int i = 1; i &lt; argc; ++i)
+  {
+    const std::string_view arg(argv[i]);
+    if (arg == &quot;--fast&quot;) fast = true;
+    if (arg == &quot;--isolate&quot;) isolate = true;
+    if (arg == &quot;--no-live&quot;) live = false;
+  }
+  if (path.empty()) return 0;
+  const std::string yaml = path;
+  const auto configure = [&amp;](project_05_referee_station::Application &amp; app)
+  {
+    auto &amp; tuner = app.getComponent&lt;project_05_referee_station::Tuner&gt;();
+    auto &amp; watchdog = app.getComponent&lt;project_05_referee_station::Watchdog&gt;();
+    tuner.live = live;
+    tuner.limit = fast ? 3 : 6;
+    watchdog.limit = fast ? 40 : 80;
+  };
+  if (isolate)
+  {
+    project_05_referee_station::Application first(yaml);
+    project_05_referee_station::Application second(&quot;hp_warn: 20\n&quot;);
+    configure(first);
+    configure(second);
+    first.getComponent&lt;project_05_referee_station::Tuner&gt;().live = false;
+    second.getComponent&lt;project_05_referee_station::Tuner&gt;().live = false;
+    first.init();
+    second.init();
+    std::jthread worker([&amp;] { first.spin(); });
+    second.spin();
+    worker.join();
+    const int a = first.getComponent&lt;project_05_referee_station::Tuner&gt;().before;
+    const int b = second.getComponent&lt;project_05_referee_station::Tuner&gt;().before;
+    std::cout &lt;&lt; &quot;first=&quot; &lt;&lt; a &lt;&lt; &quot; second=&quot; &lt;&lt; b &lt;&lt; std::endl;
+    return a != b &amp;&amp; a &gt; 0 &amp;&amp; b &gt; 0 ? 0 : 1;
+  }
+  project_05_referee_station::Application app(yaml);
+  configure(app);
+  auto &amp; hud = app.getComponent&lt;project_05_referee_station::Hud&gt;();
+  auto &amp; log = app.getComponent&lt;project_05_referee_station::Log&gt;();
+  auto &amp; probe = app.getComponent&lt;project_05_referee_station::Probe&gt;();
+  auto &amp; tuner = app.getComponent&lt;project_05_referee_station::Tuner&gt;();
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; &quot;phase=&quot; &lt;&lt; hud.last_phase &lt;&lt; &quot; hud_n=&quot; &lt;&lt; hud.count &lt;&lt; &quot; log_n=&quot; &lt;&lt; log.count
+            &lt;&lt; &quot; boots=&quot; &lt;&lt; probe.boots &lt;&lt; &quot; warn=&quot; &lt;&lt; tuner.after &lt;&lt; std::endl;
+  return hud.last_phase == 9 &amp;&amp; hud.count &gt;= 1 &amp;&amp; probe.boots == 1 ? 0 : 1;
+}
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="application.hpp"><div class="code-toolbar"><span>application.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="application.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_PROJECTS_05_REFEREE_STATION_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_PROJECTS_05_REFEREE_STATION_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &quot;modules/station.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> project_05_referee_station
+{
+<span class="hljs-keyword">struct</span> Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Referee, Split, Hud, Log, Status,
+                                       Tuner, Replay, Watchdog&gt;
+{
+  Application() : Application(std::string{<span class="hljs-string">&quot;hp_warn: 50\n&quot;</span>}) {}
+  <span class="hljs-keyword">explicit</span> Application(std::string yaml)
+      : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Referee, Split, Hud, Log, Status, Tuner,
+                          Replay, Watchdog&gt;(
+            tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(std::move(yaml)))
+  {
+  }
+};
+}  <span class="hljs-comment">// namespace project_05_referee_station</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_PROJECTS_05_REFEREE_STATION_APPLICATION_HPP
+#define TACT_PROJECTS_05_REFEREE_STATION_APPLICATION_HPP
+
+#include &quot;modules/station.hpp&quot;
+
+namespace project_05_referee_station
+{
+struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Referee, Split, Hud, Log, Status,
+                                       Tuner, Replay, Watchdog&gt;
+{
+  Application() : Application(std::string{&quot;hp_warn: 50\n&quot;}) {}
+  explicit Application(std::string yaml)
+      : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Referee, Split, Hud, Log, Status, Tuner,
+                          Replay, Watchdog&gt;(
+            tact::componentArgs&lt;tact::Parameter&lt;Host&gt;&gt;(std::move(yaml)))
+  {
+  }
+};
+}  // namespace project_05_referee_station
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="modules/station.hpp"><div class="code-toolbar"><span>modules/station.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="modules/station.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_PROJECTS_05_REFEREE_STATION_MODULES_STATION_HPP</span>
+<span class="hljs-meta">#define TACT_PROJECTS_05_REFEREE_STATION_MODULES_STATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;cstdint&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;utility&gt;</span>
+
+<span class="hljs-meta">#include &quot;../methods/fsm.hpp&quot;</span>
+<span class="hljs-meta">#include &quot;../methods/hud.hpp&quot;</span>
+<span class="hljs-meta">#include &quot;../types.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> project_05_referee_station
+{
+
+<span class="hljs-keyword">struct</span> Diagnostic
+{
+  <span class="hljs-keyword">int</span> boots = 0;
+};
+
+<span class="hljs-keyword">struct</span> Probe : tact::Plugin&lt;Host, tact::layer::Initial, Diagnostic&gt;
+{
+  <span class="hljs-keyword">using</span> Plugin::Plugin;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { ++boots; }
+};
+
+<span class="hljs-keyword">struct</span> Referee : tact::Device&lt;Host, tact::OutPort&lt;Event, <span class="hljs-string">&quot;RawEvent&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Device::Device;
+  <span class="hljs-keyword">int</span> published = 0;
+  <span class="hljs-keyword">void</span> replay(Event event)
+  {
+    ++published;
+    send&lt;<span class="hljs-string">&quot;RawEvent&quot;</span>&gt;(std::move(event));
+  }
+};
+
+<span class="hljs-keyword">using</span> Split =
+    tact::DataFanout&lt;Host, Event, <span class="hljs-string">&quot;RawEvent&quot;</span>, <span class="hljs-string">&quot;EventRouteMask&quot;</span>, <span class="hljs-string">&quot;HudEvent&quot;</span>, <span class="hljs-string">&quot;LogEvent&quot;</span>&gt;;
+
+<span class="hljs-keyword">struct</span> Hud;
+<span class="hljs-keyword">struct</span> Advance : tact::Process&lt;Hud&gt;
+{
+  <span class="hljs-keyword">using</span> Process::Process;
+  <span class="hljs-keyword">int</span> apply(<span class="hljs-keyword">int</span> phase, <span class="hljs-keyword">int</span> hp) <span class="hljs-keyword">const</span> { <span class="hljs-keyword">return</span> next_phase(phase, hp); }
+};
+
+<span class="hljs-keyword">struct</span> Hud : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;HudEvent&quot;</span>&gt;, tact::InPort&lt;Event, <span class="hljs-string">&quot;HudEvent&quot;</span>&gt;,
+                          tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Advance advance{*<span class="hljs-keyword">this</span>};
+  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;PhaseState&quot;</span>&gt; phase;
+  <span class="hljs-keyword">int</span> count = 0;
+  <span class="hljs-keyword">int</span> last = 0;
+  <span class="hljs-keyword">int</span> last_phase = 0;
+  <span class="hljs-keyword">int</span> warnings = 0;
+  <span class="hljs-keyword">int</span> warn_hp = 50;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(phase); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Event * event = get&lt;<span class="hljs-string">&quot;HudEvent&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!event) <span class="hljs-keyword">return</span>;
+    last = hud_code(event-&gt;phase, event-&gt;hp);
+    last_phase = advance.apply(event-&gt;phase, event-&gt;hp);
+    phase.put(last_phase);
+    <span class="hljs-keyword">if</span> (low_hp(event-&gt;hp, warn_hp)) ++warnings;
+    ++count;
+    send&lt;<span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;(<span class="hljs-keyword">int</span>{last_phase});
+    std::cout &lt;&lt; <span class="hljs-string">&quot;phase=&quot;</span> &lt;&lt; last_phase &lt;&lt; <span class="hljs-string">&quot; hp=&quot;</span> &lt;&lt; event-&gt;hp &lt;&lt; <span class="hljs-string">&quot; warn=&quot;</span> &lt;&lt; warnings &lt;&lt; std::endl;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Log : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;LogEvent&quot;</span>&gt;, tact::InPort&lt;Event, <span class="hljs-string">&quot;LogEvent&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> count = 0;
+  <span class="hljs-keyword">int</span> last_hp = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Event * event = get&lt;<span class="hljs-string">&quot;LogEvent&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!event) <span class="hljs-keyword">return</span>;
+    last_hp = event-&gt;hp;
+    ++count;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Status : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;, tact::InPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> last = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (<span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * phase = get&lt;<span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;()) last = *phase;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;, Hud&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  tact::ParamReader params;
+  <span class="hljs-keyword">int</span> sample = 0;
+  <span class="hljs-keyword">int</span> limit = 6;
+  <span class="hljs-keyword">int</span> before = 0;
+  <span class="hljs-keyword">int</span> after = 0;
+  <span class="hljs-keyword">bool</span> live = <span class="hljs-keyword">true</span>;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { initParam(params); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">auto</span> &amp; hud = getComponent&lt;Hud&gt;();
+    hud.warn_hp = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;hp_warn&quot;</span>);
+    <span class="hljs-keyword">if</span> (sample == 0) before = hud.warn_hp;
+    <span class="hljs-keyword">if</span> (live &amp;&amp; sample == 2) getComponent&lt;tact::Parameter&lt;Host&gt;&gt;().set(<span class="hljs-string">&quot;hp_warn&quot;</span>, 80);
+    after = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;hp_warn&quot;</span>);
+    hud.warn_hp = after;
+    ++sample;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Replay : tact::Module&lt;Host, tact::Timer&lt;120&gt;, tact::Depends&lt;Referee, Split&gt;,
+                             tact::OutPort&lt;tact::FanoutControl, <span class="hljs-string">&quot;EventRouteMask&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Event events[4] = {{1, 100}, {2, 60}, {3, 40}, {4, 0}};
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">int</span> count = 4;
+  <span class="hljs-keyword">bool</span> log = <span class="hljs-keyword">true</span>;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (tick &gt;= count)
+    {
+      <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      <span class="hljs-keyword">return</span>;
+    }
+    getComponent&lt;Referee&gt;().replay(events[tick++]);
+    send&lt;<span class="hljs-string">&quot;EventRouteMask&quot;</span>&gt;(tact::FanoutControl{log ? 3u : 1u});
+    getComponent&lt;Split&gt;().run();
+  }
+};
+
+<span class="hljs-keyword">struct</span> Watchdog : tact::Module&lt;Host, tact::Timer&lt;50&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> ticks = 0;
+  <span class="hljs-keyword">int</span> limit = 80;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (++ticks &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+}  <span class="hljs-comment">// namespace project_05_referee_station</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_PROJECTS_05_REFEREE_STATION_MODULES_STATION_HPP
+#define TACT_PROJECTS_05_REFEREE_STATION_MODULES_STATION_HPP
+
+#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;utility&gt;
+
+#include &quot;../methods/fsm.hpp&quot;
+#include &quot;../methods/hud.hpp&quot;
+#include &quot;../types.hpp&quot;
+
+namespace project_05_referee_station
+{
+
+struct Diagnostic
+{
+  int boots = 0;
+};
+
+struct Probe : tact::Plugin&lt;Host, tact::layer::Initial, Diagnostic&gt;
+{
+  using Plugin::Plugin;
+  void init() override { ++boots; }
+};
+
+struct Referee : tact::Device&lt;Host, tact::OutPort&lt;Event, &quot;RawEvent&quot;&gt;&gt;
+{
+  using Device::Device;
+  int published = 0;
+  void replay(Event event)
+  {
+    ++published;
+    send&lt;&quot;RawEvent&quot;&gt;(std::move(event));
+  }
+};
+
+using Split =
+    tact::DataFanout&lt;Host, Event, &quot;RawEvent&quot;, &quot;EventRouteMask&quot;, &quot;HudEvent&quot;, &quot;LogEvent&quot;&gt;;
+
+struct Hud;
+struct Advance : tact::Process&lt;Hud&gt;
+{
+  using Process::Process;
+  int apply(int phase, int hp) const { return next_phase(phase, hp); }
+};
+
+struct Hud : tact::Module&lt;Host, tact::Listen&lt;&quot;HudEvent&quot;&gt;, tact::InPort&lt;Event, &quot;HudEvent&quot;&gt;,
+                          tact::OutPort&lt;int, &quot;MatchPhase&quot;&gt;&gt;
+{
+  using Module::Module;
+  Advance advance{*this};
+  tact::LocalRW&lt;int, &quot;PhaseState&quot;&gt; phase;
+  int count = 0;
+  int last = 0;
+  int last_phase = 0;
+  int warnings = 0;
+  int warn_hp = 50;
+  void init() override { InitBus(phase); }
+  void run() override
+  {
+    const Event * event = get&lt;&quot;HudEvent&quot;&gt;();
+    if (!event) return;
+    last = hud_code(event-&gt;phase, event-&gt;hp);
+    last_phase = advance.apply(event-&gt;phase, event-&gt;hp);
+    phase.put(last_phase);
+    if (low_hp(event-&gt;hp, warn_hp)) ++warnings;
+    ++count;
+    send&lt;&quot;MatchPhase&quot;&gt;(int{last_phase});
+    std::cout &lt;&lt; &quot;phase=&quot; &lt;&lt; last_phase &lt;&lt; &quot; hp=&quot; &lt;&lt; event-&gt;hp &lt;&lt; &quot; warn=&quot; &lt;&lt; warnings &lt;&lt; std::endl;
+  }
+};
+
+struct Log : tact::Module&lt;Host, tact::Listen&lt;&quot;LogEvent&quot;&gt;, tact::InPort&lt;Event, &quot;LogEvent&quot;&gt;&gt;
+{
+  using Module::Module;
+  int count = 0;
+  int last_hp = 0;
+  void run() override
+  {
+    const Event * event = get&lt;&quot;LogEvent&quot;&gt;();
+    if (!event) return;
+    last_hp = event-&gt;hp;
+    ++count;
+  }
+};
+
+struct Status : tact::Module&lt;Host, tact::Listen&lt;&quot;MatchPhase&quot;&gt;, tact::InPort&lt;int, &quot;MatchPhase&quot;&gt;&gt;
+{
+  using Module::Module;
+  int last = 0;
+  void run() override
+  {
+    if (const int * phase = get&lt;&quot;MatchPhase&quot;&gt;()) last = *phase;
+  }
+};
+
+struct Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;, Hud&gt;&gt;
+{
+  using Module::Module;
+  tact::ParamReader params;
+  int sample = 0;
+  int limit = 6;
+  int before = 0;
+  int after = 0;
+  bool live = true;
+  void init() override { initParam(params); }
+  void run() override
+  {
+    auto &amp; hud = getComponent&lt;Hud&gt;();
+    hud.warn_hp = params.get&lt;int&gt;(&quot;hp_warn&quot;);
+    if (sample == 0) before = hud.warn_hp;
+    if (live &amp;&amp; sample == 2) getComponent&lt;tact::Parameter&lt;Host&gt;&gt;().set(&quot;hp_warn&quot;, 80);
+    after = params.get&lt;int&gt;(&quot;hp_warn&quot;);
+    hud.warn_hp = after;
+    ++sample;
+  }
+};
+
+struct Replay : tact::Module&lt;Host, tact::Timer&lt;120&gt;, tact::Depends&lt;Referee, Split&gt;,
+                             tact::OutPort&lt;tact::FanoutControl, &quot;EventRouteMask&quot;&gt;&gt;
+{
+  using Module::Module;
+  Event events[4] = {{1, 100}, {2, 60}, {3, 40}, {4, 0}};
+  int tick = 0;
+  int count = 4;
+  bool log = true;
+  void run() override
+  {
+    if (tick &gt;= count)
+    {
+      this-&gt;parent().request_stop();
+      return;
+    }
+    getComponent&lt;Referee&gt;().replay(events[tick++]);
+    send&lt;&quot;EventRouteMask&quot;&gt;(tact::FanoutControl{log ? 3u : 1u});
+    getComponent&lt;Split&gt;().run();
+  }
+};
+
+struct Watchdog : tact::Module&lt;Host, tact::Timer&lt;50&gt;&gt;
+{
+  using Module::Module;
+  int ticks = 0;
+  int limit = 80;
+  void run() override
+  {
+    if (++ticks &gt;= limit) this-&gt;parent().request_stop();
+  }
+};
+
+}  // namespace project_05_referee_station
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="methods/fsm.hpp"><div class="code-toolbar"><span>methods/fsm.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="methods/fsm.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_PROJECTS_05_REFEREE_STATION_METHODS_FSM_HPP</span>
+<span class="hljs-meta">#define TACT_PROJECTS_05_REFEREE_STATION_METHODS_FSM_HPP</span>
+
+<span class="hljs-keyword">inline</span> <span class="hljs-keyword">int</span> next_phase(<span class="hljs-keyword">int</span> phase, <span class="hljs-keyword">int</span> hp) { <span class="hljs-keyword">return</span> hp &lt;= 0 ? 9 : phase; }
+
+<span class="hljs-keyword">inline</span> <span class="hljs-keyword">bool</span> low_hp(<span class="hljs-keyword">int</span> hp, <span class="hljs-keyword">int</span> warn) { <span class="hljs-keyword">return</span> hp &lt;= warn; }
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_PROJECTS_05_REFEREE_STATION_METHODS_FSM_HPP
+#define TACT_PROJECTS_05_REFEREE_STATION_METHODS_FSM_HPP
+
+inline int next_phase(int phase, int hp) { return hp &lt;= 0 ? 9 : phase; }
+
+inline bool low_hp(int hp, int warn) { return hp &lt;= warn; }
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="methods/hud.hpp"><div class="code-toolbar"><span>methods/hud.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="methods/hud.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_PROJECTS_05_REFEREE_STATION_METHODS_HUD_HPP</span>
+<span class="hljs-meta">#define TACT_PROJECTS_05_REFEREE_STATION_METHODS_HUD_HPP</span>
+
+<span class="hljs-keyword">inline</span> <span class="hljs-keyword">int</span> hud_code(<span class="hljs-keyword">int</span> phase, <span class="hljs-keyword">int</span> hp) { <span class="hljs-keyword">return</span> phase * 1000 + hp; }
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_PROJECTS_05_REFEREE_STATION_METHODS_HUD_HPP
+#define TACT_PROJECTS_05_REFEREE_STATION_METHODS_HUD_HPP
+
+inline int hud_code(int phase, int hp) { return phase * 1000 + hp; }
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div>
+
+        </article>
+        <footer>
+          <a href="../../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../../learn/mapping.html"><small>下一课 →</small>特性对照</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">本页</a>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -22,9 +22,13 @@ function showResults() {
     matches.push({ url, title, body, position, score });
   }
   matches.sort((a, b) => a.score - b.score);
+  const docsScript = document.querySelector('script[src$="docs.js"]');
+  const docsRoot = docsScript
+    ? docsScript.getAttribute('src').replace(/docs\.js$/, '')
+    : '';
   for (const { url, title, body, position } of matches) {
     const link = document.createElement('a');
-    link.href = url;
+    link.href = /^(https?:|\/)/.test(url) ? url : docsRoot + url;
     link.textContent = title;
     const snippet = document.createElement('small');
     const start = Math.max(0, position - 22);

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>编译失败：重复输出 · TacT</title>
+    <link rel="stylesheet" href="../../style.css" />
+    <link rel="stylesheet" href="../../learn.css" />
+    <script defer src="../../search-index.js"></script>
+    <script defer src="../../docs.js"></script>
+    <script defer src="../../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../../README.html">指南</a>
+      <a href="../../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../../index.html">TACT 文档</a>
+<a href="../../learn/index.html">项目教程 2.0</a>
+<a href="../../README.html">快速开始</a>
+<a href="../../Guideline.html">系统设计手册</a>
+<a href="../../Diagnostics.html">诊断与错误码</a>
+<a href="../../components.html">组件与装配</a>
+<a href="../../Changelog.html">版本日志</a>
+<a href="../../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="../../learn/01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="../../learn/02-wiring.html">两个模块如何连线</a>
+<a href="../../learn/03-wakeup.html">相机暂停一秒，接收端还会运行吗？</a>
+<a href="../../learn/04-threads.html">多一个步骤要不要多一条线程</a>
+<a href="../../learn/05-assembly.html">Application 怎样装配</a>
+<a href="../../learn/06-device.html">模拟设备接入</a>
+<a href="../../learn/07-dedup.html">识别重复帧</a>
+<a href="../../learn/08-pose.html">姿态还没到</a>
+<a href="../../learn/09-sync.html">同步图像与姿态</a>
+<a href="../../learn/10-backpressure.html">消费者跟不上</a>
+<a href="../../learn/11-timeout.html">定位超时</a>
+<a href="../../learn/12-replay.html">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="../../learn/projects/01-infantry.html">系统示例：步兵自瞄</a>
+<a href="../../learn/projects/02-energy.html">系统示例：能量机关</a>
+<a href="../../learn/projects/03-radar.html">系统示例：雷达站</a>
+<a href="../../learn/projects/04-gimbal.html">系统示例：云台底盘</a>
+<a href="../../learn/projects/05-referee.html">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="e1005.html">编译失败：载荷类型不一致</a>
+<a href="duplicate.html" aria-current="page">编译失败：重复输出</a>
+<a href="init.html">启动失败：未初始化就调度</a>
+<a href="silent.html">无输出：停机或触发不匹配</a>
+<a href="index.html">按现象排错</a>
+<a href="../../learn/mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../../index.html">TacT</a>
+          　/　
+          <a href="../../learn/index.html">项目教程</a>
+        </div>
+        <h1>编译失败：重复输出</h1>
+        <article>
+        
+<p class="intro">两个 OutPort 抢同一 Topic</p>
+<table>
+<tr><th>现象</th><td>两个 OutPort 抢同一 Topic</td></tr>
+<tr><th>阶段</th><td>编译期</td></tr>
+<tr><th>第一条有效证据</th><td>[TACT-E1003]</td></tr>
+<tr><th>排查顺序</th><td>搜索重复的 OutPort 名字 → 改成不同 Topic</td></tr>
+<tr><th>恢复</th><td>参考原第 30 课 broken.cpp</td></tr>
+<tr><th>相邻合法反例</th><td>两个应用实例使用相同 Topic 名字是合法隔离</td></tr>
+</table>
+
+        </article>
+        <footer>
+          <a href="../../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../../learn/faults/init.html"><small>下一课 →</small>启动失败：未初始化就调度</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">本页</a>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -25,7 +25,7 @@
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
-        <a href="Tutorials.html">分级教程</a>
+        <a href="learn/index.html">项目教程</a>
         <a href="README.html">快速开始</a>
         <a href="Guideline.html">系统设计手册</a>
         <a href="Diagnostics.html" aria-current="page">诊断与错误码</a>
@@ -77,7 +77,7 @@ app.spin();</code></pre>
 <tr><td><a href="#TACT-W2005">W2005</a></td><td><code>delivery_budget</code></td><td>deliver 等待 take 超过预算，DEBUG 中继续等待</td></tr>
 <tr><td><a href="#TACT-W2009">W2009</a></td><td><code>shutdown_budget</code></td><td>递归停机完成后等待工作线程退出超时，仍须 join</td></tr>
 </tbody></table></div>
-<p><a href="Tutorial36.html">36 连续执行超时</a> · <a href="Tutorial37.html">37 可靠交付等待</a></p>
+<p><a href="learn/11-timeout.html">36 连续执行超时</a> · <a href="learn/10-backpressure.html">37 可靠交付等待</a></p>
 <p><strong>编译通过的保证范围</strong>是参与检查的框架声明满足已验证的约束。只有当声明完整覆盖实际装配时，才能把结论推广到整个应用。编译成功无法证明外部设备一定有数据、用户算法一定返回、每个条件分支都会发送消息，或系统一定达到实时指标。</p>
 <h2 id="从现象开始">从现象开始</h2>
 <div class="table"><table>
@@ -107,7 +107,7 @@ app.spin();</code></pre>
 <tr>
 <td>有输出但结果过期或帧号跳变</td>
 <td>对照发布帧号、消费帧号、时间戳和端口交付方式</td>
-<td><a href="#runtime">运行告警</a>、<a href="Tutorial31.html">第 31 课</a></td>
+<td><a href="#runtime">运行告警</a>、<a href="learn/03-wakeup.html">第 31 课</a></td>
 </tr>
 <tr>
 <td>CPU 高或处理慢</td>
@@ -153,7 +153,7 @@ app.spin();</code></pre>
 <p>Application 对缺失依赖、重复类型、循环依赖和未声明的 getComponent 访问给出编译期提示。构造参数不匹配时查 TACT-E3009。Depends 约束构造次序，端口关系提供排序偏好，Listen 决定模块何时运行。反馈消息可以有首帧，直接组件依赖必须无环。</p>
 <h2 id="如何读一条诊断">如何读一条诊断</h2>
 <p>编号格式为 <code>TACT-E1005</code> 或 <code>TACT-W2004</code>。E 表示确定的契约错误，W 表示风险或偏离预期的观测。阶段和严重程度分别记录。编号一经发布不改变含义，废弃后不复用。</p>
-<p>例如 <a href="Tutorial29.html">第 29 课</a> 的两端声明使用了不同载荷类型。期望诊断如下。</p>
+<p>例如 <a href="learn/02-wiring.html">第 29 课</a> 的两端声明使用了不同载荷类型。期望诊断如下。</p>
 <pre class="text"><code>[TACT-E1005] RawSample 两端载荷类型不一致
 发送端  Source          OutPort&lt;int, &quot;RawSample&quot;&gt;
 接收端  WrongReceiver   InPort&lt;double, &quot;RawSample&quot;&gt;
@@ -186,7 +186,7 @@ app.spin();</code></pre>
 <tr>
 <td id="TACT-E1003"><a href="#TACT-E1003">TACT-E1003</a></td>
 <td>同一 Topic 有多个输出</td>
-<td>分配不同 Topic，需要择一时使用 DataSelector，见<a href="Tutorial30.html">第 30 课</a></td>
+<td>分配不同 Topic，需要择一时使用 DataSelector，见<a href="learn/02-wiring.html">第 30 课</a></td>
 </tr>
 <tr>
 <td id="TACT-E1004"><a href="#TACT-E1004">TACT-E1004</a></td>
@@ -485,7 +485,7 @@ app.spin();</code></pre>
 <p><strong>先看唤醒条件，再看数据连线。</strong> 假设 A 等待 B 的输出，B 也等待 A 的输出。即使端口一一配对，两个线程也可能都停在等待处。相反，若 A 由 Timer 唤醒，只在执行时顺便读取 B 的反馈，数据有环仍可启动。</p>
 <p>设计上分别记录数据流、触发等待、可靠交付等待和资源读写关系。对等待图检查互相依赖的组件组及其可达事件源。<code>deliver</code> 等待对端 <code>take</code>，要核对负责确认的线程能否运行。总线写入本身不等同于 Listen 输入更新。</p>
 <p>自定义触发器、SDK 回调或条件分支无法静态判定时，报告“启动路径未验证”并指出待确认的来源。不能仅凭环路判错。运行中再检查首帧、最后进度和等待时长。</p>
-<p>停机时记录发起者、仍在等待的组件及未回收的线程。模块异常应保留原始原因，指出异常发生在 init、wait、run 还是退出清理阶段。参见<a href="Tutorial33.html">未初始化调用</a>和<a href="Tutorial34.html">等待中停机</a>。</p>
+<p>停机时记录发起者、仍在等待的组件及未回收的线程。模块异常应保留原始原因，指出异常发生在 init、wait、run 还是退出清理阶段。参见<a href="learn/01-first-run.html">未初始化调用</a>和<a href="learn/01-first-run.html">等待中停机</a>。</p>
 <p><a id="static"></a></p>
 <h2 id="w1xxx--静态性能风险">W1xxx · 静态性能风险</h2>
 <p>这些编号表示值得核实的风险。普通 C++20 没有通用的静态警告接口。已知调用可由编译器提示，涉及函数体或完整拓扑的规则交给可选分析工具。硬件相关判断需要目标机器信息。</p>
@@ -659,7 +659,7 @@ app.spin();</code></pre>
 <p>Doctor 的 graph 检查端口数量和方向，不推断等待关系。runtime 接受含 codes 数组或 alerts 数组的快照，例如 {&quot;codes&quot;:[&quot;TACT-W2005&quot;]}。无证据返回 unverified。build 保留错误退出状态，未知日志、损坏输入和未验证结果均返回非零。</p>
 <pre><code>python3 tact/tools/doctor.py explain TACT-E6001
 python3 tact/tools/doctor.py build --log build.log --format json
-python3 tact/tools/doctor.py graph build/struct/lesson_37_delivery.json
+python3 tact/tools/doctor.py graph build/struct/learn_11_timeout.json
 python3 tact/tools/doctor.py runtime snapshot.json --format json
 python3 tact/tools/doctor.py fingerprint
 python3 tact/tools/doctor.py verify --report report.json</code></pre>

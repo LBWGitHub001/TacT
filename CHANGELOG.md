@@ -4,12 +4,13 @@
 
 ### Added
 
+- 新增项目教程 2.0：12 节主课、8 个选修实验、4 个阶段快照、按现象排错索引，以及五个跨领域系统示例。入口 `docs/api/learn/index.html`。
 - Application 自动持有并构造组件，支持直接类型别名和派生 App。新增 `Depends<T...>`、`getComponent<T>()` 与 `componentArgs<T>(...)`。需要手写直接成员的应用改用 `ManualApplication`。
 
-- 开发版的 `System` 已合并到 `Application<...>`。构造时自动解析端口和 Depends，显式依赖优先。37 节教程和两份故障示例统一使用 Application。
+- 开发版的 `System` 已合并到 `Application<...>`。构造时自动解析端口和 Depends，显式依赖优先。教程与系统示例统一使用 Application。
 
 - `Application::init()` 在实际组件树上检查未收到首帧的 Listen 等待环。可用 `initial_event` 声明初始化发送，启动时复核。
-- 新增 Timer 周期、线程数、执行耗时、跳帧、可靠交付和停机预算。第 36、37 课演示告警与正常路径。
+- 新增 Timer 周期、线程数、执行耗时、跳帧、可靠交付和停机预算。第 11 课与云台底盘示例演示告警与正常路径。
 - Doctor 校验报告来源、逐条结果与正反例，拒绝损坏的快照和拓扑。新增 `init_memory<int, "GimbalYaw">(8)`。
 
 - 统一诊断编号 `TACT-E1001`–`TACT-E6001`、`TACT-W1001`–`TACT-W2010`；`tact/tools/doctor.py` 可列出并解释编号。
@@ -43,6 +44,7 @@
 ### Removed
 
 - 业务侧 `CREATE_GLOBAL_BUS`、`CREATE_LOCAL_BUS` 宏。
+- 原 37 节 Tutorial 页面与 `examples/{beginner,intermediate,advanced,systems,debugging}` 示例；教程入口改为 learn。
 
 ### Documentation
 

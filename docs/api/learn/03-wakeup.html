@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>相机暂停一秒，接收端还会运行吗？ · TacT</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../learn.css" />
+    <script defer src="../search-index.js"></script>
+    <script defer src="../docs.js"></script>
+    <script defer src="../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../README.html">指南</a>
+      <a href="../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../index.html">TACT 文档</a>
+<a href="../learn/index.html">项目教程 2.0</a>
+<a href="../README.html">快速开始</a>
+<a href="../Guideline.html">系统设计手册</a>
+<a href="../Diagnostics.html">诊断与错误码</a>
+<a href="../components.html">组件与装配</a>
+<a href="../Changelog.html">版本日志</a>
+<a href="../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="02-wiring.html">两个模块如何连线</a>
+<a href="03-wakeup.html" aria-current="page">相机暂停一秒，接收端还会运行吗？</a>
+<a href="04-threads.html">多一个步骤要不要多一条线程</a>
+<a href="05-assembly.html">Application 怎样装配</a>
+<a href="06-device.html">模拟设备接入</a>
+<a href="07-dedup.html">识别重复帧</a>
+<a href="08-pose.html">姿态还没到</a>
+<a href="09-sync.html">同步图像与姿态</a>
+<a href="10-backpressure.html">消费者跟不上</a>
+<a href="11-timeout.html">定位超时</a>
+<a href="12-replay.html">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="../learn/projects/01-infantry.html">系统示例：步兵自瞄</a>
+<a href="../learn/projects/02-energy.html">系统示例：能量机关</a>
+<a href="../learn/projects/03-radar.html">系统示例：雷达站</a>
+<a href="../learn/projects/04-gimbal.html">系统示例：云台底盘</a>
+<a href="../learn/projects/05-referee.html">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="../learn/faults/e1005.html">编译失败：载荷类型不一致</a>
+<a href="../learn/faults/duplicate.html">编译失败：重复输出</a>
+<a href="../learn/faults/init.html">启动失败：未初始化就调度</a>
+<a href="../learn/faults/silent.html">无输出：停机或触发不匹配</a>
+<a href="../learn/faults/index.html">按现象排错</a>
+<a href="mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../index.html">TacT</a>
+          　/　
+          <a href="../learn/index.html">项目教程</a>
+        </div>
+        <h1>相机暂停一秒，接收端还会运行吗？</h1>
+        <article>
+        
+<p class="intro">同一生产者，对比 Timer 接收和 Listen 接收。</p>
+<div class="meta">
+  <span>先修 第 02 课</span>
+  <span>约 20 分钟</span>
+  <span>成功标志：A 组暂停期仍运行且不同版本不增加；B 组等待后能恢复</span>
+</div>
+<div class="callout success-flag"><strong>第一条命令</strong>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_03_wakeup
+./build-learn/examples/learn_03_wakeup --fast --group=A</code></pre>
+</div>
+<h2 id="why">为什么学</h2>
+<p>02 和 04 看起来都在收数字，但唤醒条件完全不同。暂停相机会把差别变成可观察的日志。</p>
+<h2 id="run">运行什么</h2>
+<p>在仓库根目录构建并运行。</p>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_03_wakeup
+./build-learn/examples/learn_03_wakeup --fast --group=A</code></pre>
+<p>下面是确定项与调度相关变化的区别。线程 ID 和精确拍数会随机器变化。</p>
+<pre><code>group=A role=camera phase=publish id=1
+group=A role=camera phase=pause
+group=A role=detector run=... last=1 distinct=1
+group=A role=camera phase=resume
+group=A published=2 detector_runs=... distinct=2 pause_runs=&gt;0 pause_distinct=0</code></pre>
+<h2 id="trace">跟踪一帧</h2>
+<svg viewBox="0 0 520 120" width="100%" role="img" aria-label="结构：所有权与通信"><rect x="1" y="1" width="518" height="118" fill="#f6f8fa" stroke="#dfe4e9"/><text x="16" y="20" font-size="14" font-weight="700">结构：所有权与通信</text><text x="16" y="36" font-size="13">Camera Timer&lt;200&gt; 发布 RawFrame</text><text x="16" y="56" font-size="13">A: Detector Timer&lt;50&gt; 读最新值</text><text x="16" y="76" font-size="13">B: Detector Listen 等待输入</text><text x="16" y="96" font-size="13">Watchdog Timer&lt;50&gt; 负责停机</text></svg>
+<p class="svg-caption">箭头表示端口或依赖，不是全局执行顺序。</p>
+<div class="timeline-controls" hidden><button type="button" data-prev>上一事件</button><button type="button" data-next>下一事件</button><button type="button" data-reset>重置</button></div><ol class="timeline" data-timeline><li class="event-publish"><strong>publish</strong> 生产者发出帧 1</li><li class="event-wait"><strong>wait</strong> A 组继续按 50 ms 醒来；B 组处理完后等待</li><li class="event-pause"><strong>pause</strong> 生产者停发约 1 秒，排除在途事件后再统计</li><li class="event-resume"><strong>resume</strong> 双方都能读到新帧</li></ol><p class="svg-caption">上表是示意时间线。实测事件以程序日志中的 phase / role 为准。</p>
+<ol><li>两组共享生产节奏、载荷和 Watchdog 停止条件。唯一变量是接收触发器。</li><li>A 组 pause_runs>0 且 pause_distinct 接近 0：执行不等于消费新版本。</li><li>B 组处理完已有事件后保持等待，恢复后 distinct 再增加。</li><li>若开启 TACT_RUNTIME_STATS，日志中的 framework_consume 才是框架版本统计。业务编号 last/distinct 有局限，不能冒称框架版本。</li></ol>
+<h2 id="change">本课关键变化</h2>
+<p>不要用固定次数做跨机器断言。看暂停窗口内 run 与 distinct 的相对关系。</p>
+<h2 id="code">完整源码</h2>
+<div class="code-block" data-file="main.cpp"><div class="code-toolbar"><span>main.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="main.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string&gt;</span>
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">namespace</span>
+{
+<span class="hljs-keyword">void</span> apply_fast(learn_03_wakeup::Camera &amp; camera, learn_03_wakeup::Watchdog &amp; watchdog)
+{
+  camera.pause_after = 1;
+  camera.drain_ticks = 2;
+  camera.pause_ticks = 5;
+  camera.resume_count = 1;
+  watchdog.limit = 60;
+}
+
+<span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Detector&gt;
+<span class="hljs-keyword">int</span> summarize(<span class="hljs-keyword">const</span> <span class="hljs-keyword">char</span> * group, learn_03_wakeup::Camera &amp; camera, Detector &amp; detector)
+{
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> published = learn_03_wakeup::probe.published.load();
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> runs = detector.runs;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> distinct = detector.distinct;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> pause_runs =
+      learn_03_wakeup::probe.runs_pause_exit.load() - learn_03_wakeup::probe.runs_pause_enter.load();
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> pause_distinct = learn_03_wakeup::probe.distinct_pause_exit.load() -
+                             learn_03_wakeup::probe.distinct_pause_enter.load();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; published=&quot;</span> &lt;&lt; published &lt;&lt; <span class="hljs-string">&quot; detector_runs=&quot;</span> &lt;&lt; runs
+            &lt;&lt; <span class="hljs-string">&quot; distinct=&quot;</span> &lt;&lt; distinct &lt;&lt; <span class="hljs-string">&quot; pause_runs=&quot;</span> &lt;&lt; pause_runs
+            &lt;&lt; <span class="hljs-string">&quot; pause_distinct=&quot;</span> &lt;&lt; pause_distinct &lt;&lt; std::endl;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> recovered = distinct &gt;= camera.pause_after + camera.resume_count;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> pause_ok = (group[0] == <span class="hljs-string">&#x27;A&#x27;</span>) ? (pause_runs &gt; 0) : (pause_runs &lt;= 2);
+  <span class="hljs-keyword">return</span> published &gt;= 2 &amp;&amp; recovered &amp;&amp; pause_ok &amp;&amp; distinct == published ? 0 : 1;
+}
+}  <span class="hljs-comment">// namespace</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  <span class="hljs-keyword">bool</span> fast = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> health = <span class="hljs-keyword">false</span>;
+  std::string group = <span class="hljs-string">&quot;A&quot;</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i)
+  {
+    <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) fast = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--health&quot;</span>) health = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--group=A&quot;</span> || arg == <span class="hljs-string">&quot;A&quot;</span>) group = <span class="hljs-string">&quot;A&quot;</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--group=B&quot;</span> || arg == <span class="hljs-string">&quot;B&quot;</span>) group = <span class="hljs-string">&quot;B&quot;</span>;
+  }
+  learn_03_wakeup::reset_probe();
+  <span class="hljs-keyword">if</span> (health)
+  {
+    learn_03_wakeup::HealthApp app;
+    <span class="hljs-keyword">auto</span> &amp; camera = app.getComponent&lt;learn_03_wakeup::Camera&gt;();
+    <span class="hljs-keyword">auto</span> &amp; detector = app.getComponent&lt;learn_03_wakeup::ListenDetector&gt;();
+    <span class="hljs-keyword">auto</span> &amp; watchdog = app.getComponent&lt;learn_03_wakeup::Watchdog&gt;();
+    camera.group = <span class="hljs-string">&quot;H&quot;</span>;
+    detector.group = <span class="hljs-string">&quot;H&quot;</span>;
+    <span class="hljs-keyword">if</span> (fast) apply_fast(camera, watchdog);
+    app.init();
+    app.spin();
+    std::cout &lt;&lt; <span class="hljs-string">&quot;group=H health_reports=&quot;</span> &lt;&lt; app.getComponent&lt;learn_03_wakeup::Health&gt;().reports
+              &lt;&lt; std::endl;
+    <span class="hljs-keyword">return</span> summarize(<span class="hljs-string">&quot;H&quot;</span>, camera, detector);
+  }
+  <span class="hljs-keyword">if</span> (group == <span class="hljs-string">&quot;B&quot;</span>)
+  {
+    learn_03_wakeup::ListenApp app;
+    <span class="hljs-keyword">auto</span> &amp; camera = app.getComponent&lt;learn_03_wakeup::Camera&gt;();
+    <span class="hljs-keyword">auto</span> &amp; detector = app.getComponent&lt;learn_03_wakeup::ListenDetector&gt;();
+    <span class="hljs-keyword">auto</span> &amp; watchdog = app.getComponent&lt;learn_03_wakeup::Watchdog&gt;();
+    camera.group = <span class="hljs-string">&quot;B&quot;</span>;
+    detector.group = <span class="hljs-string">&quot;B&quot;</span>;
+    <span class="hljs-keyword">if</span> (fast) apply_fast(camera, watchdog);
+    app.init();
+    app.spin();
+    <span class="hljs-keyword">return</span> summarize(<span class="hljs-string">&quot;B&quot;</span>, camera, detector);
+  }
+  learn_03_wakeup::TimerApp app;
+  <span class="hljs-keyword">auto</span> &amp; camera = app.getComponent&lt;learn_03_wakeup::Camera&gt;();
+  <span class="hljs-keyword">auto</span> &amp; detector = app.getComponent&lt;learn_03_wakeup::TimerDetector&gt;();
+  <span class="hljs-keyword">auto</span> &amp; watchdog = app.getComponent&lt;learn_03_wakeup::Watchdog&gt;();
+  camera.group = <span class="hljs-string">&quot;A&quot;</span>;
+  detector.group = <span class="hljs-string">&quot;A&quot;</span>;
+  <span class="hljs-keyword">if</span> (fast) apply_fast(camera, watchdog);
+  app.init();
+  app.spin();
+  <span class="hljs-keyword">return</span> summarize(<span class="hljs-string">&quot;A&quot;</span>, camera, detector);
+}
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;application.hpp&quot;
+
+#include &lt;string&gt;
+#include &lt;string_view&gt;
+
+namespace
+{
+void apply_fast(learn_03_wakeup::Camera &amp; camera, learn_03_wakeup::Watchdog &amp; watchdog)
+{
+  camera.pause_after = 1;
+  camera.drain_ticks = 2;
+  camera.pause_ticks = 5;
+  camera.resume_count = 1;
+  watchdog.limit = 60;
+}
+
+template &lt;typename Detector&gt;
+int summarize(const char * group, learn_03_wakeup::Camera &amp; camera, Detector &amp; detector)
+{
+  const int published = learn_03_wakeup::probe.published.load();
+  const int runs = detector.runs;
+  const int distinct = detector.distinct;
+  const int pause_runs =
+      learn_03_wakeup::probe.runs_pause_exit.load() - learn_03_wakeup::probe.runs_pause_enter.load();
+  const int pause_distinct = learn_03_wakeup::probe.distinct_pause_exit.load() -
+                             learn_03_wakeup::probe.distinct_pause_enter.load();
+  std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; published=&quot; &lt;&lt; published &lt;&lt; &quot; detector_runs=&quot; &lt;&lt; runs
+            &lt;&lt; &quot; distinct=&quot; &lt;&lt; distinct &lt;&lt; &quot; pause_runs=&quot; &lt;&lt; pause_runs
+            &lt;&lt; &quot; pause_distinct=&quot; &lt;&lt; pause_distinct &lt;&lt; std::endl;
+  const bool recovered = distinct &gt;= camera.pause_after + camera.resume_count;
+  const bool pause_ok = (group[0] == &#x27;A&#x27;) ? (pause_runs &gt; 0) : (pause_runs &lt;= 2);
+  return published &gt;= 2 &amp;&amp; recovered &amp;&amp; pause_ok &amp;&amp; distinct == published ? 0 : 1;
+}
+}  // namespace
+
+int main(int argc, char ** argv)
+{
+  bool fast = false;
+  bool health = false;
+  std::string group = &quot;A&quot;;
+  for (int i = 1; i &lt; argc; ++i)
+  {
+    const std::string_view arg(argv[i]);
+    if (arg == &quot;--fast&quot;) fast = true;
+    if (arg == &quot;--health&quot;) health = true;
+    if (arg == &quot;--group=A&quot; || arg == &quot;A&quot;) group = &quot;A&quot;;
+    if (arg == &quot;--group=B&quot; || arg == &quot;B&quot;) group = &quot;B&quot;;
+  }
+  learn_03_wakeup::reset_probe();
+  if (health)
+  {
+    learn_03_wakeup::HealthApp app;
+    auto &amp; camera = app.getComponent&lt;learn_03_wakeup::Camera&gt;();
+    auto &amp; detector = app.getComponent&lt;learn_03_wakeup::ListenDetector&gt;();
+    auto &amp; watchdog = app.getComponent&lt;learn_03_wakeup::Watchdog&gt;();
+    camera.group = &quot;H&quot;;
+    detector.group = &quot;H&quot;;
+    if (fast) apply_fast(camera, watchdog);
+    app.init();
+    app.spin();
+    std::cout &lt;&lt; &quot;group=H health_reports=&quot; &lt;&lt; app.getComponent&lt;learn_03_wakeup::Health&gt;().reports
+              &lt;&lt; std::endl;
+    return summarize(&quot;H&quot;, camera, detector);
+  }
+  if (group == &quot;B&quot;)
+  {
+    learn_03_wakeup::ListenApp app;
+    auto &amp; camera = app.getComponent&lt;learn_03_wakeup::Camera&gt;();
+    auto &amp; detector = app.getComponent&lt;learn_03_wakeup::ListenDetector&gt;();
+    auto &amp; watchdog = app.getComponent&lt;learn_03_wakeup::Watchdog&gt;();
+    camera.group = &quot;B&quot;;
+    detector.group = &quot;B&quot;;
+    if (fast) apply_fast(camera, watchdog);
+    app.init();
+    app.spin();
+    return summarize(&quot;B&quot;, camera, detector);
+  }
+  learn_03_wakeup::TimerApp app;
+  auto &amp; camera = app.getComponent&lt;learn_03_wakeup::Camera&gt;();
+  auto &amp; detector = app.getComponent&lt;learn_03_wakeup::TimerDetector&gt;();
+  auto &amp; watchdog = app.getComponent&lt;learn_03_wakeup::Watchdog&gt;();
+  camera.group = &quot;A&quot;;
+  detector.group = &quot;A&quot;;
+  if (fast) apply_fast(camera, watchdog);
+  app.init();
+  app.spin();
+  return summarize(&quot;A&quot;, camera, detector);
+}
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="application.hpp"><div class="code-toolbar"><span>application.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="application.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_LEARN_03_WAKEUP_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_LEARN_03_WAKEUP_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;atomic&gt;</span>
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;mutex&gt;</span>
+<span class="hljs-meta">#include &lt;thread&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> learn_03_wakeup
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Frame
+{
+  <span class="hljs-keyword">int</span> id;
+};
+
+<span class="hljs-comment">/// 两组共用的观测探针。只用于实验记录，不是业务状态。</span>
+<span class="hljs-keyword">struct</span> Probe
+{
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; phase{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; published{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; detector_runs{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; distinct{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; runs_pause_enter{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; runs_pause_exit{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; distinct_pause_enter{0};
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; distinct_pause_exit{0};
+  std::mutex mu;
+  <span class="hljs-keyword">int</span> last_id = -1;
+};
+
+<span class="hljs-keyword">inline</span> Probe probe;
+
+<span class="hljs-keyword">inline</span> <span class="hljs-keyword">void</span> reset_probe()
+{
+  probe.phase = 0;
+  probe.published = 0;
+  probe.detector_runs = 0;
+  probe.distinct = 0;
+  probe.runs_pause_enter = 0;
+  probe.runs_pause_exit = 0;
+  probe.distinct_pause_enter = 0;
+  probe.distinct_pause_exit = 0;
+  std::lock_guard&lt;std::mutex&gt; lock(probe.mu);
+  probe.last_id = -1;
+}
+
+<span class="hljs-comment">/// 每 200 ms 发布递增帧号。中间停止发送约一秒，再恢复。停机由 Watchdog 负责。</span>
+<span class="hljs-keyword">struct</span> Camera : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">char</span> * group = <span class="hljs-string">&quot;A&quot;</span>;
+  <span class="hljs-keyword">int</span> next = 1;
+  <span class="hljs-keyword">int</span> pause_after = 5;
+  <span class="hljs-keyword">int</span> drain_ticks = 2;
+  <span class="hljs-keyword">int</span> pause_ticks = 5;
+  <span class="hljs-keyword">int</span> resume_count = 5;
+  <span class="hljs-keyword">int</span> silent = 0;
+  <span class="hljs-keyword">enum</span> <span class="hljs-keyword">class</span> Stage
+  {
+    Publish,
+    Drain,
+    Pause,
+    Resume,
+    Idle
+  };
+  Stage stage = Stage::Publish;
+  <span class="hljs-keyword">int</span> sent_before_pause = 0;
+  <span class="hljs-keyword">int</span> sent_after_pause = 0;
+
+  <span class="hljs-keyword">void</span> snapshot_pause_enter()
+  {
+    probe.runs_pause_enter = probe.detector_runs.load();
+    probe.distinct_pause_enter = probe.distinct.load();
+    probe.phase = 1;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=camera phase=pause published=&quot;</span>
+              &lt;&lt; probe.published.load() &lt;&lt; std::endl;
+  }
+
+  <span class="hljs-keyword">void</span> snapshot_pause_exit()
+  {
+    probe.runs_pause_exit = probe.detector_runs.load();
+    probe.distinct_pause_exit = probe.distinct.load();
+    probe.phase = 2;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=camera phase=resume&quot;</span> &lt;&lt; std::endl;
+  }
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">switch</span> (stage)
+    {
+    <span class="hljs-keyword">case</span> Stage::Publish:
+      send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(Frame{next});
+      ++probe.published;
+      std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=camera phase=publish id=&quot;</span> &lt;&lt; next
+                &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+      ++next;
+      <span class="hljs-keyword">if</span> (++sent_before_pause &gt;= pause_after) stage = Stage::Drain;
+      <span class="hljs-keyword">break</span>;
+    <span class="hljs-keyword">case</span> Stage::Drain:
+      <span class="hljs-keyword">if</span> (++silent &gt;= drain_ticks)
+      {
+        silent = 0;
+        snapshot_pause_enter();
+        stage = Stage::Pause;
+      }
+      <span class="hljs-keyword">break</span>;
+    <span class="hljs-keyword">case</span> Stage::Pause:
+      <span class="hljs-keyword">if</span> (++silent &gt;= pause_ticks)
+      {
+        snapshot_pause_exit();
+        stage = Stage::Resume;
+      }
+      <span class="hljs-keyword">break</span>;
+    <span class="hljs-keyword">case</span> Stage::Resume:
+      send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(Frame{next});
+      ++probe.published;
+      std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=camera phase=publish id=&quot;</span> &lt;&lt; next
+                &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+      ++next;
+      <span class="hljs-keyword">if</span> (++sent_after_pause &gt;= resume_count) stage = Stage::Idle;
+      <span class="hljs-keyword">break</span>;
+    <span class="hljs-keyword">case</span> Stage::Idle:
+      <span class="hljs-keyword">break</span>;
+    }
+  }
+};
+
+<span class="hljs-keyword">template</span> &lt;<span class="hljs-keyword">typename</span> Trigger&gt;
+<span class="hljs-keyword">struct</span> Detector : tact::Module&lt;Host, Trigger, tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Base = tact::Module&lt;Host, Trigger, tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;;
+  <span class="hljs-keyword">using</span> Base::Base;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">char</span> * group = <span class="hljs-string">&quot;A&quot;</span>;
+  <span class="hljs-keyword">int</span> last = -1;
+  <span class="hljs-keyword">int</span> runs = 0;
+  <span class="hljs-keyword">int</span> distinct = 0;
+
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    ++runs;
+    ++probe.detector_runs;
+    <span class="hljs-keyword">const</span> Frame * frame = <span class="hljs-keyword">this</span>-&gt;<span class="hljs-keyword">template</span> get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">int</span> id = -1;
+    <span class="hljs-keyword">if</span> (frame)
+    {
+      id = frame-&gt;id;
+      <span class="hljs-keyword">if</span> (id != last)
+      {
+        last = id;
+        ++distinct;
+        ++probe.distinct;
+        std::lock_guard&lt;std::mutex&gt; lock(probe.mu);
+        probe.last_id = id;
+      }
+    }
+<span class="hljs-meta">#if TACT_RUNTIME_STATS</span>
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">auto</span> consume =
+        static_cast&lt;<span class="hljs-keyword">const</span> tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt; &amp;&gt;(*<span class="hljs-keyword">this</span>).stats().consume_count.load();
+    std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=detector run=&quot;</span> &lt;&lt; runs &lt;&lt; <span class="hljs-string">&quot; last=&quot;</span> &lt;&lt; id
+              &lt;&lt; <span class="hljs-string">&quot; distinct=&quot;</span> &lt;&lt; distinct &lt;&lt; <span class="hljs-string">&quot; framework_consume=&quot;</span> &lt;&lt; consume
+              &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+<span class="hljs-meta">#else</span>
+    std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=detector run=&quot;</span> &lt;&lt; runs &lt;&lt; <span class="hljs-string">&quot; last=&quot;</span> &lt;&lt; id
+              &lt;&lt; <span class="hljs-string">&quot; distinct=&quot;</span> &lt;&lt; distinct &lt;&lt; <span class="hljs-string">&quot; thread=&quot;</span> &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+<span class="hljs-meta">#endif</span>
+  }
+};
+
+<span class="hljs-keyword">using</span> TimerDetector = Detector&lt;tact::Timer&lt;50&gt;&gt;;
+<span class="hljs-keyword">using</span> ListenDetector = Detector&lt;tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;;
+
+<span class="hljs-comment">/// 独立停止条件，不依赖最后一帧抵达。</span>
+<span class="hljs-keyword">struct</span> Watchdog : tact::Module&lt;Host, tact::Timer&lt;50&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> ticks = 0;
+  <span class="hljs-keyword">int</span> limit = 200;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (++ticks &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+  }
+};
+
+<span class="hljs-comment">/// 即使相机断流也定期输出健康状态。检测仍只随新帧运行。</span>
+<span class="hljs-keyword">struct</span> Health : tact::Module&lt;Host, tact::Timer&lt;200&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">char</span> * group = <span class="hljs-string">&quot;H&quot;</span>;
+  <span class="hljs-keyword">int</span> reports = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    std::lock_guard&lt;std::mutex&gt; lock(probe.mu);
+    ++reports;
+    std::cout &lt;&lt; <span class="hljs-string">&quot;group=&quot;</span> &lt;&lt; group &lt;&lt; <span class="hljs-string">&quot; role=health last_id=&quot;</span> &lt;&lt; probe.last_id
+              &lt;&lt; <span class="hljs-string">&quot; reports=&quot;</span> &lt;&lt; reports &lt;&lt; std::endl;
+  }
+};
+
+<span class="hljs-keyword">using</span> TimerApp = tact::Application&lt;Camera, TimerDetector, Watchdog&gt;;
+<span class="hljs-keyword">using</span> ListenApp = tact::Application&lt;Camera, ListenDetector, Watchdog&gt;;
+<span class="hljs-keyword">using</span> HealthApp = tact::Application&lt;Camera, ListenDetector, Health, Watchdog&gt;;
+<span class="hljs-keyword">using</span> Application = TimerApp;
+
+}  <span class="hljs-comment">// namespace learn_03_wakeup</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_EXAMPLES_LEARN_03_WAKEUP_APPLICATION_HPP
+#define TACT_EXAMPLES_LEARN_03_WAKEUP_APPLICATION_HPP
+
+#include &lt;atomic&gt;
+#include &lt;iostream&gt;
+#include &lt;mutex&gt;
+#include &lt;thread&gt;
+
+#include &quot;tact/tact.hpp&quot;
+
+namespace learn_03_wakeup
+{
+using Host = tact::Application&lt;&gt;;
+
+struct Frame
+{
+  int id;
+};
+
+/// 两组共用的观测探针。只用于实验记录，不是业务状态。
+struct Probe
+{
+  std::atomic&lt;int&gt; phase{0};
+  std::atomic&lt;int&gt; published{0};
+  std::atomic&lt;int&gt; detector_runs{0};
+  std::atomic&lt;int&gt; distinct{0};
+  std::atomic&lt;int&gt; runs_pause_enter{0};
+  std::atomic&lt;int&gt; runs_pause_exit{0};
+  std::atomic&lt;int&gt; distinct_pause_enter{0};
+  std::atomic&lt;int&gt; distinct_pause_exit{0};
+  std::mutex mu;
+  int last_id = -1;
+};
+
+inline Probe probe;
+
+inline void reset_probe()
+{
+  probe.phase = 0;
+  probe.published = 0;
+  probe.detector_runs = 0;
+  probe.distinct = 0;
+  probe.runs_pause_enter = 0;
+  probe.runs_pause_exit = 0;
+  probe.distinct_pause_enter = 0;
+  probe.distinct_pause_exit = 0;
+  std::lock_guard&lt;std::mutex&gt; lock(probe.mu);
+  probe.last_id = -1;
+}
+
+/// 每 200 ms 发布递增帧号。中间停止发送约一秒，再恢复。停机由 Watchdog 负责。
+struct Camera : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Module::Module;
+  const char * group = &quot;A&quot;;
+  int next = 1;
+  int pause_after = 5;
+  int drain_ticks = 2;
+  int pause_ticks = 5;
+  int resume_count = 5;
+  int silent = 0;
+  enum class Stage
+  {
+    Publish,
+    Drain,
+    Pause,
+    Resume,
+    Idle
+  };
+  Stage stage = Stage::Publish;
+  int sent_before_pause = 0;
+  int sent_after_pause = 0;
+
+  void snapshot_pause_enter()
+  {
+    probe.runs_pause_enter = probe.detector_runs.load();
+    probe.distinct_pause_enter = probe.distinct.load();
+    probe.phase = 1;
+    std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=camera phase=pause published=&quot;
+              &lt;&lt; probe.published.load() &lt;&lt; std::endl;
+  }
+
+  void snapshot_pause_exit()
+  {
+    probe.runs_pause_exit = probe.detector_runs.load();
+    probe.distinct_pause_exit = probe.distinct.load();
+    probe.phase = 2;
+    std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=camera phase=resume&quot; &lt;&lt; std::endl;
+  }
+
+  void run() override
+  {
+    switch (stage)
+    {
+    case Stage::Publish:
+      send&lt;&quot;RawFrame&quot;&gt;(Frame{next});
+      ++probe.published;
+      std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=camera phase=publish id=&quot; &lt;&lt; next
+                &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+      ++next;
+      if (++sent_before_pause &gt;= pause_after) stage = Stage::Drain;
+      break;
+    case Stage::Drain:
+      if (++silent &gt;= drain_ticks)
+      {
+        silent = 0;
+        snapshot_pause_enter();
+        stage = Stage::Pause;
+      }
+      break;
+    case Stage::Pause:
+      if (++silent &gt;= pause_ticks)
+      {
+        snapshot_pause_exit();
+        stage = Stage::Resume;
+      }
+      break;
+    case Stage::Resume:
+      send&lt;&quot;RawFrame&quot;&gt;(Frame{next});
+      ++probe.published;
+      std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=camera phase=publish id=&quot; &lt;&lt; next
+                &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+      ++next;
+      if (++sent_after_pause &gt;= resume_count) stage = Stage::Idle;
+      break;
+    case Stage::Idle:
+      break;
+    }
+  }
+};
+
+template &lt;typename Trigger&gt;
+struct Detector : tact::Module&lt;Host, Trigger, tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Base = tact::Module&lt;Host, Trigger, tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;;
+  using Base::Base;
+  const char * group = &quot;A&quot;;
+  int last = -1;
+  int runs = 0;
+  int distinct = 0;
+
+  void run() override
+  {
+    ++runs;
+    ++probe.detector_runs;
+    const Frame * frame = this-&gt;template get&lt;&quot;RawFrame&quot;&gt;();
+    int id = -1;
+    if (frame)
+    {
+      id = frame-&gt;id;
+      if (id != last)
+      {
+        last = id;
+        ++distinct;
+        ++probe.distinct;
+        std::lock_guard&lt;std::mutex&gt; lock(probe.mu);
+        probe.last_id = id;
+      }
+    }
+#if TACT_RUNTIME_STATS
+    const auto consume =
+        static_cast&lt;const tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt; &amp;&gt;(*this).stats().consume_count.load();
+    std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=detector run=&quot; &lt;&lt; runs &lt;&lt; &quot; last=&quot; &lt;&lt; id
+              &lt;&lt; &quot; distinct=&quot; &lt;&lt; distinct &lt;&lt; &quot; framework_consume=&quot; &lt;&lt; consume
+              &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+#else
+    std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=detector run=&quot; &lt;&lt; runs &lt;&lt; &quot; last=&quot; &lt;&lt; id
+              &lt;&lt; &quot; distinct=&quot; &lt;&lt; distinct &lt;&lt; &quot; thread=&quot; &lt;&lt; std::this_thread::get_id() &lt;&lt; std::endl;
+#endif
+  }
+};
+
+using TimerDetector = Detector&lt;tact::Timer&lt;50&gt;&gt;;
+using ListenDetector = Detector&lt;tact::Listen&lt;&quot;RawFrame&quot;&gt;&gt;;
+
+/// 独立停止条件，不依赖最后一帧抵达。
+struct Watchdog : tact::Module&lt;Host, tact::Timer&lt;50&gt;&gt;
+{
+  using Module::Module;
+  int ticks = 0;
+  int limit = 200;
+  void run() override
+  {
+    if (++ticks &gt;= limit) this-&gt;parent().request_stop();
+  }
+};
+
+/// 即使相机断流也定期输出健康状态。检测仍只随新帧运行。
+struct Health : tact::Module&lt;Host, tact::Timer&lt;200&gt;&gt;
+{
+  using Module::Module;
+  const char * group = &quot;H&quot;;
+  int reports = 0;
+  void run() override
+  {
+    std::lock_guard&lt;std::mutex&gt; lock(probe.mu);
+    ++reports;
+    std::cout &lt;&lt; &quot;group=&quot; &lt;&lt; group &lt;&lt; &quot; role=health last_id=&quot; &lt;&lt; probe.last_id
+              &lt;&lt; &quot; reports=&quot; &lt;&lt; reports &lt;&lt; std::endl;
+  }
+};
+
+using TimerApp = tact::Application&lt;Camera, TimerDetector, Watchdog&gt;;
+using ListenApp = tact::Application&lt;Camera, ListenDetector, Watchdog&gt;;
+using HealthApp = tact::Application&lt;Camera, ListenDetector, Health, Watchdog&gt;;
+using Application = TimerApp;
+
+}  // namespace learn_03_wakeup
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div>
+<h2 id="lab">对照实验</h2>
+<div class="predict"><p><strong>先预测。</strong> 暂停期间 A 组的 run 次数会不会继续增加？B 组呢？</p></div>
+<p>先运行 --group=A，再运行 --group=B。比较 pause_runs 与 pause_distinct。--fast 仍包含一次发布、完整暂停和恢复。</p>
+<div class="fault-box"><p><strong>可恢复故障。</strong> 若程序卡死，通常是用最后一帧当停止条件。本课用 Watchdog，避免最后一帧未到导致无法退出。</p></div>
+<h2 id="quiz">自测</h2>
+<details class="answer"><summary>执行次数和不同版本消费有什么差别？</summary><p>Timer 接收端会反复 run 并读到同一帧；Listen 在没有新 generation 时不会被唤醒。</p></details><details class="answer"><summary>断流时如何继续输出健康状态？</summary><p>检测仍用 Listen；另加独立 Timer 监视器读取线程安全的最后进度。运行 --health 查看参考实现。</p></details>
+<p><button type="button" data-mark-done="L03">标记本课完成</button></p>
+
+        </article>
+        <footer>
+          <a href="../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../learn/snapshots/s1-two-modules.html"><small>下一课 →</small>快照 1：可退出的双模块程序</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">为什么学</a><a class="h2" href="#run">运行什么</a><a class="h2" href="#trace">跟踪一帧</a><a class="h2" href="#change">本课关键变化</a><a class="h2" href="#code">完整源码</a><a class="h2" href="#lab">对照实验</a><a class="h2" href="#quiz">自测</a>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>独立装配回放系统 · TacT</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../learn.css" />
+    <script defer src="../search-index.js"></script>
+    <script defer src="../docs.js"></script>
+    <script defer src="../learn.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html"><i></i>TACT<span>文档</span></a>
+      <a href="../README.html">指南</a>
+      <a href="../index.html#api">API 参考</a>
+      <button id="menu" aria-expanded="false">目录</button>
+      <input type="search" aria-label="搜索文档" placeholder="搜索文档或 API　 /" />
+      <div id="results" hidden></div>
+    </header>
+    <div class="layout">
+      <nav>
+        <a href="../index.html">TACT 文档</a>
+<a href="../learn/index.html">项目教程 2.0</a>
+<a href="../README.html">快速开始</a>
+<a href="../Guideline.html">系统设计手册</a>
+<a href="../Diagnostics.html">诊断与错误码</a>
+<a href="../components.html">组件与装配</a>
+<a href="../Changelog.html">版本日志</a>
+<a href="../Migration.html">迁移指南</a>
+        <h4>项目路线</h4>
+<h4>主课</h4>
+<a href="01-first-run.html">第一次运行：谁在调用 run？</a>
+<a href="02-wiring.html">两个模块如何连线</a>
+<a href="03-wakeup.html">相机暂停一秒，接收端还会运行吗？</a>
+<a href="04-threads.html">多一个步骤要不要多一条线程</a>
+<a href="05-assembly.html">Application 怎样装配</a>
+<a href="06-device.html">模拟设备接入</a>
+<a href="07-dedup.html">识别重复帧</a>
+<a href="08-pose.html">姿态还没到</a>
+<a href="09-sync.html">同步图像与姿态</a>
+<a href="10-backpressure.html">消费者跟不上</a>
+<a href="11-timeout.html">定位超时</a>
+<a href="12-replay.html" aria-current="page">独立装配回放系统</a>
+<h4>快照</h4>
+<a href="../learn/snapshots/s1-two-modules.html">快照 1：可退出的双模块程序</a>
+<a href="../learn/snapshots/s2-capture.html">快照 2：可替换采集源</a>
+<a href="../learn/snapshots/s3-validity.html">快照 3：带时间与有效性的数据链</a>
+<a href="../learn/snapshots/s4-replay.html">快照 4：完整回放应用</a>
+<h4>实验</h4>
+<a href="../learn/labs/a-fanout.html">预览和录像分流</a>
+<a href="../learn/labs/b-params.html">参数与在线调参</a>
+<a href="../learn/labs/c-selector.html">动态选择输入</a>
+<a href="../learn/labs/d-service.html">一条命令一次回复</a>
+<a href="../learn/labs/e-signal.html">外部事件与自定义触发</a>
+<a href="../learn/labs/f-plugin.html">自定义能力</a>
+<a href="../learn/labs/g-stereo.html">并行双相机</a>
+<a href="../learn/labs/h-tracking.html">目标跟踪与模式切换</a>
+<h4>系统示例</h4>
+<a href="../learn/projects/01-infantry.html">系统示例：步兵自瞄</a>
+<a href="../learn/projects/02-energy.html">系统示例：能量机关</a>
+<a href="../learn/projects/03-radar.html">系统示例：雷达站</a>
+<a href="../learn/projects/04-gimbal.html">系统示例：云台底盘</a>
+<a href="../learn/projects/05-referee.html">系统示例：裁判地面站</a>
+<h4>排错</h4>
+<a href="../learn/faults/e1005.html">编译失败：载荷类型不一致</a>
+<a href="../learn/faults/duplicate.html">编译失败：重复输出</a>
+<a href="../learn/faults/init.html">启动失败：未初始化就调度</a>
+<a href="../learn/faults/silent.html">无输出：停机或触发不匹配</a>
+<a href="../learn/faults/index.html">按现象排错</a>
+<a href="mapping.html">特性对照</a>
+      </nav>
+      <main>
+        <div class="crumb">
+          <a href="../index.html">TacT</a>
+          　/　
+          <a href="../learn/index.html">项目教程</a>
+        </div>
+        <h1>独立装配回放系统</h1>
+        <article>
+        
+<p class="intro">给定输入、验收程序和变化数据，独立完成处理链。</p>
+<div class="meta">
+  <span>先修 第 11 课</span>
+  <span>约 35 分钟</span>
+  <span>成功标志：42 有效修正 10；43/44 无效；重复 44 在处理端去重</span>
+</div>
+<div class="callout success-flag"><strong>第一条命令</strong>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_12_replay
+./build-learn/examples/learn_12_replay --fast</code></pre>
+</div>
+<h2 id="why">为什么学</h2>
+<p>这是首页那个问题的完整答案：有效一条、无效两条，最后一次 44 停在 Detector。</p>
+<h2 id="run">运行什么</h2>
+<p>在仓库根目录构建并运行。</p>
+<pre><code>cmake -S . -B build-learn -DTACT_BUILD_EXAMPLES=ON -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF -DTACT_VIEW_STRUCT=OFF
+cmake --build build-learn --target learn_12_replay
+./build-learn/examples/learn_12_replay --fast</code></pre>
+<p>下面是确定项与调度相关变化的区别。线程 ID 和精确拍数会随机器变化。</p>
+<pre><code>id=42 correction=10 valid=1
+id=43 correction=0 valid=0
+id=44 ... invalid=2
+dedup id=44 processed=4</code></pre>
+<h2 id="trace">跟踪一帧</h2>
+<svg viewBox="0 0 520 140" width="100%" role="img" aria-label="结构：所有权与通信"><rect x="1" y="1" width="518" height="138" fill="#f6f8fa" stroke="#dfe4e9"/><text x="16" y="20" font-size="14" font-weight="700">结构：所有权与通信</text><text x="16" y="36" font-size="13">Home 初值</text><text x="16" y="56" font-size="13">Camera Device 写姿态并发布帧</text><text x="16" y="76" font-size="13">Detector + Solver/Aimer</text><text x="16" y="96" font-size="13">UartSink 统计</text><text x="16" y="116" font-size="13">Replay Timer</text></svg>
+<p class="svg-caption">箭头表示端口或依赖，不是全局执行顺序。</p>
+<div class="timeline-controls" hidden><button type="button" data-prev>上一事件</button><button type="button" data-next>下一事件</button><button type="button" data-reset>重置</button></div><ol class="timeline" data-timeline><li class="event-42"><strong>42</strong> 可见 + 姿态 3 → 327-320+3=10</li><li class="event-43"><strong>43</strong> 可见但缺姿态 → 无效，不套用 42</li><li class="event-44"><strong>44</strong> 不可见即使有姿态 5 → 无效</li><li class="event-44&#x27;"><strong>44&#x27;</strong> 处理端 dedup，不新增结果</li></ol><p class="svg-caption">上表是示意时间线。实测事件以程序日志中的 phase / role 为准。</p>
+<ol><li>先读 exercise.hpp 的任务，再对照 application.hpp。</li><li>加 --variant 换一组帧号。</li><li>--cut 验证输入中断仍退出。</li></ol>
+<h2 id="change">本课关键变化</h2>
+<p>去重证据必须来自 Detector 的 dedup 日志，不能只看 UART 少一条。</p>
+<h2 id="code">完整源码</h2>
+<div class="code-block" data-file="main.cpp"><div class="code-toolbar"><span>main.cpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="main.cpp"><code class="language-cpp"><span class="hljs-meta">#include &quot;application.hpp&quot;</span>
+
+<span class="hljs-meta">#include &lt;string_view&gt;</span>
+
+<span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
+{
+  learn_12_replay::Application app;
+  <span class="hljs-keyword">auto</span> &amp; replay = app.getComponent&lt;learn_12_replay::Replay&gt;();
+  <span class="hljs-keyword">auto</span> &amp; uart = app.getComponent&lt;learn_12_replay::UartSink&gt;();
+  <span class="hljs-keyword">auto</span> &amp; detector = app.getComponent&lt;learn_12_replay::Detector&gt;();
+  <span class="hljs-keyword">auto</span> &amp; camera = app.getComponent&lt;learn_12_replay::Camera&gt;();
+  <span class="hljs-keyword">bool</span> variant = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">bool</span> load = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i)
+  {
+    <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>)
+    {
+    }
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--variant&quot;</span>) variant = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--load&quot;</span>) load = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--cut&quot;</span>) replay.cut = <span class="hljs-keyword">true</span>;
+  }
+  <span class="hljs-keyword">if</span> (variant)
+  {
+    replay.events[0] = {{50, 330, <span class="hljs-keyword">true</span>}, 2};
+    replay.events[1] = {{51, 330, <span class="hljs-keyword">true</span>}, std::nullopt};
+    replay.events[2] = {{52, 330, <span class="hljs-keyword">false</span>}, 9};
+    replay.events[3] = {{52, 330, <span class="hljs-keyword">false</span>}, std::nullopt};
+  }
+  <span class="hljs-keyword">if</span> (load)
+  {
+    replay.events[0] = {{42, 327, <span class="hljs-keyword">true</span>}, 3};
+    replay.events[1] = {{43, 327, <span class="hljs-keyword">true</span>}, 3};
+    replay.events[2] = {{44, 327, <span class="hljs-keyword">true</span>}, 3};
+    replay.events[3] = {{45, 327, <span class="hljs-keyword">true</span>}, 3};
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; <span class="hljs-string">&quot;correction=&quot;</span> &lt;&lt; uart.correction &lt;&lt; <span class="hljs-string">&quot; valid=&quot;</span> &lt;&lt; uart.accepted
+            &lt;&lt; <span class="hljs-string">&quot; invalid=&quot;</span> &lt;&lt; uart.rejected &lt;&lt; <span class="hljs-string">&quot; produced=&quot;</span> &lt;&lt; detector.produced
+            &lt;&lt; <span class="hljs-string">&quot; duplicates=&quot;</span> &lt;&lt; detector.duplicates &lt;&lt; <span class="hljs-string">&quot; published=&quot;</span> &lt;&lt; camera.published
+            &lt;&lt; <span class="hljs-string">&quot; processed=&quot;</span> &lt;&lt; detector.processed &lt;&lt; <span class="hljs-string">&quot; received=&quot;</span> &lt;&lt; uart.received &lt;&lt; std::endl;
+  <span class="hljs-keyword">if</span> (replay.cut) <span class="hljs-keyword">return</span> 0;
+  <span class="hljs-keyword">if</span> (variant)
+  {
+    <span class="hljs-keyword">return</span> uart.accepted == 1 &amp;&amp; uart.rejected == 2 &amp;&amp; uart.correction == 12 &amp;&amp;
+                   detector.duplicates &gt;= 1
+               ? 0
+               : 1;
+  }
+  <span class="hljs-keyword">if</span> (load)
+  {
+    <span class="hljs-keyword">return</span> detector.produced == 4 &amp;&amp; uart.accepted == 4 ? 0 : 1;
+  }
+  <span class="hljs-keyword">return</span> uart.accepted == 1 &amp;&amp; uart.rejected == 2 &amp;&amp; uart.correction == 10 &amp;&amp;
+                 detector.duplicates &gt;= 1 &amp;&amp; detector.produced == 3
+             ? 0
+             : 1;
+}
+</code></pre><textarea class="copy-fallback" hidden readonly>#include &quot;application.hpp&quot;
+
+#include &lt;string_view&gt;
+
+int main(int argc, char ** argv)
+{
+  learn_12_replay::Application app;
+  auto &amp; replay = app.getComponent&lt;learn_12_replay::Replay&gt;();
+  auto &amp; uart = app.getComponent&lt;learn_12_replay::UartSink&gt;();
+  auto &amp; detector = app.getComponent&lt;learn_12_replay::Detector&gt;();
+  auto &amp; camera = app.getComponent&lt;learn_12_replay::Camera&gt;();
+  bool variant = false;
+  bool load = false;
+  for (int i = 1; i &lt; argc; ++i)
+  {
+    const std::string_view arg(argv[i]);
+    if (arg == &quot;--fast&quot;)
+    {
+    }
+    if (arg == &quot;--variant&quot;) variant = true;
+    if (arg == &quot;--load&quot;) load = true;
+    if (arg == &quot;--cut&quot;) replay.cut = true;
+  }
+  if (variant)
+  {
+    replay.events[0] = {{50, 330, true}, 2};
+    replay.events[1] = {{51, 330, true}, std::nullopt};
+    replay.events[2] = {{52, 330, false}, 9};
+    replay.events[3] = {{52, 330, false}, std::nullopt};
+  }
+  if (load)
+  {
+    replay.events[0] = {{42, 327, true}, 3};
+    replay.events[1] = {{43, 327, true}, 3};
+    replay.events[2] = {{44, 327, true}, 3};
+    replay.events[3] = {{45, 327, true}, 3};
+  }
+  app.init();
+  app.spin();
+  std::cout &lt;&lt; &quot;correction=&quot; &lt;&lt; uart.correction &lt;&lt; &quot; valid=&quot; &lt;&lt; uart.accepted
+            &lt;&lt; &quot; invalid=&quot; &lt;&lt; uart.rejected &lt;&lt; &quot; produced=&quot; &lt;&lt; detector.produced
+            &lt;&lt; &quot; duplicates=&quot; &lt;&lt; detector.duplicates &lt;&lt; &quot; published=&quot; &lt;&lt; camera.published
+            &lt;&lt; &quot; processed=&quot; &lt;&lt; detector.processed &lt;&lt; &quot; received=&quot; &lt;&lt; uart.received &lt;&lt; std::endl;
+  if (replay.cut) return 0;
+  if (variant)
+  {
+    return uart.accepted == 1 &amp;&amp; uart.rejected == 2 &amp;&amp; uart.correction == 12 &amp;&amp;
+                   detector.duplicates &gt;= 1
+               ? 0
+               : 1;
+  }
+  if (load)
+  {
+    return detector.produced == 4 &amp;&amp; uart.accepted == 4 ? 0 : 1;
+  }
+  return uart.accepted == 1 &amp;&amp; uart.rejected == 2 &amp;&amp; uart.correction == 10 &amp;&amp;
+                 detector.duplicates &gt;= 1 &amp;&amp; detector.produced == 3
+             ? 0
+             : 1;
+}
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="application.hpp"><div class="code-toolbar"><span>application.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="application.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_LEARN_12_REPLAY_APPLICATION_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_LEARN_12_REPLAY_APPLICATION_HPP</span>
+
+<span class="hljs-meta">#include &lt;iostream&gt;</span>
+<span class="hljs-meta">#include &lt;optional&gt;</span>
+<span class="hljs-meta">#include &lt;utility&gt;</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> learn_12_replay
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Frame
+{
+  <span class="hljs-keyword">int</span> id;
+  <span class="hljs-keyword">int</span> pixel;
+  <span class="hljs-keyword">bool</span> visible;
+};
+
+<span class="hljs-keyword">struct</span> Command
+{
+  <span class="hljs-keyword">int</span> id;
+  <span class="hljs-keyword">int</span> correction;
+  <span class="hljs-keyword">bool</span> valid;
+};
+
+<span class="hljs-keyword">struct</span> Home : tact::Initial&lt;Host&gt;
+{
+  <span class="hljs-keyword">using</span> Initial::Initial;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { init_memory&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;(8); }
+};
+
+<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Device::Device;
+  tact::GlobalWrite&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
+  <span class="hljs-keyword">int</span> published = 0;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  <span class="hljs-keyword">void</span> replay(Frame frame, std::optional&lt;<span class="hljs-keyword">int</span>&gt; angle)
+  {
+    <span class="hljs-keyword">if</span> (angle) yaw.put(tact::Timestamp{frame.id}, *angle);
+    ++published;
+    send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(std::move(frame));
+  }
+};
+
+<span class="hljs-keyword">struct</span> Detector;
+<span class="hljs-keyword">struct</span> Solver : tact::Process&lt;Detector&gt;
+{
+  <span class="hljs-keyword">using</span> Process::Process;
+  tact::GlobalRead&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  std::optional&lt;<span class="hljs-keyword">int</span>&gt; solve(<span class="hljs-keyword">const</span> Frame &amp; frame)
+  {
+    <span class="hljs-keyword">auto</span> sample = yaw.at(tact::Timestamp{frame.id});
+    <span class="hljs-keyword">if</span> (!sample || !frame.visible) <span class="hljs-keyword">return</span> std::nullopt;
+    <span class="hljs-keyword">return</span> frame.pixel - 320 + *sample-&gt;get();
+  }
+};
+
+<span class="hljs-keyword">struct</span> Aimer : tact::Process&lt;Detector&gt;
+{
+  <span class="hljs-keyword">using</span> Process::Process;
+  Command make(<span class="hljs-keyword">int</span> id, std::optional&lt;<span class="hljs-keyword">int</span>&gt; offset) <span class="hljs-keyword">const</span>
+  {
+    <span class="hljs-keyword">return</span> {id, offset.value_or(0), offset.has_value()};
+  }
+};
+
+<span class="hljs-keyword">struct</span> Detector : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;, tact::InPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
+                               tact::OutPort&lt;Command, <span class="hljs-string">&quot;AimCommand&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Solver solver{*<span class="hljs-keyword">this</span>};
+  Aimer aimer{*<span class="hljs-keyword">this</span>};
+  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;ProcessedFrame&quot;</span>&gt; last;
+  <span class="hljs-keyword">int</span> produced = 0;
+  <span class="hljs-keyword">int</span> duplicates = 0;
+  <span class="hljs-keyword">int</span> processed = 0;
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(last); }
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Frame * frame = get&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!frame) <span class="hljs-keyword">return</span>;
+    ++processed;
+    <span class="hljs-keyword">if</span> (frame-&gt;id &lt;= last.get_or(-1))
+    {
+      ++duplicates;
+      std::cout &lt;&lt; <span class="hljs-string">&quot;dedup id=&quot;</span> &lt;&lt; frame-&gt;id &lt;&lt; <span class="hljs-string">&quot; processed=&quot;</span> &lt;&lt; processed &lt;&lt; std::endl;
+      <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      <span class="hljs-keyword">return</span>;
+    }
+    last.put(frame-&gt;id);
+    ++produced;
+    send&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;(aimer.make(frame-&gt;id, solver.solve(*frame)));
+  }
+};
+
+<span class="hljs-keyword">struct</span> UartSink : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;, tact::InPort&lt;Command, <span class="hljs-string">&quot;AimCommand&quot;</span>&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Command last{-1, 0, <span class="hljs-keyword">false</span>};
+  <span class="hljs-keyword">int</span> accepted = 0;
+  <span class="hljs-keyword">int</span> rejected = 0;
+  <span class="hljs-keyword">int</span> correction = 0;
+  <span class="hljs-keyword">int</span> received = 0;
+  <span class="hljs-keyword">int</span> covered = 0;
+  <span class="hljs-keyword">int</span> previous_id = -1;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">const</span> Command * cmd = get&lt;<span class="hljs-string">&quot;AimCommand&quot;</span>&gt;();
+    <span class="hljs-keyword">if</span> (!cmd) <span class="hljs-keyword">return</span>;
+    ++received;
+    <span class="hljs-keyword">if</span> (previous_id &gt;= 0 &amp;&amp; cmd-&gt;id &gt; previous_id + 1) covered += cmd-&gt;id - previous_id - 1;
+    previous_id = cmd-&gt;id;
+    <span class="hljs-keyword">if</span> (cmd-&gt;id &lt;= last.id) <span class="hljs-keyword">return</span>;
+    last = *cmd;
+    <span class="hljs-keyword">if</span> (cmd-&gt;valid)
+    {
+      correction = cmd-&gt;correction;
+      ++accepted;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+      ++rejected;
+    }
+    std::cout &lt;&lt; <span class="hljs-string">&quot;id=&quot;</span> &lt;&lt; cmd-&gt;id &lt;&lt; <span class="hljs-string">&quot; correction=&quot;</span> &lt;&lt; cmd-&gt;correction &lt;&lt; <span class="hljs-string">&quot; valid=&quot;</span> &lt;&lt; cmd-&gt;valid
+              &lt;&lt; <span class="hljs-string">&quot; accepted=&quot;</span> &lt;&lt; accepted &lt;&lt; <span class="hljs-string">&quot; invalid=&quot;</span> &lt;&lt; rejected &lt;&lt; std::endl;
+  }
+};
+
+<span class="hljs-keyword">struct</span> Event
+{
+  Frame frame;
+  std::optional&lt;<span class="hljs-keyword">int</span>&gt; yaw;
+};
+
+<span class="hljs-keyword">struct</span> Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::Depends&lt;Camera&gt;&gt;
+{
+  <span class="hljs-keyword">using</span> Module::Module;
+  Event events[4] = {
+      {{42, 327, <span class="hljs-keyword">true</span>}, 3},
+      {{43, 327, <span class="hljs-keyword">true</span>}, std::nullopt},
+      {{44, 327, <span class="hljs-keyword">false</span>}, 5},
+      {{44, 327, <span class="hljs-keyword">false</span>}, std::nullopt},
+  };
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">int</span> count = 4;
+  <span class="hljs-keyword">bool</span> cut = <span class="hljs-keyword">false</span>;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
+  {
+    <span class="hljs-keyword">if</span> (cut || tick &gt;= count)
+    {
+      <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
+      <span class="hljs-keyword">return</span>;
+    }
+    <span class="hljs-keyword">const</span> Event &amp; event = events[tick++];
+    getComponent&lt;Camera&gt;().replay(event.frame, event.yaw);
+  }
+};
+
+<span class="hljs-keyword">using</span> Application = tact::Application&lt;Home, Camera, Detector, UartSink, Replay&gt;;
+
+}  <span class="hljs-comment">// namespace learn_12_replay</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_EXAMPLES_LEARN_12_REPLAY_APPLICATION_HPP
+#define TACT_EXAMPLES_LEARN_12_REPLAY_APPLICATION_HPP
+
+#include &lt;iostream&gt;
+#include &lt;optional&gt;
+#include &lt;utility&gt;
+
+#include &quot;tact/tact.hpp&quot;
+
+namespace learn_12_replay
+{
+using Host = tact::Application&lt;&gt;;
+
+struct Frame
+{
+  int id;
+  int pixel;
+  bool visible;
+};
+
+struct Command
+{
+  int id;
+  int correction;
+  bool valid;
+};
+
+struct Home : tact::Initial&lt;Host&gt;
+{
+  using Initial::Initial;
+  void init() override { init_memory&lt;int, &quot;GimbalYaw&quot;&gt;(8); }
+};
+
+struct Camera : tact::Device&lt;Host, tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+{
+  using Device::Device;
+  tact::GlobalWrite&lt;int, &quot;GimbalYaw&quot;&gt; yaw;
+  int published = 0;
+  void init() override { InitBus(yaw); }
+  void replay(Frame frame, std::optional&lt;int&gt; angle)
+  {
+    if (angle) yaw.put(tact::Timestamp{frame.id}, *angle);
+    ++published;
+    send&lt;&quot;RawFrame&quot;&gt;(std::move(frame));
+  }
+};
+
+struct Detector;
+struct Solver : tact::Process&lt;Detector&gt;
+{
+  using Process::Process;
+  tact::GlobalRead&lt;int, &quot;GimbalYaw&quot;&gt; yaw;
+  void init() override { InitBus(yaw); }
+  std::optional&lt;int&gt; solve(const Frame &amp; frame)
+  {
+    auto sample = yaw.at(tact::Timestamp{frame.id});
+    if (!sample || !frame.visible) return std::nullopt;
+    return frame.pixel - 320 + *sample-&gt;get();
+  }
+};
+
+struct Aimer : tact::Process&lt;Detector&gt;
+{
+  using Process::Process;
+  Command make(int id, std::optional&lt;int&gt; offset) const
+  {
+    return {id, offset.value_or(0), offset.has_value()};
+  }
+};
+
+struct Detector : tact::Module&lt;Host, tact::Listen&lt;&quot;RawFrame&quot;&gt;, tact::InPort&lt;Frame, &quot;RawFrame&quot;&gt;,
+                               tact::OutPort&lt;Command, &quot;AimCommand&quot;&gt;&gt;
+{
+  using Module::Module;
+  Solver solver{*this};
+  Aimer aimer{*this};
+  tact::LocalRW&lt;int, &quot;ProcessedFrame&quot;&gt; last;
+  int produced = 0;
+  int duplicates = 0;
+  int processed = 0;
+  void init() override { InitBus(last); }
+  void run() override
+  {
+    const Frame * frame = get&lt;&quot;RawFrame&quot;&gt;();
+    if (!frame) return;
+    ++processed;
+    if (frame-&gt;id &lt;= last.get_or(-1))
+    {
+      ++duplicates;
+      std::cout &lt;&lt; &quot;dedup id=&quot; &lt;&lt; frame-&gt;id &lt;&lt; &quot; processed=&quot; &lt;&lt; processed &lt;&lt; std::endl;
+      this-&gt;parent().request_stop();
+      return;
+    }
+    last.put(frame-&gt;id);
+    ++produced;
+    send&lt;&quot;AimCommand&quot;&gt;(aimer.make(frame-&gt;id, solver.solve(*frame)));
+  }
+};
+
+struct UartSink : tact::Module&lt;Host, tact::Listen&lt;&quot;AimCommand&quot;&gt;, tact::InPort&lt;Command, &quot;AimCommand&quot;&gt;&gt;
+{
+  using Module::Module;
+  Command last{-1, 0, false};
+  int accepted = 0;
+  int rejected = 0;
+  int correction = 0;
+  int received = 0;
+  int covered = 0;
+  int previous_id = -1;
+  void run() override
+  {
+    const Command * cmd = get&lt;&quot;AimCommand&quot;&gt;();
+    if (!cmd) return;
+    ++received;
+    if (previous_id &gt;= 0 &amp;&amp; cmd-&gt;id &gt; previous_id + 1) covered += cmd-&gt;id - previous_id - 1;
+    previous_id = cmd-&gt;id;
+    if (cmd-&gt;id &lt;= last.id) return;
+    last = *cmd;
+    if (cmd-&gt;valid)
+    {
+      correction = cmd-&gt;correction;
+      ++accepted;
+    }
+    else
+    {
+      ++rejected;
+    }
+    std::cout &lt;&lt; &quot;id=&quot; &lt;&lt; cmd-&gt;id &lt;&lt; &quot; correction=&quot; &lt;&lt; cmd-&gt;correction &lt;&lt; &quot; valid=&quot; &lt;&lt; cmd-&gt;valid
+              &lt;&lt; &quot; accepted=&quot; &lt;&lt; accepted &lt;&lt; &quot; invalid=&quot; &lt;&lt; rejected &lt;&lt; std::endl;
+  }
+};
+
+struct Event
+{
+  Frame frame;
+  std::optional&lt;int&gt; yaw;
+};
+
+struct Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::Depends&lt;Camera&gt;&gt;
+{
+  using Module::Module;
+  Event events[4] = {
+      {{42, 327, true}, 3},
+      {{43, 327, true}, std::nullopt},
+      {{44, 327, false}, 5},
+      {{44, 327, false}, std::nullopt},
+  };
+  int tick = 0;
+  int count = 4;
+  bool cut = false;
+  void run() override
+  {
+    if (cut || tick &gt;= count)
+    {
+      this-&gt;parent().request_stop();
+      return;
+    }
+    const Event &amp; event = events[tick++];
+    getComponent&lt;Camera&gt;().replay(event.frame, event.yaw);
+  }
+};
+
+using Application = tact::Application&lt;Home, Camera, Detector, UartSink, Replay&gt;;
+
+}  // namespace learn_12_replay
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="exercise.hpp"><div class="code-toolbar"><span>exercise.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="exercise.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_EXAMPLES_LEARN_12_REPLAY_EXERCISE_HPP</span>
+<span class="hljs-meta">#define TACT_EXAMPLES_LEARN_12_REPLAY_EXERCISE_HPP</span>
+
+<span class="hljs-comment">/// 学生练习草稿。默认构建不编译本文件。</span>
+<span class="hljs-comment">/// 参考完整答案：application.hpp</span>
+<span class="hljs-comment">///</span>
+<span class="hljs-comment">/// 任务：</span>
+<span class="hljs-comment">/// 1. 用 Device 发布带帧号的图像，并按同一时间键写入姿态。</span>
+<span class="hljs-comment">/// 2. Detector 用 Listen 接收，同步调用解算与决策。</span>
+<span class="hljs-comment">/// 3. 缺失姿态或不可见时输出 invalid，不得套用上一帧姿态。</span>
+<span class="hljs-comment">/// 4. 处理端按帧号去重，重复的 44 不新增结果。</span>
+<span class="hljs-comment">/// 5. 用独立条件停机，输入中断时也要退出。</span>
+
+<span class="hljs-meta">#include &quot;tact/tact.hpp&quot;</span>
+
+<span class="hljs-keyword">namespace</span> learn_12_exercise
+{
+<span class="hljs-keyword">using</span> Host = tact::Application&lt;&gt;;
+
+<span class="hljs-keyword">struct</span> Frame
+{
+  <span class="hljs-keyword">int</span> id;
+  <span class="hljs-keyword">int</span> pixel;
+  <span class="hljs-keyword">bool</span> visible;
+};
+
+<span class="hljs-keyword">struct</span> Command
+{
+  <span class="hljs-keyword">int</span> id;
+  <span class="hljs-keyword">int</span> correction;
+  <span class="hljs-keyword">bool</span> valid;
+};
+
+<span class="hljs-comment">// 在此声明 Home / Camera / Detector / UartSink / Replay</span>
+<span class="hljs-comment">// using Application = tact::Application&lt;...&gt;;</span>
+
+}  <span class="hljs-comment">// namespace learn_12_exercise</span>
+
+<span class="hljs-meta">#endif</span>
+</code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_EXAMPLES_LEARN_12_REPLAY_EXERCISE_HPP
+#define TACT_EXAMPLES_LEARN_12_REPLAY_EXERCISE_HPP
+
+/// 学生练习草稿。默认构建不编译本文件。
+/// 参考完整答案：application.hpp
+///
+/// 任务：
+/// 1. 用 Device 发布带帧号的图像，并按同一时间键写入姿态。
+/// 2. Detector 用 Listen 接收，同步调用解算与决策。
+/// 3. 缺失姿态或不可见时输出 invalid，不得套用上一帧姿态。
+/// 4. 处理端按帧号去重，重复的 44 不新增结果。
+/// 5. 用独立条件停机，输入中断时也要退出。
+
+#include &quot;tact/tact.hpp&quot;
+
+namespace learn_12_exercise
+{
+using Host = tact::Application&lt;&gt;;
+
+struct Frame
+{
+  int id;
+  int pixel;
+  bool visible;
+};
+
+struct Command
+{
+  int id;
+  int correction;
+  bool valid;
+};
+
+// 在此声明 Home / Camera / Detector / UartSink / Replay
+// using Application = tact::Application&lt;...&gt;;
+
+}  // namespace learn_12_exercise
+
+#endif
+</textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div>
+<h2 id="lab">对照实验</h2>
+<div class="predict"><p><strong>先预测。</strong> 再送一次 44，produced 会不会变成 4？</p></div>
+<p>--load 统计 published/processed/received。未完成的练习文件不加入默认构建。</p>
+<div class="fault-box"><p><strong>可恢复故障。</strong> 误用无效帧或无法退出时必须先修复。评分建议 80 分为试行线，与真人试学分开记录。</p></div>
+<h2 id="quiz">自测</h2>
+<details class="answer"><summary>最后一次 44 去了哪里？</summary><p>Detector 见到 id<=last 后打印 dedup 并 return，不再 send。</p></details><details class="answer"><summary>为什么 43 不能用 42 的姿态？</summary><p>姿态按帧号精确查询，缺失就是无效。</p></details>
+<p><button type="button" data-mark-done="L12">标记本课完成</button></p>
+
+        </article>
+        <footer>
+          <a href="../learn/index.html"><small>← 目录</small>项目教程</a>
+          <a href="../learn/snapshots/s4-replay.html"><small>下一课 →</small>快照 4：完整回放应用</a>
+        </footer>
+      </main>
+      <aside>
+        <h4>本页目录</h4>
+        <a class="h2" href="#why">为什么学</a><a class="h2" href="#run">运行什么</a><a class="h2" href="#trace">跟踪一帧</a><a class="h2" href="#change">本课关键变化</a><a class="h2" href="#code">完整源码</a><a class="h2" href="#lab">对照实验</a><a class="h2" href="#quiz">自测</a>
+      </aside>
+    </div>
+  </body>
+</html>

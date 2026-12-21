@@ -2,7 +2,7 @@
 
 [文档首页](api/index.html) · [在线阅读版](api/Guideline.html) · [API 参考](api/index.html#api)
 
-拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 [第 28 课自瞄回放](../examples/systems/28_auto_aim/application.hpp) 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。
+拿到一个新需求时，先选一个可以观察的输出，沿着它反推输入、状态和等待条件。本文用 [第 12 课自瞄回放](../examples/learn/12_replay/application.hpp) 走一遍这个过程。设计结束时，你应该能交给队友一张数据流图、一份通信约定和一组可复现的验收场景。
 
 已有系统要加功能时，可以直接看第 5 节的扩展示例。准备评审时，复制最后一节的模板。
 
@@ -34,10 +34,10 @@
 
 跟随第 42 帧走一遍，检查每一步由谁推进。
 
-1. [Camera](../examples/systems/28_auto_aim/application.hpp) 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。
-2. [Detector](../examples/systems/28_auto_aim/application.hpp) 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。
-3. [Solver](../examples/systems/28_auto_aim/application.hpp) 用 42 查询姿态。[Aimer](../examples/systems/28_auto_aim/application.hpp) 生成结果并保留帧号。两步之间通过函数参数传值。
-4. [UartSink](../examples/systems/28_auto_aim/application.hpp) 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。
+1. [Camera](../examples/learn/12_replay/application.hpp) 先以 42 为键写入姿态，再发送第 42 帧。颠倒顺序会让下游有机会先读到图像。
+2. [Detector](../examples/learn/12_replay/application.hpp) 跳过空输入和重复帧，把观测及帧号传给 Solver。即使观测无效，仍会生成本帧结果。
+3. [Solver](../examples/learn/12_replay/application.hpp) 用 42 查询姿态。[Aimer](../examples/learn/12_replay/application.hpp) 生成结果并保留帧号。两步之间通过函数参数传值。
+4. [UartSink](../examples/learn/12_replay/application.hpp) 读取最新结果。若它落后，记录中可能直接从 41 跳到 43。需要逐条确认的业务应重新选择交付方式。
 
 示例把帧号当成时间键，便于构造精确匹配。真实相机和姿态传感器若各有时钟，需要先确定时钟换算、时间单位和容许误差。默认的精确查询不会自动寻找最近样本。
 
@@ -95,19 +95,19 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 ### 增加一个耗时的录像分支
 
-给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 [第 14 课](../examples/advanced/14_outputs/application.hpp)。
+给相机增加独立输出，使用新的 Topic 连接 Recorder。两路可以共享同一帧的只读句柄，每条 Wire 仍然只有一对端点。让 Recorder 独立等待，主动把录像处理放慢，再比较检测链的 P95 帧龄和录像跳帧数。参考 [实验 A](../examples/learn/lab_a_fanout/application.hpp)。
 
 如果录像必须逐帧完整，普通覆盖端口不能满足要求。先测持续写盘吞吐量并决定过载时允许阻塞谁。直接在采集线程等待录像确认，会把写盘延迟传给检测分支。
 
 ### 增加模式切换与多路合并
 
-参考 [第 26 课](../examples/systems/26_mode_switch/application.hpp)，由 ModeSource 在定时线程内依次发布掩码和选择索引，DataFanout 负责分发，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
+参考 [实验 C](../examples/learn/lab_c_selector/application.hpp) 与 [能量机关示例](../examples/projects/02_energy_rune/modules/station.hpp)，由驱动模块在定时线程内发布选择索引，DataSelector 负责选择输出。Router 没有独立线程，设计图中需要写出谁调用它。
 
 切换时要特别检查旧结果。若业务不允许上一模式的结果进入新模式，可在输入和结果中携带模式代号及切换序号，输出前核对。用“切换后旧分支才返回”验证这条规则。
 
 ### 替换为带回调的设备
 
-将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 [第 18 课](../examples/advanced/18_device/application.hpp)。
+将 SDK 循环归给 Device。回调只发布本设备的数据，下游 Module 等待输入。启动期间要避免消费者尚未就绪时收到不可丢失的数据。停机时先阻止新回调，再解除阻塞、等待已有回调返回，最后释放它们仍可能访问的对象。参考 [第 06 课](../examples/learn/06_device/application.hpp)。
 
 ## 6. 先验证正确性，再测并发
 
@@ -115,11 +115,11 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 
 ```bash
 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON
-cmake --build build --target lesson_28_auto_aim
-./build/examples/lesson_28_auto_aim
+cmake --build build --target project_01_infantry_aim
+./build/examples/project_01_infantry_aim --fast
 ```
 
-首组输出为 `correction=10 valid=1 invalid=2`。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复发送第 44 帧不会增加计数。默认运行 10 组，最后累计 10 条有效指令和 20 条无效指令。设备回调与停机示例见 [第 18 课](api/Tutorial18.html) 与 [第 34 课](api/Tutorial34.html)。
+首组输出为 `correction=10 valid=1 invalid=2`。第 42 帧命中姿态，第 43 帧缺少姿态，第 44 帧没有目标。重复发送第 44 帧不会增加计数。默认运行 10 组，最后累计 10 条有效指令和 20 条无效指令。设备回调与停机示例见 [第 06 课](api/learn/06-device.html) 与 [第 12 课](api/learn/12-replay.html)。
 
 | 验收场景 | 怎么制造 | 应观察什么 |
 |---|---|---|

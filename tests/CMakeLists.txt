@@ -232,13 +232,13 @@ add_test(
 if(TACT_BUILD_EXAMPLES)
   # 错误示范单独编译，并验证诊断内容。正常构建只编译修正后的版本。
   tact_compile_fail(
-    tutorial_payload ../examples/debugging/29_payload/broken.cpp
+    learn_payload ../examples/learn/02_wiring/broken.cpp
     "TACT-E1005")
-  tact_compile_fail_multi(
-    tutorial_duplicate ../examples/debugging/30_duplicate/broken.cpp
-    "TACT-E1003")
-  set_tests_properties(compile_fail_tutorial_payload compile_fail_tutorial_duplicate
-    PROPERTIES LABELS tutorial)
+  tact_compile_fail(
+    learn_depends ../examples/learn/05_assembly/broken.cpp
+    "Application 缺少 Depends")
+  set_tests_properties(compile_fail_learn_payload compile_fail_learn_depends
+    PROPERTIES LABELS "tutorial;learn")
 endif()
 
 find_package(Python3 COMPONENTS Interpreter)
@@ -262,6 +262,10 @@ tact_compile_fail(initial_enable_thread compile_fail/initial_enable_thread.cpp "
 if(Python3_Interpreter_FOUND)
   add_test(NAME tutorial_embedded_sources
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tutorial_sources_test.py")
+  add_test(NAME verify_learn_tutorials
+    COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/verify_tutorials.py"
+      --skip-build --skip-browser --skip-mutate)
+  set_tests_properties(verify_learn_tutorials PROPERTIES TIMEOUT 120 LABELS "tutorial;learn")
 endif()
 
 tact_gtest(application_assembly_test unit/application_assembly_test.cpp)

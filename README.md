@@ -1,6 +1,6 @@
 # TACT
 
-[文档首页](docs/api/index.html) · [37 节教程](docs/api/Tutorials.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
+[文档首页](docs/api/index.html) · [项目教程 2.0](docs/api/learn/index.html) · [系统设计手册](docs/Guideline.md) · [API 参考](docs/api/index.html#api) · [组件与装配](docs/api/components.html)
 
 **Topics Are Compile-time Types.**
 
@@ -14,7 +14,7 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。版�
 | 跨 Module 存储 | `GlobalBus<Type, Topic> *` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> *` | 状态机等。只保留当前值 |
 
-从 [第 01 课](docs/api/Tutorial01.html) 开始，先跑通一帧，再按需选择 [数据通信](docs/Dataflow.md)、[触发机制](docs/Trigger.md) 和 [线程管理](docs/Thread.md)。本地直接打开 `docs/api/index.html` 可离线浏览和搜索全部文档。
+新成员请从 [项目教程 2.0](docs/api/learn/index.html) 开始。教程入口只有 learn；五个系统示例在 `examples/projects/`。本地直接打开 `docs/api/learn/index.html` 可离线阅读。
 
 设计约束见 [docs/Axioms.md](docs/Axioms.md)、[docs/Layers.md](docs/Layers.md)、[docs/Architecture.md](docs/Architecture.md)、[docs/Dataflow.md](docs/Dataflow.md)、[docs/Trigger.md](docs/Trigger.md)、[docs/Encapsulation.md](docs/Encapsulation.md)、[docs/Thread.md](docs/Thread.md)。使用 TacT 的业务工程按 [docs/ProjectLayers.md](docs/ProjectLayers.md) 分成 Methods / Modules / Application。
 
@@ -34,8 +34,8 @@ RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。版�
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
-./build/examples/lesson_01_hello
-xdg-open build/struct/lesson_01_hello.png
+./build/examples/learn_01_first_run
+xdg-open build/struct/learn_01_first_run.png
 ```
 
 示例每秒打印一次，从 `ticks=1` 增至 `ticks=10`，约 10 秒后以 0 退出。编译示例时把结构图写到 `build/struct/`（Port 实线，GlobalBus 绑定用虚线，初始化写入用橙色箭头；本机有 Graphviz 则同时写出 PNG 和 PDF，否则只写 DOT）。CMake configure 不导出图片。关掉：`-DTACT_VIEW_STRUCT=OFF`。
@@ -44,7 +44,7 @@ xdg-open build/struct/lesson_01_hello.png
 
 | 选项 | 默认 | 作用 |
 |------|------|------|
-| `TACT_BUILD_EXAMPLES` | ON | 分级教程程序 |
+| `TACT_BUILD_EXAMPLES` | ON | 教程与系统示例程序 |
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
 | `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
 | `TACT_WITH_YAML` | ON | 预设 `Parameter`，需要 yaml-cpp（`tact::yaml`） |
@@ -73,17 +73,14 @@ tact/component/   Application / Module / Process、Initial、Parameter、Server�
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
-examples/beginner/       01–06  第一拍、端口和触发
-examples/intermediate/   07–13  过程、状态与参数
-examples/advanced/       14–22  路由、服务、设备与扩展
-examples/systems/        23–28  相机、跟踪、模式切换和自瞄回放
-examples/debugging/      29–37  编译诊断、数据丢失、停机与隔离
+examples/learn/          12 节主课、快照与实验
+examples/projects/       五个跨领域系统示例
 tests/                   单元、集成、编译失败测试及私有夹具
 ```
 
 ## 声明系统
 
-[第 24 课](docs/api/Tutorial24.html)用 `tact::Application<Camera, Fusion, Imu>` 声明完整装配。Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
+[第 05 课](docs/api/learn/05-assembly.html)用 `tact::Application<Camera, Fusion, Imu>` 声明完整装配。Application 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。框架在编译期解析 Depends 和端口。先满足显式依赖，再优先构造上游，条件相同时按声明顺序选择。初始化沿用构造顺序，销毁顺序相反。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
 
 ```cpp
 using App = tact::Application<Camera, Fusion, Imu>;
@@ -102,22 +99,22 @@ int main()
 
 ## 诊断
 
-遇到编号时可运行 `python3 tact/tools/doctor.py explain TACT-E6001`。详见[诊断指南](docs/api/Diagnostics.html)。[第 36 课](docs/api/Tutorial36.html)对比连续执行超时，[第 37 课](docs/api/Tutorial37.html)追踪可靠交付等待。
+遇到编号时可运行 `python3 tact/tools/doctor.py explain TACT-E6001`。详见[诊断指南](docs/api/Diagnostics.html)。[第 11 课](docs/api/learn/11-timeout.html)对比连续执行超时与可靠交付等待。
 
-## 分级教程
+## 项目教程
 
-[教程目录](docs/api/Tutorials.html) 提供 37 节中文教程。建议先运行 [第一拍](docs/api/Tutorial01.html)，再学习 [端口配对](docs/api/Tutorial02.html)。有经验的用户可直接查看 [模式切换](docs/api/Tutorial26.html) 或 [自瞄回放](docs/api/Tutorial28.html)。模拟采集无需相机、串口或 GPU。
+[项目教程 2.0](docs/api/learn/index.html) 是唯一教程入口：12 节主课、选修实验、阶段快照，以及五个系统示例。建议先运行 [第一次运行](docs/api/learn/01-first-run.html)，再学习 [两个模块如何连线](docs/api/learn/02-wiring.html)。有经验的用户可直接查看 [系统示例](docs/api/learn/projects/01-infantry.html)。模拟采集无需相机、串口或 GPU。
 
 只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。
 
 ```bash
 cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF
-cmake --build build-intro --target lesson_02_ports
-./build-intro/examples/lesson_02_ports
+cmake --build build-intro --target learn_02_wiring
+./build-intro/examples/learn_02_wiring --fast
 ```
 
-首轮输出包含 `sample=7`。`main.cpp` 调用 `init()` 和 `spin()`。`application.hpp` 中的定时源每秒发一个样本，接收模块由 `InputTrigger` 唤醒，收到第 10 个样本后请求停机。开启测试并完整构建后，可以执行 `ctest --test-dir build -L tutorial --output-on-failure`。第 29、30 课的错误程序只在独立的诊断测试中编译。
+首轮输出包含 `sample=7`。`main.cpp` 调用 `init()` 和 `spin()`。开启测试并完整构建后，可以执行 `ctest --test-dir build -L tutorial --output-on-failure`。第 02、05 课的错误程序只在独立的诊断测试中编译。
 
 ## 参数配置
 
-[第 12 课](docs/api/Tutorial12.html) 演示内嵌 YAML，[第 13 课](docs/api/Tutorial13.html) 演示多个模块读取同一参数表。[第 22 课](docs/api/Tutorial22.html) 演示运行期更新。三课都需要 `TACT_WITH_YAML=ON`。业务工程调用 `Parameter::set`，框架不绑定调试宿主。
+[实验 B](docs/api/learn/labs/b-params.html) 与 [裁判地面站](docs/api/learn/projects/05-referee.html) 演示 YAML 与运行期更新，需要 `TACT_WITH_YAML=ON`。业务工程调用 `Parameter::set`，框架不绑定调试宿主。

@@ -1,0 +1,1195 @@
+[
+  {
+    "id": "home",
+    "title": "搭建一套可回放的视觉处理系统",
+    "category": "index",
+    "path": "learn/index.html",
+    "next": "L01",
+    "goals": [
+      "从第一屏看到结课问题",
+      "选择零硬件路线"
+    ],
+    "prereq": [],
+    "old": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L01",
+    "title": "第一次运行：谁在调用 run？",
+    "category": "lesson",
+    "prereq": [],
+    "path": "learn/01-first-run.html",
+    "goals": [
+      "改变停止条件并正常退出",
+      "解释 init、spin 与谁调用 run"
+    ],
+    "old": [
+      "01",
+      "03",
+      "33",
+      "34"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_01_first_run",
+    "run": "--fast",
+    "expected": [
+      "ticks=1",
+      "phase=stop"
+    ],
+    "next": "L02",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L02",
+    "title": "两个模块如何连线",
+    "category": "lesson",
+    "prereq": [
+      "L01"
+    ],
+    "path": "learn/02-wiring.html",
+    "goals": [
+      "同名端口自动接线",
+      "反向声明仍先构造上游",
+      "命中并恢复 E1005"
+    ],
+    "old": [
+      "02",
+      "29",
+      "30"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "broken.cpp"
+    ],
+    "target": "learn_02_wiring",
+    "run": "--fast",
+    "flags": [
+      "E1005"
+    ],
+    "expected": [
+      "sample=7",
+      "Source-before-Receiver"
+    ],
+    "faults": [
+      "F-e1005"
+    ],
+    "next": "L03",
+    "figures": []
+  },
+  {
+    "id": "L03",
+    "title": "相机暂停一秒，接收端还会运行吗？",
+    "category": "lesson",
+    "prereq": [
+      "L02"
+    ],
+    "path": "learn/03-wakeup.html",
+    "goals": [
+      "对比 Timer 与 Listen",
+      "区分 run 次数与不同版本消费",
+      "暂停与恢复均有证据"
+    ],
+    "old": [
+      "03",
+      "04",
+      "31"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_03_wakeup",
+    "run": "--fast --group=A",
+    "flags": [
+      "--group=A",
+      "--group=B",
+      "--health",
+      "TACT_RUNTIME_STATS"
+    ],
+    "expected": [
+      "group=A",
+      "group=B",
+      "pause_runs="
+    ],
+    "next": "S1",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "S1",
+    "title": "快照 1：可退出的双模块程序",
+    "category": "snapshot",
+    "prereq": [
+      "L03"
+    ],
+    "path": "learn/snapshots/s1-two-modules.html",
+    "goals": [
+      "从干净目录构建双模块程序"
+    ],
+    "old": [
+      "02"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_s1_two_modules",
+    "run": "--fast",
+    "expected": [
+      "sample="
+    ],
+    "next": "L04",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L04",
+    "title": "多一个步骤要不要多一条线程",
+    "category": "lesson",
+    "prereq": [
+      "S1"
+    ],
+    "path": "learn/04-threads.html",
+    "goals": [
+      "对比 Module 与 Process",
+      "解释新增等待点与覆盖风险"
+    ],
+    "old": [
+      "05",
+      "07"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_04_threads",
+    "run": "--fast",
+    "flags": [
+      "--process"
+    ],
+    "expected": [
+      "offset=7"
+    ],
+    "next": "L05",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L05",
+    "title": "Application 怎样装配",
+    "category": "lesson",
+    "prereq": [
+      "L04"
+    ],
+    "path": "learn/05-assembly.html",
+    "goals": [
+      "反向声明仍按依赖构造",
+      "缺失 Depends 拒绝编译",
+      "实例隔离",
+      "合法反馈环"
+    ],
+    "old": [
+      "02",
+      "06",
+      "24",
+      "35"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "broken.cpp"
+    ],
+    "target": "learn_05_assembly",
+    "run": "--fast",
+    "flags": [
+      "--feedback",
+      "--isolate"
+    ],
+    "expected": [
+      "init_source=1"
+    ],
+    "faults": [
+      "F-depends"
+    ],
+    "next": "L06",
+    "figures": []
+  },
+  {
+    "id": "L06",
+    "title": "模拟设备接入",
+    "category": "lesson",
+    "prereq": [
+      "L05"
+    ],
+    "path": "learn/06-device.html",
+    "goals": [
+      "Device 回调线程取决于调用者",
+      "Timer 驱动回放唤醒 Detector"
+    ],
+    "old": [
+      "18",
+      "23",
+      "24"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_06_device",
+    "run": "--fast",
+    "expected": [
+      "frame="
+    ],
+    "next": "S2",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "S2",
+    "title": "快照 2：可替换采集源",
+    "category": "snapshot",
+    "prereq": [
+      "L06"
+    ],
+    "path": "learn/snapshots/s2-capture.html",
+    "goals": [
+      "独立构建带 Device 的回放"
+    ],
+    "old": [
+      "18"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_s2_capture",
+    "run": "--fast",
+    "expected": [
+      "frame="
+    ],
+    "next": "L07",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L07",
+    "title": "识别重复帧",
+    "category": "lesson",
+    "prereq": [
+      "S2"
+    ],
+    "path": "learn/07-dedup.html",
+    "goals": [
+      "处理端对重复输入只产生一次新结果",
+      "比较成员状态与 LocalBus"
+    ],
+    "old": [
+      "07",
+      "08",
+      "25"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_07_dedup",
+    "run": "--fast",
+    "flags": [
+      "--bus"
+    ],
+    "expected": [
+      "produced=3",
+      "dedup id=44"
+    ],
+    "next": "L08",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L08",
+    "title": "姿态还没到",
+    "category": "lesson",
+    "prereq": [
+      "L07"
+    ],
+    "path": "learn/08-pose.html",
+    "goals": [
+      "区分 Initial、空槽与未绑定",
+      "不把空槽写成 E4007"
+    ],
+    "old": [
+      "09",
+      "10",
+      "32"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_08_pose",
+    "run": "--fast",
+    "flags": [
+      "--empty",
+      "--unbound"
+    ],
+    "expected": [
+      "initial=",
+      "missing=",
+      "unbound"
+    ],
+    "faults": [
+      "F-missing"
+    ],
+    "next": "L09",
+    "figures": []
+  },
+  {
+    "id": "L09",
+    "title": "同步图像与姿态",
+    "category": "lesson",
+    "prereq": [
+      "L08"
+    ],
+    "path": "learn/09-sync.html",
+    "goals": [
+      "键 10 命中 12",
+      "键 11 无效",
+      "不用未来样本 20"
+    ],
+    "old": [
+      "11",
+      "24"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_09_sync",
+    "run": "--fast",
+    "expected": [
+      "yaw=12",
+      "misses=1"
+    ],
+    "next": "S3",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "S3",
+    "title": "快照 3：带时间与有效性的数据链",
+    "category": "snapshot",
+    "prereq": [
+      "L09"
+    ],
+    "path": "learn/snapshots/s3-validity.html",
+    "goals": [
+      "缺失、不可见、重复均可复现"
+    ],
+    "old": [
+      "11",
+      "24"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_s3_validity",
+    "run": "--fast",
+    "expected": [
+      "valid="
+    ],
+    "next": "L10",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "L10",
+    "title": "消费者跟不上",
+    "category": "lesson",
+    "prereq": [
+      "S3"
+    ],
+    "path": "learn/10-backpressure.html",
+    "goals": [
+      "预览允许覆盖",
+      "控制指令等待 take",
+      "take 不是执行完成"
+    ],
+    "old": [
+      "31",
+      "37",
+      "17"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_10_backpressure",
+    "run": "--fast",
+    "flags": [
+      "--command"
+    ],
+    "expected": [
+      "skipped=",
+      "confirmed="
+    ],
+    "faults": [
+      "F-slow",
+      "F-delivery"
+    ],
+    "next": "L11",
+    "figures": []
+  },
+  {
+    "id": "L11",
+    "title": "定位超时",
+    "category": "lesson",
+    "prereq": [
+      "L10"
+    ],
+    "path": "learn/11-timeout.html",
+    "goals": [
+      "W2002 与 W2005 出现在各自路径",
+      "恢复后告警消失"
+    ],
+    "old": [
+      "36",
+      "37"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_11_timeout",
+    "run": "--fast",
+    "flags": [
+      "--slow",
+      "--delivery"
+    ],
+    "expected": [
+      "processed=",
+      "TACT-W2002",
+      "TACT-W2005"
+    ],
+    "faults": [
+      "F-budget",
+      "F-delivery"
+    ],
+    "next": "L12",
+    "figures": []
+  },
+  {
+    "id": "L12",
+    "title": "独立装配回放系统",
+    "category": "lesson",
+    "prereq": [
+      "L11"
+    ],
+    "path": "learn/12-replay.html",
+    "goals": [
+      "解释 42/43/44/44",
+      "处理端去重有独立证据",
+      "正常停机"
+    ],
+    "old": [
+      "28",
+      "34"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "exercise.hpp"
+    ],
+    "target": "learn_12_replay",
+    "run": "--fast",
+    "flags": [
+      "--variant",
+      "--load",
+      "--cut"
+    ],
+    "expected": [
+      "correction=10",
+      "dedup id=44"
+    ],
+    "next": "S4",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "S4",
+    "title": "快照 4：完整回放应用",
+    "category": "snapshot",
+    "prereq": [
+      "L12"
+    ],
+    "path": "learn/snapshots/s4-replay.html",
+    "goals": [
+      "干净目录构建完整回放"
+    ],
+    "old": [
+      "28"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_s4_replay",
+    "run": "--fast",
+    "expected": [
+      "correction=10"
+    ],
+    "next": "preview",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "preview",
+    "title": "结课项目预览",
+    "category": "preview",
+    "path": "learn/preview.html",
+    "prereq": [
+      "L01"
+    ],
+    "next": "L12",
+    "goals": [
+      "在学完第 03 课后就能看见最终契约"
+    ],
+    "old": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LA",
+    "title": "预览和录像分流",
+    "category": "lab",
+    "prereq": [
+      "L04"
+    ],
+    "path": "learn/labs/a-fanout.html",
+    "old": [
+      "14",
+      "15",
+      "23"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_a_fanout",
+    "run": "--fast",
+    "flags": [
+      "--no-record"
+    ],
+    "expected": [
+      "preview_n=",
+      "record_n=0"
+    ],
+    "next": "LB",
+    "goals": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LB",
+    "title": "参数与在线调参",
+    "category": "lab",
+    "prereq": [
+      "L08"
+    ],
+    "path": "learn/labs/b-params.html",
+    "old": [
+      "12",
+      "13",
+      "22"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_b_params",
+    "run": "--fast",
+    "flags": [
+      "TACT_WITH_YAML",
+      "--missing",
+      "--type"
+    ],
+    "expected": [
+      "gain=",
+      "param_error="
+    ],
+    "next": "LC",
+    "goals": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LC",
+    "title": "动态选择输入",
+    "category": "lab",
+    "prereq": [
+      "L04"
+    ],
+    "path": "learn/labs/c-selector.html",
+    "old": [
+      "16",
+      "26"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_c_selector",
+    "run": "--fast",
+    "expected": [
+      "main="
+    ],
+    "next": "LD",
+    "goals": [],
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LD",
+    "title": "一条命令一次回复",
+    "category": "lab",
+    "prereq": [
+      "L10"
+    ],
+    "path": "learn/labs/d-service.html",
+    "old": [
+      "17",
+      "37"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_d_service",
+    "run": "--fast",
+    "expected": [
+      "applied="
+    ],
+    "next": "LE",
+    "goals": [],
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LE",
+    "title": "外部事件与自定义触发",
+    "category": "lab",
+    "prereq": [
+      "L06"
+    ],
+    "path": "learn/labs/e-signal.html",
+    "old": [
+      "19",
+      "20"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_e_signal",
+    "run": "--fast",
+    "expected": [
+      "captures="
+    ],
+    "next": "LF",
+    "goals": [],
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LF",
+    "title": "自定义能力",
+    "category": "lab",
+    "prereq": [
+      "L05"
+    ],
+    "path": "learn/labs/f-plugin.html",
+    "old": [
+      "21",
+      "35"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_f_plugin",
+    "run": "--fast",
+    "expected": [
+      "first="
+    ],
+    "next": "LG",
+    "goals": [],
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LG",
+    "title": "并行双相机",
+    "category": "lab",
+    "prereq": [
+      "L09"
+    ],
+    "path": "learn/labs/g-stereo.html",
+    "old": [
+      "27"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_g_stereo",
+    "run": "--fast",
+    "flags": [
+      "--drop",
+      "--swap"
+    ],
+    "expected": [
+      "paired="
+    ],
+    "next": "LH",
+    "goals": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "LH",
+    "title": "目标跟踪与模式切换",
+    "category": "lab",
+    "prereq": [
+      "L09"
+    ],
+    "path": "learn/labs/h-tracking.html",
+    "old": [
+      "25",
+      "26"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp"
+    ],
+    "target": "learn_lab_h_tracking",
+    "run": "--fast",
+    "flags": [
+      "--switch"
+    ],
+    "expected": [
+      "locked="
+    ],
+    "next": "faults",
+    "goals": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "faults",
+    "title": "按现象排错",
+    "category": "fault-index",
+    "path": "learn/faults/index.html",
+    "old": [
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "37"
+    ],
+    "next": "F-e1005",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-e1005",
+    "title": "编译失败：载荷类型不一致",
+    "category": "fault",
+    "path": "learn/faults/e1005.html",
+    "old": [
+      "29"
+    ],
+    "sources": [
+      "broken.cpp"
+    ],
+    "target": "compile_fail_learn_payload",
+    "expected": [
+      "TACT-E1005"
+    ],
+    "next": "F-duplicate",
+    "prereq": [],
+    "goals": [],
+    "run": "",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-duplicate",
+    "title": "编译失败：重复输出",
+    "category": "fault",
+    "path": "learn/faults/duplicate.html",
+    "old": [
+      "30"
+    ],
+    "expected": [
+      "TACT-E1003"
+    ],
+    "next": "F-init",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-init",
+    "title": "启动失败：未初始化就调度",
+    "category": "fault",
+    "path": "learn/faults/init.html",
+    "old": [
+      "33"
+    ],
+    "next": "F-silent",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-silent",
+    "title": "无输出：停机或触发不匹配",
+    "category": "fault",
+    "path": "learn/faults/silent.html",
+    "old": [
+      "34"
+    ],
+    "next": "F-missing",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-missing",
+    "title": "数据过期或尚未到达",
+    "category": "fault",
+    "path": "learn/faults/missing.html",
+    "old": [
+      "32"
+    ],
+    "next": "F-slow",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-slow",
+    "title": "慢消费者与跳帧",
+    "category": "fault",
+    "path": "learn/faults/slow.html",
+    "old": [
+      "31"
+    ],
+    "next": "F-delivery",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-delivery",
+    "title": "可靠等待超时",
+    "category": "fault",
+    "path": "learn/faults/delivery.html",
+    "old": [
+      "37"
+    ],
+    "next": "F-budget",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-budget",
+    "title": "连续执行超时",
+    "category": "fault",
+    "path": "learn/faults/budget.html",
+    "old": [
+      "36"
+    ],
+    "next": "F-isolate",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "F-isolate",
+    "title": "实例没有隔离",
+    "category": "fault",
+    "path": "learn/faults/isolate.html",
+    "old": [
+      "35"
+    ],
+    "next": "mapping",
+    "prereq": [],
+    "goals": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "P1",
+    "title": "系统示例：步兵自瞄",
+    "category": "project",
+    "path": "learn/projects/01-infantry.html",
+    "goals": [
+      "回放装甲板可见/缺姿态/不可见/重复帧",
+      "预览与录像可关"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "modules/station.hpp",
+      "methods/armor.hpp",
+      "methods/command.hpp"
+    ],
+    "target": "project_01_infantry_aim",
+    "run": "--fast",
+    "flags": [
+      "--cut",
+      "--no-record",
+      "TACT_WITH_YAML"
+    ],
+    "expected": [
+      "correction=10",
+      "published=0",
+      "record_n=0"
+    ],
+    "next": "P2",
+    "prereq": [],
+    "old": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "P2",
+    "title": "系统示例：能量机关",
+    "category": "project",
+    "path": "learn/projects/02-energy.html",
+    "goals": [
+      "小符/大符切换",
+      "双脉冲合成一次击打"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "modules/station.hpp",
+      "methods/predict.hpp",
+      "methods/pulse.hpp"
+    ],
+    "target": "project_02_energy_rune",
+    "run": "--fast",
+    "flags": [
+      "--large"
+    ],
+    "expected": [
+      "hits=",
+      "mode=large"
+    ],
+    "next": "P3",
+    "prereq": [],
+    "old": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "P3",
+    "title": "系统示例：雷达站",
+    "category": "project",
+    "path": "learn/projects/03-radar.html",
+    "goals": [
+      "左右相机乱序不误配",
+      "双实例航迹隔离"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "modules/station.hpp",
+      "methods/pair.hpp",
+      "methods/track.hpp"
+    ],
+    "target": "project_03_radar_station",
+    "run": "--fast",
+    "flags": [
+      "--swap",
+      "--drop",
+      "--isolate"
+    ],
+    "expected": [
+      "paired=",
+      "first="
+    ],
+    "next": "P4",
+    "prereq": [],
+    "old": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "P4",
+    "title": "系统示例：云台底盘",
+    "category": "project",
+    "path": "learn/projects/04-gimbal.html",
+    "goals": [
+      "IMU 姿态与设定值确认",
+      "慢环触发预算告警"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "modules/station.hpp",
+      "methods/attitude.hpp",
+      "methods/setpoint.hpp"
+    ],
+    "target": "project_04_gimbal_chassis",
+    "run": "--fast",
+    "flags": [
+      "--slow"
+    ],
+    "expected": [
+      "gimbal="
+    ],
+    "next": "P5",
+    "prereq": [],
+    "old": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "P5",
+    "title": "系统示例：裁判地面站",
+    "category": "project",
+    "path": "learn/projects/05-referee.html",
+    "goals": [
+      "裁判事件分流到 HUD 与日志",
+      "在线改参与双操作席隔离"
+    ],
+    "sources": [
+      "main.cpp",
+      "application.hpp",
+      "modules/station.hpp",
+      "methods/fsm.hpp",
+      "methods/hud.hpp"
+    ],
+    "target": "project_05_referee_station",
+    "run": "--fast",
+    "flags": [
+      "--isolate",
+      "TACT_WITH_YAML"
+    ],
+    "expected": [
+      "phase=",
+      "first="
+    ],
+    "next": "mapping",
+    "prereq": [],
+    "old": [],
+    "faults": [],
+    "figures": []
+  },
+  {
+    "id": "mapping",
+    "title": "特性对照",
+    "category": "mapping",
+    "path": "learn/mapping.html",
+    "prereq": [],
+    "goals": [],
+    "old": [],
+    "sources": [],
+    "target": "",
+    "run": "",
+    "flags": [],
+    "expected": "",
+    "faults": [],
+    "figures": [],
+    "next": ""
+  }
+]

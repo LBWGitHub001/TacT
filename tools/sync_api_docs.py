@@ -15,45 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "docs" / "api"
 EX = ROOT / "examples"
 
-LESSONS = [
-    "beginner/01_hello",
-    "beginner/02_ports",
-    "beginner/03_timer",
-    "beginner/04_input_trigger",
-    "beginner/05_pipeline",
-    "beginner/06_structure",
-    "intermediate/07_process",
-    "intermediate/08_local_bus",
-    "intermediate/09_global_bus",
-    "intermediate/10_initial",
-    "intermediate/11_timestamp",
-    "intermediate/12_parameter",
-    "intermediate/13_configuration",
-    "advanced/14_outputs",
-    "advanced/15_fanout",
-    "advanced/16_selector",
-    "advanced/17_service",
-    "advanced/18_device",
-    "advanced/19_signal",
-    "advanced/20_custom_trigger",
-    "advanced/21_plugin",
-    "advanced/22_live_parameters",
-    "systems/23_camera",
-    "systems/24_fusion",
-    "systems/25_tracking",
-    "systems/26_mode_switch",
-    "systems/27_stereo",
-    "systems/28_auto_aim",
-    "debugging/29_payload",
-    "debugging/30_duplicate",
-    "debugging/31_slow_consumer",
-    "debugging/32_missing",
-    "debugging/33_init_order",
-    "debugging/34_shutdown",
-    "debugging/35_isolation",
-    "debugging/36_run_budget",
-    "debugging/37_delivery",
-]
+LESSONS: list[str] = []
 
 KEYWORDS = [
     "alignas", "alignof", "auto", "bool", "break", "case", "catch", "char", "class",
@@ -135,24 +97,6 @@ def lesson_sources(rel: str) -> list[Path]:
     return [p for p in files if p.exists()]
 
 
-def sync_tutorial(index: int, rel: str) -> None:
-    page = API / f"Tutorial{index:02d}.html"
-    text = page.read_text()
-    sources = lesson_sources(rel)
-    blocks = list(CODE_RE.finditer(text))
-    if len(blocks) < len(sources):
-        raise SystemExit(f"{page.name}: 代码块 {len(blocks)} < 源文件 {len(sources)}")
-    pieces = []
-    last = 0
-    for i, path in enumerate(sources):
-        m = blocks[i]
-        pieces.append(text[last:m.start(2)])
-        pieces.append(highlight(path.read_text().rstrip() + "\n"))
-        last = m.end(2)
-    pieces.append(text[last:])
-    page.write_text("".join(pieces))
-
-
 NAV = '''        <a href="Changelog.html">版本日志</a>
         <a href="Migration.html">迁移指南</a>
         <a href="Versioning.html">版本规则</a>
@@ -191,34 +135,116 @@ def patch_search() -> None:
     text = index.read_text()
     header, data = text.split("const sections = ", 1)
     sections = json.loads(data.strip().rstrip(";"))
-    sections = [row for row in sections if not row[0].startswith(("Tutorial", "Diagnostics.html"))]
-    for page in sorted(API.glob("Tutorial*.html")):
+    sections = [
+        row
+        for row in sections
+        if not row[0].startswith(
+            (
+                "Tutorial",
+                "Diagnostics.html",
+                "learn/",
+                "Tutorials.html",
+                "README.html",
+                "Changelog.html",
+                "Guideline.html",
+                "Encapsulation.html",
+            )
+        )
+    ]
+    for name in ("README.html", "Changelog.html", "Guideline.html", "Encapsulation.html"):
+        page = API / name
+        if not page.exists():
+            continue
         markup = page.read_text()
-        title = re.search(r"<h1>(.*?)</h1>", markup).group(1)
-        article = re.search(r"<article>(.*?)</article>", markup, re.S).group(1)
-        article = CODE_RE.sub("", article)
+        title_match = re.search(r"<h1>(.*?)</h1>", markup)
+        article_match = re.search(r"<article>(.*?)</article>", markup, re.S)
+        if not title_match or not article_match:
+            continue
+        article = re.sub(r"<pre.*?</pre>", " ", article_match.group(1), flags=re.S)
         plain = html.unescape(re.sub(r"<[^>]+>", " ", article))
-        sections.append([page.name, title, " ".join(plain.split())])
+        sections.append([name, html.unescape(title_match.group(1)), " ".join(plain.split())])
+        for hid, htitle in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', article_match.group(1)):
+            sections.append(
+                [
+                    f"{name}#{hid}",
+                    html.unescape(title_match.group(1)) + " / " + html.unescape(htitle),
+                    " ".join(plain.split())[:400],
+                ]
+            )
+    for page in sorted((API / "learn").rglob("*.html")):
+        markup = page.read_text()
+        title_match = re.search(r"<h1>(.*?)</h1>", markup)
+        article_match = re.search(r"<article>(.*?)</article>", markup, re.S)
+        if not title_match or not article_match:
+            continue
+        article = re.sub(
+            r'<pre class="example-code".*?</pre>',
+            " ",
+            article_match.group(1),
+            flags=re.S,
+        )
+        plain = html.unescape(re.sub(r"<[^>]+>", " ", article))
+        rel = page.relative_to(API).as_posix()
+        sections.append([rel, html.unescape(title_match.group(1)), " ".join(plain.split())])
     for item in json.loads((ROOT / "tact/tools/diag_catalog.json").read_text()):
         code = item["code"]
         sections.append(["Diagnostics.html#" + code, code + " " + item["title"], item["hint"]])
     text = header + "const sections = " + json.dumps(sections, ensure_ascii=False, indent=2) + ";\n"
-    text = text.replace("35 节中文教程", "37 节中文教程").replace("29–35", "29–37")
+    text = text.replace("35 节中文教程", "项目教程").replace("37 节中文教程", "项目教程")
     index.write_text(text)
 
 
+def retarget_nav(path: Path) -> None:
+    text = path.read_text()
+    updated = (
+        text.replace('href="Tutorials.html"', 'href="learn/index.html"')
+        .replace(">分级教程<", ">项目教程<")
+        .replace(">教程目录<", ">项目教程<")
+        .replace("lesson_01_hello", "learn_01_first_run")
+        .replace("lesson_02_ports", "learn_02_wiring")
+        .replace("lesson_28_auto_aim", "project_01_infantry_aim")
+        .replace("lesson_37_delivery", "learn_11_timeout")
+        .replace("../../examples/systems/28_auto_aim/", "../../examples/learn/12_replay/")
+        .replace("../../examples/advanced/14_outputs/", "../../examples/learn/lab_a_fanout/")
+        .replace("../../examples/systems/26_mode_switch/", "../../examples/learn/lab_c_selector/")
+        .replace("../../examples/advanced/18_device/", "../../examples/learn/06_device/")
+        .replace("../../examples/beginner/02_ports/", "../../examples/learn/02_wiring/")
+        .replace(
+            '        <a href="learn/index.html">项目教程 2.0</a>\n        <a href="learn/index.html">项目教程</a>\n',
+            '        <a href="learn/index.html">项目教程 2.0</a>\n',
+        )
+    )
+    from learn_catalog import BY_ID, OLD_TO_NEW
+
+    def replace_tutorial(match: re.Match[str]) -> str:
+        number = match.group(1)
+        ids = OLD_TO_NEW.get(number, [])
+        for item_id in ids:
+            entry = BY_ID.get(item_id)
+            if entry and entry.get("path"):
+                return entry["path"]
+        return "learn/index.html"
+
+    updated = re.sub(r"Tutorial(\d{2})\.html", replace_tutorial, updated)
+    if updated != text:
+        path.write_text(updated)
+
+
 def main() -> None:
-    for i, rel in enumerate(LESSONS, 1):
-        sync_tutorial(i, rel)
+    from learn_site import generate
+
+    generate()
     for html_name in API.glob("*.html"):
         ensure_nav(html_name)
+        retarget_nav(html_name)
     write_guide_page("Changelog.html", "版本日志", ROOT / "CHANGELOG.md")
     write_guide_page("Migration.html", "迁移指南", ROOT / "docs" / "Migration.md")
     write_guide_page("Versioning.html", "版本规则", ROOT / "docs" / "Versioning.md")
     for html_name in ("Changelog.html", "Migration.html", "Versioning.html"):
         ensure_nav(API / html_name)
+        retarget_nav(API / html_name)
     patch_search()
-    print("synced", len(LESSONS), "tutorials")
+    print("synced learn docs")
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@
       <nav>
         <a href="index.html">TACT 文档</a>
         <h4>使用指南</h4>
-        <a href="Tutorials.html">分级教程</a>
+        <a href="learn/index.html">项目教程</a>
         <a href="README.html" aria-current="page">快速开始</a>
         <a href="Guideline.html">系统设计手册</a>
         <a href="Architecture.html">总体架构</a>
@@ -123,7 +123,7 @@
           </div>
           <p>
             从
-            <a href="Tutorial01.html">第 01 课</a>
+            <a href="learn/01-first-run.html">第 01 课</a>
             开始，先跑通一帧，再按需选择
             <a href="Dataflow.html">数据通信</a>
             、
@@ -176,8 +176,8 @@
           <pre><code class="language-bash">cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
-./build/examples/lesson_01_hello
-xdg-open build/struct/lesson_01_hello.png
+./build/examples/learn_01_first_run
+xdg-open build/struct/learn_01_first_run.png
 </code></pre>
           <p>
             示例每秒打印一次，从
@@ -203,7 +203,7 @@ xdg-open build/struct/lesson_01_hello.png
                 <tr>
                   <td><code>TACT_BUILD_EXAMPLES</code></td>
                   <td>ON</td>
-                  <td>分级教程程序</td>
+                  <td>教程与系统示例程序</td>
                 </tr>
                 <tr>
                   <td><code>TACT_BUILD_TESTS</code></td>
@@ -273,30 +273,25 @@ tact/component/   Application / Module / Process、Initial、Parameter、Server�
 tact/port/        InPort / OutPort、RequestPort / ResponsePort
 tact/memory/      GlobalMemory / LocalMemory
 tact/trigger/     Timer、InputTrigger、TaskLoop
-examples/beginner/       01–06  第一拍、端口和触发
-examples/intermediate/   07–13  过程、状态与参数
-examples/advanced/       14–22  路由、服务、设备与扩展
-examples/systems/        23–28  相机、跟踪、模式切换和自瞄回放
-examples/debugging/      29–37  编译诊断、数据丢失、停机与隔离
+examples/learn/          12 节主课、快照与实验
+examples/projects/       五个跨领域系统示例
 tests/                   单元、集成、编译失败测试及私有夹具
 </code></pre>
-          <h2 id="s3">分级教程</h2>
+          <h2 id="s3">项目教程</h2>
           <p>
-            <a href="Tutorials.html">教程目录</a>
-            提供 37 节中文教程。建议先运行
-            <a href="Tutorial01.html">第一拍</a>
+            <a href="learn/index.html">项目教程</a>
+            是唯一教程入口：12 节主课、选修实验、阶段快照，以及五个系统示例。建议先运行
+            <a href="learn/01-first-run.html">第一次运行</a>
             ，再学习
-            <a href="Tutorial02.html">端口配对</a>
+            <a href="learn/02-wiring.html">两个模块如何连线</a>
             。有经验的用户可直接查看
-            <a href="Tutorial26.html">模式切换</a>
-            或
-            <a href="Tutorial28.html">自瞄回放</a>
+            <a href="learn/projects/01-infantry.html">系统示例</a>
             。模拟采集无需相机、串口或 GPU。
           </p>
           <p>只学入门课时，在仓库根目录执行以下命令。关闭测试和 YAML 后无需下载 GoogleTest 或 yaml-cpp。</p>
           <pre><code class="language-bash">cmake -S . -B build-intro -DTACT_BUILD_TESTS=OFF -DTACT_WITH_YAML=OFF
-cmake --build build-intro --target lesson_02_ports
-./build-intro/examples/lesson_02_ports
+cmake --build build-intro --target learn_02_wiring
+./build-intro/examples/learn_02_wiring
 </code></pre>
           <p>
             首轮输出包含
@@ -305,16 +300,16 @@ cmake --build build-intro --target lesson_02_ports
             <code>application.hpp</code>
             声明组件与接线，
             <code>main.cpp</code>
-            调用 <code>init()</code> 和 <code>spin()</code>。定时源每秒发一个样本，接收模块由 <code>InputTrigger</code> 唤醒，收到第 10 个样本后请求停机。开启测试并完整构建后，可以执行
+            调用 <code>init()</code> 和 <code>spin()</code>。开启测试并完整构建后，可以执行
             <code>ctest --test-dir build -L tutorial --output-on-failure</code>
-            。第 29、30 课的错误程序只在独立的诊断测试中编译。
+            。第 02、05 课的错误程序只在独立的诊断测试中编译。
           </p>
           <h2 id="s4">参数配置</h2>
           <p>
-            <a href="Tutorial12.html">第 12 课</a>
-            演示内嵌 YAML，
-            <a href="Tutorial13.html">第 13 课</a>
-            演示多个模块读取同一参数表。<a href="Tutorial22.html">第 22 课</a> 演示运行期更新。三课都需要
+            <a href="learn/labs/b-params.html">实验 B</a>
+            与
+            <a href="learn/projects/05-referee.html">裁判地面站</a>
+            演示 YAML 与运行期更新，需要
             <code>TACT_WITH_YAML=ON</code>
             。运行期改值由业务工程调用
             <code>Parameter::set</code>
@@ -337,7 +332,7 @@ cmake --build build-intro --target lesson_02_ports
         <a class="h2" href="#s0">依赖</a>
         <a class="h2" href="#s1">构建与测试</a>
         <a class="h2" href="#s2">目录</a>
-        <a class="h2" href="#s3">分级教程</a>
+        <a class="h2" href="#s3">项目教程</a>
         <a class="h2" href="#s4">参数配置</a>
       </aside>
     </div>
