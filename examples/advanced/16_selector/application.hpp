@@ -2,6 +2,7 @@
 #define TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP
 
 #include <cstddef>
+#include <iostream>
 
 #include "tact/tact.hpp"
 
@@ -9,62 +10,65 @@ namespace lesson_16_selector
 {
 using Host = tact::Application<>;
 
-/// 产生一个可复现的样本。
-struct Primary : tact::Module<Host, tact::SelfTrigger, tact::OutPort<int, tact::Topic<"MainFrame">>>
-{
-  using Module::Module;
-
-  void run() override { this->Port::send<tact::Topic<"MainFrame">>(10); }
-};
-
-/// 产生一个可复现的样本。
-struct Backup
-    : tact::Module<Host, tact::SelfTrigger, tact::OutPort<int, tact::Topic<"BackupFrame">>>
-{
-  using Module::Module;
-
-  void run() override { this->Port::send<tact::Topic<"BackupFrame">>(20); }
-};
-
-/// 按输入声明顺序选择一路，从 0 开始编号。
-struct Switch : tact::Module<Host, tact::SelfTrigger,
-                             tact::OutPort<tact::SelectorControl, tact::Topic<"FrameSelection">>>
-{
-  using Module::Module;
-  std::size_t index = 0;
-  void run() override
-  {
-    this->Port::send<tact::Topic<"FrameSelection">>(tact::SelectorControl{index});
-  }
-};
 using Select =
-    tact::DataSelector<Host, int, tact::Topic<"SelectedFrame">, tact::Topic<"FrameSelection">,
-                       tact::Topic<"MainFrame">, tact::Topic<"BackupFrame">>;
+    tact::DataSelector<Host, int, "SelectedFrame", "FrameSelection", "MainFrame", "BackupFrame">;
 /// 只在有数据时更新结果，保留最近一次有效值。
-struct Receiver
-    : tact::Module<Host, tact::SelfTrigger, tact::InPort<int, tact::Topic<"SelectedFrame">>>
+struct Receiver : tact::Module<Host, tact::Listen<"SelectedFrame">,
+                               tact::InPort<int, "SelectedFrame">>
 {
   using Module::Module;
   int result = -1;
+  int limit = 10;
+  int received = 0;
+  int first = 0;
+  bool valid = true;
   void run() override
   {
-    if (const auto * input = this->Port::get<tact::Topic<"SelectedFrame">>()) {
-      result = *input;
+    const auto * input = get<"SelectedFrame">();
+    if (!input) return;
+    result = *input;
+    if (++received % 2 == 1)
+    {
+      first = result;
     }
+    else
+    {
+      std::cout << "main=" << first << " backup=" << result << std::endl;
+      valid &= first == 9 + received / 2 && result == 19 + received / 2;
+      if (received >= 2 * limit) this->parent().request_stop();
+    }
+  }
+};
+
+struct ModeSource
+    : tact::Module<Host, tact::Timer<500>, tact::OutPort<int, "MainFrame">,
+                   tact::OutPort<int, "BackupFrame">,
+                   tact::OutPort<tact::SelectorControl, "FrameSelection">>
+{
+  ModeSource(Host & host, Select & select) : Module(host), select(select) {}
+
+  Select & select;
+  int tick = 0;
+  void run() override
+  {
+    const std::size_t index = tick % 2;
+    send<"MainFrame">(10 + tick / 2);
+    send<"BackupFrame">(20 + tick / 2);
+    send<"FrameSelection">(tact::SelectorControl{index});
+    select.run();
+    ++tick;
   }
 };
 
 /// 在主备输入之间切换。
 struct Application : Host
 {
-  Primary primary{*this};
-  Backup backup{*this};
-  Switch control{*this};
   Select select{*this};
   Receiver receiver{*this};
+  ModeSource driver{*this, select};
 };
 
-static_assert(tact::check_application<Primary, Backup, Switch, Select, Receiver>());
-}  // namespace lesson_16_selector
+static_assert(tact::check_application<ModeSource, Select, Receiver>());
+} // namespace lesson_16_selector
 
-#endif  // TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP
+#endif // TACT_EXAMPLES_16_SELECTOR_APPLICATION_HPP

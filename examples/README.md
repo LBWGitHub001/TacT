@@ -10,6 +10,8 @@ cmake --build build --target lesson_01_hello
 ./build/examples/lesson_01_hello
 ```
 
+各课默认运行约 10 秒。入口调用 `init()` 和 `spin()`，框架为各 Module 启动线程。`Timer` 驱动周期任务，`InputTrigger` 在输入更新时唤醒下游。模块调用 `request_stop()` 后，框架回收线程。加 `--fast` 会减少拍数，保留触发周期。下表列出输出片段，多线程输出的先后次序可能不同。
+
 普通课程由 `application.hpp` 装配系统，`main.cpp` 演示调度并校验结果。第 12、13、22 课需要 YAML。第 29、30 课的 `broken.cpp` 故意编译失败，默认构建不会包含它们。完整构建后用 `ctest --test-dir build -L tutorial --output-on-failure` 验证。
 
 ## 基础入门
@@ -18,7 +20,7 @@ cmake --build build --target lesson_01_hello
 |---|---|---|
 | [01  运行第一拍](../docs/api/Tutorial01.html) | [01_hello](beginner/01_hello/) | `ticks=1` |
 | [02  发布与接收](../docs/api/Tutorial02.html) | [02_ports](beginner/02_ports/) | `sample=7` |
-| [03  周期触发](../docs/api/Tutorial03.html) | [03_timer](beginner/03_timer/) | `ticks=3` |
+| [03  周期触发](../docs/api/Tutorial03.html) | [03_timer](beginner/03_timer/) | `ticks=10` |
 | [04  按输入唤醒](../docs/api/Tutorial04.html) | [04_input_trigger](beginner/04_input_trigger/) | `received=7` |
 | [05  串联三级管线](../docs/api/Tutorial05.html) | [05_pipeline](beginner/05_pipeline/) | `calibrated=5` |
 | [06  导出系统结构](../docs/api/Tutorial06.html) | [06_structure](beginner/06_structure/) | `RawSample` |
@@ -39,8 +41,8 @@ cmake --build build --target lesson_01_hello
 
 | 教程 | 源码 | 验收输出或关键词 |
 |---|---|---|
-| [14  显式多路输出](../docs/api/Tutorial14.html) | [14_outputs](advanced/14_outputs/) | `preview=42 record=42` |
-| [15  按掩码分发](../docs/api/Tutorial15.html) | [15_fanout](advanced/15_fanout/) | `preview=1 record=2` |
+| [14  显式多路输出](../docs/api/Tutorial14.html) | [14_outputs](advanced/14_outputs/) | `preview=42` |
+| [15  按掩码分发](../docs/api/Tutorial15.html) | [15_fanout](advanced/15_fanout/) | `record=2` |
 | [16  动态选择输入](../docs/api/Tutorial16.html) | [16_selector](advanced/16_selector/) | `main=10 backup=20` |
 | [17  请求与回复](../docs/api/Tutorial17.html) | [17_service](advanced/17_service/) | `applied=80` |
 | [18  接入设备回调](../docs/api/Tutorial18.html) | [18_device](advanced/18_device/) | `frame=42` |
@@ -53,7 +55,7 @@ cmake --build build --target lesson_01_hello
 
 | 教程 | 源码 | 验收输出或关键词 |
 |---|---|---|
-| [23  采集、预览与录像](../docs/api/Tutorial23.html) | [23_camera](systems/23_camera/) | `preview=42 record=41` |
+| [23  采集、预览与录像](../docs/api/Tutorial23.html) | [23_camera](systems/23_camera/) | `record=41` |
 | [24  同步图像与姿态](../docs/api/Tutorial24.html) | [24_fusion](systems/24_fusion/) | `yaw=12 misses=1` |
 | [25  检测与连续跟踪](../docs/api/Tutorial25.html) | [25_tracking](systems/25_tracking/) | `locked=1 after_loss=0` |
 | [26  切换自瞄与能量机关](../docs/api/Tutorial26.html) | [26_mode_switch](systems/26_mode_switch/) | `aim=10 buff=200` |
@@ -65,9 +67,9 @@ cmake --build build --target lesson_01_hello
 | 教程 | 源码 | 验收输出或关键词 |
 |---|---|---|
 | [29  排查载荷类型不一致](../docs/api/Tutorial29.html) | [29_payload](debugging/29_payload/) | `sample=7` |
-| [30  排查重复输出](../docs/api/Tutorial30.html) | [30_duplicate](debugging/30_duplicate/) | `main=1 backup=2` |
-| [31  复现覆盖和跳帧](../docs/api/Tutorial31.html) | [31_slow_consumer](debugging/31_slow_consumer/) | `latest=5` |
+| [30  排查重复输出](../docs/api/Tutorial30.html) | [30_duplicate](debugging/30_duplicate/) | `backup=2` |
+| [31  复现覆盖和跳帧](../docs/api/Tutorial31.html) | [31_slow_consumer](debugging/31_slow_consumer/) | `skipped=` |
 | [32  处理数据尚未到达](../docs/api/Tutorial32.html) | [32_missing](debugging/32_missing/) | `missing=1 recovered=15` |
-| [33  诊断未初始化调用](../docs/api/Tutorial33.html) | [33_init_order](debugging/33_init_order/) | `rejected=1 ticks=1` |
+| [33  诊断未初始化调用](../docs/api/Tutorial33.html) | [33_init_order](debugging/33_init_order/) | `rejected=1` |
 | [34  唤醒等待线程并退出](../docs/api/Tutorial34.html) | [34_shutdown](debugging/34_shutdown/) | `idle_calls=0` |
-| [35  验证应用实例隔离](../docs/api/Tutorial35.html) | [35_isolation](debugging/35_isolation/) | `first=2 second=1` |
+| [35  验证应用实例隔离](../docs/api/Tutorial35.html) | [35_isolation](debugging/35_isolation/) | `first=` |

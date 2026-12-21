@@ -1,16 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 动态选择输入。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_16_selector::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.receiver.limit = 2;
   app.init();
-  app.spin_once();
-  const int first = app.receiver.result;
-  app.control.index = 1;
-  app.spin_once();
-  std::cout << "main=" << first << " backup=" << app.receiver.result << '\n';
-  return first == 10 && app.receiver.result == 20 ? 0 : 1;
+  app.spin();
+  return app.receiver.valid && app.receiver.received == 2 * app.receiver.limit ? 0 : 1;
 }

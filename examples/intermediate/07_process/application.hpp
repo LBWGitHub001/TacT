@@ -1,6 +1,8 @@
 #ifndef TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP
 #define TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP
 
+#include <iostream>
+
 #include "tact/tact.hpp"
 
 namespace lesson_07_process
@@ -18,12 +20,19 @@ struct Correct : tact::Process<Detector>
 };
 
 /// 同一线程内直接传值。
-struct Detector : tact::Module<Host, tact::SelfTrigger>
+struct Detector : tact::Module<Host, tact::Timer<1000>>
 {
   using Module::Module;
   Correct correct{*this};
   int error = 0;
-  void run() override { error = correct.offset(327); }
+  int pixel = 327;
+  int limit = 10;
+  void run() override
+  {
+    error = correct.offset(pixel++);
+    std::cout << "offset=" << error << std::endl;
+    if (pixel == 327 + limit) this->parent().request_stop();
+  }
 };
 
 /// 由 Module 同步调用 Process。
@@ -32,6 +41,6 @@ struct Application : Host
   Detector detector{*this};
 };
 
-}  // namespace lesson_07_process
+} // namespace lesson_07_process
 
-#endif  // TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP
+#endif // TACT_EXAMPLES_07_PROCESS_APPLICATION_HPP

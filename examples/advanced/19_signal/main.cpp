@@ -1,15 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 无载荷唤醒。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_19_signal::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.reset.limit = 2;
   app.init();
-  app.reset.notify();
   app.spin();
-  const auto result = app.reset.count;
-  std::cout << "resets=" << result << '\n';
-  return result == 1 ? 0 : 1;
+  return app.reset.count == app.reset.limit ? 0 : 1;
 }

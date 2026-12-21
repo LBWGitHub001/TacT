@@ -1,18 +1,15 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 采集、预览与录像。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_23_camera::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.driver.limit = 2;
   app.init();
-  app.policy.mask = 3;
-  app.camera.on_frame(41);
-  app.spin_once();
-  app.policy.mask = 1;
-  app.camera.on_frame(42);
-  app.spin_once();
-  std::cout << "preview=" << app.preview.result << " record=" << app.recorder.result << '\n';
-  return app.preview.result == 42 && app.recorder.result == 41 ? 0 : 1;
+  app.spin();
+  return app.preview.result == 40 + 2 * app.driver.limit &&
+                 app.recorder.result == 39 + 2 * app.driver.limit
+             ? 0
+             : 1;
 }

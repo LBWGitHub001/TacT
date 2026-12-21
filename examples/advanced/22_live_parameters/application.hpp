@@ -1,7 +1,7 @@
 #ifndef TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP
 #define TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP
 
-#include <variant>
+#include <iostream>
 
 #include "tact/tact.hpp"
 
@@ -9,8 +9,8 @@ namespace lesson_22_live_parameters
 {
 using Host = tact::Application<>;
 
-/// 在第 2 拍发布新增益。只有该模块写参数，避免多个写者覆盖彼此的修改。
-struct Update : tact::Module<Host, tact::SelfTrigger>
+/// 偶数拍发布递增的增益，奇数拍恢复基准值 3。只有该模块写参数，避免多个写者覆盖彼此的修改。
+struct Update : tact::Module<Host, tact::Timer<500>, tact::OutPort<int, "GainVersion">>
 {
   /// @param parent 装配根
   /// @param parameters 由装配根持有，生命周期覆盖本模块
@@ -21,9 +21,11 @@ struct Update : tact::Module<Host, tact::SelfTrigger>
 
   void run() override
   {
-    if (++tick_ == 2) {
-      parameters_.set("gain", 7);
+    if (++tick_ > 1)
+    {
+      parameters_.set("gain", tick_ % 2 == 0 ? 6 + tick_ / 2 : 3);
     }
+    send<"GainVersion">(int{tick_});
   }
 
  private:
@@ -32,17 +34,35 @@ struct Update : tact::Module<Host, tact::SelfTrigger>
 };
 
 /// 每拍从只读句柄取得当前快照，避免一直使用启动时的旧值。
-struct Monitor : tact::Module<Host, tact::SelfTrigger>
+struct Monitor : tact::Module<Host, tact::Listen<"GainVersion">,
+                              tact::InPort<int, "GainVersion">>
 {
   using Module::Module;
-  tact::GlobalBus<tact::ParamTable, tact::ParamTopic>::ReadOnly table;
+  tact::ParamReader params;
   int gain = 0;
-
-  void init() override { CREATE_GLOBAL_BUS(table); }
-  void run() override { gain = std::get<int>(table.value().get("gain")); }
+  int limit = 10;
+  int before = 0;
+  bool valid = true;
+  void init() override { initParam(params); }
+  void run() override
+  {
+    const auto * event = get<"GainVersion">();
+    if (!event) return;
+    gain = params.get<int>("gain");
+    if (*event % 2 == 1)
+    {
+      before = gain;
+    }
+    else
+    {
+      std::cout << "before=" << before << " after=" << gain << std::endl;
+      valid &= before == 3 && gain == 6 + *event / 2;
+      if (*event >= limit * 2) this->parent().request_stop();
+    }
+  }
 };
 
-/// 按声明顺序先加载参数，再更新，最后读取。此顺序依赖串行 spin_once。
+/// 参数快照发布后再发送版本号，唤醒读者。
 struct Application : Host
 {
   tact::Parameter<Host> parameters{*this, "gain: 3\n"};
@@ -50,6 +70,6 @@ struct Application : Host
   Monitor monitor{*this};
 };
 
-}  // namespace lesson_22_live_parameters
+} // namespace lesson_22_live_parameters
 
-#endif  // TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP
+#endif // TACT_EXAMPLES_22_LIVE_PARAMETERS_APPLICATION_HPP

@@ -1,16 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 处理数据尚未到达。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_32_missing::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.aim.limit = 2;
   app.init();
-  app.aim.spin_once();
-  const bool missing = app.aim.result == -1;
-  app.imu.spin_once();
-  app.aim.spin_once();
-  std::cout << "missing=" << missing << " recovered=" << app.aim.result << '\n';
-  return missing == 1 && app.aim.result == 15 ? 0 : 1;
+  app.spin();
+  return app.aim.missing && app.aim.result == 14 + app.aim.limit ? 0 : 1;
 }

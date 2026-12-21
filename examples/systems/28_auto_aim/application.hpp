@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <utility>
+#include <iostream>
 
 #include "tact/tact.hpp"
 
@@ -31,20 +32,18 @@ struct Command
   int correction;
   bool valid;
 };
-using Raw = tact::Topic<"RawFrame">;
-using Output = tact::Topic<"AimCommand">;
 /// 设备回放先写姿态，后发同一采集时间的图像。
-struct Camera : tact::Device<Host, tact::OutPort<Frame, Raw>>
+struct Camera : tact::Device<Host, tact::OutPort<Frame, "RawFrame">>
 {
   using Device::Device;
   Pose * yaw = nullptr;
-  void init() override { CREATE_GLOBAL_BUS(yaw); }
+  void init() override { InitBus(yaw); }
   /// @param frame 图像观测
   /// @param angle 对应姿态，空值模拟传感器丢包
   void replay(Frame frame, std::optional<int> angle)
   {
     if (angle) yaw->put(tact::Timestamp{frame.id}, *angle);
-    this->Port::send<Raw>(std::move(frame));
+    send<"RawFrame">(std::move(frame));
   }
 };
 struct Detector;
@@ -53,7 +52,7 @@ struct Solver : tact::Process<Detector>
 {
   using Process::Process;
   Pose::ReadOnly yaw;
-  void init() override { CREATE_GLOBAL_BUS(yaw); }
+  void init() override { InitBus(yaw); }
   /// @return 模拟偏移，姿态或观测缺失时返回空。
   std::optional<int> solve(const Frame & frame)
   {
@@ -75,39 +74,83 @@ struct Aimer : tact::Process<Detector>
 };
 
 /// 同步执行解算与决策，将最后处理的帧号留在本模块内。
-struct Detector : tact::Module<Host, tact::SelfTrigger, tact::InPort<Frame, Raw>,
-                               tact::OutPort<Command, Output>>
+struct Detector : tact::Module<Host, tact::Listen<"RawFrame">, tact::InPort<Frame, "RawFrame">,
+                               tact::OutPort<Command, "AimCommand">>
 {
   using Module::Module;
   Solver solver{*this};
   Aimer aimer{*this};
-  tact::LocalBus<int, tact::Topic<"ProcessedFrame">> * last = nullptr;
-  void init() override { CREATE_LOCAL_BUS(last); }
+  tact::LocalRW<int, "ProcessedFrame"> last;
+  void init() override { InitBus(last); }
   void run() override
   {
-    const Frame * frame = this->Port::get<Raw>();
-    if (!frame || frame->id <= last->get_or(-1)) return;
-    last->put(frame->id);
-    this->Port::send<Output>(aimer.make(frame->id, solver.solve(*frame)));
+    const Frame * frame = get<"RawFrame">();
+    if (!frame || frame->id <= last.get_or(-1)) return;
+    last.put(frame->id);
+    send<"AimCommand">(aimer.make(frame->id, solver.solve(*frame)));
   }
 };
 
 /// 下行端按帧号去重，分别统计正常和降级指令。
-struct UartSink : tact::Module<Host, tact::SelfTrigger, tact::InPort<Command, Output>>
+struct UartSink : tact::Module<Host, tact::Listen<"AimCommand">, tact::InPort<Command, "AimCommand">>
 {
   using Module::Module;
   Command last{-1, 0, false};
   int accepted = 0;
   int rejected = 0;
+  int correction = 0;
+  int limit = 10;
+  bool valid = true;
   void run() override
   {
-    if (const Command * cmd = this->Port::get<Output>(); cmd && cmd->id > last.id) {
+    if (const Command * cmd = get<"AimCommand">(); cmd && cmd->id > last.id)
+    {
       last = *cmd;
-      if (cmd->valid) {
+      if (cmd->valid)
+      {
+        correction = cmd->correction;
+        valid &= correction == 10 + accepted;
         ++accepted;
-      } else {
-        ++rejected;
       }
+      else
+      {
+        ++rejected;
+        if ((cmd->id - 42) % 3 == 2)
+        {
+          std::cout << "correction=" << correction << " valid=" << accepted
+                    << " invalid=" << rejected << std::endl;
+          valid &= rejected == 2 * accepted;
+          if (cmd->id >= 41 + 3 * limit) this->parent().request_stop();
+        }
+      }
+    }
+  }
+};
+
+struct Replay : tact::Module<Host, tact::Timer<250>>
+{
+  Replay(Host & host, Camera & camera) : Module(host), camera(camera) {}
+
+  Camera & camera;
+  int tick = 0;
+  void run() override
+  {
+    const int round = tick / 4;
+    const int id = 42 + 3 * round;
+    switch (tick++ % 4)
+    {
+    case 0:
+      camera.replay({id, 327 + round, true}, 3);
+      break;
+    case 1:
+      camera.replay({id + 1, 327, true}, std::nullopt);
+      break;
+    case 2:
+      camera.replay({id + 2, 327, false}, 5);
+      break;
+    case 3:
+      camera.replay({id + 2, 327, false}, std::nullopt);
+      break;
     }
   }
 };
@@ -119,9 +162,10 @@ struct Application : Host
   Camera camera{*this};
   Detector detector{*this};
   UartSink uart{*this};
+  Replay driver{*this, camera};
 };
 
 static_assert(tact::check_application<Camera, Detector, UartSink>());
-}  // namespace lesson_28_auto_aim
+} // namespace lesson_28_auto_aim
 
-#endif  // TACT_EXAMPLES_28_AUTO_AIM_APPLICATION_HPP
+#endif // TACT_EXAMPLES_28_AUTO_AIM_APPLICATION_HPP

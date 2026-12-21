@@ -1,15 +1,15 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 按掩码分发。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_15_fanout::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.driver.limit = 2;
   app.init();
-  app.spin_once();
-  app.policy.mask = 2;
-  app.spin_once();
-  std::cout << "preview=" << app.preview.result << " record=" << app.recorder.result << '\n';
-  return app.preview.result == 1 && app.recorder.result == 2 ? 0 : 1;
+  app.spin();
+  return app.preview.result == 2 * app.driver.limit - 1 &&
+                 app.recorder.result == 2 * app.driver.limit
+             ? 0
+             : 1;
 }

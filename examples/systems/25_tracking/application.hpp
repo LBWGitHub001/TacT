@@ -1,30 +1,34 @@
 #ifndef TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP
 #define TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP
 
+#include <iostream>
+
 #include "tact/tact.hpp"
 
 namespace lesson_25_tracking
 {
 using Host = tact::Application<>;
 
-/// 在模拟 SDK 的回调线程中提交帧号。调用方必须在销毁设备前回收线程。
-struct Camera : tact::Device<Host, tact::OutPort<int, tact::Topic<"RawFrame">>>
+/// 由调用方提交模拟相机帧号，Device 本身不开线程。
+struct Camera : tact::Device<Host, tact::OutPort<int, "RawFrame">>
 {
   using Device::Device;
   /// @param frame SDK 提供的帧号
-  void on_frame(int frame) { this->Port::send<tact::Topic<"RawFrame">>(int{frame}); }
+  void on_frame(int frame) { send<"RawFrame">(int{frame}); }
 };
 
 /// 把模拟亮度转换为有效观测。
-struct Detector : tact::Module<Host, tact::SelfTrigger, tact::InPort<int, tact::Topic<"RawFrame">>,
-                               tact::OutPort<bool, tact::Topic<"TargetVisible">>>
+struct Detector : tact::Module<Host, tact::Listen<"RawFrame">,
+                               tact::InPort<int, "RawFrame">,
+                               tact::OutPort<bool, "TargetVisible">>
 {
   using Module::Module;
 
   void run() override
   {
-    if (const auto * frame = this->Port::get<tact::Topic<"RawFrame">>()) {
-      this->Port::send<tact::Topic<"TargetVisible">>(*frame > 50);
+    if (const auto * frame = get<"RawFrame">())
+    {
+      send<"TargetVisible">(*frame > 50);
     }
   }
 };
@@ -35,29 +39,57 @@ struct Count : tact::Process<Tracker>
 {
   using Process::Process;
   State * state = nullptr;
-  void init() override { CREATE_LOCAL_BUS(state); }
+  void init() override { InitBus(state); }
   void run() override { state->put(state->get_or(0) + 1); }
 };
 
 /// 连续两帧可见才确认目标，丢失时清零。
-struct Tracker
-    : tact::Module<Host, tact::SelfTrigger, tact::InPort<bool, tact::Topic<"TargetVisible">>>
+struct Tracker : tact::Module<Host, tact::Listen<"TargetVisible">,
+                              tact::InPort<bool, "TargetVisible">>
 {
   using Module::Module;
   State * state = nullptr;
   Count count{*this};
   bool locked = false;
-  void init() override { CREATE_LOCAL_BUS(state); }
+  bool valid = true;
+  int received = 0;
+  int limit = 10;
+  void init() override { InitBus(state); }
   void run() override
   {
-    if (const bool * seen = this->Port::get<tact::Topic<"TargetVisible">>()) {
-      if (*seen) {
+    if (const bool * seen = get<"TargetVisible">())
+    {
+      if (*seen)
+      {
         count.run();
-      } else {
+      }
+      else
+      {
         state->put(0);
       }
+      const bool previous = locked;
       locked = state->value() >= 2;
+      if (++received % 3 == 0)
+      {
+        std::cout << "locked=" << previous << " after_loss=" << locked << std::endl;
+        valid &= previous == (received / 3 <= 5) && !locked;
+        if (received >= limit * 3) this->parent().request_stop();
+      }
     }
+  }
+};
+
+struct Replay : tact::Module<Host, tact::Timer<333>>
+{
+  Replay(Host & host, Camera & camera) : Module(host), camera(camera) {}
+
+  Camera & camera;
+  int tick = 0;
+  void run() override
+  {
+    const int score = tick % 3 == 0 ? 60 - 2 * (tick / 3) : (tick % 3 == 1 ? 70 : 0);
+    camera.on_frame(score);
+    ++tick;
   }
 };
 
@@ -67,9 +99,10 @@ struct Application : Host
   Camera camera{*this};
   Detector detector{*this};
   Tracker tracker{*this};
+  Replay driver{*this, camera};
 };
 
 static_assert(tact::check_application<Camera, Detector, Tracker>());
-}  // namespace lesson_25_tracking
+} // namespace lesson_25_tracking
 
-#endif  // TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP
+#endif // TACT_EXAMPLES_25_TRACKING_APPLICATION_HPP

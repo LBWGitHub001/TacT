@@ -1,18 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 同步图像与姿态。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_24_fusion::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.fusion.limit = 2;
   app.init();
-  app.imu.spin_once();
-  app.camera.on_frame(10);
-  app.fusion.spin_once();
-  const int aligned = app.fusion.matched;
-  app.camera.on_frame(11);
-  app.fusion.spin_once();
-  std::cout << "yaw=" << aligned << " misses=" << app.fusion.misses << '\n';
-  return aligned == 12 && app.fusion.misses == 1 ? 0 : 1;
+  app.spin();
+  return app.fusion.valid && app.fusion.misses == app.fusion.limit ? 0 : 1;
 }

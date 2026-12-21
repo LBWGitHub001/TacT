@@ -1,14 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 跨模块共享姿态。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_09_global_bus::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.aim.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.aim.result;
-  std::cout << "yaw=" << result << '\n';
-  return result == 15 ? 0 : 1;
+  app.spin();
+  return app.aim.result == 14 + app.aim.limit ? 0 : 1;
 }

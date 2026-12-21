@@ -1,19 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 检测与连续跟踪。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_25_tracking::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.tracker.limit = 2;
   app.init();
-  app.camera.on_frame(60);
-  app.spin_once();
-  app.camera.on_frame(70);
-  app.spin_once();
-  const bool locked = app.tracker.locked;
-  app.camera.on_frame(0);
-  app.spin_once();
-  std::cout << "locked=" << locked << " after_loss=" << app.tracker.locked << '\n';
-  return locked == 1 && app.tracker.locked == 0 ? 0 : 1;
+  app.spin();
+  return app.tracker.valid && app.tracker.received == 3 * app.tracker.limit ? 0 : 1;
 }

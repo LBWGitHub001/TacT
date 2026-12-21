@@ -1,17 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 切换自瞄与能量机关。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_26_mode_switch::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.receiver.limit = 2;
   app.init();
-  app.spin_once();
-  const int first = app.receiver.result;
-  app.policy.mask = 2;
-  app.control.index = 1;
-  app.spin_once();
-  std::cout << "aim=" << first << " buff=" << app.receiver.result << '\n';
-  return first == 10 && app.receiver.result == 200 ? 0 : 1;
+  app.spin();
+  return app.receiver.valid && app.receiver.received == 2 * app.receiver.limit ? 0 : 1;
 }

@@ -1,14 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 串联三级管线。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_05_pipeline::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.receiver.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.receiver.result;
-  std::cout << "calibrated=" << result << '\n';
-  return result == 5 ? 0 : 1;
+  app.spin();
+  return app.receiver.result == 4 + app.receiver.limit ? 0 : 1;
 }

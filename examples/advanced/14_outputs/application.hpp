@@ -1,6 +1,9 @@
 #ifndef TACT_EXAMPLES_14_OUTPUTS_APPLICATION_HPP
 #define TACT_EXAMPLES_14_OUTPUTS_APPLICATION_HPP
 
+#include <iostream>
+#include <string>
+
 #include "tact/tact.hpp"
 
 namespace lesson_14_outputs
@@ -9,43 +12,52 @@ using Host = tact::Application<>;
 
 /// 显式发布两份帧号，两个下游分别消费。
 struct Camera
-    : tact::Module<Host, tact::SelfTrigger, tact::OutPort<int, tact::Topic<"PreviewFrame">>,
-                   tact::OutPort<int, tact::Topic<"RecordFrame">>>
+    : tact::Module<Host, tact::Timer<900>, tact::OutPort<int, "PreviewFrame">,
+                   tact::OutPort<int, "RecordFrame">>
 {
   using Module::Module;
 
+  int limit = 10;
+  int frame = 42;
   void run() override
   {
-    this->Port::send<tact::Topic<"PreviewFrame">>(42);
-    this->Port::send<tact::Topic<"RecordFrame">>(42);
+    if (frame == 42 + limit)
+    {
+      this->parent().request_stop();
+      return;
+    }
+    send<"PreviewFrame">(int{frame});
+    send<"RecordFrame">(frame++);
   }
 };
 
 /// 只在有数据时更新结果，保留最近一次有效值。
-struct Preview
-    : tact::Module<Host, tact::SelfTrigger, tact::InPort<int, tact::Topic<"PreviewFrame">>>
+struct Preview : tact::Module<Host, tact::Listen<"PreviewFrame">,
+                              tact::InPort<int, "PreviewFrame">>
 {
   using Module::Module;
   int result = -1;
   void run() override
   {
-    if (const auto * input = this->Port::get<tact::Topic<"PreviewFrame">>()) {
-      result = *input;
-    }
+    const auto * input = get<"PreviewFrame">();
+    if (!input) return;
+    result = *input;
+    std::cout << "preview=" + std::to_string(result) + "\n" << std::flush;
   }
 };
 
 /// 只在有数据时更新结果，保留最近一次有效值。
-struct Recorder
-    : tact::Module<Host, tact::SelfTrigger, tact::InPort<int, tact::Topic<"RecordFrame">>>
+struct Recorder : tact::Module<Host, tact::Listen<"RecordFrame">,
+                               tact::InPort<int, "RecordFrame">>
 {
   using Module::Module;
   int result = -1;
   void run() override
   {
-    if (const auto * input = this->Port::get<tact::Topic<"RecordFrame">>()) {
-      result = *input;
-    }
+    const auto * input = get<"RecordFrame">();
+    if (!input) return;
+    result = *input;
+    std::cout << "record=" + std::to_string(result) + "\n" << std::flush;
   }
 };
 
@@ -58,6 +70,6 @@ struct Application : Host
 };
 
 static_assert(tact::check_application<Camera, Preview, Recorder>());
-}  // namespace lesson_14_outputs
+} // namespace lesson_14_outputs
 
-#endif  // TACT_EXAMPLES_14_OUTPUTS_APPLICATION_HPP
+#endif // TACT_EXAMPLES_14_OUTPUTS_APPLICATION_HPP

@@ -1,13 +1,14 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 排查重复输出。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_30_duplicate::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.limit = 2;
   app.init();
-  app.spin_once();
-  std::cout << "main=" << app.preview.result << " backup=" << app.archive.result << '\n';
-  return app.preview.result == 1 && app.archive.result == 2 ? 0 : 1;
+  app.spin();
+  const bool complete = app.preview.result == 2 * app.limit - 1 &&
+                        app.archive.result == 2 * app.limit;
+  return complete ? 0 : 1;
 }

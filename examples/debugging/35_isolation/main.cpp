@@ -1,17 +1,22 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
+#include <thread>
 
-/// 验证应用实例隔离。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
-  lesson_35_isolation::Application app;
-  app.init();
-  lesson_35_isolation::Application other;
-  other.init();
-  app.spin_once();
-  app.spin_once();
-  other.spin_once();
-  std::cout << "first=" << app.receiver.result << " second=" << other.receiver.result << '\n';
-  return app.receiver.result == 2 && other.receiver.result == 1 ? 0 : 1;
+  lesson_35_isolation::Application first;
+  lesson_35_isolation::Application second;
+  const int rounds = argc == 2 && std::string_view(argv[1]) == "--fast" ? 2 : 10;
+  first.receiver.limit = 2 * rounds;
+  second.receiver.limit = rounds;
+  second.receiver.label = "second=";
+  second.camera.divider = 2;
+  first.init();
+  second.init();
+  std::jthread worker([&] { first.spin(); });
+  second.spin();
+  worker.join();
+  std::cout << "first=" << first.receiver.result << " second=" << second.receiver.result << '\n';
+  return first.receiver.result == 2 * rounds && second.receiver.result == rounds ? 0 : 1;
 }

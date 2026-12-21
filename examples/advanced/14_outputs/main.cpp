@@ -1,13 +1,14 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 显式多路输出。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_14_outputs::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.camera.limit = 2;
   app.init();
-  app.spin_once();
-  std::cout << "preview=" << app.preview.result << " record=" << app.recorder.result << '\n';
-  return app.preview.result == 42 && app.recorder.result == 42 ? 0 : 1;
+  app.spin();
+  return app.preview.result == 41 + app.camera.limit && app.recorder.result == 41 + app.camera.limit
+             ? 0
+             : 1;
 }

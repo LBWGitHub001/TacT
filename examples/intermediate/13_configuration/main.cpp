@@ -1,13 +1,15 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 共享分组配置。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_13_configuration::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.tracker.limit = 2;
   app.init();
-  app.spin_once();
-  std::cout << "exposure=" << app.camera.value << " threshold=" << app.tracker.value << '\n';
-  return app.camera.value == 8 && app.tracker.value == 4 ? 0 : 1;
+  app.spin();
+  return app.camera.value == 8 && app.tracker.value == 4 &&
+                 app.tracker.visible == (app.tracker.limit > 4)
+             ? 0
+             : 1;
 }

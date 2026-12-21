@@ -1,16 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 对照连续两拍的增益，只有初始化值与更新值都符合预期时返回 0。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_22_live_parameters::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.monitor.limit = 2;
   app.init();
-  app.spin_once();
-  const int before = app.monitor.gain;
-  app.spin_once();
-  const int after = app.monitor.gain;
-  std::cout << "before=" << before << " after=" << after << '\n';
-  return before == 3 && after == 7 ? 0 : 1;
+  app.spin();
+  return app.monitor.valid && app.monitor.gain == 6 + app.monitor.limit ? 0 : 1;
 }

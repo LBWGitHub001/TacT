@@ -1,13 +1,13 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 组合自定义插件。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_21_plugin::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.heartbeat.limit = 2;
   app.init();
-  const auto result = app.probe.boots;
-  std::cout << "boots=" << result << '\n';
-  return result == 1 ? 0 : 1;
+  std::cout << "boots=" << app.probe.boots << std::endl;
+  app.spin();
+  return app.probe.boots == 1 && app.heartbeat.ticks == app.heartbeat.limit ? 0 : 1;
 }

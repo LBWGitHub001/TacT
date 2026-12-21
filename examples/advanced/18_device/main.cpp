@@ -1,16 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 接入设备回调。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_18_device::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.receiver.limit = 2;
   app.init();
-  std::jthread sdk([&] { app.camera.on_frame(42); });
   app.spin();
-  sdk.join();
-  const auto result = app.receiver.result;
-  std::cout << "frame=" << result << '\n';
-  return result == 42 ? 0 : 1;
+  return app.receiver.result == 41 + app.receiver.limit ? 0 : 1;
 }

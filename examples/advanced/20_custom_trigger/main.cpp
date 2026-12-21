@@ -1,16 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 自定义触发条件。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_20_custom_trigger::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.capture.limit = 2;
   app.init();
-  app.capture.pulse();
-  app.capture.pulse();
   app.spin();
-  const auto result = app.capture.frames;
-  std::cout << "captures=" << result << '\n';
-  return result == 1 ? 0 : 1;
+  return app.capture.frames == app.capture.limit ? 0 : 1;
 }

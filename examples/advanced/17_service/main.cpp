@@ -1,14 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 请求与回复。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_17_service::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.client.limit = 10;
   app.init();
   app.spin();
-  const auto result = app.client.applied;
-  std::cout << "applied=" << result << '\n';
-  return result == 80 ? 0 : 1;
+  return app.client.valid && app.client.replies == app.client.limit ? 0 : 1;
 }

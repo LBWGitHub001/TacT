@@ -1,14 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 运行第一拍。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_01_hello::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.heartbeat.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.heartbeat.ticks;
-  std::cout << "ticks=" << result << '\n';
-  return result == 1 ? 0 : 1;
+  app.spin();
+  return app.heartbeat.ticks == app.heartbeat.limit ? 0 : 1;
 }

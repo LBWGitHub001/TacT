@@ -1,15 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 复现覆盖和跳帧。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_31_slow_consumer::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.receiver.limit = 2;
   app.init();
-  for (int i = 0; i < 5; ++i) app.camera.spin_once();
-  app.receiver.spin_once();
-  const auto result = app.receiver.result;
-  std::cout << "latest=" << result << '\n';
-  return result == 5 ? 0 : 1;
+  app.spin();
+  return app.receiver.result > app.receiver.reads ? 0 : 1;
 }

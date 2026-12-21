@@ -1,11 +1,11 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 唤醒等待线程并退出。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_34_shutdown::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.watchdog.remaining = 10;
   app.init();
   app.spin();
   const auto result = app.idle.calls;

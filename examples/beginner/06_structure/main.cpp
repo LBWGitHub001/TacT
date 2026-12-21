@@ -1,13 +1,15 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 导出系统结构。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_06_structure::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.receiver.limit = 2;
   app.init();
   const auto json = app.struct_for_view();
-  std::cout << json << '\n';
-  return json.find("RawSample") != std::string::npos ? 0 : 1;
+  std::cout << json << std::endl;
+  if (json.find("RawSample") == std::string::npos) return 1;
+  app.spin();
+  return app.receiver.result == 6 + app.receiver.limit ? 0 : 1;
 }

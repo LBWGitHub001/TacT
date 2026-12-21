@@ -1,6 +1,8 @@
 #ifndef TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP
 #define TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP
 
+#include <iostream>
+
 #include "tact/tact.hpp"
 
 namespace lesson_31_slow_consumer
@@ -8,32 +10,42 @@ namespace lesson_31_slow_consumer
 using Host = tact::Application<>;
 
 /// 产生一个可复现的样本。
-struct Camera : tact::Module<Host, tact::SelfTrigger, tact::OutPort<int, tact::Topic<"RawFrame">>>
+struct Camera : tact::Module<Host, tact::Timer<180>, tact::OutPort<int, "RawFrame">>
 {
   using Module::Module;
   int frame = 0;
 
   void run() override
   {
-    this->Port::send<tact::Topic<"RawFrame">>(frame + 1);
+    send<"RawFrame">(frame + 1);
     ++frame;
   }
 };
 
 /// 只在有数据时更新结果，保留最近一次有效值。
-struct Receiver : tact::Module<Host, tact::SelfTrigger, tact::InPort<int, tact::Topic<"RawFrame">>>
+struct Receiver : tact::Module<Host, tact::Timer<1000>, tact::InPort<int, "RawFrame">>
 {
   using Module::Module;
   int result = -1;
+  int limit = 10;
+  int reads = 0;
+  int previous = 0;
   void run() override
   {
-    if (const auto * input = this->Port::get<tact::Topic<"RawFrame">>()) {
-      result = *input;
+    const auto * input = get<"RawFrame">();
+    if (!input)
+    {
+      this->parent().request_stop();
+      return;
     }
+    result = *input;
+    std::cout << "latest=" << result << " skipped=" << result - previous - 1 << std::endl;
+    previous = result;
+    if (++reads == limit) this->parent().request_stop();
   }
 };
 
-/// 在消费者执行前连续发布五帧。
+/// 采集周期比读取周期短，消费者只看最新帧。
 struct Application : Host
 {
   Camera camera{*this};
@@ -41,6 +53,6 @@ struct Application : Host
 };
 
 static_assert(tact::check_application<Camera, Receiver>());
-}  // namespace lesson_31_slow_consumer
+} // namespace lesson_31_slow_consumer
 
-#endif  // TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP
+#endif // TACT_EXAMPLES_31_SLOW_CONSUMER_APPLICATION_HPP

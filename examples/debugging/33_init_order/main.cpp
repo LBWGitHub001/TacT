@@ -1,20 +1,21 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 诊断未初始化调用。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_33_init_order::Application app;
-
-  bool rejected = false;
-  try {
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.counter.limit = 2;
+  try
+  {
     app.spin_once();
-  } catch (const std::logic_error &) {
-    rejected = true;
+    return 1;
+  }
+  catch (const std::logic_error &)
+  {
+    std::cout << "rejected=1" << std::endl;
   }
   app.init();
-  app.spin_once();
-  std::cout << "rejected=" << rejected << " ticks=" << app.counter.ticks << '\n';
-  return rejected == 1 && app.counter.ticks == 1 ? 0 : 1;
+  app.spin();
+  return app.counter.ticks == app.counter.limit ? 0 : 1;
 }

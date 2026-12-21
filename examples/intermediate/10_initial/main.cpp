@@ -1,14 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 写入初值。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_10_initial::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.aim.limit = 2;
   app.init();
-  app.spin_once();
-  const auto result = app.aim.result;
-  std::cout << "initial=" << result << '\n';
-  return result == 8 ? 0 : 1;
+  app.spin();
+  return app.aim.result == 8 && app.aim.error == app.aim.limit - 1 ? 0 : 1;
 }

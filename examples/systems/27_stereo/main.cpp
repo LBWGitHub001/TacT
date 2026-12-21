@@ -1,18 +1,12 @@
 #include "application.hpp"
 
-#include <iostream>
+#include <string_view>
 
-/// 并行双相机。输出可核对的结果，实验条件不满足时返回非零状态。
-int main()
+int main(int argc, char ** argv)
 {
   lesson_27_stereo::Application app;
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.stereo.limit = 2;
   app.init();
-  std::jthread left([&] { app.left.on_frame(42); });
-  std::jthread right([&] { app.right.on_frame(42); });
-  left.join();
-  right.join();
-  app.spin_once();
-  const auto result = app.stereo.paired;
-  std::cout << "paired=" << result << '\n';
-  return result == 42 ? 0 : 1;
+  app.spin();
+  return app.stereo.valid && app.stereo.pairs == app.stereo.limit ? 0 : 1;
 }
