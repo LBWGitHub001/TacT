@@ -4,6 +4,8 @@
 
 ### Added
 
+- 统一诊断编号 `TACT-E1001`–`TACT-E6001`、`TACT-W1001`–`TACT-W2010`；`tact/tools/doctor.py` 可列出并解释编号。
+- 可选运行统计 `TACT_RUNTIME_STATS`：按不同发布版本计数消费与跳过。
 - 公共版本查询：`tact/version.hpp` 中的 `tact::version::major` / `minor` / `patch` / `string` 与 `at_least`。
 - 字面量 Topic 端口：`InPort<T, "Name">`、`OutPort`、`RequestPort`、`ResponsePort`。
 - 输入触发别名 `Listen<"Name">`，信号别名 `Signal`。
