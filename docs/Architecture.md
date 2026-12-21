@@ -12,7 +12,7 @@ TACT：**Topics Are Compile-time Types.** 命名空间 `tact`。
 
 在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。
 
-System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。
+System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
 
 ## 组件
 

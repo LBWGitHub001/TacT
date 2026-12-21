@@ -46,36 +46,24 @@ struct Stereo : tact::Module<Host, tact::Signal, tact::InPort<int, "LeftFrame">,
   }
 };
 
-struct StereoSource : tact::Module<Host, tact::Timer<1000>>
+struct StereoSource : tact::Module<Host, tact::Timer<1000>,
+                                   tact::Depends<LeftCamera, RightCamera, Stereo>>
 {
-  StereoSource(Host & host, LeftCamera & left, RightCamera & right, Stereo & stereo)
-      : Module(host), left(left), right(right), stereo(stereo)
-  {
-  }
-
-  LeftCamera & left;
-  RightCamera & right;
-  Stereo & stereo;
+  using Module::Module;
   int frame = 42;
   void run() override
   {
-    std::jthread a([this] { left.on_frame(frame); });
-    std::jthread b([this] { right.on_frame(frame); });
+    std::jthread a([this] { getComponent<LeftCamera>().on_frame(frame); });
+    std::jthread b([this] { getComponent<RightCamera>().on_frame(frame); });
     a.join();
     b.join();
-    stereo.notify();
+    getComponent<Stereo>().notify();
     ++frame;
   }
 };
 
 /// 让两个设备并发发布帧号，配对后再处理。
-struct Application : tact::System<LeftCamera, RightCamera, Stereo, StereoSource>
-{
-  LeftCamera left{*this};
-  RightCamera right{*this};
-  Stereo stereo{*this};
-  StereoSource driver{*this, left, right, stereo};
-};
+using Application = tact::System<LeftCamera, RightCamera, Stereo, StereoSource>;
 
 } // namespace lesson_27_stereo
 

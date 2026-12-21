@@ -36,11 +36,7 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawSample">,
 };
 
 /// 用编译期检查定位同一 Topic 两端的类型冲突。
-struct Application : tact::System<Source, Receiver>
-{
-  Source source{*this};
-  Receiver receiver{*this};
-};
+using Application = tact::System<Source, Receiver>;
 
 } // namespace lesson_29_payload
 

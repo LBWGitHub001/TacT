@@ -632,13 +632,13 @@ const sections = [
   ],
   [
     "components.html#system",
-    "System 统一检查",
-    "tact::System<Camera, Fusion, Imu> System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。"
+    "System 自动装配与统一检查",
+    "componentArgs ManualSystem tact::System<Camera, Fusion, Imu> System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。"
   ],
   [
     "Tutorial01.html",
     "01 运行第一拍",
-    "Host 是组件共享的父类型。应用根继承 tact::System<Heartbeat> ，自动检查声明。成员 heartbeat{*this} 创建并登记实际实例。 预计 5 分钟 · 准备工作 CMake 3.16+、C++20 和线程库 相关参考 沿着数据读代码 找到 Heartbeat 的 ticks，确认构造后的初值为 0。 执行 init 和 spin，观察每次 Timer 唤醒时 Heartbeat::run 如何更新计数。 完整示例代码 main 调用一次 app.spin() 后等待。Heartbeat 在线程中每秒醒来一次，第 10 拍调用 request_stop()，框架回收线程后 spin() 返回。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 ticks=1 ticks=2 … ticks=9 ticks=10 动手实验 把定时周期改成 500 毫秒，比较完成 10 拍的用时。 排错提示 只调用 init 会得到 0。初始化负责准备资源，业务计算要等到调度时才开始。"
+    "Host 是组件共享的父类型。 using Application = tact::System<Heartbeat> 声明整个应用。创建 app 时，框架自动构造 Heartbeat。入口通过 app.getComponent<Heartbeat>() 取得同一个实例。 预计 5 分钟 · 准备工作 CMake 3.16+、C++20 和线程库 相关参考 沿着数据读代码 找到 Heartbeat 的 ticks，确认构造后的初值为 0。 执行 init 和 spin，观察每次 Timer 唤醒时 Heartbeat::run 如何更新计数。 完整示例代码 main 调用一次 app.spin() 后等待。Heartbeat 在线程中每秒醒来一次，第 10 拍调用 request_stop()，框架回收线程后 spin() 返回。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_01_hello ./build/examples/lesson_01_hello 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 ticks=1 ticks=2 … ticks=9 ticks=10 动手实验 把定时周期改成 500 毫秒，比较完成 10 拍的用时。 排错提示 只调用 init 会得到 0。初始化负责准备资源，业务计算要等到调度时才开始。"
   ],
   [
     "Tutorial02.html",
@@ -678,12 +678,12 @@ const sections = [
   [
     "Tutorial09.html",
     "09 跨模块共享姿态",
-    "预计 10 分钟 · 准备工作 05 串联三级管线 相关参考 沿着数据读代码 在 Imu 和 Aim 中绑定 GimbalYaw。将读者声明为 GlobalRead，限制其修改权限。 按顺序写入时间键 1、偏航值 15，再通过 latest 查询。对照第 8 课查看全局槽位置。 完整示例代码 Imu 写入 GlobalBus 后发送 PoseReady。Aim 被唤醒后用 latest 读取最新姿态，通知只负责唤醒。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_09_global_bus ./build/examples/lesson_09_global_bus 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 yaw=15 yaw=16 … yaw=23 yaw=24 动手实验 交换两个成员的声明顺序，确认 Aim 仍会等到 PoseReady 才读取姿态。 排错提示 创建总线不会自动产生样本。首次写入前 latest 可能返回空指针。"
+    "预计 10 分钟 · 准备工作 05 串联三级管线 相关参考 沿着数据读代码 在 Imu 和 Aim 中绑定 GimbalYaw。将读者声明为 GlobalRead，限制其修改权限。 按顺序写入时间键 1、偏航值 15，再通过 latest 查询。对照第 8 课查看全局槽位置。 完整示例代码 Imu 写入 GlobalBus 后发送 PoseReady。Aim 被唤醒后用 latest 读取最新姿态，通知只负责唤醒。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_09_global_bus ./build/examples/lesson_09_global_bus 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 yaw=15 yaw=16 … yaw=23 yaw=24 动手实验 交换 System 中两个类型的顺序，确认 Aim 仍会等到 PoseReady 才读取姿态。 排错提示 创建总线不会自动产生样本。首次写入前 latest 可能返回空指针。"
   ],
   [
     "Tutorial10.html",
     "10 写入初值",
-    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 相关参考 沿着数据读代码 检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。 查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。 完整示例代码 Home 只在 init 时写入 8。Aim 每秒更新一次目标角度，观察偏差从 0 增至 9。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_10_initial ./build/examples/lesson_10_initial 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 initial=8 error=0 initial=8 error=1 … initial=8 error=8 initial=8 error=9 动手实验 删去 Home 成员，检查缺失分支和结构图。 排错提示 初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。"
+    "预计 10 分钟 · 准备工作 09 跨模块共享姿态 相关参考 沿着数据读代码 检查 Home::init 如何调用 init_memory，在时间键 0 写入偏航值 8。 查看结构图上的橙色 WRITE 箭头。应用进入第一拍时，Aim 已能读取初始姿态。 完整示例代码 Home 只在 init 时写入 8。Aim 每秒更新一次目标角度，观察偏差从 0 增至 9。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_10_initial ./build/examples/lesson_10_initial 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 initial=8 error=0 initial=8 error=1 … initial=8 error=8 initial=8 error=9 动手实验 从 System 的类型列表删去 Home，检查缺失分支和结构图。 排错提示 初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。"
   ],
   [
     "Tutorial11.html",
@@ -693,7 +693,7 @@ const sections = [
   [
     "Tutorial12.html",
     "12 读取 YAML 参数",
-    "预计 10 分钟 · 准备工作 10 写入初值 · yaml-cpp 相关参考 沿着数据读代码 找到带换行的 YAML 字符串和 Parameter 成员，确认它先于 Gain 注册。 在 init 中调用 initParam(params)，在 run 中用 params.get<int>(\"gain\") 读出增益。 完整示例代码 Gain 每秒从参数表读取增益。输入从 1 增至 10，放大后的结果从 3 增至 30。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_12_parameter ./build/examples/lesson_12_parameter 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 gain=3 scaled=3 gain=3 scaled=6 … gain=3 scaled=27 gain=3 scaled=30 动手实验 将 gain 改成小数，检查读取类型是否仍然匹配。 排错提示 没有换行的字符串会被当作文件路径。找不到目标时检查 TACT_WITH_YAML。"
+    "预计 10 分钟 · 准备工作 10 写入初值 · yaml-cpp 相关参考 沿着数据读代码 找到 componentArgs 传入的 YAML 字符串。System 将宿主和配置一并传给 Parameter 的构造函数，再创建 Gain。 在 init 中调用 initParam(params)，在 run 中用 params.get<int>(\"gain\") 读出增益。 完整示例代码 Gain 每秒从参数表读取增益。输入从 1 增至 10，放大后的结果从 3 增至 30。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON -DTACT_WITH_YAML=ON cmake --build build --target lesson_12_parameter ./build/examples/lesson_12_parameter 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 gain=3 scaled=3 gain=3 scaled=6 … gain=3 scaled=27 gain=3 scaled=30 动手实验 将 gain 改成小数，检查读取类型是否仍然匹配。 排错提示 没有换行的字符串会被当作文件路径。找不到目标时检查 TACT_WITH_YAML。"
   ],
   [
     "Tutorial13.html",
@@ -753,7 +753,7 @@ const sections = [
   [
     "Tutorial24.html",
     "24 同步图像与姿态",
-    "预计 20 分钟 · 准备工作 11 按时间戳查历史 相关参考 沿着数据读代码 每轮先运行 Imu，首轮写入时间键 10 和 20，下一轮两个键均增加 20。 首轮回放时间键 10 和 11。第一帧取到 12，第二帧没有精确匹配，计数增加一次。 System<Camera, Fusion, Imu> 包含全部三个直接组件。Imu 没有端口，仍由系统核对。只从列表里删去 Imu，保留 driver 成员，观察 init 如何拦截漏报的驱动。 完整示例代码 Imu 每 500 毫秒调用一次相机回调。Fusion 由 RawFrame 唤醒，按帧号检索姿态，每两帧报告一次匹配值和累计缺失次数。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_24_fusion ./build/examples/lesson_24_fusion 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 yaw=12 misses=1 yaw=32 misses=2 … yaw=172 misses=9 yaw=192 misses=10 动手实验 将第二帧改为 20，验证两帧均能对齐。 排错提示 若未命中后仍沿用上一帧角度，会把陈旧数据误当成同步结果。"
+    "预计 20 分钟 · 准备工作 11 按时间戳查历史 相关参考 沿着数据读代码 每轮先运行 Imu，首轮写入时间键 10 和 20，下一轮两个键均增加 20。 首轮回放时间键 10 和 11。第一帧取到 12，第二帧没有精确匹配，计数增加一次。 System<Camera, Fusion, Imu> 包含全部三个直接组件。Imu 用 Depends<Camera> 声明依赖，调用 getComponent<Camera>() 取得相机。把 Imu 移到类型列表首位，Camera 仍会先构造。删掉 Depends 声明并保留调用，观察编译器提示。 完整示例代码 Imu 每 500 毫秒调用一次相机回调。Fusion 由 RawFrame 唤醒，按帧号检索姿态，每两帧报告一次匹配值和累计缺失次数。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_24_fusion ./build/examples/lesson_24_fusion 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 yaw=12 misses=1 yaw=32 misses=2 … yaw=172 misses=9 yaw=192 misses=10 动手实验 将第二帧改为 20，验证两帧均能对齐。 排错提示 若未命中后仍沿用上一帧角度，会把陈旧数据误当成同步结果。"
   ],
   [
     "Tutorial25.html",
@@ -808,7 +808,7 @@ const sections = [
   [
     "Tutorial35.html",
     "35 验证应用实例隔离",
-    "预计 10 分钟 · 准备工作 31 复现覆盖和跳帧 相关参考 沿着数据读代码 构造两个同类型应用，分别执行 init。每轮第一个应用跑两拍，第二个只跑一拍。 观察同名 RawFrame 在两个实例中最终分别为 20 和 10。用 CTest 复跑这一断言。 完整示例代码 两个实例并行执行 spin()，各自管理工作线程。相机都每 500 毫秒醒来，第二个实例每两拍才发一帧。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_35_isolation ./build/examples/lesson_35_isolation 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 first=1 second=1 … second=10 first=20 second=10 动手实验 将第二个实例的 divider 改为 1，观察它提前退出后第一个实例是否继续运行。 排错提示 如果计数串扰，检查全局可变对象和静态局部变量。装配状态应由每个实例持有。"
+    "预计 10 分钟 · 准备工作 31 复现覆盖和跳帧 相关参考 沿着数据读代码 派生 App 的 configure 使用 getComponent 分别设置两个实例。两个相机均每 500 毫秒唤醒，第二个相机每两拍才发送一次。 观察同名 RawFrame 在两个实例中最终分别为 20 和 10。用 CTest 复跑这一断言。 完整示例代码 两个实例并行执行 spin()，各自管理工作线程。相机都每 500 毫秒醒来，第二个实例每两拍才发一帧。 运行入口 · main.cpp 组件定义 · application.hpp 构建与验收 在仓库根目录运行。已配置同一构建目录时，可跳过第一行。 cmake -S . -B build -DTACT_BUILD_EXAMPLES=ON cmake --build build --target lesson_35_isolation ./build/examples/lesson_35_isolation 默认运行约 10 秒，以下为输出节选。加 --fast 可减少运行拍数。 first=1 second=1 … second=10 first=20 second=10 动手实验 将第二个实例的 divider 改为 1，观察它提前退出后第一个实例是否继续运行。 排错提示 如果计数串扰，检查全局可变对象和静态局部变量。装配状态应由每个实例持有。"
   ],
   [
     "Tutorial36.html",

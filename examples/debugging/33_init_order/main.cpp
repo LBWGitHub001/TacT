@@ -5,7 +5,8 @@
 int main(int argc, char ** argv)
 {
   lesson_33_init_order::Application app;
-  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.counter.limit = 2;
+  auto & counter = app.getComponent<lesson_33_init_order::Counter>();
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") counter.limit = 2;
   try
   {
     app.spin_once();
@@ -17,5 +18,5 @@ int main(int argc, char ** argv)
   }
   app.init();
   app.spin();
-  return app.counter.ticks == app.counter.limit ? 0 : 1;
+  return counter.ticks == counter.limit ? 0 : 1;
 }

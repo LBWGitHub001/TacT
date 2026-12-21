@@ -77,16 +77,17 @@
 <span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_36_run_budget::Application app;
+  <span class="hljs-keyword">auto</span> &amp; detector = app.getComponent&lt;lesson_36_run_budget::Detector&gt;();
   app.diagnostics.run_budget = std::chrono::milliseconds(40);
   <span class="hljs-keyword">for</span> (<span class="hljs-keyword">int</span> i = 1; i &lt; argc; ++i) {
     <span class="hljs-keyword">const</span> std::string_view arg(argv[i]);
-    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) app.detector.limit = 4;
-    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--slow&quot;</span>) app.detector.slow = <span class="hljs-keyword">true</span>;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--fast&quot;</span>) detector.limit = 4;
+    <span class="hljs-keyword">if</span> (arg == <span class="hljs-string">&quot;--slow&quot;</span>) detector.slow = <span class="hljs-keyword">true</span>;
   }
   app.init();
   app.spin();
-  std::cout &lt;&lt; <span class="hljs-string">&quot;processed=&quot;</span> &lt;&lt; app.detector.processed &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
-  <span class="hljs-keyword">return</span> app.detector.processed == app.detector.limit ? 0 : 1;
+  std::cout &lt;&lt; <span class="hljs-string">&quot;processed=&quot;</span> &lt;&lt; detector.processed &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+  <span class="hljs-keyword">return</span> detector.processed == detector.limit ? 0 : 1;
 }
 </code></pre>
           <h3>组件与装配 · <code>application.hpp</code></h3>
@@ -123,11 +124,7 @@
   }
 };
 
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Detector&gt;
-{
-  Camera camera{*<span class="hljs-keyword">this</span>};
-  Detector detector{*<span class="hljs-keyword">this</span>};
-};
+<span class="hljs-keyword">using</span> Application = tact::System&lt;Camera, Detector&gt;;
 }  <span class="hljs-comment">// namespace lesson_36_run_budget</span>
 </code></pre>
           <h2 id="run">构建与验收</h2>

@@ -33,22 +33,16 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawFrame">,
   }
 };
 
-struct SimulatedSdk : tact::Module<Host, tact::Timer<1000>>
+struct SimulatedSdk : tact::Module<Host, tact::Timer<1000>,
+                                   tact::Depends<Camera>>
 {
-  SimulatedSdk(Host & host, Camera & camera) : Module(host), camera(camera) {}
-
-  Camera & camera;
+  using Module::Module;
   int frame = 42;
-  void run() override { camera.on_frame(frame++); }
+  void run() override { getComponent<Camera>().on_frame(frame++); }
 };
 
 /// 由外部线程向等待输入的模块连续交付帧号。
-struct Application : tact::System<Camera, Receiver, SimulatedSdk>
-{
-  Camera camera{*this};
-  Receiver receiver{*this};
-  SimulatedSdk driver{*this, camera};
-};
+using Application = tact::System<Camera, Receiver, SimulatedSdk>;
 
 } // namespace lesson_18_device
 

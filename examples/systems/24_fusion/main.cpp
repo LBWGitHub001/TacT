@@ -5,8 +5,9 @@
 int main(int argc, char ** argv)
 {
   lesson_24_fusion::Application app;
-  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.fusion.limit = 2;
+  auto & fusion = app.getComponent<lesson_24_fusion::Fusion>();
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") fusion.limit = 2;
   app.init();
   app.spin();
-  return app.fusion.valid && app.fusion.misses == app.fusion.limit ? 0 : 1;
+  return fusion.valid && fusion.misses == fusion.limit ? 0 : 1;
 }

@@ -77,7 +77,7 @@
             />
           </a>
           <ol>
-            <li>构造两个同类型应用，分别执行 init。每轮第一个应用跑两拍，第二个只跑一拍。</li>
+            <li>派生 App 的 configure 使用 getComponent 分别设置两个实例。两个相机均每 500 毫秒唤醒，第二个相机每两拍才发送一次。</li>
             <li>观察同名 RawFrame 在两个实例中最终分别为 20 和 10。用 CTest 复跑这一断言。</li>
           </ol>
           <h2 id="example-code">完整示例代码</h2>
@@ -93,17 +93,17 @@
   lesson_35_isolation::Application first;
   lesson_35_isolation::Application second;
   <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> rounds = argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span> ? 2 : 10;
-  first.receiver.limit = 2 * rounds;
-  second.receiver.limit = rounds;
-  second.receiver.label = <span class="hljs-string">&quot;second=&quot;</span>;
-  second.camera.divider = 2;
+  first.configure(2 * rounds, 1, <span class="hljs-string">&quot;first=&quot;</span>);
+  second.configure(rounds, 2, <span class="hljs-string">&quot;second=&quot;</span>);
   first.init();
   second.init();
   std::jthread worker([&amp;] { first.spin(); });
   second.spin();
   worker.join();
-  std::cout &lt;&lt; <span class="hljs-string">&quot;first=&quot;</span> &lt;&lt; first.receiver.result &lt;&lt; <span class="hljs-string">&quot; second=&quot;</span> &lt;&lt; second.receiver.result &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
-  <span class="hljs-keyword">return</span> first.receiver.result == 2 * rounds &amp;&amp; second.receiver.result == rounds ? 0 : 1;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> a = first.getComponent&lt;lesson_35_isolation::Receiver&gt;().result;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> b = second.getComponent&lt;lesson_35_isolation::Receiver&gt;().result;
+  std::cout &lt;&lt; <span class="hljs-string">&quot;first=&quot;</span> &lt;&lt; a &lt;&lt; <span class="hljs-string">&quot; second=&quot;</span> &lt;&lt; b &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+  <span class="hljs-keyword">return</span> a == 2 * rounds &amp;&amp; b == rounds ? 0 : 1;
 }
 </code></pre>
           <h3>组件定义 · <code>application.hpp</code></h3>
@@ -156,8 +156,13 @@
 <span class="hljs-comment">/// 用相同 Topic 的两个装配实例验证独立接线和状态。</span>
 <span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Receiver&gt;
 {
-  Camera camera{*<span class="hljs-keyword">this</span>};
-  Receiver receiver{*<span class="hljs-keyword">this</span>};
+  <span class="hljs-keyword">void</span> configure(<span class="hljs-keyword">int</span> frames, <span class="hljs-keyword">int</span> divider, std::string label)
+  {
+    getComponent&lt;Camera&gt;().divider = divider;
+    <span class="hljs-keyword">auto</span> &amp; receiver = getComponent&lt;Receiver&gt;();
+    receiver.limit = frames;
+    receiver.label = label;
+  }
 };
 
 } <span class="hljs-comment">// namespace lesson_35_isolation</span>

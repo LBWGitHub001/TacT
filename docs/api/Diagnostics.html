@@ -149,7 +149,8 @@ app.spin();</code></pre>
 </tbody>
 </table></div>
 <p>编译期只分析声明中确实可见的事实。C++20 不能通用地枚举任意类的普通成员，也不能用模板推断任意函数体是否阻塞。设计上应让装配、检查和结构图共用同一份组件描述，按实例区分同类型组件。保留手工成员装配时，在启动阶段对照实际组件树，漏检的部分必须标为“未验证”。</p>
-<p>System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。旧接口 check_application 只检查传入的组件列表。</p>
+<p>System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。旧接口 check_application 只检查传入的组件列表。</p>
+<p>System 对缺失依赖、重复类型、循环依赖和未声明的 getComponent 访问给出编译期提示。构造参数不匹配时查 TACT-E3009。Depends 决定装配次序，Listen 决定模块何时运行。反馈消息可以有首帧，直接组件依赖必须无环。</p>
 <h2 id="如何读一条诊断">如何读一条诊断</h2>
 <p>编号格式为 <code>TACT-E1005</code> 或 <code>TACT-W2004</code>。E 表示确定的契约错误，W 表示风险或偏离预期的观测。阶段和严重程度分别记录。编号一经发布不改变含义，废弃后不复用。</p>
 <p>例如 <a href="Tutorial29.html">第 29 课</a> 的两端声明使用了不同载荷类型。期望诊断如下。</p>
@@ -339,7 +340,7 @@ app.spin();</code></pre>
 <td>使用 <code>void init() override</code>，不强制无初始化需求的组件实现它</td>
 </tr>
 <tr>
-<td id="TACT-E3009"><a href="#TACT-E3009">TACT-E3009</a> <small>规划中</small></td>
+<td id="TACT-E3009"><a href="#TACT-E3009">TACT-E3009</a></td>
 <td>装配参数无法构造组件</td>
 <td>检查父类型、引用和额外构造参数</td>
 </tr>

@@ -76,44 +76,29 @@ struct Receiver : tact::Module<Host, tact::Listen<"SelectedCommand">,
 struct ModeSource
     : tact::Module<Host, tact::Timer<500>, tact::OutPort<int, "RawFrame">,
                    tact::OutPort<tact::FanoutControl, "FrameRouteMask">,
-                   tact::OutPort<tact::SelectorControl, "CommandSelection">>
+                   tact::OutPort<tact::SelectorControl, "CommandSelection">,
+                   tact::Depends<Split, Aim, Buff, Select>>
 {
-  ModeSource(Host & host, Split & split, Aim & aim, Buff & buff, Select & select)
-      : Module(host), split(split), aim(aim), buff(buff), select(select)
-  {
-  }
-
-  Split & split;
-  Aim & aim;
-  Buff & buff;
-  Select & select;
+  using Module::Module;
   int tick = 0;
   void run() override
   {
     const std::size_t index = tick % 2;
     send<"RawFrame">(tick + 1);
     send<"FrameRouteMask">(tact::FanoutControl{1u << index});
-    split.run();
+    getComponent<Split>().run();
     if (index == 0)
-      aim.run();
+      getComponent<Aim>().run();
     else
-      buff.run();
+      getComponent<Buff>().run();
     send<"CommandSelection">(tact::SelectorControl{index});
-    select.run();
+    getComponent<Select>().run();
     ++tick;
   }
 };
 
 /// 同步切换帧分发掩码与指令选择索引。
-struct Application : tact::System<Split, Aim, Buff, Select, Receiver, ModeSource>
-{
-  Split split{*this};
-  Aim aim{*this};
-  Buff buff{*this};
-  Select select{*this};
-  Receiver receiver{*this};
-  ModeSource driver{*this, split, aim, buff, select};
-};
+using Application = tact::System<Split, Aim, Buff, Select, Receiver, ModeSource>;
 
 } // namespace lesson_26_mode_switch
 

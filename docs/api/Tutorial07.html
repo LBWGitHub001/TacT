@@ -90,10 +90,11 @@
 <span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_07_process::Application app;
-  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.detector.limit = 2;
+  <span class="hljs-keyword">auto</span> &amp; detector = app.getComponent&lt;lesson_07_process::Detector&gt;();
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) detector.limit = 2;
   app.init();
   app.spin();
-  <span class="hljs-keyword">return</span> app.detector.error == 6 + app.detector.limit ? 0 : 1;
+  <span class="hljs-keyword">return</span> detector.error == 6 + detector.limit ? 0 : 1;
 }
 </code></pre>
           <h3>组件定义 · <code>application.hpp</code></h3>
@@ -135,10 +136,7 @@
 };
 
 <span class="hljs-comment">/// 由 Module 同步调用 Process。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Detector&gt;
-{
-  Detector detector{*<span class="hljs-keyword">this</span>};
-};
+<span class="hljs-keyword">using</span> Application = tact::System&lt;Detector&gt;;
 
 } <span class="hljs-comment">// namespace lesson_07_process</span>
 

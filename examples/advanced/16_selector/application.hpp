@@ -43,11 +43,10 @@ struct Receiver : tact::Module<Host, tact::Listen<"SelectedFrame">,
 struct ModeSource
     : tact::Module<Host, tact::Timer<500>, tact::OutPort<int, "MainFrame">,
                    tact::OutPort<int, "BackupFrame">,
-                   tact::OutPort<tact::SelectorControl, "FrameSelection">>
+                   tact::OutPort<tact::SelectorControl, "FrameSelection">,
+                   tact::Depends<Select>>
 {
-  ModeSource(Host & host, Select & select) : Module(host), select(select) {}
-
-  Select & select;
+  using Module::Module;
   int tick = 0;
   void run() override
   {
@@ -55,18 +54,13 @@ struct ModeSource
     send<"MainFrame">(10 + tick / 2);
     send<"BackupFrame">(20 + tick / 2);
     send<"FrameSelection">(tact::SelectorControl{index});
-    select.run();
+    getComponent<Select>().run();
     ++tick;
   }
 };
 
 /// 在主备输入之间切换。
-struct Application : tact::System<Select, Receiver, ModeSource>
-{
-  Select select{*this};
-  Receiver receiver{*this};
-  ModeSource driver{*this, select};
-};
+using Application = tact::System<Select, Receiver, ModeSource>;
 
 } // namespace lesson_16_selector
 

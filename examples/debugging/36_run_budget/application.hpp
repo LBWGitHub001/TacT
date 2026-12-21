@@ -31,9 +31,5 @@ struct Detector : tact::Module<Host, tact::Listen<"Frame">, tact::InPort<int, "F
   }
 };
 
-struct Application : tact::System<Camera, Detector>
-{
-  Camera camera{*this};
-  Detector detector{*this};
-};
+using Application = tact::System<Camera, Detector>;
 }  // namespace lesson_36_run_budget

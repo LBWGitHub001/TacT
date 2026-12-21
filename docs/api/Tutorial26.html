@@ -90,10 +90,11 @@
 <span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_26_mode_switch::Application app;
-  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.receiver.limit = 2;
+  <span class="hljs-keyword">auto</span> &amp; receiver = app.getComponent&lt;lesson_26_mode_switch::Receiver&gt;();
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) receiver.limit = 2;
   app.init();
   app.spin();
-  <span class="hljs-keyword">return</span> app.receiver.valid &amp;&amp; app.receiver.received == 2 * app.receiver.limit ? 0 : 1;
+  <span class="hljs-keyword">return</span> receiver.valid &amp;&amp; receiver.received == 2 * receiver.limit ? 0 : 1;
 }
 </code></pre>
           <h3>组件定义 · <code>application.hpp</code></h3>
@@ -175,44 +176,29 @@
 <span class="hljs-keyword">struct</span> ModeSource
     : tact::Module&lt;Host, tact::Timer&lt;500&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
                    tact::OutPort&lt;tact::FanoutControl, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;,
-                   tact::OutPort&lt;tact::SelectorControl, <span class="hljs-string">&quot;CommandSelection&quot;</span>&gt;&gt;
+                   tact::OutPort&lt;tact::SelectorControl, <span class="hljs-string">&quot;CommandSelection&quot;</span>&gt;,
+                   tact::Depends&lt;Split, Aim, Buff, Select&gt;&gt;
 {
-  ModeSource(Host &amp; host, Split &amp; split, Aim &amp; aim, Buff &amp; buff, Select &amp; select)
-      : Module(host), split(split), aim(aim), buff(buff), select(select)
-  {
-  }
-
-  Split &amp; split;
-  Aim &amp; aim;
-  Buff &amp; buff;
-  Select &amp; select;
+  <span class="hljs-keyword">using</span> Module::Module;
   <span class="hljs-keyword">int</span> tick = 0;
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
     <span class="hljs-keyword">const</span> std::size_t index = tick % 2;
     send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(tick + 1);
     send&lt;<span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;(tact::FanoutControl{1u &lt;&lt; index});
-    split.run();
+    getComponent&lt;Split&gt;().run();
     <span class="hljs-keyword">if</span> (index == 0)
-      aim.run();
+      getComponent&lt;Aim&gt;().run();
     <span class="hljs-keyword">else</span>
-      buff.run();
+      getComponent&lt;Buff&gt;().run();
     send&lt;<span class="hljs-string">&quot;CommandSelection&quot;</span>&gt;(tact::SelectorControl{index});
-    select.run();
+    getComponent&lt;Select&gt;().run();
     ++tick;
   }
 };
 
 <span class="hljs-comment">/// 同步切换帧分发掩码与指令选择索引。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Split, Aim, Buff, Select, Receiver, ModeSource&gt;
-{
-  Split split{*<span class="hljs-keyword">this</span>};
-  Aim aim{*<span class="hljs-keyword">this</span>};
-  Buff buff{*<span class="hljs-keyword">this</span>};
-  Select select{*<span class="hljs-keyword">this</span>};
-  Receiver receiver{*<span class="hljs-keyword">this</span>};
-  ModeSource driver{*<span class="hljs-keyword">this</span>, split, aim, buff, select};
-};
+<span class="hljs-keyword">using</span> Application = tact::System&lt;Split, Aim, Buff, Select, Receiver, ModeSource&gt;;
 
 } <span class="hljs-comment">// namespace lesson_26_mode_switch</span>
 

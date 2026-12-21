@@ -36,11 +36,7 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawSample">,
 };
 
 /// 在运行前检查连接和 Topic。
-struct Application : tact::System<Source, Receiver>
-{
-  Source source{*this};
-  Receiver receiver{*this};
-};
+using Application = tact::System<Source, Receiver>;
 
 } // namespace lesson_06_structure
 

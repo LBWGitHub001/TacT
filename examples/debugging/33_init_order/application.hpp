@@ -24,10 +24,7 @@ struct Counter : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 先触发生命周期异常，再按正确顺序启动。
-struct Application : tact::System<Counter>
-{
-  Counter counter{*this};
-};
+using Application = tact::System<Counter>;
 
 } // namespace lesson_33_init_order
 

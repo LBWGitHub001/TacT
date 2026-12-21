@@ -4,6 +4,8 @@
 
 ### Added
 
+- System 自动持有并构造组件，支持直接类型别名和派生 App。新增 `Depends<T...>`、`getComponent<T>()` 与 `componentArgs<T>(...)`。需要手写直接成员的应用改用 `ManualSystem`。
+
 - 新增 `tact::System<...>`，统一组件契约检查与实际装配核对。37 节教程和两份故障示例改由 System 自动触发检查。
 
 - `Application::init()` 在实际组件树上检查未收到首帧的 Listen 等待环。可用 `initial_event` 声明初始化发送，启动时复核。

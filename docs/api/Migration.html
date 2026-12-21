@@ -78,9 +78,15 @@
 
 ## System 统一检查
 
-保留组件定义中的 `using Host = tact::Application&lt;&gt;;`。把应用根从 `struct Application : Host` 迁移到 `struct Application : tact::System&lt;Camera, Fusion, Imu&gt;`，保留成员构造和依赖注入，删除文件末尾的手写断言。
+保留组件定义中的 `using Host = tact::Application&lt;&gt;;`。用 `using Application = tact::System&lt;Camera, Fusion, Imu&gt;;` 代替原来的装配类，删除重复的直接组件成员和手写断言。将 `app.fusion` 改成 `app.getComponent&lt;Fusion&gt;()`。
 
-System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。
+需要保留旧的手写成员、特殊构造顺序或多个同类型实例时，将旧基类名从 `System` 改为 `ManualSystem`，继续手动传入依赖。自动模式下重复声明成员会造成重复接线或多余实例。
+
+模块直接调用另一组件时，在 Module 模板参数中加入 `tact::Depends&lt;Camera&gt;`，保留 `using Module::Module;`，在 init 或 run 内调用 `getComponent&lt;Camera&gt;().on_frame(time)`。组件构造期间依赖尚未绑定。跨线程访问仍需自行同步，数据流优先使用端口。
+
+额外构造参数按类型指定。例如 `App app(tact::componentArgs&lt;Driver&gt;(42));` 自动调用 Driver(host, 42)。派生应用可在构造函数中向 System 转发这些参数。见第 12、22 和 35 课。
+
+System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。
 
 旧版 Application 和 check_application 继续可用。只有实例化完整的 System 类型才会触发检查，单独写一个未使用的类型别名不会强制实例化。
 

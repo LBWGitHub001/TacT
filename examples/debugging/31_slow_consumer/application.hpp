@@ -47,11 +47,7 @@ struct Receiver : tact::Module<Host, tact::Timer<1000>, tact::InPort<int, "RawFr
 };
 
 /// 采集周期比读取周期短，消费者只看最新帧。
-struct Application : tact::System<Camera, Receiver>
-{
-  Camera camera{*this};
-  Receiver receiver{*this};
-};
+using Application = tact::System<Camera, Receiver>;
 
 } // namespace lesson_31_slow_consumer
 

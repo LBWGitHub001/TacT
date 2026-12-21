@@ -5,8 +5,9 @@
 int main(int argc, char ** argv)
 {
   lesson_12_parameter::Application app;
-  if (argc == 2 && std::string_view(argv[1]) == "--fast") app.gain.limit = 2;
+  auto & gain = app.getComponent<lesson_12_parameter::Gain>();
+  if (argc == 2 && std::string_view(argv[1]) == "--fast") gain.limit = 2;
   app.init();
   app.spin();
-  return app.gain.scaled == 3 * app.gain.limit ? 0 : 1;
+  return gain.scaled == 3 * gain.limit ? 0 : 1;
 }

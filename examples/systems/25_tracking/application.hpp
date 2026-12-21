@@ -78,28 +78,21 @@ struct Tracker : tact::Module<Host, tact::Listen<"TargetVisible">,
   }
 };
 
-struct Replay : tact::Module<Host, tact::Timer<333>>
+struct Replay : tact::Module<Host, tact::Timer<333>,
+                             tact::Depends<Camera>>
 {
-  Replay(Host & host, Camera & camera) : Module(host), camera(camera) {}
-
-  Camera & camera;
+  using Module::Module;
   int tick = 0;
   void run() override
   {
     const int score = tick % 3 == 0 ? 60 - 2 * (tick / 3) : (tick % 3 == 1 ? 70 : 0);
-    camera.on_frame(score);
+    getComponent<Camera>().on_frame(score);
     ++tick;
   }
 };
 
 /// 用局部状态记录连续命中，模拟丢失后的复位。
-struct Application : tact::System<Camera, Detector, Tracker, Replay>
-{
-  Camera camera{*this};
-  Detector detector{*this};
-  Tracker tracker{*this};
-  Replay driver{*this, camera};
-};
+using Application = tact::System<Camera, Detector, Tracker, Replay>;
 
 } // namespace lesson_25_tracking
 

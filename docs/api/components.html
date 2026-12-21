@@ -205,7 +205,7 @@
               、不 join
             </li>
             <li>
-              各 Module / Initial / Router / Device 构造都收
+              System 为各 Module / Initial / Router / Device 自动传入宿主引用
               <code>*this</code>
             </li>
             <li>
@@ -217,7 +217,7 @@
             <li>
               一拍跑整棵树：
               <code>app.spin_once()</code>
-              （按成员构造顺序调各子组件的
+              （按组件登记顺序调各子组件的
               <code>spin_once</code>
               /
               <code>run</code>
@@ -226,16 +226,28 @@
               内部调用
             </li>
           </ul>
-          <h3 id="system">System 统一检查</h3>
-          <p>System 从第一个组件推导共同的 Application 宿主。模板参数列出所有直接子组件，每个实例写一次，包括没有端口的驱动和 Initial。嵌套的 Process 由所属 Module 持有。框架在编译期检查端口、触发器和等待关系，在 init 前和 spin 启动线程前核对实际登记的组件类型及数量。成员构造顺序决定初始化顺序。</p>
-          <p><a href="Tutorial24.html">第 24 课</a>中的 Imu 负责驱动相机回调。删除声明中的 Imu 并保留 driver 成员，程序会在初始化时拒绝额外实例。</p>
-          <pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">struct</span> Application : tact::System&lt;Camera, Fusion, Imu&gt;
+          <h3 id="system">System 自动装配与统一检查</h3>
+          <p>System 从首个组件推导共同宿主，自动构造所有直接组件并传入宿主引用。每种类型只能列一次。Depends 声明的依赖先构造、先初始化、后销毁，同时就绪的组件按列表顺序选择。嵌套的 Process 由所属 Module 持有。用 getComponent 按类型访问同一应用中的实例。</p>
+          <p><a href="Tutorial24.html">第 24 课</a>里，相机由 Imu 回调驱动。组件由 System 按值持有。访问返回引用，生命周期由应用管理。</p>
+<pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">using</span> App = tact::System&lt;Camera, Fusion, Imu&gt;;
+App app;
+app.getComponent&lt;Fusion&gt;().limit = 10;
+app.init();
+app.spin();</code></pre>
+          <p>模块中声明直接依赖。System 在构造完成后、init 之前绑定引用。仅可访问已声明的依赖。以下片段展示模拟设备回调。</p>
+<pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">struct</span> Imu : tact::Module&lt;Host, tact::Timer&lt;500&gt;, tact::Depends&lt;Camera&gt;&gt;
 {
-  Camera camera{*<span class="hljs-keyword">this</span>};
-  Fusion fusion{*<span class="hljs-keyword">this</span>};
-  Imu driver{*<span class="hljs-keyword">this</span>, camera};
-};
-</code></pre>
+  <span class="hljs-keyword">using</span> Module::Module;
+  <span class="hljs-keyword">int</span> tick = 0;
+  <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span> { getComponent&lt;Camera&gt;().on_frame(++tick); }
+};</code></pre>
+          <p>Depends 不会唤醒线程，也不提供并发保护。事件通知仍使用 Listen 或 Signal。循环依赖、缺少依赖、重复类型都会在编译时被拒绝。若两个同类型设备需要不同身份，可分别定义 LeftCamera、RightCamera。</p>
+          <p>派生 App 可封装配置和额外状态。无需重新声明组件。参阅<a href="Tutorial35.html">第 35 课</a>。</p>
+<pre class="example-code"><code class="language-cpp"><span class="hljs-keyword">struct</span> App : tact::System&lt;Camera, Fusion, Imu&gt;
+{
+  <span class="hljs-keyword">void</span> configure(<span class="hljs-keyword">int</span> frames) { getComponent&lt;Fusion&gt;().limit = frames; }
+};</code></pre>
+          <p>需要额外构造参数时，使用 <code>tact::componentArgs&lt;T&gt;(...)</code>。参阅<a href="Tutorial12.html">第 12 课</a>。旧的手写装配使用 <code>ManualSystem</code>，由业务类持有成员。</p>
           <p>
             Port 的 Wire 不走构造参数，也不走进程级表。用户不写
             <code>GlobalMemory gimbal{16}</code>

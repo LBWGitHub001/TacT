@@ -35,9 +35,5 @@ struct Motor : tact::Module<Host, tact::Listen<"Command">, tact::RequestPort<int
   }
 };
 
-struct Application : tact::System<Controller, Motor>
-{
-  Controller controller{*this};
-  Motor motor{*this};
-};
+using Application = tact::System<Controller, Motor>;
 }  // namespace lesson_37_delivery

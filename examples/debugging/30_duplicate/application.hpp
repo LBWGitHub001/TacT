@@ -82,13 +82,7 @@ struct Archive : tact::Module<Host, tact::Listen<"BackupFrame">,
 };
 
 /// 为两个输出分配独立的语义 Topic。
-struct Application : tact::System<Primary, Backup, Preview, Archive>
-{
-  Primary primary{*this};
-  Backup backup{*this};
-  Preview preview{*this};
-  Archive archive{*this};
-};
+using Application = tact::System<Primary, Backup, Preview, Archive>;
 
 } // namespace lesson_30_duplicate
 

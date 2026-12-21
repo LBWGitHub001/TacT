@@ -36,11 +36,7 @@ struct Heartbeat : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 通过 Plugin 将启动诊断加入组件树。
-struct Application : tact::System<Probe, Heartbeat>
-{
-  Probe probe{*this};
-  Heartbeat heartbeat{*this};
-};
+using Application = tact::System<Probe, Heartbeat>;
 
 } // namespace lesson_21_plugin
 

@@ -36,21 +36,15 @@ struct Capture : tact::Module<Host, PairTrigger>
   }
 };
 
-struct PulseSource : tact::Module<Host, tact::Timer<500>>
+struct PulseSource : tact::Module<Host, tact::Timer<500>,
+                                  tact::Depends<Capture>>
 {
-  PulseSource(Host & host, Capture & capture) : Module(host), capture(capture) {}
-
-  Capture & capture;
-
-  void run() override { capture.pulse(); }
+  using Module::Module;
+  void run() override { getComponent<Capture>().pulse(); }
 };
 
 /// 把两个外部脉冲合成一个唤醒事件。
-struct Application : tact::System<Capture, PulseSource>
-{
-  Capture capture{*this};
-  PulseSource driver{*this, capture};
-};
+using Application = tact::System<Capture, PulseSource>;
 
 } // namespace lesson_20_custom_trigger
 

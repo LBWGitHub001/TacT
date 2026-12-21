@@ -49,11 +49,10 @@ struct Fusion : tact::Module<Host, tact::Listen<"RawFrame">,
   }
 };
 
-struct Imu : tact::Module<Host, tact::Timer<500>>
+struct Imu : tact::Module<Host, tact::Timer<500>,
+                          tact::Depends<Camera>>
 {
-  Imu(Host & host, Camera & camera) : Module(host), camera(camera) {}
-
-  Camera & camera;
+  using Module::Module;
   tact::GlobalWrite<int, "GimbalYaw"> yaw;
   int time = 10;
   bool aligned = true;
@@ -64,11 +63,11 @@ struct Imu : tact::Module<Host, tact::Timer<500>>
     {
       yaw.put(tact::Timestamp{time}, time + 2);
       yaw.put(tact::Timestamp{time + 10}, time + 14);
-      camera.on_frame(time);
+      getComponent<Camera>().on_frame(time);
     }
     else
     {
-      camera.on_frame(time + 1);
+      getComponent<Camera>().on_frame(time + 1);
       time += 20;
     }
     aligned = !aligned;
@@ -76,12 +75,7 @@ struct Imu : tact::Module<Host, tact::Timer<500>>
 };
 
 /// 回放一帧命中和一帧缺失的姿态数据。
-struct Application : tact::System<Camera, Fusion, Imu>
-{
-  Camera camera{*this};
-  Fusion fusion{*this};
-  Imu driver{*this, camera};
-};
+using Application = tact::System<Camera, Fusion, Imu>;
 
 } // namespace lesson_24_fusion
 

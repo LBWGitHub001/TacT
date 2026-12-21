@@ -126,11 +126,10 @@ struct UartSink : tact::Module<Host, tact::Listen<"AimCommand">, tact::InPort<Co
   }
 };
 
-struct Replay : tact::Module<Host, tact::Timer<250>>
+struct Replay : tact::Module<Host, tact::Timer<250>,
+                             tact::Depends<Camera>>
 {
-  Replay(Host & host, Camera & camera) : Module(host), camera(camera) {}
-
-  Camera & camera;
+  using Module::Module;
   int tick = 0;
   void run() override
   {
@@ -139,30 +138,23 @@ struct Replay : tact::Module<Host, tact::Timer<250>>
     switch (tick++ % 4)
     {
     case 0:
-      camera.replay({id, 327 + round, true}, 3);
+      getComponent<Camera>().replay({id, 327 + round, true}, 3);
       break;
     case 1:
-      camera.replay({id + 1, 327, true}, std::nullopt);
+      getComponent<Camera>().replay({id + 1, 327, true}, std::nullopt);
       break;
     case 2:
-      camera.replay({id + 2, 327, false}, 5);
+      getComponent<Camera>().replay({id + 2, 327, false}, 5);
       break;
     case 3:
-      camera.replay({id + 2, 327, false}, std::nullopt);
+      getComponent<Camera>().replay({id + 2, 327, false}, std::nullopt);
       break;
     }
   }
 };
 
 /// 组合设备、初始化、同步过程、两级总线与下行指令。
-struct Application : tact::System<Home, Camera, Detector, UartSink, Replay>
-{
-  Home home{*this};
-  Camera camera{*this};
-  Detector detector{*this};
-  UartSink uart{*this};
-  Replay driver{*this, camera};
-};
+using Application = tact::System<Home, Camera, Detector, UartSink, Replay>;
 
 } // namespace lesson_28_auto_aim
 

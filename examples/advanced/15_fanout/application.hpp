@@ -45,11 +45,10 @@ struct Recorder : tact::Module<Host, tact::Listen<"RecordFrame">,
 
 struct FrameSource
     : tact::Module<Host, tact::Timer<475>, tact::OutPort<int, "RawFrame">,
-                   tact::OutPort<tact::FanoutControl, "FrameRouteMask">>
+                   tact::OutPort<tact::FanoutControl, "FrameRouteMask">,
+                   tact::Depends<Split>>
 {
-  FrameSource(Host & host, Split & split) : Module(host), split(split) {}
-
-  Split & split;
+  using Module::Module;
   int frame = 0;
   int limit = 10;
   void run() override
@@ -63,18 +62,12 @@ struct FrameSource
     send<"RawFrame">(int{frame});
     const std::uint64_t mask = frame % 2 ? 1 : 2;
     send<"FrameRouteMask">(tact::FanoutControl{mask});
-    split.run();
+    getComponent<Split>().run();
   }
 };
 
 /// 改变掩码让两路分别接收不同帧。
-struct Application : tact::System<Split, Preview, Recorder, FrameSource>
-{
-  Split split{*this};
-  Preview preview{*this};
-  Recorder recorder{*this};
-  FrameSource driver{*this, split};
-};
+using Application = tact::System<Split, Preview, Recorder, FrameSource>;
 
 } // namespace lesson_15_fanout
 

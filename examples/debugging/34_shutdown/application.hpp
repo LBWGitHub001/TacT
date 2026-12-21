@@ -30,11 +30,7 @@ struct Idle : tact::Module<Host, tact::Signal>
 };
 
 /// 一个定时模块主动停机，另一个模块一直等待外部通知。
-struct Application : tact::System<Idle, Watchdog>
-{
-  Idle idle{*this};
-  Watchdog watchdog{*this};
-};
+using Application = tact::System<Idle, Watchdog>;
 
 } // namespace lesson_34_shutdown
 

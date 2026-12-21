@@ -52,15 +52,10 @@ struct Recorder : tact::Module<Host, tact::Listen<"RecordFrame">,
 };
 
 struct FrameSource : tact::Module<Host, tact::Timer<475>,
-                                  tact::OutPort<tact::FanoutControl, "FrameRouteMask">>
+                                  tact::OutPort<tact::FanoutControl, "FrameRouteMask">,
+                                  tact::Depends<Camera, Split>>
 {
-  FrameSource(Host & host, Camera & camera, Split & split)
-      : Module(host), camera(camera), split(split)
-  {
-  }
-
-  Camera & camera;
-  Split & split;
+  using Module::Module;
   int frame = 0;
   int limit = 10;
   void run() override
@@ -71,22 +66,15 @@ struct FrameSource : tact::Module<Host, tact::Timer<475>,
       return;
     }
     ++frame;
-    camera.on_frame(40 + frame);
+    getComponent<Camera>().on_frame(40 + frame);
     const std::uint64_t mask = frame % 2 ? 3 : 1;
     send<"FrameRouteMask">(tact::FanoutControl{mask});
-    split.run();
+    getComponent<Split>().run();
   }
 };
 
 /// 用设备回调驱动可独立关闭的录像分支。
-struct Application : tact::System<Camera, Split, Preview, Recorder, FrameSource>
-{
-  Camera camera{*this};
-  Split split{*this};
-  Preview preview{*this};
-  Recorder recorder{*this};
-  FrameSource driver{*this, camera, split};
-};
+using Application = tact::System<Camera, Split, Preview, Recorder, FrameSource>;
 
 } // namespace lesson_23_camera
 

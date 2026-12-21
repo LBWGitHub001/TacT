@@ -39,11 +39,7 @@ struct Aim : tact::Module<Host, tact::Timer<1000>>
 };
 
 /// 在 init 阶段准备共享姿态。
-struct Application : tact::System<Home, Aim>
-{
-  Home home{*this};
-  Aim aim{*this};
-};
+using Application = tact::System<Home, Aim>;
 
 } // namespace lesson_10_initial
 

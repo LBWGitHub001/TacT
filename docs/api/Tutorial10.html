@@ -90,10 +90,11 @@
 <span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_10_initial::Application app;
-  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.aim.limit = 2;
+  <span class="hljs-keyword">auto</span> &amp; aim = app.getComponent&lt;lesson_10_initial::Aim&gt;();
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) aim.limit = 2;
   app.init();
   app.spin();
-  <span class="hljs-keyword">return</span> app.aim.result == 8 &amp;&amp; app.aim.error == app.aim.limit - 1 ? 0 : 1;
+  <span class="hljs-keyword">return</span> aim.result == 8 &amp;&amp; aim.error == aim.limit - 1 ? 0 : 1;
 }
 </code></pre>
           <h3>组件定义 · <code>application.hpp</code></h3>
@@ -138,11 +139,7 @@
 };
 
 <span class="hljs-comment">/// 在 init 阶段准备共享姿态。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Home, Aim&gt;
-{
-  Home home{*<span class="hljs-keyword">this</span>};
-  Aim aim{*<span class="hljs-keyword">this</span>};
-};
+<span class="hljs-keyword">using</span> Application = tact::System&lt;Home, Aim&gt;;
 
 } <span class="hljs-comment">// namespace lesson_10_initial</span>
 
@@ -160,7 +157,7 @@ initial=8 error=1
 initial=8 error=8
 initial=8 error=9</code></pre>
           <h2 id="try">动手实验</h2>
-          <p>删去 Home 成员，检查缺失分支和结构图。</p>
+          <p>从 System 的类型列表删去 Home，检查缺失分支和结构图。</p>
           <h2 id="debug">排错提示</h2>
           <p>初始化组件应声明在需要初值的组件之前。只绑定总线不会写入初值。</p>
         </article>

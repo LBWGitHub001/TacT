@@ -90,11 +90,14 @@
 <span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_15_fanout::Application app;
-  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.driver.limit = 2;
+  <span class="hljs-keyword">auto</span> &amp; preview = app.getComponent&lt;lesson_15_fanout::Preview&gt;();
+  <span class="hljs-keyword">auto</span> &amp; recorder = app.getComponent&lt;lesson_15_fanout::Recorder&gt;();
+  <span class="hljs-keyword">auto</span> &amp; driver = app.getComponent&lt;lesson_15_fanout::FrameSource&gt;();
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) driver.limit = 2;
   app.init();
   app.spin();
-  <span class="hljs-keyword">return</span> app.preview.result == 2 * app.driver.limit - 1 &amp;&amp;
-                 app.recorder.result == 2 * app.driver.limit
+  <span class="hljs-keyword">return</span> preview.result == 2 * driver.limit - 1 &amp;&amp;
+                 recorder.result == 2 * driver.limit
              ? 0
              : 1;
 }
@@ -147,11 +150,10 @@
 
 <span class="hljs-keyword">struct</span> FrameSource
     : tact::Module&lt;Host, tact::Timer&lt;475&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;,
-                   tact::OutPort&lt;tact::FanoutControl, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;&gt;
+                   tact::OutPort&lt;tact::FanoutControl, <span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;,
+                   tact::Depends&lt;Split&gt;&gt;
 {
-  FrameSource(Host &amp; host, Split &amp; split) : Module(host), split(split) {}
-
-  Split &amp; split;
+  <span class="hljs-keyword">using</span> Module::Module;
   <span class="hljs-keyword">int</span> frame = 0;
   <span class="hljs-keyword">int</span> limit = 10;
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
@@ -165,18 +167,12 @@
     send&lt;<span class="hljs-string">&quot;RawFrame&quot;</span>&gt;(<span class="hljs-keyword">int</span>{frame});
     <span class="hljs-keyword">const</span> std::uint64_t mask = frame % 2 ? 1 : 2;
     send&lt;<span class="hljs-string">&quot;FrameRouteMask&quot;</span>&gt;(tact::FanoutControl{mask});
-    split.run();
+    getComponent&lt;Split&gt;().run();
   }
 };
 
 <span class="hljs-comment">/// 改变掩码让两路分别接收不同帧。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Split, Preview, Recorder, FrameSource&gt;
-{
-  Split split{*<span class="hljs-keyword">this</span>};
-  Preview preview{*<span class="hljs-keyword">this</span>};
-  Recorder recorder{*<span class="hljs-keyword">this</span>};
-  FrameSource driver{*<span class="hljs-keyword">this</span>, split};
-};
+<span class="hljs-keyword">using</span> Application = tact::System&lt;Split, Preview, Recorder, FrameSource&gt;;
 
 } <span class="hljs-comment">// namespace lesson_15_fanout</span>
 

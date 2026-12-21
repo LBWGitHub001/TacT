@@ -47,8 +47,13 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawFrame">,
 /// 用相同 Topic 的两个装配实例验证独立接线和状态。
 struct Application : tact::System<Camera, Receiver>
 {
-  Camera camera{*this};
-  Receiver receiver{*this};
+  void configure(int frames, int divider, std::string label)
+  {
+    getComponent<Camera>().divider = divider;
+    auto & receiver = getComponent<Receiver>();
+    receiver.limit = frames;
+    receiver.label = label;
+  }
 };
 
 } // namespace lesson_35_isolation

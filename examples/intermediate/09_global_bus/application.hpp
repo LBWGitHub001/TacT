@@ -44,11 +44,7 @@ struct Aim : tact::Module<Host, tact::Listen<"PoseReady">,
 };
 
 /// 一个模块写入姿态，另一个模块只读访问。
-struct Application : tact::System<Imu, Aim>
-{
-  Imu imu{*this};
-  Aim aim{*this};
-};
+using Application = tact::System<Imu, Aim>;
 
 } // namespace lesson_09_global_bus
 

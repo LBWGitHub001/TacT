@@ -36,11 +36,7 @@ struct Receiver : tact::Module<Host, tact::Listen<"RawSample">,
 };
 
 /// 用同一载荷和 Topic 配对两个端口。
-struct Application : tact::System<Source, Receiver>
-{
-  Source source{*this};
-  Receiver receiver{*this};
-};
+using Application = tact::System<Source, Receiver>;
 
 } // namespace lesson_02_ports
 

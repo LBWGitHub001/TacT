@@ -90,11 +90,13 @@
 <span class="hljs-keyword">int</span> main(<span class="hljs-keyword">int</span> argc, <span class="hljs-keyword">char</span> ** argv)
 {
   lesson_21_plugin::Application app;
-  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) app.heartbeat.limit = 2;
+  <span class="hljs-keyword">auto</span> &amp; probe = app.getComponent&lt;lesson_21_plugin::Probe&gt;();
+  <span class="hljs-keyword">auto</span> &amp; heartbeat = app.getComponent&lt;lesson_21_plugin::Heartbeat&gt;();
+  <span class="hljs-keyword">if</span> (argc == 2 &amp;&amp; std::string_view(argv[1]) == <span class="hljs-string">&quot;--fast&quot;</span>) heartbeat.limit = 2;
   app.init();
-  std::cout &lt;&lt; <span class="hljs-string">&quot;boots=&quot;</span> &lt;&lt; app.probe.boots &lt;&lt; std::endl;
+  std::cout &lt;&lt; <span class="hljs-string">&quot;boots=&quot;</span> &lt;&lt; probe.boots &lt;&lt; std::endl;
   app.spin();
-  <span class="hljs-keyword">return</span> app.probe.boots == 1 &amp;&amp; app.heartbeat.ticks == app.heartbeat.limit ? 0 : 1;
+  <span class="hljs-keyword">return</span> probe.boots == 1 &amp;&amp; heartbeat.ticks == heartbeat.limit ? 0 : 1;
 }
 </code></pre>
           <h3>组件定义 · <code>application.hpp</code></h3>
@@ -136,11 +138,7 @@
 };
 
 <span class="hljs-comment">/// 通过 Plugin 将启动诊断加入组件树。</span>
-<span class="hljs-keyword">struct</span> Application : tact::System&lt;Probe, Heartbeat&gt;
-{
-  Probe probe{*<span class="hljs-keyword">this</span>};
-  Heartbeat heartbeat{*<span class="hljs-keyword">this</span>};
-};
+<span class="hljs-keyword">using</span> Application = tact::System&lt;Probe, Heartbeat&gt;;
 
 } <span class="hljs-comment">// namespace lesson_21_plugin</span>
 

@@ -22,21 +22,15 @@ struct Reset : tact::Module<Host, tact::Signal>
   }
 };
 
-struct PulseSource : tact::Module<Host, tact::Timer<1000>>
+struct PulseSource : tact::Module<Host, tact::Timer<1000>,
+                                  tact::Depends<Reset>>
 {
-  PulseSource(Host & host, Reset & reset) : Module(host), reset(reset) {}
-
-  Reset & reset;
-
-  void run() override { reset.notify(); }
+  using Module::Module;
+  void run() override { getComponent<Reset>().notify(); }
 };
 
 /// 让一次通知触发一次复位。
-struct Application : tact::System<Reset, PulseSource>
-{
-  Reset reset{*this};
-  PulseSource driver{*this, reset};
-};
+using Application = tact::System<Reset, PulseSource>;
 
 } // namespace lesson_19_signal
 
