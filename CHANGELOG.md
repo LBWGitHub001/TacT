@@ -6,6 +6,9 @@
 
 - 统一诊断编号 `TACT-E1001`–`TACT-E6001`、`TACT-W1001`–`TACT-W2010`；`tact/tools/doctor.py` 可列出并解释编号。
 - 可选运行统计 `TACT_RUNTIME_STATS`：按不同发布版本计数消费与跳过。
+- Doctor 子命令 `build` / `graph` / `runtime` / `verify`；负向编译只保留单一根因编号。
+- 工作线程异常由 `Application::spin` 回收并重抛；封闭 Listen 等待环编译期报 E6001。
+- 参数错误恢复 `std::runtime_error`，空槽 `value()` 不再误用 E4007。
 - 公共版本查询：`tact/version.hpp` 中的 `tact::version::major` / `minor` / `patch` / `string` 与 `at_least`。
 - 字面量 Topic 端口：`InPort<T, "Name">`、`OutPort`、`RequestPort`、`ResponsePort`。
 - 输入触发别名 `Listen<"Name">`，信号别名 `Signal`。

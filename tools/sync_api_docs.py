@@ -186,7 +186,10 @@ def write_guide_page(name: str, title: str, md_path: Path) -> None:
 def patch_search() -> None:
     index = API / "search-index.js"
     text = index.read_text()
-    extra = 'Listen InitBus initParam ParamReader 2.0.0 GlobalRead LocalRW'
+    extra = (
+        "Listen InitBus initParam ParamReader 2.0.0 GlobalRead LocalRW "
+        "TACT-E1005 TACT-E1002 TACT-E6001 TACT-W2004 doctor"
+    )
     if "InitBus" not in text:
         text = text.replace("sections = [", f'sections = [\n  ["Changelog.html", "版本日志", "{extra}"],\n', 1)
     index.write_text(text)

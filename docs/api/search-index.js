@@ -1,6 +1,6 @@
 // 按页面章节组织离线搜索数据。
 const sections = [
-  ["Changelog.html", "版本日志", "Listen InitBus initParam ParamReader 2.0.0 GlobalRead LocalRW"],
+  ["Changelog.html", "版本日志", "Listen InitBus initParam ParamReader 2.0.0 GlobalRead LocalRW TACT-E1005 TACT-E1002 TACT-E6001 TACT-W2004 doctor"],
 
   [
     "README.html",
