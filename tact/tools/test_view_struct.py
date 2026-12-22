@@ -280,6 +280,57 @@ class ApplicationBandTest(unittest.TestCase):
         self.assertNotIn("0:mem0", svg)
 
 
+    @unittest.skipUnless(shutil.which("dot"), "需要 Graphviz")
+    def test_global_bus_flow_directions(self) -> None:
+        """写入 GSM 标为 IN 指向总线，读取标为 OUT 指向组件，读写双向箭头。"""
+        slot = {"scope": "global", "type": "int", "topic": 'tact::Topic<"Yaw">'}
+        root = {
+            "id": "0",
+            "layer": "Application",
+            "name": "demo::Application",
+            "memories": [slot],
+            "children": [
+                {
+                    "id": "0.0",
+                    "layer": "Device",
+                    "name": "Imu",
+                    "buses": [dict(slot, writes=True)],
+                },
+                {
+                    "id": "0.1",
+                    "layer": "Module",
+                    "name": "Tracker",
+                    "buses": [dict(slot, reads=True)],
+                },
+                {
+                    "id": "0.2",
+                    "layer": "Module",
+                    "name": "Calib",
+                    "buses": [dict(slot, reads=True, writes=True)],
+                },
+            ],
+            "links": [
+                dict(slot, kind="bus", host="0", clients=["0.0", "0.1", "0.2"]),
+            ],
+        }
+        dot = to_dot(root)
+        self.assertIn("IN G1 Yaw", dot)
+        self.assertIn("OUT G1 Yaw", dot)
+        self.assertIn("IN/OUT G1 Yaw", dot)
+        self.assertIn('dir=forward, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (in)"', dot)
+        self.assertIn('dir=back, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (out)"', dot)
+        self.assertIn('dir=both, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (in/out)"', dot)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "flow.svg"
+            render_dot(dot, str(path), "svg")
+            svg = path.read_text(encoding="utf-8")
+        self.assertIn("GlobalBus G1 · 0.0 (in)", svg)
+        self.assertIn("GlobalBus G1 · 0.1 (out)", svg)
+        self.assertIn("GlobalBus G1 · 0.2 (in/out)", svg)
+        # 三个连线共 4 个箭头多边形（1 + 1 + 2）。
+        self.assertGreaterEqual(svg.count("<polygon "), 4)
+
+
 class UnknownLayerFillTest(unittest.TestCase):
     """未知 layer 仍白。"""
 

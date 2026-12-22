@@ -125,11 +125,14 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
   void bind(GlobalBus<Type, Topic> *& slot)
   {
     slot = &CreateGlobalBus<Type, Topic>();
+    Derived & self = static_cast<Derived &>(*this);
+    plugin_detail::note_bus(
+      self, plugin_detail::kBusGlobal, typeid(Type), typeid(Topic), true, true);
   }
 
-  /// 绑到只读句柄。Type+Topic 从句柄的 `payload_type` / `topic_type` 推导。
+  /// 绑到只读/只写/读写句柄。Type+Topic 从句柄的 `payload_type` / `topic_type` 推导。
   ///
-  /// @param slot `GlobalBus<Type, Topic>::ReadOnly`
+  /// @param slot `GlobalBus<Type, Topic>::ReadOnly` / `WriteOnly` / `ReadWrite`
   template <
     typename Handle,
     typename Type = typename Handle::payload_type,
@@ -137,6 +140,15 @@ class enable_bus<Derived, Global> : public bus_capability<Global>
   void bind(Handle & slot)
   {
     slot = CreateGlobalBus<Type, Topic>();
+    constexpr bool is_read =
+      std::is_same_v<Handle, typename GlobalBus<Type, Topic>::ReadOnly> ||
+      std::is_same_v<Handle, typename GlobalBus<Type, Topic>::ReadWrite>;
+    constexpr bool is_write =
+      std::is_same_v<Handle, typename GlobalBus<Type, Topic>::WriteOnly> ||
+      std::is_same_v<Handle, typename GlobalBus<Type, Topic>::ReadWrite>;
+    Derived & self = static_cast<Derived &>(*this);
+    plugin_detail::note_bus(
+      self, plugin_detail::kBusGlobal, typeid(Type), typeid(Topic), is_read, is_write);
   }
 };
 

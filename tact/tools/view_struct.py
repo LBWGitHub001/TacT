@@ -412,6 +412,17 @@ def _emit_tree(
         lines.append(indent + "}")
 
 
+def _bus_flow(reads: bool, writes: bool) -> str:
+    """把 GlobalBus 的读写标记转成数据流向：写入 GSM 为 in，读取 GSM 为 out。"""
+    if reads and writes:
+        return "in/out"
+    if writes:
+        return "in"
+    if reads:
+        return "out"
+    return ""
+
+
 def _emit_links(
     lines: list[str],
     root: Mapping[str, Any],
@@ -472,6 +483,24 @@ def _emit_links(
         for bus in child.get("buses") or []
         if bus.get("writes") is True
     }
+    bus_access: dict[tuple[str, tuple[str, ...]], set[str]] = {}
+
+    def _collect_bus_access(node: Mapping[str, Any]) -> None:
+        nid = str(node.get("id", "?"))
+        owner = parent.get(nid, nid)
+        for bus in node.get("buses") or []:
+            if bus.get("scope") != "global":
+                continue
+            key = (owner, _memory_key(str(root["id"]), bus))
+            if bus.get("writes") is True:
+                bus_access.setdefault(key, set()).add("in")
+            if bus.get("reads") is True:
+                bus_access.setdefault(key, set()).add("out")
+        for child in node.get("children") or []:
+            _collect_bus_access(child)
+
+    _collect_bus_access(root)
+    banded_flow = root.get("bus_flow") or {}
     for link in links:
         kind = str(link.get("kind", ""))
         if kind == "port":
@@ -535,12 +564,17 @@ def _emit_links(
                 source, dest = _quote_id(src), endpoint or _quote_id(host)
                 options = ""
                 marker = ""
+                flow = ""
                 if scope == "global" and host == str(root["id"]):
                     # 虚线不影响数据流的左右排序，模块内的读者共用边界上的连接点。
                     options = "constraint=false, "
                     if horizontal and endpoint:
                         index = int(endpoint.rsplit(":mem", 1)[1].rstrip('"'))
-                        marker = " // bus-wire " + json.dumps([host, index, src])
+                        flow = banded_flow.get((src, index), "")
+                        marker = " // bus-wire " + json.dumps([host, index, src, flow])
+                    else:
+                        flags = bus_access.get((src, _memory_key(host, link)), set())
+                        flow = _bus_flow("out" in flags, "in" in flags)
                     if src in modules:
                         options += f"ltail={_cluster_name(src)}, "
                 if (src, _memory_key(host, link)) in writers:
@@ -548,6 +582,12 @@ def _emit_links(
                         f'  {source} -> {dest} [{options}color="#B45309", penwidth=1.6, tooltip="WRITE {_escape_dot(topic)}"];'
                     )
                     continue
+                dir_attr = {
+                    "in": "dir=forward",
+                    "out": "dir=back",
+                    "in/out": "dir=both",
+                }.get(flow, "dir=none")
+                flow_suffix = f" ({flow})" if flow else ""
                 edge_colors = _edge_colors(
                     src,
                     default_color="#007368" if scope == "global" else "#758CA6",
@@ -555,7 +595,7 @@ def _emit_links(
                 )
                 lines.append(
                     f"  {source} -> {dest} [style=dashed, {options}{edge_colors}"
-                    f'dir=none, penwidth=1.2, fontsize=9, {attribute}="{_escape_dot(edge_label)}"];{marker}'
+                    f'{dir_attr}, penwidth=1.2, fontsize=9, {attribute}="{_escape_dot(edge_label + flow_suffix)}"];{marker}'
                 )
             continue
         sys.stderr.write(f"忽略未知 links.kind={kind}\n")
@@ -574,6 +614,7 @@ def _banded_view(root: Mapping[str, Any]) -> dict[str, Any]:
     owners = {}
 
     writes = []
+    access: dict[tuple[str, int], set[str]] = {}
 
     def collect(node, owner):
         """递归记录所属模块，并从过程卡片移走全局访问标记。"""
@@ -586,8 +627,12 @@ def _banded_view(root: Mapping[str, Any]) -> dict[str, Any]:
                 buses.append(bus)
             else:
                 clients[index].add(owner)
-                if owner in setup_ids and bus.get("writes") is True:
-                    written.add(index)
+                if bus.get("writes") is True:
+                    access.setdefault((owner, index), set()).add("in")
+                    if owner in setup_ids:
+                        written.add(index)
+                if bus.get("reads") is True:
+                    access.setdefault((owner, index), set()).add("out")
         return dict(
             node,
             written=written,
@@ -612,13 +657,24 @@ def _banded_view(root: Mapping[str, Any]) -> dict[str, Any]:
     for card, child in enumerate(setup):
         for index in sorted(child["written"]):
             writes.append([host, index, child["id"], card, len(setup)])
+    bus_flow = {
+        key: _bus_flow("out" in flags, "in" in flags)
+        for key, flags in access.items()
+    }
     for child in children:
-        child["global_refs"] = [
-            ("WRITE " if i in child["written"] else "")
-            + f"G{i + 1} {html.escape(_short_name(memories[i]['topic']))}"
-            for i, ids in clients.items()
-            if child["id"] in ids
-        ]
+        refs = []
+        for i, ids in clients.items():
+            if child["id"] not in ids:
+                continue
+            if i in child["written"]:
+                prefix = "WRITE "
+            else:
+                flow = bus_flow.get((child["id"], i), "")
+                prefix = f"{flow.upper()} " if flow else ""
+            refs.append(
+                prefix + f"G{i + 1} {html.escape(_short_name(memories[i]['topic']))}"
+            )
+        child["global_refs"] = refs
     for i, ids in clients.items():
         if ids - setup_ids:
             missing.add(i)
@@ -633,6 +689,7 @@ def _banded_view(root: Mapping[str, Any]) -> dict[str, Any]:
         links=links,
         setup_ids=setup_ids,
         writes=writes,
+        bus_flow=bus_flow,
         references=[(i, memories[i]) for i in sorted(missing)],
     )
 
@@ -711,13 +768,14 @@ def _wire_layout(source: str, wires: list) -> str:
     # 最后一块填充色是 GlobalBus 行标题，之前各块依次是初始化卡片。
     cards = [op["points"] for op in header[:start] if op["op"] == "P"][:-1]
     write_lane = 0
-    for k, (_, index, client, *setup) in enumerate(wires):
+    for k, wire in enumerate(wires):
         # 一格一条横向通道。下方模块从同列外侧引入，绕开上方组件。
+        _, index, client = wire[:3]
         cell = cells[index]
         x = (cell[0][0] + cell[2][0]) / 2
-        if setup:
+        if len(wire) == 5:
             # 表头中的卡片和槽位均由 HTML 表格绘制，按实际边界连接。
-            card_index, count = setup
+            card_index, count = wire[3], wire[4]
             card = cards[-count + card_index]
             sx = (card[0][0] + card[2][0]) / 2
             sy = min(pt[1] for pt in card)
@@ -735,6 +793,7 @@ def _wire_layout(source: str, wires: list) -> str:
                 f'writer{k} -> write_slot{k} [color="#B45309",penwidth=1.6,tooltip="WRITE G{index + 1} · {_escape_dot(client)}",pos="{pos}"];'
             )
             continue
+        flow = wire[3] if len(wire) >= 4 else ""
         y = min(pt[1] for pt in cell)
         lane = y - 16 - 11 * index
         box = boxes.get(_cluster_name(client))
@@ -767,19 +826,50 @@ def _wire_layout(source: str, wires: list) -> str:
             bypass = caption_right + 5 * index
             turn = caption["pt"][1] - 9 - 2 * index
             points[2:3] = [(bypass, lane), (bypass, turn), (branch, turn)]
+        arrow_to_gsm = flow in ("in", "in/out")
+        arrow_to_client = flow in ("out", "in/out")
+        spline_pts = list(points)
+        if arrow_to_gsm:
+            spline_pts[0] = (x, y - 8)
+        if arrow_to_client:
+            if above:
+                spline_pts[-1] = (end[0] - 8, end[1])
+            else:
+                spline_pts[-1] = (end[0], end[1] + 8)
         # nop2 按三次贝塞尔段读取路径。重合控制点保持直角折线。
-        path = [points[0]]
-        for idx, b in enumerate(points[1:]):
-            a = points[idx]
+        path = [spline_pts[0]]
+        for idx, b in enumerate(spline_pts[1:]):
+            a = spline_pts[idx]
             path.extend([a, b, b])
-        pos = " ".join(f"{u},{v}" for u, v in path)
+        pos_parts = []
+        if arrow_to_gsm:
+            pos_parts.append(f"s,{x},{y}")
+        if arrow_to_client:
+            pos_parts.append(f"e,{end[0]},{end[1]}")
+        pos_parts.extend(f"{u},{v}" for u, v in path)
+        pos = " ".join(pos_parts)
+        dir_attr = {
+            (True, True): "dir=both",
+            (True, False): "dir=back",
+            (False, True): "dir=forward",
+            (False, False): "dir=none",
+        }[(arrow_to_gsm, arrow_to_client)]
         color = "#007368"
-        for suffix, (u, v) in (("slot", (x, y)), ("tap", end)):
-            result.append(
-                f'gb{k}_{suffix} [shape=point,width=.065,label="",color="{color}",fillcolor="{color}",pos="{u},{v}!"];'
-            )
+        for suffix, (u, v), has_arrow in (
+            ("slot", (x, y), arrow_to_gsm),
+            ("tap", end, arrow_to_client),
+        ):
+            if has_arrow:
+                result.append(
+                    f'gb{k}_{suffix} [shape=point,width=0,style=invis,pos="{u},{v}!"];'
+                )
+            else:
+                result.append(
+                    f'gb{k}_{suffix} [shape=point,width=.065,label="",color="{color}",fillcolor="{color}",pos="{u},{v}!"];'
+                )
+        flow_tag = f" ({flow})" if flow else ""
         result.append(
-            f'gb{k}_slot -> gb{k}_tap [dir=none,color="{color}",style=dashed,penwidth=1.2,tooltip="GlobalBus G{index + 1} · {_escape_dot(client)}",pos="{pos}"];'
+            f'gb{k}_slot -> gb{k}_tap [{dir_attr},color="{color}",style=dashed,penwidth=1.2,arrowsize=0.7,tooltip="GlobalBus G{index + 1} · {_escape_dot(client)}{flow_tag}",pos="{pos}"];'
         )
     return "\n".join(result + ["}"])
 

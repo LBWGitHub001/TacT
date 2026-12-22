@@ -73,7 +73,8 @@ struct BusUse
   const std::type_info * type = nullptr;
   const std::type_info * topic = nullptr;
   const IPlugin * node = nullptr;
-  bool writes = false;  ///< 初始化时已成功写入该槽。
+  bool writes = false;  ///< 写入该槽（流向 GSM 的 in）。
+  bool reads = false;   ///< 读取该槽（流出 GSM 的 out）。
 };
 
 /// 某组件 Bank 里已创建的 Memory 槽，不是用户 API。
@@ -95,7 +96,9 @@ void note_bus(
   IPlugin & node,
   const char * scope,
   const std::type_info & type,
-  const std::type_info & topic);
+  const std::type_info & topic,
+  bool reads = false,
+  bool writes = false);
 
 /// 把 demangle 后的 `Topic<FixedString{...}>` 收成 `Topic<"Name">`。
 ///
@@ -253,7 +256,7 @@ class IPlugin
   template <typename Parent, typename Layer, typename... Mixins>
   friend class Plugin;
   friend void plugin_detail::note_bus(
-    IPlugin &, const char *, const std::type_info &, const std::type_info &);
+    IPlugin &, const char *, const std::type_info &, const std::type_info &, bool, bool);
 
  public:
   IPlugin(const IPlugin &) = delete;
@@ -516,14 +519,20 @@ class IPlugin
   /// @param type 载荷
   /// @param topic Topic
   void note_bus(
-    const char * scope, const std::type_info & type, const std::type_info & topic)
+    const char * scope,
+    const std::type_info & type,
+    const std::type_info & topic,
+    bool reads = false,
+    bool writes = false)
   {
-    for (const plugin_detail::BusUse & used : bus_uses_) {
+    for (plugin_detail::BusUse & used : bus_uses_) {
       if (used.scope == scope && used.topic != nullptr && *used.topic == topic) {
+        used.reads = used.reads || reads;
+        used.writes = used.writes || writes;
         return;
       }
     }
-    bus_uses_.push_back({scope, &type, &topic, nullptr});
+    bus_uses_.push_back({scope, &type, &topic, nullptr, writes, reads});
   }
 
   /// @return 是否已 request_stop（IPlugin 自己的停机旗，不是 Trigger 的 stop_）
@@ -903,7 +912,7 @@ class IPlugin
     text += '\n';
     for (std::size_t i = 0; i < buses.size(); ++i) {
       append_json_slot_object(
-        text, pad2, buses[i].scope, buses[i].type, buses[i].topic, buses[i].writes);
+        text, pad2, buses[i].scope, buses[i].type, buses[i].topic, buses[i].writes, buses[i].reads);
       if (i + 1 < buses.size()) {
         text += ',';
       }
@@ -939,14 +948,15 @@ class IPlugin
     text += ']';
   }
 
-  /// 输出槽位信息，仅在确认初始化写入时追加 writes 字段。
+  /// 输出槽位信息，按读写标记追加 writes / reads 字段。
   static void append_json_slot_object(
     std::string & text,
     const std::string & pad2,
     const char * scope,
     const std::type_info * type,
     const std::type_info * topic,
-    bool writes = false)
+    bool writes = false,
+    bool reads = false)
   {
     text += pad2;
     text += "{\"scope\": ";
@@ -962,6 +972,9 @@ class IPlugin
       topic != nullptr ? plugin_detail::type_label(*topic, false) : "?");
     if (writes) {
       text += ", \"writes\": true";
+    }
+    if (reads) {
+      text += ", \"reads\": true";
     }
     text += '}';
   }
@@ -1146,9 +1159,11 @@ inline void plugin_detail::note_bus(
   IPlugin & node,
   const char * scope,
   const std::type_info & type,
-  const std::type_info & topic)
+  const std::type_info & topic,
+  bool reads,
+  bool writes)
 {
-  node.note_bus(scope, type, topic);
+  node.note_bus(scope, type, topic, reads, writes);
 }
 
 }  // namespace tact
