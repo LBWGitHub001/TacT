@@ -11,6 +11,7 @@
 #include "tact/core/data/timestamp.hpp"
 #include "tact/core/diag/format.hpp"
 #include "tact/core/memory/memory_bank.hpp"
+#include "tact/core/plugin/iplugin.hpp"
 #include "tact/tf/tf_graph.hpp"
 #include "tact/tf/transform.hpp"
 
@@ -174,11 +175,19 @@ struct TransformBus
 
     bool bound() const noexcept { return mem_ != nullptr; }
 
-    /// 供 `InitBus` 从宿主 GlobalMemoryBank 绑定。
+    /// 供 `InitBus` / `initTransform` 从宿主 GlobalMemoryBank 绑定。
     void bind_from(GlobalMemoryBank & bank)
     {
       mem_ = &bank.ensure_custom<TransformMemory<Edge>, Transform, Edge>(
-        [] { return std::make_unique<TransformMemory<Edge>>(); });
+        [] { return std::make_unique<TransformMemory<Edge>>(); },
+        MemoryBank::SlotMeta{true, Edge::is_static, Edge::capacity});
+    }
+
+    void bind_from(GlobalMemoryBank & bank, IPlugin & client)
+    {
+      bind_from(bank);
+      plugin_detail::note_bus(
+        client, plugin_detail::kBusTransform, typeid(Transform), typeid(Edge), true, false);
     }
 
     LookupResult lookup(Timestamp t) const
@@ -215,11 +224,19 @@ struct TransformBus
 
     bool bound() const noexcept { return mem_ != nullptr; }
 
-    /// 供 `InitBus` 从宿主 GlobalMemoryBank 绑定。
+    /// 供 `InitBus` / `initTransform` 从宿主 GlobalMemoryBank 绑定。
     void bind_from(GlobalMemoryBank & bank)
     {
       mem_ = &bank.ensure_custom<TransformMemory<Edge>, Transform, Edge>(
-        [] { return std::make_unique<TransformMemory<Edge>>(); });
+        [] { return std::make_unique<TransformMemory<Edge>>(); },
+        MemoryBank::SlotMeta{true, Edge::is_static, Edge::capacity});
+    }
+
+    void bind_from(GlobalMemoryBank & bank, IPlugin & client)
+    {
+      bind_from(bank);
+      plugin_detail::note_bus(
+        client, plugin_detail::kBusTransform, typeid(Transform), typeid(Edge), false, true);
     }
 
     void set(const Transform & tf) requires Edge::is_static
@@ -242,7 +259,8 @@ template <typename Edge>
 TransformMemory<Edge> & transform_memory(GlobalMemoryBank & bank)
 {
   return bank.ensure_custom<TransformMemory<Edge>, Transform, Edge>(
-    [] { return std::make_unique<TransformMemory<Edge>>(); });
+    [] { return std::make_unique<TransformMemory<Edge>>(); },
+    MemoryBank::SlotMeta{true, Edge::is_static, Edge::capacity});
 }
 
 /// 获取指定边的只写句柄。

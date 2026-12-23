@@ -296,6 +296,31 @@ class enable_bus_init
     InitBus(second, rest...);
   }
 
+  /// 绑定 TransformBus 句柄或 TfView，并自动向 StructView 登记读写权限。
+  template <typename TfHandle>
+  void initTransform(TfHandle & slot)
+  {
+    static_assert(
+      std::is_base_of_v<bus_capability<Global>, Derived>,
+      "initTransform 需要 GlobalBus 能力");
+    Derived & self = static_cast<Derived &>(*this);
+    GlobalMemoryBank & bank =
+      static_cast<typename Derived::GlobalAccess &>(self).resolve_global_bank();
+    if constexpr (requires(TfHandle & h, GlobalMemoryBank & b, IPlugin & c) { h.bind_from(b, c); }) {
+      slot.bind_from(bank, static_cast<IPlugin &>(self));
+    } else {
+      slot.bind_from(bank);
+    }
+  }
+
+  /// 混合绑定多个 TransformBus 句柄或 TfView。
+  template <typename First, typename Second, typename... Rest>
+  void initTransform(First & first, Second & second, Rest &... rest)
+  {
+    initTransform(first);
+    initTransform(second, rest...);
+  }
+
   /// 把参数读取器绑到当前应用的 ParamTable。
   /// @param reader `ParamReader`，须已包含 YAML 参数头
   template <typename Reader>

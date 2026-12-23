@@ -314,21 +314,74 @@ class ApplicationBandTest(unittest.TestCase):
             ],
         }
         dot = to_dot(root)
-        self.assertIn("IN G1 Yaw", dot)
-        self.assertIn("OUT G1 Yaw", dot)
-        self.assertIn("IN/OUT G1 Yaw", dot)
-        self.assertIn('dir=forward, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (in)"', dot)
-        self.assertIn('dir=back, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (out)"', dot)
-        self.assertIn('dir=both, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (in/out)"', dot)
+        self.assertIn("W G1 Yaw", dot)
+        self.assertIn("R G1 Yaw", dot)
+        self.assertIn("RW G1 Yaw", dot)
+        self.assertIn('dir=forward, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (W)"', dot)
+        self.assertIn('dir=back, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (R)"', dot)
+        self.assertIn('dir=both, penwidth=1.2, fontsize=9, tooltip="GlobalBus Yaw (RW)"', dot)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "flow.svg"
             render_dot(dot, str(path), "svg")
             svg = path.read_text(encoding="utf-8")
-        self.assertIn("GlobalBus G1 · 0.0 (in)", svg)
-        self.assertIn("GlobalBus G1 · 0.1 (out)", svg)
-        self.assertIn("GlobalBus G1 · 0.2 (in/out)", svg)
+        self.assertIn("GlobalBus G1 · 0.0 (W)", svg)
+        self.assertIn("GlobalBus G1 · 0.1 (R)", svg)
+        self.assertIn("GlobalBus G1 · 0.2 (RW)", svg)
         # 三个连线共 4 个箭头多边形（1 + 1 + 2）。
         self.assertGreaterEqual(svg.count("<polygon "), 4)
+
+    def test_transforms_bottom_bar_and_param_table_cell(self):
+        """ParamTable 显示独立橙色格 P，顶层 transforms[] 渲染为底部横向 TF 栏及读写箭头。"""
+        root = {
+            "id": "0",
+            "layer": "Application",
+            "type": "AutoAimApp",
+            "capabilities": ["memory.global"],
+            "memories": [
+                {"scope": "global", "type": "tact::ParamTable", "topic": 'tact::Topic<"ParamTopic">'},
+                {"scope": "global", "type": "int", "topic": 'tact::Topic<"Score">'},
+            ],
+            "children": [
+                {"id": "0.0", "layer": "Device", "type": "UartDev", "capabilities": ["bus.global"]},
+                {"id": "0.1", "layer": "Module", "type": "VisionMod", "capabilities": ["bus.global"]},
+            ],
+            "links": [],
+            "transforms": [
+                {
+                    "topic": "DynamicEdge<Odom, Gimbal, 64>",
+                    "static": False,
+                    "capacity": 64,
+                    "clients": [
+                        {"id": "0.0", "reads": False, "writes": True},
+                        {"id": "0.1", "reads": True, "writes": False},
+                    ],
+                },
+                {
+                    "topic": "StaticEdge<Gimbal, Camera>",
+                    "static": True,
+                    "capacity": 1,
+                    "clients": [
+                        {"id": "0.1", "reads": True, "writes": False},
+                    ],
+                },
+            ],
+        }
+        dot = to_dot(root)
+        # ParamTable 独立橙色格 P
+        self.assertIn('BGCOLOR="#FFE7C7"', dot)
+        self.assertIn("<B>P</B>", dot)
+        # 底部横向 TF 栏
+        self.assertIn("cluster_tf", dot)
+        self.assertIn("Dynamic(64)", dot)
+        self.assertIn("Static", dot)
+        self.assertIn('label="W"', dot)
+        self.assertIn('label="R"', dot)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tf_view.svg"
+            render_dot(dot, str(path), "svg")
+            svg = path.read_text(encoding="utf-8")
+        self.assertIn("TF1", svg)
+        self.assertIn("TF2", svg)
 
 
 class UnknownLayerFillTest(unittest.TestCase):

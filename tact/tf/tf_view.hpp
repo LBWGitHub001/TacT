@@ -7,6 +7,7 @@
 
 #include "tact/core/data/timestamp.hpp"
 #include "tact/core/memory/memory_bank.hpp"
+#include "tact/core/plugin/iplugin.hpp"
 #include "tact/tf/tf_graph.hpp"
 #include "tact/tf/tf_memory.hpp"
 #include "tact/tf/transform.hpp"
@@ -33,6 +34,15 @@ class TfView<TfGraph<Edges...>>
   {
     readers_ = std::make_tuple(transform_reader<Edges>(bank)...);
     bound_ = true;
+  }
+
+  /// 供 `initTransform(tf_view)` 绑定并自动向 StructView 登记所有边的读取关系。
+  void bind_from(GlobalMemoryBank & bank, IPlugin & client)
+  {
+    init(bank);
+    (plugin_detail::note_bus(
+       client, plugin_detail::kBusTransform, typeid(Transform), typeid(Edges), true, false),
+     ...);
   }
 
   bool bound() const noexcept { return bound_; }

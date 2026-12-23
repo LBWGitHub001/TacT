@@ -56,6 +56,7 @@ namespace plugin_detail
 /// Bus 作用域字面量，供 `note_bus` / JSON `scope` 使用。
 inline constexpr const char kBusGlobal[] = "global";
 inline constexpr const char kBusLocal[] = "local";
+inline constexpr const char kBusTransform[] = "transform";
 
 /// 诊断收集用的一条端口，不是用户 API。
 struct PortInfo
@@ -84,6 +85,8 @@ struct MemoryInfo
   const std::type_info * type = nullptr;
   const std::type_info * topic = nullptr;
   const IPlugin * host = nullptr;
+  bool is_static = false;
+  std::size_t capacity = 0;
 };
 
 /// 登记 `node` 使用了某 Bus。只应从 `Create*Bus` 调用。
@@ -810,7 +813,14 @@ class IPlugin
     text += ",\n";
     std::vector<plugin_detail::MemoryInfo> memories;
     collect_memories(memories);
-    append_json_memories(text, pad1, pad2, memories);
+    std::vector<plugin_detail::MemoryInfo> regular_memories;
+    for (const auto & m : memories) {
+      if (m.scope != nullptr && std::string_view(m.scope) == plugin_detail::kBusTransform) {
+        continue;
+      }
+      regular_memories.push_back(m);
+    }
+    append_json_memories(text, pad1, pad2, regular_memories);
     text += ",\n";
     text += pad1;
     text += "\"children\": [";
@@ -830,6 +840,7 @@ class IPlugin
     if (with_links) {
       text += ",\n";
       append_json_links(text, pad1, pad2, ids);
+      append_json_transforms(text, pad1, pad2, ids);
     }
     text += '\n';
     text += pad;
@@ -1055,6 +1066,9 @@ class IPlugin
       return key;
     };
     for (const plugin_detail::MemoryInfo & mem : memories) {
+      if (mem.scope != nullptr && std::string_view(mem.scope) == plugin_detail::kBusTransform) {
+        continue;
+      }
       BusEdge & edge = bus_edges[bus_key(mem.scope, mem.topic)];
       edge.scope = mem.scope;
       edge.type = mem.type;
@@ -1062,6 +1076,9 @@ class IPlugin
       edge.host = mem.host;
     }
     for (const plugin_detail::BusUse & used : buses) {
+      if (used.scope != nullptr && std::string_view(used.scope) == plugin_detail::kBusTransform) {
+        continue;
+      }
       BusEdge & edge = bus_edges[bus_key(used.scope, used.topic)];
       if (edge.topic == nullptr) {
         edge.scope = used.scope;
@@ -1103,6 +1120,121 @@ class IPlugin
     for (std::size_t i = 0; i < items.size(); ++i) {
       text += items[i];
       if (i + 1 < items.size()) {
+        text += ',';
+      }
+      text += '\n';
+    }
+    text += pad1;
+    text += ']';
+  }
+
+  /// 写顶层独立 `transforms` 数组（仅当存在 TF 槽位或 TF 客户端时输出）。
+  void append_json_transforms(
+    std::string & text,
+    const std::string & pad1,
+    const std::string & pad2,
+    const std::unordered_map<const IPlugin *, std::string> & ids) const
+  {
+    std::vector<plugin_detail::MemoryInfo> memories;
+    gather_memories(memories);
+    std::vector<plugin_detail::BusUse> buses;
+    gather_buses(buses);
+
+    struct TfClient
+    {
+      const IPlugin * node = nullptr;
+      bool reads = false;
+      bool writes = false;
+    };
+    struct TfEntry
+    {
+      const std::type_info * topic = nullptr;
+      bool is_static = false;
+      std::size_t capacity = 0;
+      std::vector<TfClient> clients;
+    };
+    std::vector<std::string> order;
+    std::unordered_map<std::string, TfEntry> entries;
+
+    for (const auto & mem : memories) {
+      if (mem.scope == nullptr || std::string_view(mem.scope) != plugin_detail::kBusTransform) {
+        continue;
+      }
+      const std::string key = mem.topic != nullptr ? mem.topic->name() : "";
+      if (entries.find(key) == entries.end()) {
+        order.push_back(key);
+      }
+      TfEntry & e = entries[key];
+      e.topic = mem.topic;
+      e.is_static = mem.is_static;
+      e.capacity = mem.capacity;
+    }
+    for (const auto & used : buses) {
+      if (used.scope == nullptr || std::string_view(used.scope) != plugin_detail::kBusTransform) {
+        continue;
+      }
+      const std::string key = used.topic != nullptr ? used.topic->name() : "";
+      if (entries.find(key) == entries.end()) {
+        order.push_back(key);
+      }
+      TfEntry & e = entries[key];
+      if (e.topic == nullptr) {
+        e.topic = used.topic;
+      }
+      bool merged = false;
+      for (auto & c : e.clients) {
+        if (c.node == used.node) {
+          c.reads = c.reads || used.reads;
+          c.writes = c.writes || used.writes;
+          merged = true;
+          break;
+        }
+      }
+      if (!merged) {
+        e.clients.push_back(TfClient{used.node, used.reads, used.writes});
+      }
+    }
+
+    if (order.empty()) {
+      return;
+    }
+
+    const auto owner_id = [&ids](const IPlugin * node) -> std::string {
+      if (node == nullptr) {
+        return "";
+      }
+      const auto it = ids.find(node);
+      return it == ids.end() ? "" : it->second;
+    };
+
+    text += ",\n";
+    text += pad1;
+    text += "\"transforms\": [\n";
+    for (std::size_t i = 0; i < order.size(); ++i) {
+      const TfEntry & e = entries[order[i]];
+      text += pad2;
+      text += "{\"topic\": ";
+      text += plugin_detail::json_quote(
+        e.topic != nullptr ? plugin_detail::type_label(*e.topic, true) : "?");
+      text += ", \"static\": ";
+      text += e.is_static ? "true" : "false";
+      text += ", \"capacity\": ";
+      text += std::to_string(e.capacity);
+      text += ", \"clients\": [";
+      for (std::size_t j = 0; j < e.clients.size(); ++j) {
+        if (j != 0) {
+          text += ", ";
+        }
+        text += "{\"id\": ";
+        text += plugin_detail::json_quote(owner_id(e.clients[j].node));
+        text += ", \"reads\": ";
+        text += e.clients[j].reads ? "true" : "false";
+        text += ", \"writes\": ";
+        text += e.clients[j].writes ? "true" : "false";
+        text += "}";
+      }
+      text += "]}";
+      if (i + 1 < order.size()) {
         text += ',';
       }
       text += '\n';

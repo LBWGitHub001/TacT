@@ -53,7 +53,9 @@ using EdgeGimbalMuzzle = tact::tf::StaticEdge<Gimbal, Muzzle>;
 
 using AutoAimGraph = tact::tf::TfGraph<EdgeOdomGimbal, EdgeGimbalCamera, EdgeGimbalMuzzle>;
 
-// 写端（如 UartModule / Initial）获取最小权限只写句柄：
+// 写端（如 UartModule / Initial）可通过 initTransform(...) 绑定并自动向 StructView 记账：
+//   initTransform(w_gimbal);
+// 或直接从 Application 获取最小权限只写句柄：
 auto w_gimbal = tact::tf::transform_writer<EdgeOdomGimbal>(app);
 auto w_cam = tact::tf::transform_writer<EdgeGimbalCamera>(app);
 auto w_muzzle = tact::tf::transform_writer<EdgeGimbalMuzzle>(app);

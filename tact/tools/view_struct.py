@@ -235,10 +235,19 @@ def _application_header(
         for i, memory in enumerate(memories, 1):
             topic = html.escape(_short_name(memory["topic"]))
             payload = html.escape(_short_name(memory.get("type", "")))
-            cells.append(
-                f'<TD BGCOLOR="white"><FONT COLOR="#007368"><B>G{i}</B></FONT>  '
-                f'<B>{topic}</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">{payload}</FONT></TD>'
+            is_param = "ParamTable" in str(memory.get("type", "")) or "ParamTopic" in str(
+                memory.get("topic", "")
             )
+            if is_param:
+                cells.append(
+                    f'<TD BGCOLOR="#FFE7C7" COLOR="#8B460B"><FONT COLOR="#8B460B"><B>P</B></FONT>  '
+                    f'<B>{topic}</B><BR/><FONT POINT-SIZE="10" COLOR="#8B460B">{payload}</FONT></TD>'
+                )
+            else:
+                cells.append(
+                    f'<TD BGCOLOR="white"><FONT COLOR="#007368"><B>G{i}</B></FONT>  '
+                    f'<B>{topic}</B><BR/><FONT POINT-SIZE="10" COLOR="#506987">{payload}</FONT></TD>'
+                )
         rows.append(
             '<TR><TD ALIGN="LEFT"><TABLE BORDER="0" CELLBORDER="1" COLOR="#91ABC3" CELLSPACING="0" CELLPADDING="9"><TR>'
             + "".join(cells)
@@ -413,14 +422,68 @@ def _emit_tree(
 
 
 def _bus_flow(reads: bool, writes: bool) -> str:
-    """把 GlobalBus 的读写标记转成数据流向：写入 GSM 为 in，读取 GSM 为 out。"""
+    """把 GlobalBus/TransformBus 的读写标记转成客户端视角徽章：R / W / RW。"""
     if reads and writes:
-        return "in/out"
+        return "RW"
     if writes:
-        return "in"
+        return "W"
     if reads:
-        return "out"
+        return "R"
     return ""
+
+
+def _emit_transforms(lines: list[str], root: Mapping[str, Any]) -> None:
+    """在图底部渲染独立横向 TF 栏及读写方向箭头。"""
+    transforms = root.get("transforms") or []
+    if not transforms:
+        return
+    cells = ['<TD BGCOLOR="#CFFAFE"><FONT COLOR="#0E7490"><B>TF</B></FONT></TD>']
+    for i, tf in enumerate(transforms, 1):
+        topic = html.escape(_short_name(str(tf.get("topic", "?"))))
+        is_static = bool(tf.get("static", False))
+        cap = int(tf.get("capacity", 0) or 0)
+        kind_text = "Static" if is_static else f"Dynamic({cap})"
+        cells.append(
+            f'<TD PORT="tf{i}" BGCOLOR="#ECFEFF"><FONT COLOR="#0E7490"><B>TF{i}</B></FONT>  '
+            f'<B>{topic}</B><BR/><FONT POINT-SIZE="10" COLOR="#155E75">{kind_text}</FONT></TD>'
+        )
+    table = (
+        '<TABLE BORDER="0" CELLBORDER="1" COLOR="#0E7490" CELLSPACING="0" CELLPADDING="8"><TR>'
+        + "".join(cells)
+        + "</TR></TABLE>"
+    )
+    lines.append("  subgraph cluster_tf {")
+    lines.append('    graph [label="", style="rounded", color="#0E7490", bgcolor="#F0FDFA", margin="10"];')
+    lines.append(f'    tf_bar [shape=plain, style="", margin="0", label=<{table}>];')
+    lines.append("  }")
+    for i, tf in enumerate(transforms, 1):
+        for client in tf.get("clients") or []:
+            cid = str(client.get("id", ""))
+            if not cid or cid == "?":
+                continue
+            reads = bool(client.get("reads", False))
+            writes = bool(client.get("writes", False))
+            flow = _bus_flow(reads, writes)
+            node_name = _quote_id(cid)
+            if reads and writes:
+                lines.append(
+                    f'  {node_name} -> tf_bar:tf{i} [dir=both, color="#0E7490", fontcolor="#0E7490", '
+                    f'style=dashed, penwidth=1.3, label="RW"];'
+                )
+            elif writes:
+                lines.append(
+                    f'  {node_name} -> tf_bar:tf{i} [color="#0E7490", fontcolor="#0E7490", '
+                    f'style=solid, penwidth=1.4, label="W"];'
+                )
+            elif reads:
+                lines.append(
+                    f'  tf_bar:tf{i} -> {node_name} [color="#0E7490", fontcolor="#0E7490", '
+                    f'style=dashed, penwidth=1.2, label="R"];'
+                )
+            else:
+                lines.append(
+                    f'  {node_name} -> tf_bar:tf{i} [dir=none, color="#0E7490", style=dashed, label="{flow}"];'
+                )
 
 
 def _emit_links(
@@ -583,6 +646,9 @@ def _emit_links(
                     )
                     continue
                 dir_attr = {
+                    "W": "dir=forward",
+                    "R": "dir=back",
+                    "RW": "dir=both",
                     "in": "dir=forward",
                     "out": "dir=back",
                     "in/out": "dir=both",
@@ -736,6 +802,7 @@ def to_dot(root: Mapping[str, Any], rankdir: str = "LR") -> str:
         )
     _emit_tree(lines, root, "  ", targets, horizontal)
     _emit_links(lines, root, targets, horizontal)
+    _emit_transforms(lines, root)
     if horizontal:
         for write in root["writes"]:
             lines.append("  // bus-wire " + json.dumps(write))
@@ -826,8 +893,8 @@ def _wire_layout(source: str, wires: list) -> str:
             bypass = caption_right + 5 * index
             turn = caption["pt"][1] - 9 - 2 * index
             points[2:3] = [(bypass, lane), (bypass, turn), (branch, turn)]
-        arrow_to_gsm = flow in ("in", "in/out")
-        arrow_to_client = flow in ("out", "in/out")
+        arrow_to_gsm = flow in ("W", "RW", "in", "in/out")
+        arrow_to_client = flow in ("R", "RW", "out", "in/out")
         spline_pts = list(points)
         if arrow_to_gsm:
             spline_pts[0] = (x, y - 8)

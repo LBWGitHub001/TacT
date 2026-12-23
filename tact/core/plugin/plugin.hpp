@@ -123,9 +123,18 @@ template <typename Self>
 void fill_memories(const Self * self, std::vector<MemoryInfo> & out)
 {
   if constexpr (std::is_base_of_v<GlobalMemoryBank, Self>) {
-    static_cast<const GlobalMemoryBank *>(self)->each_slot(
-      [self, &out](const std::type_info & type, const std::type_info & topic) {
-        out.push_back({kBusGlobal, &type, &topic, self});
+    static_cast<const GlobalMemoryBank *>(self)->each_slot_meta(
+      [self, &out](
+        const std::type_info & type,
+        const std::type_info & topic,
+        const MemoryBank::SlotMeta & meta) {
+        out.push_back({
+          meta.is_transform ? kBusTransform : kBusGlobal,
+          &type,
+          &topic,
+          self,
+          meta.is_static,
+          meta.capacity});
       });
   }
   if constexpr (std::is_base_of_v<LocalMemoryBank, Self>) {

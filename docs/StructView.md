@@ -12,8 +12,9 @@
 
 1. **App** 显示应用名，外框包围整个应用。
 2. **Initial 与 Parameter** 并排显示，标明各自访问的共享量。已写入的槽位标注 `WRITE`，橙色实线箭头指向对应的 GlobalBus 格子。Parameter 在运行期仍可更新参数。
-3. **GlobalBus** 按 `| A | B | C | D |` 分格横排。每格显示图内编号、Topic 和载荷类型。
-4. **Plugin 与数据流** 沿 Port 从左到右排布。模块的接口使用白底，LocalBus 在所属模块内部横排。绿色编号对应上方的全局总线。Process 的全局访问合并到所属 Module，保留原始 JSON 中的访问者信息。
+3. **GlobalBus** 按 `| A | B | C | D |` 分格横排。每格显示图内编号、Topic 和载荷类型；其中 `ParamTable` 使用独立橙色配色与编号 `P` 突出显示。
+4. **Plugin 与数据流** 沿 Port 从左到右排布。模块的接口使用白底，LocalBus 在所属模块内部横排。全局总线访问统一采用客户端视角徽章 `R` / `W` / `RW` 与真实数据流方向箭头（`W` 指向总线，`R` 指向客户端，`RW` 双向）。Process 的全局访问合并到所属 Module，保留原始 JSON 中的访问者信息。
+5. **TF 底部独立横向栏（v2.1 新增）**：当应用通过 `initTransform(...)` 使用 `tact::tf` 时，导出的顶层 JSON 包含独立数组 `transforms[]`；绘图器在图最底部（主数据流下方、图例上方）横向排布 `TF1, TF2...`（标明 `Static` 或 `Dynamic(cap)`），并以青色方向箭头与 `R` / `W` / `RW` 标签连接各读写模块。
 
 ![同时含 Initial 和 Parameter 的组合示意](components/Layout.svg)
 

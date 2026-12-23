@@ -179,6 +179,43 @@ TEST(V21ImprovementsTest, InitBusSupportsTransformBusInDeviceAndModule)
   ASSERT_TRUE(static_cast<bool>(res));
   EXPECT_NEAR(res.value.translation.x(), 1.0, 1e-12);
 }
+
+struct TfInitWriterDevice : tact::Device<tact::Application<>>
+{
+  using Base = tact::Device<tact::Application<>>;
+  using Base::Base;
+
+  tact::tf::TransformBus<EdgeAB>::WriteOnly tf_w;
+
+  void init() override { initTransform(tf_w); }
+};
+
+struct TfInitViewModule : tact::Module<tact::Application<>, tact::Timer<10>>
+{
+  using Base = tact::Module<tact::Application<>, tact::Timer<10>>;
+  using Base::Base;
+
+  tact::tf::TfView<tact::tf::TfGraph<EdgeAB>> tf_view;
+
+  void init() override { initTransform(tf_view); }
+  void run() override {}
+};
+
+TEST(V21ImprovementsTest, InitTransformExportsTopLevelTransformsJson)
+{
+  tact::Application<> app;
+  TfInitWriterDevice dev(app);
+  TfInitViewModule mod(app);
+  dev.init();
+  mod.init();
+
+  const std::string json = app.struct_for_view();
+  EXPECT_NE(json.find("\"transforms\": ["), std::string::npos);
+  EXPECT_NE(json.find("\"static\": false"), std::string::npos);
+  EXPECT_NE(json.find("\"capacity\": 16"), std::string::npos);
+  EXPECT_NE(json.find("\"writes\": true"), std::string::npos);
+  EXPECT_NE(json.find("\"reads\": true"), std::string::npos);
+}
 #endif
 
 #ifdef TACT_WITH_YAML
