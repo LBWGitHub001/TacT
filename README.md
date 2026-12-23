@@ -48,6 +48,7 @@ xdg-open build/struct/learn_01_first_run.png
 | `TACT_BUILD_TESTS` | ON | GoogleTest 与契约编译失败用例 |
 | `TACT_VIEW_STRUCT` | ON | 编译时写出 `build/struct/*.png` 与 `*.pdf` |
 | `TACT_WITH_YAML` | ON | 预设 `Parameter`，需要 yaml-cpp（`tact::yaml`） |
+| `TACT_WITH_TF` | OFF | 编译期坐标系管理系统，需要 Eigen3（`tact::tf`，见 [docs/TF.md](docs/TF.md)） |
 | `TACT_DIAGNOSTICS` | DEBUG | OFF、DEBUG、STRICT 控制可选告警，必要契约检查始终开启 |
 | `TACT_RUNTIME_STATS` | OFF | 记录普通端口的发布、不同版本消费和跳过量 |
 | `TACT_SANITIZER` | 空 | GCC / Clang 可选 `address`（ASan）或 `thread`（TSan） |

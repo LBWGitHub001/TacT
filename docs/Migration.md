@@ -1,5 +1,16 @@
 # 从旧版 API 迁到 2.0
 
+## 从 2.0 迁到 2.1（GSM 移除自动插值与引入 `tact::tf`）
+
+### 破坏性变更
+
+- **基础 `GlobalMemory` 移除自动插值**：`GlobalMemory::lookup(Timestamp t)` 不再是虚函数（同时移除 `virtual ~GlobalMemory()`），基础 `GlobalBus::at(Timestamp t)` 仅执行精确时间戳匹配。
+- **迁移路径**：
+  - 若业务代码此前通过继承 `GlobalMemory` 并覆盖 `lookup()` 实现坐标系或姿态插值，请改用可选模块 `tact::tf`（开启 `-DTACT_WITH_TF=ON` 并链接 `tact::tf`，详见 [docs/TF.md](TF.md)）。
+  - `tact::tf` 直接复用 `GlobalMemoryBank::ensure_custom`，提供零堆分配定长环形缓冲区、编译期无多径拓扑校验、调用端懒求解自动求逆以及 `NotInitialized` / `TooOld` / `TooNew` 显式错误状态。
+
+---
+
 仓库证据中的上一发布声明是 CMake `0.1.0`。下文把交接时的接口称为**旧版 API**。
 
 ## 对照

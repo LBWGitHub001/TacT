@@ -37,8 +37,8 @@ class GlobalBus : public IMemory<Type, Topic>
   /// @param value 本拍载荷
   void put(Timestamp t, Type value) { put(t, DataHandle<Type>(std::move(value))); }
 
-  /// 按 t 查找。默认精确匹配；子类 Memory 可改成插值。
-  /// @return 句柄或空（查时间损失，或表空）
+  /// 按 t 精确查找。基础 GlobalBus 仅支持精确时间戳匹配；需要插值请使用 `tact::tf`。
+  /// @return 句柄或空（查时间缺失，或表空）
   std::optional<DataHandle<Type>> at(Timestamp t) const;
 
   /// 最新一条的载荷。尚未 put 则为空。

@@ -131,6 +131,13 @@ class GlobalMemoryBank : public MemoryBank
       return *static_cast<GlobalBus<Type, Topic> *>(nullptr);
     }
   }
+
+  /// 按自定义 Memory 类型取或创建槽位（供 `tact::tf` 等专用总线直接挂载，不经过 `GlobalBus`）。
+  template <typename Mem, typename Type, typename Topic, typename Factory>
+  Mem & ensure_custom(Factory && make)
+  {
+    return ensure<Mem, Type, Topic>(std::forward<Factory>(make));
+  }
 };
 
 /// Module 持有。第一次 CreateLocalBus 时创建默认 LocalMemory。

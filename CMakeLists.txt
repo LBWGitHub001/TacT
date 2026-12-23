@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(tact VERSION 2.0.0 LANGUAGES CXX)
+project(tact VERSION 2.1.0 LANGUAGES CXX)
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/tact/version.hpp" TACT_VERSION_HPP)
 string(REGEX MATCH "major = ([0-9]+)" _ "${TACT_VERSION_HPP}")
@@ -16,6 +16,7 @@ option(TACT_BUILD_EXAMPLES "Build example applications" ON)
 option(TACT_BUILD_TESTS "Build unit, integration, and compile-fail tests" ON)
 option(TACT_VIEW_STRUCT "Default-build example structure graphs into build/struct" ON)
 option(TACT_WITH_YAML "Enable Parameter (YAML table into GlobalBus, needs yaml-cpp)" ON)
+option(TACT_WITH_TF "Enable compile-time TF system (needs Eigen3)" OFF)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/DumpStructView.cmake")
 
@@ -79,6 +80,15 @@ if(TACT_WITH_YAML)
   add_library(tact::yaml ALIAS tact_yaml)
   target_link_libraries(tact_yaml INTERFACE tact ${TACT_YAML_TARGET})
   target_compile_definitions(tact_yaml INTERFACE TACT_WITH_YAML=1)
+endif()
+
+# 可选：编译期坐标系管理系统。框架本体不依赖 Eigen3，要用 TF 的目标链接 tact::tf。
+if(TACT_WITH_TF)
+  find_package(Eigen3 REQUIRED)
+  add_library(tact_tf INTERFACE)
+  add_library(tact::tf ALIAS tact_tf)
+  target_link_libraries(tact_tf INTERFACE tact Eigen3::Eigen)
+  target_compile_definitions(tact_tf INTERFACE TACT_WITH_TF=1)
 endif()
 
 if(TACT_BUILD_TESTS)

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased · 2.1.0
+
+### Added
+
+- 新增编译期坐标系管理系统 `tact::tf`（CMake 选项 `TACT_WITH_TF`，目标 `tact::tf`，依赖 Eigen3）：
+  - `TfGraph<Edges...>` 在 C++20 `consteval` 中禁止自环、重复边、环路与多径歧义，并预计算唯一路径；
+  - `TransformMemory<Edge>` 独立挂载于 `GlobalMemoryBank`（`ensure_custom`），动态边采用定长环形缓冲区（默认 64 条）按值读写与锁外 lerp+SLERP 插值，静态边无锁一次性发布，热路径零堆分配；
+  - `TfView<Graph>` 支持调用端懒求解多跳复合与自动求逆，严格禁止外推并显式区分 `NotInitialized` / `TooOld` / `TooNew`；
+  - 新增 `docs/TF.md` 与单元、并发延迟及 5 个编译期失败契约测试。
+
+### Changed (Breaking)
+
+- 基础 `GlobalMemory` 移除 `virtual lookup(Timestamp)` 自动插值扩展点与虚析构函数，回归纯精确时间戳匹配语义；需要时序插值的坐标系变换迁移至 `tact::tf`（见 `docs/Migration.md`）。
+
 ## Unreleased · 2.0.0
 
 ### Added

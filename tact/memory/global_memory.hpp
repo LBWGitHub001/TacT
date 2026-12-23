@@ -19,7 +19,7 @@ namespace tact
 ///
 /// 时间表只属于本类型：容量在构造时固定，运行时不扩容。满则丢掉最旧的一条。
 /// put / at 各持一把短锁，拷完句柄即释放，可被多个 Module 线程并发访问。
-/// `at` 走虚 `lookup`：默认精确匹配时间戳；子类可改成插值。
+/// `at` 走精确时间戳匹配；需要时序插值的坐标系变换请使用 `tact::tf`。
 ///
 /// @tparam Type 载荷
 /// @tparam Topic 哪一份量
@@ -31,13 +31,13 @@ class GlobalMemory : public GlobalBus<Type, Topic>
   /// @param capacity 条目数；0 视为 1（至少留最新一份）
   explicit GlobalMemory(std::size_t capacity);
 
-  virtual ~GlobalMemory() = default;
+  ~GlobalMemory() = default;
 
-  /// 按 t 查找。默认精确匹配；没有该时刻则空。
+  /// 按 t 精确查找；没有该时刻则空。
   ///
   /// @param t 查询时刻
-  /// @return 命中的句柄；子类插值时可能是新算出来的一份
-  virtual std::optional<DataHandle<Type>> lookup(Timestamp t) const;
+  /// @return 命中的句柄；没有则空
+  std::optional<DataHandle<Type>> lookup(Timestamp t) const;
 
  protected:
   friend class GlobalBus<Type, Topic>;

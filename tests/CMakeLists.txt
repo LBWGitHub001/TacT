@@ -107,6 +107,14 @@ if(TARGET tact::yaml)
   endif()
 endif()
 
+if(TARGET tact::tf)
+  tact_gtest(tf_test unit/tf_test.cpp)
+  target_link_libraries(tf_test PRIVATE tact::tf)
+
+  tact_gtest(tf_concurrency_test integration/tf_concurrency_test.cpp)
+  target_link_libraries(tf_concurrency_test PRIVATE tact::tf)
+endif()
+
 function(tact_compile_fail name src needle)
   add_test(
     NAME compile_fail_${name}
@@ -259,6 +267,11 @@ if(Python3_Interpreter_FOUND)
 endif()
 tact_compile_fail(router_enable_trigger compile_fail/router_enable_trigger.cpp "TACT-E3004")
 tact_compile_fail(initial_enable_thread compile_fail/initial_enable_thread.cpp "TACT-E3005")
+tact_compile_fail(tf_cycle compile_fail/tf_cycle.cpp "TF graph contains a cycle or multiple paths")
+tact_compile_fail(tf_multipath compile_fail/tf_multipath.cpp "TF graph contains a cycle or multiple paths")
+tact_compile_fail(tf_disconnected compile_fail/tf_disconnected.cpp "No path between Source and Target frames")
+tact_compile_fail(tf_self_loop compile_fail/tf_self_loop.cpp "TF graph contains a self-loop edge")
+tact_compile_fail(tf_unregistered compile_fail/tf_unregistered.cpp "Target frame is not registered in TfGraph")
 if(Python3_Interpreter_FOUND)
   add_test(NAME tutorial_embedded_sources
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tutorial_sources_test.py")
