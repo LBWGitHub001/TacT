@@ -115,6 +115,14 @@ if(TARGET tact::tf)
   target_link_libraries(tf_concurrency_test PRIVATE tact::tf)
 endif()
 
+tact_gtest(v2_1_improvements_test unit/v2_1_improvements_test.cpp)
+if(TARGET tact::yaml)
+  target_link_libraries(v2_1_improvements_test PRIVATE tact::yaml)
+endif()
+if(TARGET tact::tf)
+  target_link_libraries(v2_1_improvements_test PRIVATE tact::tf)
+endif()
+
 function(tact_compile_fail name src needle)
   add_test(
     NAME compile_fail_${name}
@@ -272,6 +280,7 @@ tact_compile_fail(tf_multipath compile_fail/tf_multipath.cpp "TF graph contains 
 tact_compile_fail(tf_disconnected compile_fail/tf_disconnected.cpp "No path between Source and Target frames")
 tact_compile_fail(tf_self_loop compile_fail/tf_self_loop.cpp "TF graph contains a self-loop edge")
 tact_compile_fail(tf_unregistered compile_fail/tf_unregistered.cpp "Target frame is not registered in TfGraph")
+tact_compile_fail(check_application_non_component compile_fail/check_application_non_component.cpp "check_application")
 if(Python3_Interpreter_FOUND)
   add_test(NAME tutorial_embedded_sources
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tutorial_sources_test.py")

@@ -71,6 +71,8 @@ class LocalBus : public IMemory<Type, Topic>
     /// @param bus 被读取的 Bus；句柄不延长其生命周期
     ReadOnly(const LocalBus & bus) : bus_(&bus) {}
 
+    bool bound() const noexcept { return bus_ != nullptr; }
+
     /// @see LocalBus::get
     const Type * get() const
     {
@@ -118,6 +120,8 @@ class LocalBus : public IMemory<Type, Topic>
       return *this;
     }
 
+    bool bound() const noexcept { return bus_ != nullptr; }
+
     /// @see LocalBus::put
     void put(DataHandle<Type> handle)
     {
@@ -155,6 +159,8 @@ class LocalBus : public IMemory<Type, Topic>
       other.bus_ = nullptr;
       return *this;
     }
+
+    bool bound() const noexcept { return bus_ != nullptr; }
 
     /// 降级成只读句柄。
     operator ReadOnly() const { return bus_ != nullptr ? ReadOnly(*bus_) : ReadOnly(); }

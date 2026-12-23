@@ -47,18 +47,25 @@ class TypedInPort : public IPort<Type, Topic>
     out_ = nullptr;
   }
 
-  /// @return 当前载荷；尚未到达或未配对为空
-  /// @note 有效至本线程下一次读取此端口的 get、线程退出或端口销毁。跨线程请传 handle。
-  const Type * get() const
+  /// @return 当前载荷（粘性读取，保持最新值，不推进 consume 游标）；尚未到达或未配对为空
+  /// @note 有效至本线程下一次读取此端口、线程退出或端口销毁。跨线程请传 handle。
+  const Type * get() const { return peek(); }
+
+  /// 粘性读取当前最新载荷（保持最新值，不推进 consume 游标）。
+  const Type * peek() const
   {
-    auto sample = handle();
+    auto sample = peek_handle();
     std::lock_guard<std::mutex> lock(mu_);
     return readers_.Pin(std::move(sample));
   }
 
-  /// 当前槽的句柄。空则尚未到达或未配对。转发请 `send(handle)`，不要 `send(*get())`。
+  /// 当前槽的句柄（粘性读取，不推进 consume 游标）。空则尚未到达或未配对。
+  /// 转发请 `send(handle)`，不要 `send(*get())`。
   /// @return 共享所有权的句柄
-  DataHandle<Type> handle() const
+  DataHandle<Type> handle() const { return peek_handle(); }
+
+  /// 粘性读取当前槽的句柄（不推进 consume 游标）。
+  DataHandle<Type> peek_handle() const
   {
     TypedOutPort<Type, Topic> * out = nullptr;
     {
@@ -94,6 +101,37 @@ class TypedInPort : public IPort<Type, Topic>
     }
 #endif
     return std::move(sample.handle);
+  }
+
+  /// 消费一次当前最新代载荷的句柄：同一 generation 仅返回一次，新帧到达前返回空句柄。
+  DataHandle<Type> consume_handle()
+  {
+    TypedOutPort<Type, Topic> * out = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out = out_;
+    }
+    if (out == nullptr) {
+      return {};
+    }
+    auto sample = out->snapshot();
+    std::lock_guard<std::mutex> lock(mu_);
+    if (sample.generation == 0 || sample.generation == last_taken_) {
+      return {};
+    }
+    last_taken_ = sample.generation;
+    return std::move(sample.handle);
+  }
+
+  /// 消费一次当前最新代载荷：同一 generation 仅返回一次，新帧到达前返回 nullptr。
+  const Type * consume()
+  {
+    auto sample = consume_handle();
+    if (!sample) {
+      return nullptr;
+    }
+    std::lock_guard<std::mutex> lock(mu_);
+    return readers_.Pin(std::move(sample));
   }
 
 #if TACT_RUNTIME_STATS
@@ -175,6 +213,7 @@ class TypedInPort : public IPort<Type, Topic>
   mutable std::mutex mu_;
   std::condition_variable cv_;
   bool stop_ = false;
+  std::uint64_t last_taken_ = 0;
 #if TACT_RUNTIME_STATS
 #if !defined(TACT_DIAGNOSTICS_OFF)
   const diag::Policy * policy_ = nullptr;

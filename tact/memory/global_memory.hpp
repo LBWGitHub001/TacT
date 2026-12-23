@@ -105,6 +105,17 @@ std::optional<DataHandle<Type>> GlobalBus<Type, Topic>::at(Timestamp t) const
 }
 
 template <typename Type, typename Topic>
+std::optional<DataHandle<Type>> GlobalBus<Type, Topic>::latest_handle() const
+{
+  const auto & mem = static_cast<const GlobalMemory<Type, Topic> &>(*this);
+  std::lock_guard<std::mutex> lock(mem.mu_);
+  if (mem.samples_.empty()) {
+    return std::nullopt;
+  }
+  return mem.samples_.back().handle;
+}
+
+template <typename Type, typename Topic>
 const Type * GlobalBus<Type, Topic>::latest() const
 {
   const auto & mem = static_cast<const GlobalMemory<Type, Topic> &>(*this);

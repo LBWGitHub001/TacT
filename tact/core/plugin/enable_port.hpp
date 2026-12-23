@@ -169,6 +169,86 @@ class enable_port : public port_capability, public Ports...
     return handle<Topic<Name>>();
   }
 
+  /// 按 Topic 类型粘性读取对应 InPort（保持最新值，不推进 consume 游标）。
+  template <typename Topic>
+  const auto * peek() const
+  {
+    return get<Topic>();
+  }
+
+  /// 按编译期名字粘性读取对应 InPort。
+  template <FixedString Name>
+  const auto * peek() const
+  {
+    return peek<Topic<Name>>();
+  }
+
+  /// 按 Topic 类型粘性读取对应 InPort 句柄。
+  template <typename Topic>
+  auto peek_handle() const
+  {
+    return handle<Topic>();
+  }
+
+  /// 按编译期名字粘性读取对应 InPort 句柄。
+  template <FixedString Name>
+  auto peek_handle() const
+  {
+    return peek_handle<Topic<Name>>();
+  }
+
+  /// 按 Topic 类型消费一次对应 InPort（同一 generation 仅消费一次）。
+  template <typename Topic>
+  const auto * consume()
+  {
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      }
+    } else {
+      return static_cast<Port &>(*this).consume();
+    }
+  }
+
+  /// 按编译期名字消费一次对应 InPort。
+  template <FixedString Name>
+  const auto * consume()
+  {
+    return consume<Topic<Name>>();
+  }
+
+  /// 按 Topic 类型消费一次对应 InPort 句柄。
+  template <typename Topic>
+  auto consume_handle()
+  {
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::StreamIn, Ports...>::type;
+    if constexpr (std::is_void_v<Port>) {
+      using Other = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableIn, Ports...>::type;
+      if constexpr (!std::is_void_v<Other>) {
+        static_assert(std::is_void_v<Other>, "[TACT-E1011] 收发函数与端口类别不符");
+      } else {
+        static_assert(!std::is_void_v<Port>, "[TACT-E1008] 读取未声明的输入");
+      }
+    } else {
+      return static_cast<Port &>(*this).consume_handle();
+    }
+  }
+
+  /// 按编译期名字消费一次对应 InPort 句柄。
+  template <FixedString Name>
+  auto consume_handle()
+  {
+    return consume_handle<Topic<Name>>();
+  }
+
   /// 按 Topic 类型可靠写入对应 ResponsePort。
   template <typename Topic, typename Value>
   void deliver(Value && value)

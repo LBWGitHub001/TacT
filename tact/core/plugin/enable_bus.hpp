@@ -78,6 +78,22 @@ template <typename Derived>
 class enable_bus<Derived, Global> : public bus_capability<Global>
 {
  public:
+  /// 沿 parent 追溯到宿主 GlobalMemoryBank（供 TransformBus 等自定义全局总线绑定）。
+  GlobalMemoryBank & resolve_global_bank()
+  {
+    Derived & self = static_cast<Derived &>(*this);
+    if constexpr (std::is_base_of_v<GlobalMemoryBank, Derived>) {
+      return static_cast<GlobalMemoryBank &>(self);
+    } else if constexpr (enable_bus_detail::HasParent<Derived>::value) {
+      return self.parent().resolve_global_bank();
+    } else {
+      static_assert(
+        enable_bus_detail::dependent_false_v<Derived>,
+        "InitBus 需要能追溯到 enable_memory<Global>");
+      return *static_cast<GlobalMemoryBank *>(nullptr);
+    }
+  }
+
   /// 沿 parent 取或创建槽，不把本节点记成 client。
   ///
   /// `CreateGlobalBus` 才登记诊断。子节点追溯时走本函数，避免父节点被误记。
@@ -244,12 +260,18 @@ class enable_bus_init
       static_cast<Derived &>(*this)).bind(slot);
   }
 
-  /// 绑定一个总线句柄。按 `scope_type` 选择全局或局部槽。
+  /// 绑定一个总线句柄。按 `scope_type` 选择全局、局部或 TransformBus 槽。
   template <typename Handle>
   void InitBus(Handle & slot)
   {
     Derived & self = static_cast<Derived &>(*this);
-    if constexpr (std::is_same_v<typename Handle::scope_type, Global>) {
+    if constexpr (requires(Handle & h, GlobalMemoryBank & b) { h.bind_from(b); }) {
+      static_assert(
+        std::is_base_of_v<bus_capability<Global>, Derived>,
+        "InitBus TransformBus 句柄需要 GlobalBus 能力");
+      slot.bind_from(
+        static_cast<typename Derived::GlobalAccess &>(self).resolve_global_bank());
+    } else if constexpr (std::is_same_v<typename Handle::scope_type, Global>) {
       static_assert(
         std::is_base_of_v<bus_capability<Global>, Derived>,
         "InitBus 全局句柄需要 GlobalBus 能力");

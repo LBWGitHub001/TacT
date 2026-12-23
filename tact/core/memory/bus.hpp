@@ -41,6 +41,10 @@ class GlobalBus : public IMemory<Type, Topic>
   /// @return 句柄或空（查时间缺失，或表空）
   std::optional<DataHandle<Type>> at(Timestamp t) const;
 
+  /// 最新一条的共享所有权句柄。尚未 put 则返回 std::nullopt。
+  /// 锁释放后及跨线程传递均安全，零拷贝。
+  std::optional<DataHandle<Type>> latest_handle() const;
+
   /// 最新一条的载荷。尚未 put 则为空。
   ///
   /// 本线程下一次调用同一总线的 latest / value、线程退出或总线销毁前有效。
@@ -86,6 +90,11 @@ class GlobalBus : public IMemory<Type, Topic>
     {
       return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").latest();
     }
+    /// @see GlobalBus::latest_handle
+    std::optional<DataHandle<Type>> latest_handle() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").latest_handle();
+    }
     /// @see GlobalBus::value
     const Type & value() const
     {
@@ -121,6 +130,8 @@ class GlobalBus : public IMemory<Type, Topic>
       other.bus_ = nullptr;
       return *this;
     }
+
+    bool bound() const noexcept { return bus_ != nullptr; }
 
     /// @see GlobalBus::put
     void put(Timestamp t, DataHandle<Type> handle)
@@ -160,6 +171,8 @@ class GlobalBus : public IMemory<Type, Topic>
       return *this;
     }
 
+    bool bound() const noexcept { return bus_ != nullptr; }
+
     /// 降级成只读句柄。
     operator ReadOnly() const { return bus_ != nullptr ? ReadOnly(*bus_) : ReadOnly(); }
 
@@ -172,6 +185,11 @@ class GlobalBus : public IMemory<Type, Topic>
     const Type * latest() const
     {
       return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").latest();
+    }
+    /// @see GlobalBus::latest_handle
+    std::optional<DataHandle<Type>> latest_handle() const
+    {
+      return diag::require_bound(bus_, "句柄未绑定或绑定到错误作用域").latest_handle();
     }
     /// @see GlobalBus::value
     const Type & value() const

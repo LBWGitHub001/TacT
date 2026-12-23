@@ -8,6 +8,7 @@
 
 #include "tact/core/check/check_module.hpp"
 #include "tact/core/check/check_wait.hpp"
+#include "tact/core/plugin/iplugin.hpp"
 #include "tact/core/check/port_traits.hpp"
 
 namespace tact
@@ -159,11 +160,32 @@ constexpr bool unique_from_tuple(std::tuple<Ports...> *)
   return ports_unique<Ports...>();
 }
 
+template <typename Comp, typename = void>
+struct ComponentPortsTuple
+{
+  using type = std::tuple<>;
+};
+
+template <typename Comp>
+struct ComponentPortsTuple<Comp, std::void_t<typename Comp::PortsTuple>>
+{
+  using type = typename Comp::PortsTuple;
+};
+
+template <typename Comp>
+using component_ports_tuple_t = typename ComponentPortsTuple<Comp>::type;
+
+template <typename Comp>
+inline constexpr bool is_valid_app_component_v =
+  has_ports_tuple<Comp>::value || std::is_base_of_v<IPlugin, Comp>;
+
 template <typename Comp>
 constexpr bool check_app_component()
 {
-  static_assert(has_ports_tuple<Comp>::value, "check_application 需要 PortsTuple");
-  if constexpr (has_trigger_and_ports<Comp>::value) {
+  static_assert(is_valid_app_component_v<Comp>, "check_application 需要合法 TacT 组件或 PortsTuple");
+  if constexpr (!has_ports_tuple<Comp>::value) {
+    return true;
+  } else if constexpr (has_trigger_and_ports<Comp>::value) {
     return check_module<Comp>();
   } else {
     using Tuple = typename Comp::PortsTuple;
@@ -176,7 +198,7 @@ constexpr bool check_app_component()
 
 }  // namespace check_detail
 
-/// 从带 `PortsTuple` 的组件收齐端口，按 Topic 必须恰好一对且 Type 相同。
+/// 从合法组件（含无 PortsTuple 的 Initial）收齐端口，按 Topic 必须恰好一对且 Type 相同。
 /// 载荷类型用纯类型推导，不要求可默认构造。
 template <typename... Comps>
 constexpr bool check_application()
@@ -184,7 +206,7 @@ constexpr bool check_application()
   static_assert(
     (check_detail::check_app_component<Comps>() && ... && true),
     "check_application 含非法组件");
-  using All = decltype(std::tuple_cat(std::declval<typename Comps::PortsTuple>()...));
+  using All = decltype(std::tuple_cat(std::declval<check_detail::component_ports_tuple_t<Comps>>()...));
   constexpr bool paired = check_detail::AppFromTuple<All>::value;
   // Invalid pairs have already issued a mandatory static_assert in topic_pair_ok.
   // Only instantiate the wait analysis after pairing succeeds.

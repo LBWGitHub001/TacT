@@ -174,6 +174,13 @@ struct TransformBus
 
     bool bound() const noexcept { return mem_ != nullptr; }
 
+    /// 供 `InitBus` 从宿主 GlobalMemoryBank 绑定。
+    void bind_from(GlobalMemoryBank & bank)
+    {
+      mem_ = &bank.ensure_custom<TransformMemory<Edge>, Transform, Edge>(
+        [] { return std::make_unique<TransformMemory<Edge>>(); });
+    }
+
     LookupResult lookup(Timestamp t) const
     {
       return diag::require_bound(mem_, "TransformBus::ReadOnly 句柄未绑定").lookup(t);
@@ -207,6 +214,13 @@ struct TransformBus
     }
 
     bool bound() const noexcept { return mem_ != nullptr; }
+
+    /// 供 `InitBus` 从宿主 GlobalMemoryBank 绑定。
+    void bind_from(GlobalMemoryBank & bank)
+    {
+      mem_ = &bank.ensure_custom<TransformMemory<Edge>, Transform, Edge>(
+        [] { return std::make_unique<TransformMemory<Edge>>(); });
+    }
 
     void set(const Transform & tf) requires Edge::is_static
     {

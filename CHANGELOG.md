@@ -9,6 +9,10 @@
   - `TransformMemory<Edge>` 独立挂载于 `GlobalMemoryBank`（`ensure_custom`），动态边采用定长环形缓冲区（默认 64 条）按值读写与锁外 lerp+SLERP 插值，静态边无锁一次性发布，热路径零堆分配；
   - `TfView<Graph>` 支持调用端懒求解多跳复合与自动求逆，严格禁止外推并显式区分 `NotInitialized` / `TooOld` / `TooNew`；
   - 新增 `docs/TF.md` 与单元、并发延迟及 5 个编译期失败契约测试。
+- `InPort` 与 `enable_port` 新增显式 `peek()`/`peek_handle()`（保持最新值）与 `consume()`/`consume_handle()`（按 generation 消费一次），保留 `get()` 兼容及 `RequestPort::take()` 的 `E1011` 保护。
+- `GlobalBus` / `GlobalRead` / `GlobalRW` 新增 `latest_handle()`；所有总线句柄补齐 `bound()`；`InitBus` 支持直接绑定 `TransformBus` 句柄。
+- `ParamTable` / `ParamReader` 新增双模式热调参：`ParamRef<T>`（`ref<T>(key)` 类指针原子句柄，零代码热调参）与 `ParamWatcher`（`watch(prefix)` 按点号前缀局部版本号，安全成组热重载）。
+- `check_application` 兼容无 `PortsTuple` 的合法组件（如 `Initial`），同时继续编译期拒绝非 TacT 类型。
 
 ### Changed (Breaking)
 
