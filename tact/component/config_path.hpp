@@ -26,6 +26,7 @@ inline std::string config_path(int argc, char * argv[], const std::string & defa
     }
     if (!arg.empty() && arg.front() != '-') {
       path = arg;
+      break;
     }
   }
   if (path.empty()) {

@@ -17,6 +17,10 @@ struct IsOutPort : std::false_type
 {};
 
 template <typename T>
+struct IsStrictOutPort : std::false_type
+{};
+
+template <typename T>
 struct IsStreamPort : std::false_type
 {};
 
@@ -49,6 +53,9 @@ constexpr bool is_in_port_v = IsInPort<T>::value;
 
 template <typename T>
 constexpr bool is_out_port_v = IsOutPort<T>::value;
+
+template <typename T>
+constexpr bool is_strict_out_port_v = IsStrictOutPort<T>::value;
 
 template <typename T>
 constexpr bool is_stream_port_v = IsStreamPort<T>::value;

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "tact/core/check/check_module.hpp"
+#include "tact/core/plugin/dependencies.hpp"
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/enable_memory.hpp"
 #include "tact/core/plugin/enable_port.hpp"
@@ -22,40 +23,46 @@ namespace tact
 /// 下游用 Module + `InputTrigger` 换手。
 ///
 /// @tparam Parent 上层（通常是 Application）
-/// @tparam Ports InPort / OutPort 列表，可为空（只写 Bus 的串口）
+/// @tparam Ports InPort / OutPort / Depends 列表，可为空（只写 Bus 的串口）
 template <typename Parent, typename... Ports>
 class Device : public Plugin<
                  Parent,
                  layer::Device,
-                 enable_port<Ports...>,
+                 typename assembly_detail::ModulePorts<Ports...>::Port,
                  enable_memory<Local>,
                  enable_bus<Device<Parent, Ports...>, Global>,
                  enable_bus<Device<Parent, Ports...>, Local>>,
+               public assembly_detail::ModuleAccess<Ports...>,
                public enable_bus_init<Device<Parent, Ports...>>
 {
-  static_assert((check_detail::is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
-  static_assert(check_detail::ports_unique<Ports...>(), "[TACT-E1007] 同一组件重复声明 Topic");
+  static_assert(assembly_detail::ModulePorts<Ports...>::check_ports(), "Device 契约不满足");
 
   using Base = Plugin<
     Parent,
     layer::Device,
-    enable_port<Ports...>,
+    typename assembly_detail::ModulePorts<Ports...>::Port,
     enable_memory<Local>,
     enable_bus<Device<Parent, Ports...>, Global>,
     enable_bus<Device<Parent, Ports...>, Local>>;
 
  public:
-  using Port = enable_port<Ports...>;
+  using Port = typename assembly_detail::ModulePorts<Ports...>::Port;
   using PortsTuple = typename Port::PortsTuple;
   using GlobalAccess = enable_bus<Device<Parent, Ports...>, Global>;
   using LocalAccess = enable_bus<Device<Parent, Ports...>, Local>;
+  using Port::consume;
+  using Port::consume_handle;
   using Port::deliver;
   using Port::get;
   using Port::handle;
+  using Port::has_subscriber;
+  using Port::peek;
+  using Port::peek_handle;
   using Port::send;
   using Port::take;
   using enable_bus_init<Device<Parent, Ports...>>::InitBus;
   using enable_bus_init<Device<Parent, Ports...>>::initParam;
+  using enable_bus_init<Device<Parent, Ports...>>::initTransform;
 
   /// @param parent 直接上层
   explicit Device(Parent & parent) : Base(parent)

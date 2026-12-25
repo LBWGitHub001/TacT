@@ -1,6 +1,7 @@
 #ifndef TACT_PORT_RESPONSE_PORT_HPP
 #define TACT_PORT_RESPONSE_PORT_HPP
 
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
@@ -11,6 +12,7 @@
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/topic.hpp"
 #include "tact/core/diag/policy.hpp"
+#include "tact/core/port/doorbell.hpp"
 #include "tact/core/port/iport.hpp"
 #include "tact/port/port_bank.hpp"
 
@@ -56,6 +58,9 @@ class TypedResponsePort : public IPort<Type, Topic>
   /// @param handle 已有载荷
   void deliver(DataHandle<Type> handle)
   {
+    if (!handle) {
+      return;
+    }
     std::unique_lock<std::mutex> lock(mu_);
     await_take(lock);
     if (stop_) {
@@ -63,7 +68,13 @@ class TypedResponsePort : public IPort<Type, Topic>
     }
     handle_ = std::move(handle);
     ++generation_;
+    Doorbell * db = doorbell_;
+    lock.unlock();
     cv_.notify_all();
+    if (db != nullptr) {
+      db->ring();
+    }
+    lock.lock();
     await_take(lock);
   }
 
@@ -76,6 +87,9 @@ class TypedResponsePort : public IPort<Type, Topic>
   {
     deliver(DataHandle<Type>(Type(value)));
   }
+
+  /// 当前可靠输出端是否已连接订阅者（RequestPort）。
+  bool has_subscriber() const noexcept { return has_in_.load(std::memory_order_acquire); }
 
   template <typename Host>
   void bind(Host & host)
@@ -107,7 +121,21 @@ class TypedResponsePort : public IPort<Type, Topic>
     cv_.notify_all();
   }
 
+  /// 挂接或解除多输入触发器共享门铃。
+  void set_doorbell(Doorbell * db)
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    doorbell_ = db;
+  }
+
  private:
+  friend class PortBank;
+
+  void set_connected(bool connected) noexcept
+  {
+    has_in_.store(connected, std::memory_order_release);
+  }
+
   void ack(std::uint64_t gen)
   {
     {
@@ -119,17 +147,21 @@ class TypedResponsePort : public IPort<Type, Topic>
     cv_.notify_all();
   }
 
-  DataHandle<Type> handle() const
+  struct Snapshot
+  {
+    DataHandle<Type> handle;
+    std::uint64_t generation = 0;
+  };
+
+  Snapshot snapshot() const
   {
     std::lock_guard<std::mutex> lock(mu_);
-    return handle_;
+    return {handle_, generation_};
   }
 
-  std::uint64_t generation() const
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-    return generation_;
-  }
+  DataHandle<Type> handle() const { return snapshot().handle; }
+
+  std::uint64_t generation() const { return snapshot().generation; }
 
   void await_take(std::unique_lock<std::mutex> & lock)
   {
@@ -154,6 +186,8 @@ class TypedResponsePort : public IPort<Type, Topic>
   DataHandle<Type> handle_;
   std::uint64_t generation_ = 0;
   std::uint64_t taken_ = 0;
+  Doorbell * doorbell_ = nullptr;
+  std::atomic<bool> has_in_{false};
   bool stop_ = false;
 };
 
@@ -166,6 +200,10 @@ struct IsOutPort<TypedResponsePort<Type, Topic>> : std::true_type
 
 template <typename Type, typename Topic>
 struct IsReliablePort<TypedResponsePort<Type, Topic>> : std::true_type
+{};
+
+template <typename Type, typename Topic>
+struct IsStrictOutPort<TypedResponsePort<Type, Topic>> : std::true_type
 {};
 
 }  // namespace check_detail

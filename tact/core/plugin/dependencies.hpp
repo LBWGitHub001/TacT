@@ -96,6 +96,13 @@ struct PortList<std::tuple<P...>>
   template <typename Trigger>
   static constexpr bool check() { return check_detail::module_pack_ok<Trigger, P...>(); }
 
+  static constexpr bool check_ports()
+  {
+    static_assert((check_detail::is_port_v<P> && ... && true), "Ports 必须是端口类型");
+    static_assert(check_detail::ports_unique<P...>(), "[TACT-E1007] 同一组件重复声明 Topic");
+    return true;
+  }
+
   template <typename Topic>
   static constexpr bool has_input() { return check_detail::has_in_topic<Topic, P...>(); }
 };

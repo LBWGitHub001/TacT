@@ -103,6 +103,76 @@ class Timer : public SelfTrigger
   std::condition_variable cv_;
 };
 
+/// 定频定时器超时策略。
+enum class OverrunPolicy
+{
+  Skip,     ///< 超时后跳过过期节拍，对齐到下一个未来节拍（避免爆发追赶）
+  CatchUp   ///< 保持严格等间隔截止点，允许连续追赶
+};
+
+/// 定频自触发器：基于 `steady_clock` 绝对截止点 `wait_until` 消除累积相位漂移。
+///
+/// 与 `Timer`（`wait_for` 固定间隔休眠）不同，只要 `run()` 耗时不超过周期，
+/// 实际唤醒频率稳定锚定 `1 / period`。
+///
+/// @tparam Count 周期长度
+/// @tparam Period `std::ratio` 或 chrono duration，默认毫秒
+/// @tparam Policy 超时策略，默认 `OverrunPolicy::Skip`
+template <
+  std::intmax_t Count,
+  typename Period = std::milli,
+  OverrunPolicy Policy = OverrunPolicy::Skip>
+class FixedRateTimer : public SelfTrigger
+{
+  static_assert(Count > 0, "[TACT-E2004] Timer 周期不为正");
+
+ public:
+  using ratio = typename timer_detail::period_ratio<Period>::type;
+  using duration = std::chrono::duration<std::intmax_t, ratio>;
+
+  static constexpr duration period() { return duration{Count}; }
+
+  FixedRateTimer() = default;
+
+  /// 等到下一个绝对节拍截止点，或 `request_stop`。
+  void wait()
+  {
+    const auto period_ns = std::chrono::duration_cast<std::chrono::steady_clock::duration>(period());
+    std::unique_lock<std::mutex> lock(mu_);
+    const auto now = std::chrono::steady_clock::now();
+    if (!started_) {
+      started_ = true;
+      next_deadline_ = now + period_ns;
+    } else {
+      next_deadline_ += period_ns;
+      if constexpr (Policy == OverrunPolicy::Skip) {
+        if (next_deadline_ <= now && period_ns.count() > 0) {
+          const auto behind = now - next_deadline_;
+          const auto skip_steps = (behind / period_ns) + 1;
+          next_deadline_ += period_ns * skip_steps;
+        }
+      }
+    }
+    cv_.wait_until(lock, next_deadline_, [this] { return stop_.load(); });
+  }
+
+  /// 置停并立即叫醒正在 wait_until 的线程。
+  void request_stop()
+  {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      ITrigger::request_stop();
+    }
+    cv_.notify_all();
+  }
+
+ private:
+  std::mutex mu_;
+  std::condition_variable cv_;
+  bool started_ = false;
+  std::chrono::steady_clock::time_point next_deadline_{};
+};
+
 }  // namespace tact
 
 #endif  // TACT_TRIGGER_TIMER_HPP

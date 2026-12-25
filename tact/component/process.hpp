@@ -34,6 +34,7 @@ class Process : public Plugin<
   using LocalAccess = enable_bus<Process<Parent>, Local>;
   using enable_bus_init<Process<Parent>>::InitBus;
   using enable_bus_init<Process<Parent>>::initParam;
+  using enable_bus_init<Process<Parent>>::initTransform;
 
   /// @param parent 父 Module
   explicit Process(Parent & parent) : Base(parent)

@@ -174,6 +174,7 @@ using Application =
 </textarea><noscript><p>禁用脚本时请从下方文本框手动复制。</p><textarea class="copy-fallback" readonly></textarea></noscript></div><div class="code-block" data-file="modules/station.hpp"><div class="code-toolbar"><span>modules/station.hpp</span><button type="button" class="copy-btn" data-copy>复制源码</button></div><pre class="example-code" data-source="modules/station.hpp"><code class="language-cpp"><span class="hljs-meta">#ifndef TACT_PROJECTS_02_ENERGY_RUNE_MODULES_STATION_HPP</span>
 <span class="hljs-meta">#define TACT_PROJECTS_02_ENERGY_RUNE_MODULES_STATION_HPP</span>
 
+<span class="hljs-meta">#include &lt;atomic&gt;</span>
 <span class="hljs-meta">#include &lt;cstddef&gt;</span>
 <span class="hljs-meta">#include &lt;iostream&gt;</span>
 <span class="hljs-meta">#include &lt;utility&gt;</span>
@@ -217,19 +218,20 @@ using Application =
   <span class="hljs-keyword">int</span> compute(<span class="hljs-keyword">const</span> Face &amp; face, <span class="hljs-keyword">bool</span> large) <span class="hljs-keyword">const</span> { <span class="hljs-keyword">return</span> predict_window(face.speed, large); }
 };
 
-<span class="hljs-keyword">struct</span> Predictor : tact::Module&lt;Host, tact::Signal, tact::InPort&lt;Face, <span class="hljs-string">&quot;SelectedFace&quot;</span>&gt;,
+<span class="hljs-keyword">struct</span> Predictor : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;SelectedFace&quot;</span>&gt;, tact::InPort&lt;Face, <span class="hljs-string">&quot;SelectedFace&quot;</span>&gt;,
                                 tact::OutPort&lt;Hit, <span class="hljs-string">&quot;HitWindow&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
   Window window{*<span class="hljs-keyword">this</span>};
-  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RuneMode&quot;</span>&gt; mode;
+  tact::GlobalRead&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RuneMode&quot;</span>&gt; mode;
   <span class="hljs-keyword">int</span> predicted = 0;
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(mode); }
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
     <span class="hljs-keyword">const</span> Face * face = get&lt;<span class="hljs-string">&quot;SelectedFace&quot;</span>&gt;();
     <span class="hljs-keyword">if</span> (!face) <span class="hljs-keyword">return</span>;
-    <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> large = mode.get_or(0) != 0;
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> * m = mode.latest();
+    <span class="hljs-keyword">const</span> <span class="hljs-keyword">bool</span> large = m != <span class="hljs-keyword">nullptr</span> &amp;&amp; *m != 0;
     ++predicted;
     send&lt;<span class="hljs-string">&quot;HitWindow&quot;</span>&gt;(Hit{face-&gt;id, window.compute(*face, large)});
   }
@@ -237,15 +239,15 @@ using Application =
 
 <span class="hljs-keyword">struct</span> PairTrigger : tact::Signal
 {
-  <span class="hljs-keyword">int</span> pulses = 0;
+  std::atomic&lt;<span class="hljs-keyword">int</span>&gt; pulses{0};
   <span class="hljs-keyword">void</span> pulse()
   {
-    <span class="hljs-keyword">if</span> (++pulses % 2 == 0) notify();
+    <span class="hljs-keyword">if</span> ((pulses.fetch_add(1, std::memory_order_relaxed) + 1) % 2 == 0) notify();
   }
 };
 
 <span class="hljs-keyword">struct</span> Striker : tact::Module&lt;Host, PairTrigger, tact::InPort&lt;Hit, <span class="hljs-string">&quot;HitWindow&quot;</span>&gt;,
-                              tact::OutPort&lt;Hit, <span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;&gt;
+                              tact::ResponsePort&lt;Hit, <span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
   <span class="hljs-keyword">int</span> hits = 0;
@@ -257,20 +259,21 @@ using Application =
     <span class="hljs-keyword">if</span> (!hit || !activation_ready(hit-&gt;window, hits)) <span class="hljs-keyword">return</span>;
     last_window = hit-&gt;window;
     ++hits;
-    send&lt;<span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;(Hit{hit-&gt;id, hit-&gt;window});
+    deliver&lt;<span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;(Hit{hit-&gt;id, hit-&gt;window});
     std::cout &lt;&lt; <span class="hljs-string">&quot;hit id=&quot;</span> &lt;&lt; hit-&gt;id &lt;&lt; <span class="hljs-string">&quot; window=&quot;</span> &lt;&lt; hit-&gt;window &lt;&lt; <span class="hljs-string">&quot; hits=&quot;</span> &lt;&lt; hits &lt;&lt; std::endl;
     <span class="hljs-keyword">if</span> (hits &gt;= limit) <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
   }
 };
 
-<span class="hljs-keyword">struct</span> Activator : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;, tact::InPort&lt;Hit, <span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;&gt;
+<span class="hljs-keyword">struct</span> Activator : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;,
+                                tact::RequestPort&lt;Hit, <span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
   <span class="hljs-keyword">int</span> activations = 0;
   <span class="hljs-keyword">int</span> last = 0;
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
-    <span class="hljs-keyword">const</span> Hit * hit = get&lt;<span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;();
+    <span class="hljs-keyword">const</span> Hit * hit = take&lt;<span class="hljs-string">&quot;ActivatePulse&quot;</span>&gt;();
     <span class="hljs-keyword">if</span> (!hit) <span class="hljs-keyword">return</span>;
     last = hit-&gt;window;
     ++activations;
@@ -278,11 +281,11 @@ using Application =
 };
 
 <span class="hljs-keyword">struct</span> Driver : tact::Module&lt;Host, tact::Timer&lt;120&gt;,
-                             tact::Depends&lt;SmallSource, LargeSource, Select, Predictor, Striker&gt;,
+                             tact::Depends&lt;SmallSource, LargeSource, Select, Striker&gt;,
                              tact::OutPort&lt;tact::SelectorControl, <span class="hljs-string">&quot;RuneSelection&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
-  tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RuneMode&quot;</span>&gt; mode;
+  tact::GlobalWrite&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;RuneMode&quot;</span>&gt; mode;
   <span class="hljs-keyword">int</span> tick = 0;
   <span class="hljs-keyword">int</span> limit = 8;
   <span class="hljs-keyword">bool</span> large = <span class="hljs-keyword">false</span>;
@@ -294,12 +297,11 @@ using Application =
       <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
       <span class="hljs-keyword">return</span>;
     }
-    mode.put(large ? 1 : 0);
+    mode.put(tact::Timestamp{tick}, large ? 1 : 0);
     getComponent&lt;SmallSource&gt;().replay({10 + tick, 6});
     getComponent&lt;LargeSource&gt;().replay({20 + tick, 16});
     send&lt;<span class="hljs-string">&quot;RuneSelection&quot;</span>&gt;(tact::SelectorControl{large ? std::size_t{1} : std::size_t{0}});
     getComponent&lt;Select&gt;().run();
-    getComponent&lt;Predictor&gt;().run();
     getComponent&lt;Striker&gt;().pulse();
     getComponent&lt;Striker&gt;().pulse();
     ++tick;
@@ -323,6 +325,7 @@ using Application =
 </code></pre><textarea class="copy-fallback" hidden readonly>#ifndef TACT_PROJECTS_02_ENERGY_RUNE_MODULES_STATION_HPP
 #define TACT_PROJECTS_02_ENERGY_RUNE_MODULES_STATION_HPP
 
+#include &lt;atomic&gt;
 #include &lt;cstddef&gt;
 #include &lt;iostream&gt;
 #include &lt;utility&gt;
@@ -366,19 +369,20 @@ struct Window : tact::Process&lt;Predictor&gt;
   int compute(const Face &amp; face, bool large) const { return predict_window(face.speed, large); }
 };
 
-struct Predictor : tact::Module&lt;Host, tact::Signal, tact::InPort&lt;Face, &quot;SelectedFace&quot;&gt;,
+struct Predictor : tact::Module&lt;Host, tact::Listen&lt;&quot;SelectedFace&quot;&gt;, tact::InPort&lt;Face, &quot;SelectedFace&quot;&gt;,
                                 tact::OutPort&lt;Hit, &quot;HitWindow&quot;&gt;&gt;
 {
   using Module::Module;
   Window window{*this};
-  tact::LocalRW&lt;int, &quot;RuneMode&quot;&gt; mode;
+  tact::GlobalRead&lt;int, &quot;RuneMode&quot;&gt; mode;
   int predicted = 0;
   void init() override { InitBus(mode); }
   void run() override
   {
     const Face * face = get&lt;&quot;SelectedFace&quot;&gt;();
     if (!face) return;
-    const bool large = mode.get_or(0) != 0;
+    const int * m = mode.latest();
+    const bool large = m != nullptr &amp;&amp; *m != 0;
     ++predicted;
     send&lt;&quot;HitWindow&quot;&gt;(Hit{face-&gt;id, window.compute(*face, large)});
   }
@@ -386,15 +390,15 @@ struct Predictor : tact::Module&lt;Host, tact::Signal, tact::InPort&lt;Face, &qu
 
 struct PairTrigger : tact::Signal
 {
-  int pulses = 0;
+  std::atomic&lt;int&gt; pulses{0};
   void pulse()
   {
-    if (++pulses % 2 == 0) notify();
+    if ((pulses.fetch_add(1, std::memory_order_relaxed) + 1) % 2 == 0) notify();
   }
 };
 
 struct Striker : tact::Module&lt;Host, PairTrigger, tact::InPort&lt;Hit, &quot;HitWindow&quot;&gt;,
-                              tact::OutPort&lt;Hit, &quot;ActivatePulse&quot;&gt;&gt;
+                              tact::ResponsePort&lt;Hit, &quot;ActivatePulse&quot;&gt;&gt;
 {
   using Module::Module;
   int hits = 0;
@@ -406,20 +410,21 @@ struct Striker : tact::Module&lt;Host, PairTrigger, tact::InPort&lt;Hit, &quot;H
     if (!hit || !activation_ready(hit-&gt;window, hits)) return;
     last_window = hit-&gt;window;
     ++hits;
-    send&lt;&quot;ActivatePulse&quot;&gt;(Hit{hit-&gt;id, hit-&gt;window});
+    deliver&lt;&quot;ActivatePulse&quot;&gt;(Hit{hit-&gt;id, hit-&gt;window});
     std::cout &lt;&lt; &quot;hit id=&quot; &lt;&lt; hit-&gt;id &lt;&lt; &quot; window=&quot; &lt;&lt; hit-&gt;window &lt;&lt; &quot; hits=&quot; &lt;&lt; hits &lt;&lt; std::endl;
     if (hits &gt;= limit) this-&gt;parent().request_stop();
   }
 };
 
-struct Activator : tact::Module&lt;Host, tact::Listen&lt;&quot;ActivatePulse&quot;&gt;, tact::InPort&lt;Hit, &quot;ActivatePulse&quot;&gt;&gt;
+struct Activator : tact::Module&lt;Host, tact::Listen&lt;&quot;ActivatePulse&quot;&gt;,
+                                tact::RequestPort&lt;Hit, &quot;ActivatePulse&quot;&gt;&gt;
 {
   using Module::Module;
   int activations = 0;
   int last = 0;
   void run() override
   {
-    const Hit * hit = get&lt;&quot;ActivatePulse&quot;&gt;();
+    const Hit * hit = take&lt;&quot;ActivatePulse&quot;&gt;();
     if (!hit) return;
     last = hit-&gt;window;
     ++activations;
@@ -427,11 +432,11 @@ struct Activator : tact::Module&lt;Host, tact::Listen&lt;&quot;ActivatePulse&quo
 };
 
 struct Driver : tact::Module&lt;Host, tact::Timer&lt;120&gt;,
-                             tact::Depends&lt;SmallSource, LargeSource, Select, Predictor, Striker&gt;,
+                             tact::Depends&lt;SmallSource, LargeSource, Select, Striker&gt;,
                              tact::OutPort&lt;tact::SelectorControl, &quot;RuneSelection&quot;&gt;&gt;
 {
   using Module::Module;
-  tact::LocalRW&lt;int, &quot;RuneMode&quot;&gt; mode;
+  tact::GlobalWrite&lt;int, &quot;RuneMode&quot;&gt; mode;
   int tick = 0;
   int limit = 8;
   bool large = false;
@@ -443,12 +448,11 @@ struct Driver : tact::Module&lt;Host, tact::Timer&lt;120&gt;,
       this-&gt;parent().request_stop();
       return;
     }
-    mode.put(large ? 1 : 0);
+    mode.put(tact::Timestamp{tick}, large ? 1 : 0);
     getComponent&lt;SmallSource&gt;().replay({10 + tick, 6});
     getComponent&lt;LargeSource&gt;().replay({20 + tick, 16});
     send&lt;&quot;RuneSelection&quot;&gt;(tact::SelectorControl{large ? std::size_t{1} : std::size_t{0}});
     getComponent&lt;Select&gt;().run();
-    getComponent&lt;Predictor&gt;().run();
     getComponent&lt;Striker&gt;().pulse();
     getComponent&lt;Striker&gt;().pulse();
     ++tick;

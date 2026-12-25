@@ -33,6 +33,7 @@ endif()
 # @param name 产物前缀，如 min_app
 # @param link_target 链接目标（静态库或 INTERFACE）
 # @param ns 示例命名空间，如 min_app
+# @param ARGN 可选 `TOPOLOGY_ONLY`，仅调用 `init_topology()` 而不触发硬件 `init()`
 function(tact_add_struct_view name link_target ns)
   if(NOT TACT_VIEW_STRUCT)
     return()
@@ -48,6 +49,10 @@ function(tact_add_struct_view name link_target ns)
   add_executable(${_dump} EXCLUDE_FROM_ALL "${_TACT_DUMP_STRUCT_CPP}")
   target_link_libraries(${_dump} PRIVATE ${link_target})
   target_compile_definitions(${_dump} PRIVATE TACT_DUMP_NS=${ns})
+  list(FIND ARGN "TOPOLOGY_ONLY" _topo_idx)
+  if(NOT _topo_idx EQUAL -1)
+    target_compile_definitions(${_dump} PRIVATE TACT_DUMP_TOPOLOGY_ONLY=1)
+  endif()
   set_property(
     TARGET ${_dump}
     APPEND

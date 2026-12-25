@@ -6,6 +6,7 @@
 
 #include "tact/core/memory/bus.hpp"
 #include "tact/core/memory/local_bus.hpp"
+#include "tact/core/memory/memory_bank.hpp"
 #include "tact/core/plugin/iplugin.hpp"
 #include "tact/core/plugin/scope.hpp"
 
@@ -265,7 +266,14 @@ class enable_bus_init
   void InitBus(Handle & slot)
   {
     Derived & self = static_cast<Derived &>(*this);
-    if constexpr (requires(Handle & h, GlobalMemoryBank & b) { h.bind_from(b); }) {
+    if constexpr (requires(Handle & h, GlobalMemoryBank & b, IPlugin & c) { h.bind_from(b, c); }) {
+      static_assert(
+        std::is_base_of_v<bus_capability<Global>, Derived>,
+        "InitBus TransformBus 句柄需要 GlobalBus 能力");
+      slot.bind_from(
+        static_cast<typename Derived::GlobalAccess &>(self).resolve_global_bank(),
+        static_cast<IPlugin &>(self));
+    } else if constexpr (requires(Handle & h, GlobalMemoryBank & b) { h.bind_from(b); }) {
       static_assert(
         std::is_base_of_v<bus_capability<Global>, Derived>,
         "InitBus TransformBus 句柄需要 GlobalBus 能力");

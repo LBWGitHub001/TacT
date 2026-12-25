@@ -8,6 +8,7 @@
 
 #include "tact/core/check/port_traits.hpp"
 #include "tact/core/data/data_handle.hpp"
+#include "tact/core/data/reader_pins.hpp"
 #include "tact/core/data/topic.hpp"
 #include "tact/port/port_bank.hpp"
 #include "tact/port/response_port.hpp"
@@ -36,11 +37,22 @@ class TypedRequestPort : public IPort<Type, Topic>
 
   ~TypedRequestPort()
   {
+    TypedResponsePort<Type, Topic> * out = nullptr;
+    Doorbell * db = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out = out_;
+      db = doorbell_;
+      out_ = nullptr;
+      doorbell_ = nullptr;
+    }
+    if (out != nullptr && db != nullptr) {
+      out->set_doorbell(nullptr);
+    }
     if (bank_ != nullptr) {
       bank_->unregister_in(*this);
       bank_ = nullptr;
     }
-    out_ = nullptr;
   }
 
   /// 读当前载荷并 ack，解开对端 `deliver`。
@@ -55,11 +67,16 @@ class TypedRequestPort : public IPort<Type, Topic>
     if (out == nullptr) {
       return nullptr;
     }
-    last_handle_ = out->handle();
-    const Type * value = last_handle_.get();
-    if (value != nullptr) {
-      out->ack(out->generation());
+    auto sample = out->snapshot();
+    if (!sample.handle) {
+      return nullptr;
     }
+    const Type * value = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      value = readers_.Pin(std::move(sample.handle));
+    }
+    out->ack(sample.generation);
     return value;
   }
 
@@ -90,11 +107,34 @@ class TypedRequestPort : public IPort<Type, Topic>
 
   void attach(TypedResponsePort<Type, Topic> * out)
   {
+    TypedResponsePort<Type, Topic> * old_out = nullptr;
+    Doorbell * db = nullptr;
     {
       std::lock_guard<std::mutex> lock(mu_);
+      old_out = out_;
+      db = doorbell_;
       out_ = out;
     }
+    if (old_out != nullptr && old_out != out && db != nullptr) {
+      old_out->set_doorbell(nullptr);
+    }
+    if (out != nullptr && db != nullptr) {
+      out->set_doorbell(db);
+    }
     cv_.notify_all();
+  }
+
+  void set_doorbell(Doorbell * db)
+  {
+    TypedResponsePort<Type, Topic> * out = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      doorbell_ = db;
+      out = out_;
+    }
+    if (out != nullptr) {
+      out->set_doorbell(db);
+    }
   }
 
   void wait_until(std::uint64_t last)
@@ -130,7 +170,8 @@ class TypedRequestPort : public IPort<Type, Topic>
  private:
   PortBank * bank_ = nullptr;
   TypedResponsePort<Type, Topic> * out_ = nullptr;
-  mutable DataHandle<Type> last_handle_;
+  Doorbell * doorbell_ = nullptr;
+  mutable detail::ReaderPins<Type> readers_;
   mutable std::mutex mu_;
   std::condition_variable cv_;
   bool stop_ = false;

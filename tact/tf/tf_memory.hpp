@@ -32,9 +32,14 @@ class TransformMemory
   TransformMemory(const TransformMemory &) = delete;
   TransformMemory & operator=(const TransformMemory &) = delete;
 
-  /// 静态边一次性无锁发布（调用方应在 init 阶段写入）。
+  /// 静态边一次性无锁发布（调用方应在 init 阶段写入，禁止重复写入以避免数据竞争）。
   void set(const Transform & tf) requires is_static
   {
+    bool expected = false;
+    if (!static_write_claimed_.compare_exchange_strong(
+          expected, true, std::memory_order_acq_rel)) {
+      throw std::logic_error("StaticEdge 只允许写入一次");
+    }
     static_value_ = Transform(tf.rotation, tf.translation);
     static_initialized_.store(true, std::memory_order_release);
   }
@@ -159,6 +164,7 @@ class TransformMemory
   // 静态边存储
   Transform static_value_{};
   std::atomic<bool> static_initialized_{false};
+  std::atomic<bool> static_write_claimed_{false};
 };
 
 /// Transform 总线最小权限句柄集合。

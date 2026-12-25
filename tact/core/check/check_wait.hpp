@@ -68,26 +68,60 @@ struct event_source<Comp, std::void_t<typename Comp::TriggerType>>
     if constexpr (requires { typename std::bool_constant<Comp::initial_event>; }) {
       if (Comp::initial_event) return true;
     }
-    return !has_drive_topic_v<Trig>;
+    return !has_drive_topic_v<Trig> && !has_drive_topics_v<Trig>;
   }();
 };
+
+template <typename Drive, typename Producer>
+constexpr bool producer_has_out_topic()
+{
+  if constexpr (!wait_has_ports<Producer>::value) {
+    return false;
+  } else {
+    using Tuple = typename Producer::PortsTuple;
+    return tuple_has_out<Drive>(static_cast<Tuple *>(nullptr));
+  }
+}
 
 template <typename Waiter, typename Producer>
 constexpr bool waits_on_producer()
 {
   if constexpr (!comp_drive<Waiter>::value) {
     return false;
-  } else if constexpr (!wait_has_ports<Producer>::value) {
-    return false;
   } else {
-    using Drive = typename comp_drive<Waiter>::type;
-    using Tuple = typename Producer::PortsTuple;
-    return tuple_has_out<Drive>(static_cast<Tuple *>(nullptr));
+    return producer_has_out_topic<typename comp_drive<Waiter>::type, Producer>();
   }
 }
 
 template <typename Tuple, std::size_t W, std::size_t Depth>
 constexpr bool reaches_source();
+
+template <typename Tuple, typename Drive, std::size_t W, std::size_t Depth, std::size_t... P>
+constexpr bool topic_reaches_source_from(std::index_sequence<P...>)
+{
+  return (
+    (producer_has_out_topic<Drive, std::tuple_element_t<P, Tuple>>() && P != W
+       ? reaches_source<Tuple, P, Depth - 1>()
+       : false) ||
+    ...);
+}
+
+template <typename Tuple, typename DrivesTuple, bool WaitAll, std::size_t W, std::size_t Depth>
+struct MultiDriveReaches;
+
+template <typename Tuple, typename... Drives, bool WaitAll, std::size_t W, std::size_t Depth>
+struct MultiDriveReaches<Tuple, std::tuple<Drives...>, WaitAll, W, Depth>
+{
+  static constexpr std::size_t n = std::tuple_size_v<Tuple>;
+  static consteval bool eval()
+  {
+    if constexpr (WaitAll) {
+      return (topic_reaches_source_from<Tuple, Drives, W, Depth>(std::make_index_sequence<n>{}) && ...);
+    } else {
+      return (topic_reaches_source_from<Tuple, Drives, W, Depth>(std::make_index_sequence<n>{}) || ...);
+    }
+  }
+};
 
 template <typename Tuple, std::size_t W, std::size_t Depth, std::size_t... P>
 constexpr bool reaches_source_from(std::index_sequence<P...>)
@@ -97,6 +131,9 @@ constexpr bool reaches_source_from(std::index_sequence<P...>)
     return true;
   } else if constexpr (Depth == 0) {
     return false;
+  } else if constexpr (requires { typename Waiter::TriggerType::DriveTopics; }) {
+    using Trig = typename Waiter::TriggerType;
+    return MultiDriveReaches<Tuple, typename Trig::DriveTopics, Trig::wait_all, W, Depth>::eval();
   } else {
     return (
       (waits_on_producer<Waiter, std::tuple_element_t<P, Tuple>>() && P != W

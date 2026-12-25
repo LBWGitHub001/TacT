@@ -12,17 +12,31 @@ if(NOT "${PROJECT_VERSION}" STREQUAL "${TACT_HDR_MAJOR}.${TACT_HDR_MINOR}.${TACT
   message(FATAL_ERROR "CMake 项目版本 ${PROJECT_VERSION} 与 tact/version.hpp 不一致")
 endif()
 
-option(TACT_BUILD_EXAMPLES "Build example applications" ON)
-option(TACT_BUILD_TESTS "Build unit, integration, and compile-fail tests" ON)
-option(TACT_VIEW_STRUCT "Default-build example structure graphs into build/struct" ON)
+if(DEFINED PROJECT_IS_TOP_LEVEL)
+  set(TACT_IS_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
+elseif(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  set(TACT_IS_TOP_LEVEL ON)
+else()
+  set(TACT_IS_TOP_LEVEL OFF)
+endif()
+
+option(TACT_BUILD_EXAMPLES "Build example applications" ${TACT_IS_TOP_LEVEL})
+option(TACT_BUILD_TESTS "Build unit, integration, and compile-fail tests" ${TACT_IS_TOP_LEVEL})
+option(TACT_VIEW_STRUCT "Default-build example structure graphs into build/struct" ${TACT_IS_TOP_LEVEL})
 option(TACT_WITH_YAML "Enable Parameter (YAML table into GlobalBus, needs yaml-cpp)" ON)
 option(TACT_WITH_TF "Enable compile-time TF system (needs Eigen3)" OFF)
+option(TACT_RUNTIME "Enable SIGINT/SIGTERM Exiter inside Application::spin()" OFF)
 
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/DumpStructView.cmake")
 
 add_library(tact INTERFACE)
 add_library(tact::tact ALIAS tact)
-target_include_directories(tact INTERFACE ${PROJECT_SOURCE_DIR})
+target_include_directories(
+  tact INTERFACE
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_features(tact INTERFACE cxx_std_20)
 set(TACT_DIAGNOSTICS "DEBUG" CACHE STRING "Diagnostics profile: OFF, DEBUG, or STRICT")
 set_property(CACHE TACT_DIAGNOSTICS PROPERTY STRINGS OFF DEBUG STRICT)
@@ -30,19 +44,19 @@ if(NOT TACT_DIAGNOSTICS MATCHES "^(OFF|DEBUG|STRICT)$")
   message(FATAL_ERROR "TACT_DIAGNOSTICS must be OFF, DEBUG, or STRICT")
 endif()
 target_compile_definitions(tact INTERFACE TACT_DIAGNOSTICS_${TACT_DIAGNOSTICS}=1)
-if(TACT_DIAGNOSTICS STREQUAL "STRICT")
-  target_compile_definitions(tact INTERFACE TACT_DIAGNOSTICS_STRICT=1)
+if(TACT_RUNTIME)
+  target_compile_definitions(tact INTERFACE TACT_RUNTIME=1)
 endif()
 option(TACT_RUNTIME_STATS "Count distinct published/consumed port versions" OFF)
 if(TACT_RUNTIME_STATS)
   target_compile_definitions(tact INTERFACE TACT_RUNTIME_STATS=1)
 endif()
-set(TACT_SANITIZER "" CACHE STRING "Sanitizer for TacT targets (address or thread)")
-set_property(CACHE TACT_SANITIZER PROPERTY STRINGS "" address thread)
+set(TACT_SANITIZER "" CACHE STRING "Sanitizer for TacT targets (address, thread, or undefined)")
+set_property(CACHE TACT_SANITIZER PROPERTY STRINGS "" address thread undefined)
 if(NOT TACT_SANITIZER STREQUAL "")
-  if(NOT TACT_SANITIZER MATCHES "^(address|thread)$" OR
+  if(NOT TACT_SANITIZER MATCHES "^(address|thread|undefined)$" OR
      NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
-    message(FATAL_ERROR "TACT_SANITIZER requires address or thread and GCC/Clang")
+    message(FATAL_ERROR "TACT_SANITIZER requires address, thread, or undefined and GCC/Clang")
   endif()
   target_compile_options(tact INTERFACE -g -fno-omit-frame-pointer -fsanitize=${TACT_SANITIZER})
   target_link_options(tact INTERFACE -fsanitize=${TACT_SANITIZER})
@@ -100,3 +114,35 @@ endif()
 if(TACT_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
+
+install(
+  TARGETS tact
+  EXPORT tactTargets
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+install(
+  DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tact/"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/tact"
+  FILES_MATCHING PATTERN "*.hpp" PATTERN "*.h")
+
+install(
+  EXPORT tactTargets
+  FILE tactTargets.cmake
+  NAMESPACE tact::
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tact")
+
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/tactConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion)
+
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/tactConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/tactConfig.cmake"
+  INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tact")
+
+install(
+  FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/tactConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/tactConfigVersion.cmake"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tact")

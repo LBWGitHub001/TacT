@@ -123,6 +123,14 @@ if(TARGET tact::tf)
   target_link_libraries(v2_1_improvements_test PRIVATE tact::tf)
 endif()
 
+tact_gtest(p1_features_test unit/p1_features_test.cpp)
+if(TARGET tact::yaml)
+  target_link_libraries(p1_features_test PRIVATE tact::yaml)
+endif()
+
+tact_gtest(consume_stats_test unit/consume_stats_test.cpp)
+target_compile_definitions(consume_stats_test PRIVATE TACT_RUNTIME_STATS=1)
+
 function(tact_compile_fail name src needle)
   add_test(
     NAME compile_fail_${name}
@@ -164,6 +172,8 @@ tact_compile_fail(
   app_two_in compile_fail/app_two_in.cpp "TACT-E1004")
 tact_compile_fail(
   app_missing_in compile_fail/app_missing_in.cpp "TACT-E1002")
+tact_compile_fail(
+  response_missing_in compile_fail/response_missing_in.cpp "TACT-E1002")
 tact_compile_fail(
   app_missing_out compile_fail/app_missing_out.cpp "TACT-E1001")
 tact_compile_fail(
@@ -243,6 +253,7 @@ add_test(
     "-DMEMORY_DIR=${PROJECT_SOURCE_DIR}/tact/memory"
     "-DTRIGGER_DIR=${PROJECT_SOURCE_DIR}/tact/trigger"
     "-DPORT_DIR=${PROJECT_SOURCE_DIR}/tact/port"
+    "-DTF_DIR=${PROJECT_SOURCE_DIR}/tact/tf"
     -P "${PROJECT_SOURCE_DIR}/cmake/CheckLayerBoundary.cmake")
 
 if(TACT_BUILD_EXAMPLES)
@@ -272,6 +283,10 @@ endif()
 if(Python3_Interpreter_FOUND)
   add_test(NAME doctor_invalid_inputs
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/doctor_test.py")
+  add_test(NAME view_struct_test
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/view_struct_test.py")
+  add_test(NAME tools_view_struct_test
+    COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tact/tools/test_view_struct.py")
 endif()
 tact_compile_fail(router_enable_trigger compile_fail/router_enable_trigger.cpp "TACT-E3004")
 tact_compile_fail(initial_enable_thread compile_fail/initial_enable_thread.cpp "TACT-E3005")
@@ -297,3 +312,5 @@ tact_compile_fail(depends_missing compile_fail/depends_missing.cpp "Application 
 tact_compile_fail(depends_undeclared compile_fail/depends_undeclared.cpp "需要先声明 Depends")
 tact_compile_fail(component_args compile_fail/component_args.cpp "TACT-E3009")
 tact_compile_fail(application_duplicate compile_fail/application_duplicate.cpp "Application 组件类型重复")
+tact_compile_fail(listen_all_missing_in compile_fail/listen_all_missing_in.cpp "TACT-E2002")
+tact_compile_fail(deliver_bad_payload compile_fail/deliver_bad_payload.cpp "TACT-E1010")

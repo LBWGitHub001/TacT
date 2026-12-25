@@ -66,6 +66,15 @@ constexpr bool topic_out_is_stream()
 }
 
 template <typename Topic, typename... Ports>
+constexpr bool topic_out_is_strict()
+{
+  return (
+    (is_out_port_v<Ports> && is_strict_out_port_v<Ports> &&
+     std::is_same_v<typename PortTopic<Ports>::type, Topic>) ||
+    ...);
+}
+
+template <typename Topic, typename... Ports>
 constexpr bool topic_pair_ok()
 {
   constexpr std::size_t n_in = count_in_topic<Topic, Ports...>();
@@ -77,8 +86,12 @@ constexpr bool topic_pair_ok()
     static_assert(n_in <= 1, "[TACT-E1004] 同一 Topic 有多个输入");
     return false;
   } else if constexpr (n_in == 0) {
-    static_assert(n_in == 1, "[TACT-E1002] 输出缺少输入端");
-    return false;
+    if constexpr (topic_out_is_strict<Topic, Ports...>()) {
+      static_assert(n_in == 1, "[TACT-E1002] 输出缺少输入端");
+      return false;
+    } else {
+      return true;
+    }
   } else if constexpr (n_out == 0) {
     static_assert(n_out == 1, "[TACT-E1001] 输入缺少输出端");
     return false;

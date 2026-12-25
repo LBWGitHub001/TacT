@@ -68,6 +68,7 @@ inline constexpr const char * W1007 = "TACT-W1007";
 inline constexpr const char * W1008 = "TACT-W1008";
 inline constexpr const char * W1009 = "TACT-W1009";
 inline constexpr const char * W1010 = "TACT-W1010";
+inline constexpr const char * W1011 = "TACT-W1011";
 
 inline constexpr const char * W2001 = "TACT-W2001";
 inline constexpr const char * W2002 = "TACT-W2002";

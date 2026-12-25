@@ -259,12 +259,30 @@ def _application_header(
     return _HEADER_TABLE + "<HR/>".join(rows) + "</TABLE>"
 
 
+def _connected_port_topics(root: Mapping[str, Any]) -> set[str]:
+    """提取两端均已连接的 Port topic（含原串与短名），用于隐藏悬空端口。"""
+    connected: set[str] = set()
+    for link in root.get("links") or []:
+        if str(link.get("kind", "")) != "port":
+            continue
+        src = str(link.get("from", "?"))
+        dst = str(link.get("to", "?"))
+        if not src or not dst or src == "?" or dst == "?":
+            continue
+        topic = str(link.get("topic", ""))
+        if topic:
+            connected.add(topic)
+            connected.add(_short_name(topic))
+    return connected
+
+
 def _emit_tree(
     lines: list[str],
     node: Mapping[str, Any],
     indent: str,
     targets: dict[tuple[str, ...], str],
     horizontal: bool = False,
+    connected_ports: set[str] | None = None,
 ) -> None:
     """按 children 递归创建容器；即使没有 Process，Module 也有独立边界。
 
@@ -367,8 +385,12 @@ def _emit_tree(
         if not container and node.get("trigger"):
             rows.append(html.escape(str(node["trigger"])))
         for port in node.get("ports") or []:
+            raw_topic = str(port.get("topic", ""))
+            short_topic = _short_name(raw_topic)
+            if connected_ports is not None and raw_topic not in connected_ports and short_topic not in connected_ports:
+                continue
             direction = html.escape(str(port.get("dir", "?")).upper())
-            topic = html.escape(_short_name(str(port.get("topic", ""))))
+            topic = html.escape(short_topic)
             rows.append(f"{direction}   {topic}")
         if node.get("global_refs"):
             ids = node["global_refs"]
@@ -416,7 +438,7 @@ def _emit_tree(
     for child in children:
         if horizontal and _view_role(child) in ("Initial", "Parameter"):
             continue
-        _emit_tree(lines, child, inner, targets)
+        _emit_tree(lines, child, inner, targets, False, connected_ports)
     if container:
         lines.append(indent + "}")
 
@@ -433,12 +455,20 @@ def _bus_flow(reads: bool, writes: bool) -> str:
 
 
 def _emit_transforms(lines: list[str], root: Mapping[str, Any]) -> None:
-    """在图底部渲染独立横向 TF 栏及读写方向箭头。"""
-    transforms = root.get("transforms") or []
+    """在图底部渲染独立横向 TF 栏及读写方向箭头，忽略无有效客户端的 TF 项。"""
+    transforms = []
+    for tf in root.get("transforms") or []:
+        valid_clients = [
+            client
+            for client in (tf.get("clients") or [])
+            if str(client.get("id", "")) and str(client.get("id", "")) != "?"
+        ]
+        if valid_clients:
+            transforms.append((tf, valid_clients))
     if not transforms:
         return
     cells = ['<TD BGCOLOR="#CFFAFE"><FONT COLOR="#0E7490"><B>TF</B></FONT></TD>']
-    for i, tf in enumerate(transforms, 1):
+    for i, (tf, _clients) in enumerate(transforms, 1):
         topic = html.escape(_short_name(str(tf.get("topic", "?"))))
         is_static = bool(tf.get("static", False))
         cap = int(tf.get("capacity", 0) or 0)
@@ -456,11 +486,9 @@ def _emit_transforms(lines: list[str], root: Mapping[str, Any]) -> None:
     lines.append('    graph [label="", style="rounded", color="#0E7490", bgcolor="#F0FDFA", margin="10"];')
     lines.append(f'    tf_bar [shape=plain, style="", margin="0", label=<{table}>];')
     lines.append("  }")
-    for i, tf in enumerate(transforms, 1):
-        for client in tf.get("clients") or []:
+    for i, (_tf, valid_clients) in enumerate(transforms, 1):
+        for client in valid_clients:
             cid = str(client.get("id", ""))
-            if not cid or cid == "?":
-                continue
             reads = bool(client.get("reads", False))
             writes = bool(client.get("writes", False))
             flow = _bus_flow(reads, writes)
@@ -569,10 +597,7 @@ def _emit_links(
         if kind == "port":
             src = str(link.get("from", "?"))
             dst = str(link.get("to", "?"))
-            if src == "?" or dst == "?":
-                sys.stderr.write(
-                    "跳过残缺 Port 边 topic={}\n".format(link.get("topic"))
-                )
+            if not src or not dst or src == "?" or dst == "?":
                 continue
             topic = _short_name(str(link.get("topic", "")))
             # 互连的组件以注册顺序决定布局，回边仍保留真实方向和标签。
@@ -800,7 +825,8 @@ def to_dot(root: Mapping[str, Any], rankdir: str = "LR") -> str:
         lines.append(
             f"  graph [labelloc=b, labeljust=l, fontsize=11, label=<{legend}>];"
         )
-    _emit_tree(lines, root, "  ", targets, horizontal)
+    connected_ports = _connected_port_topics(root)
+    _emit_tree(lines, root, "  ", targets, horizontal, connected_ports)
     _emit_links(lines, root, targets, horizontal)
     _emit_transforms(lines, root)
     if horizontal:

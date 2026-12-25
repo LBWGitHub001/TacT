@@ -49,7 +49,7 @@ Parameter 直接显示角色名。Server 同时显示角色和业务类名，例
 | Initial | `#875514` | `#FFF3D6` | 初始化组件，浅黄色卡片 |
 | Process | `#3667A4` | `#FFFFFF` | 模块内部的同步过程 |
 
-每个 Plugin ID 只出现一次。无子节点的 Module 保留标题和端口，无连接的 Plugin 放在所属容器的独立区。能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成 Plugin。LocalBus 只显示实际创建的槽位，隐藏通用的局部存储和访问能力标签。
+每个 Plugin ID 只出现一次。无子节点的 Module 保留标题和端口，无连接的 Plugin 放在所属容器的独立区。**无连接的端口、残缺 Port 边与无客户端的 TF 项在 StructView 中不作显示。** 能力按实际导出值用灰色文字列出。Highest、Wire、Trigger 不画成 Plugin。LocalBus 只显示实际创建的槽位，隐藏通用的局部存储和访问能力标签。
 
 ## 3. 连线字典
 

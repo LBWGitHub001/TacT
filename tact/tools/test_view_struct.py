@@ -383,6 +383,43 @@ class ApplicationBandTest(unittest.TestCase):
         self.assertIn("TF1", svg)
         self.assertIn("TF2", svg)
 
+    def test_hides_disconnected_ports_and_empty_transforms(self) -> None:
+        """无连接的端口、残缺 Port 边和无客户端的 TF 条目均不作显示。"""
+        root = {
+            "id": "0",
+            "layer": "Application",
+            "name": "demo::App",
+            "children": [
+                {
+                    "id": "0.0",
+                    "layer": "Module",
+                    "name": "Producer",
+                    "ports": [
+                        {"dir": "out", "topic": 'tact::Topic<"Live">', "strict": True},
+                        {"dir": "out", "topic": 'tact::Topic<"OrphanDebug">', "strict": False},
+                    ],
+                },
+                {
+                    "id": "0.1",
+                    "layer": "Module",
+                    "name": "Consumer",
+                    "ports": [{"dir": "in", "topic": 'tact::Topic<"Live">'}],
+                },
+            ],
+            "links": [
+                {"kind": "port", "topic": 'tact::Topic<"Live">', "from": "0.0", "to": "0.1"},
+                {"kind": "port", "topic": 'tact::Topic<"OrphanDebug">', "from": "0.0", "to": "?"},
+            ],
+            "transforms": [
+                {"topic": "StaticEdge<A, B>", "static": True, "capacity": 1, "clients": []},
+            ],
+        }
+        for direction in ("LR", "TB"):
+            dot = to_dot(root, direction)
+            self.assertIn("Live", dot)
+            self.assertNotIn("OrphanDebug", dot)
+            self.assertNotIn("cluster_tf", dot)
+
 
 class UnknownLayerFillTest(unittest.TestCase):
     """未知 layer 仍白。"""

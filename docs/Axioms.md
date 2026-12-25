@@ -26,7 +26,7 @@
 
 **A4. `run()` 永远是一拍。** 不循环、不 `wait`、不 `join`。循环在框架的 `spin()`（`wait` → `run`）或 Device 自己的内部线程里。
 
-**A5. Port 按 Topic 1-1。** 同一 Application 内每个 Topic 恰好一对同种端口（`OutPort`/`InPort` 或 `ResponsePort`/`RequestPort`），Type 相同。一对多 / 多对一用 Router 做 `get` 再 `send`，不把一条 Wire 接到多个 In。Process 无 Port，不进这张表。
+**A5. Port 按 Topic 单播连线。** 同一 Application 内每个 Topic 至多一个发送端和一个接收端，载荷 Type 与流式/可靠类别必须一致。每个接收端（`InPort` / `RequestPort`）及每个强制输出端（`StrictOutPort` / `ResponsePort`）必须有匹配对端（缺端报 `TACT-E1001` / `TACT-E1002`）。默认流式 `OutPort` 允许无消费者（`1 → 0/1`），以便在不改动 Module 的前提下重组应用；启动期发 `[TACT-W1011]` 告警（可通过 `has_subscriber<"Topic">()` 跳过无订阅计算）。一对多 / 多对一用 Router 做 `get` 再 `send`，不把一条 Wire 接到多个 In。Process 无 Port，不进这张表。
 
 **A6. 无 Trigger 的组件，框架不驱动其持续运行。** Router / Initial / Device 的 `app.spin()` 都跳过。Router 要跑，必须由某条已存在的执行流同步调 `run()`。Device 要跑，靠自持线程。Initial 只在 `init()` 跑一次。Process 要跑，由父 `Module::run()` 同步调用。
 

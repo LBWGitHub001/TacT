@@ -1,6 +1,6 @@
 # TacT 2.0 诊断覆盖矩阵
 
-目录包含 68 个编号。下表记录实际源码引用和可复查的测试线索。源码引用只能说明存在对应编号，无法证明所有分支和正反例均已通过。当前没有完整的 136 项行为验收报告。
+目录包含 69 个编号。下表记录实际源码引用和可复查的测试线索。源码引用只能说明存在对应编号，无法证明所有分支和正反例均已通过。当前没有完整的 138 项行为验收报告。
 
 执行 `python3 tact/tools/doctor.py check` 核对目录与源码。运行 `ctest --test-dir build --output-on-failure` 复查已注册测试。编号的使用条件与修复建议见[诊断指南](Diagnostics.md)。
 
@@ -64,6 +64,7 @@
 | [TACT-W1008](api/Diagnostics.html#TACT-W1008) | 多个写者可能竞争同一资源 | 尚无独立编号检测 | — |
 | [TACT-W1009](api/Diagnostics.html#TACT-W1009) | 全局资源只在单个模块内使用 | 尚无独立编号检测 | — |
 | [TACT-W1010](api/Diagnostics.html#TACT-W1010) | 高频任务依赖同步等待或可靠交付 | 尚无独立编号检测 | — |
+| [TACT-W1011](api/Diagnostics.html#TACT-W1011) | 普通输出端口缺少输入端 | [port_bank.hpp](../tact/port/port_bank.hpp)、[doctor.py](../tact/tools/doctor.py) | ApplicationInitRejectsMissingPeer |
 | [TACT-W2001](api/Diagnostics.html#TACT-W2001) | 应周期运行的模块长期没有执行 | 尚无独立编号检测 | — |
 | [TACT-W2002](api/Diagnostics.html#TACT-W2002) | 执行耗时持续超过配置的周期预算 | [module.hpp](../tact/component/module.hpp) | warning_W2002，教程 36 |
 | [TACT-W2003](api/Diagnostics.html#TACT-W2003) | 预期活跃的输入长期没有更新 | 尚无独立编号检测 | — |

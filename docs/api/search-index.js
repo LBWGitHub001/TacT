@@ -1116,6 +1116,11 @@ const sections = [
     "测量等待时间"
   ],
   [
+    "Diagnostics.html#TACT-W1011",
+    "TACT-W1011 普通输出端口缺少输入端",
+    "若需强制订阅请改用 StrictOutPort，否则可用 has_subscriber 跳过无订阅计算"
+  ],
+  [
     "Diagnostics.html#TACT-W2001",
     "TACT-W2001 应周期运行的模块长期没有执行",
     "最后一次执行时间、触发源、线程状态"

@@ -44,18 +44,24 @@ struct Advance : tact::Process<Hud>
   int apply(int phase, int hp) const { return next_phase(phase, hp); }
 };
 
-struct Hud : tact::Module<Host, tact::Listen<"HudEvent">, tact::InPort<Event, "HudEvent">,
-                          tact::OutPort<int, "MatchPhase">>
+struct Hud : tact::Module<Host, tact::Listen<"HudEvent">, tact::Depends<tact::Parameter<Host>>,
+                          tact::InPort<Event, "HudEvent">, tact::OutPort<int, "MatchPhase">>
 {
   using Module::Module;
   Advance advance{*this};
   tact::LocalRW<int, "PhaseState"> phase;
+  tact::ParamReader params;
+  tact::ParamRef<int> warn_hp;
   int count = 0;
   int last = 0;
   int last_phase = 0;
   int warnings = 0;
-  int warn_hp = 50;
-  void init() override { InitBus(phase); }
+  void init() override
+  {
+    InitBus(phase);
+    initParam(params);
+    warn_hp = params.ref<int>("hp_warn");
+  }
   void run() override
   {
     const Event * event = get<"HudEvent">();
@@ -63,7 +69,7 @@ struct Hud : tact::Module<Host, tact::Listen<"HudEvent">, tact::InPort<Event, "H
     last = hud_code(event->phase, event->hp);
     last_phase = advance.apply(event->phase, event->hp);
     phase.put(last_phase);
-    if (low_hp(event->hp, warn_hp)) ++warnings;
+    if (low_hp(event->hp, *warn_hp)) ++warnings;
     ++count;
     send<"MatchPhase">(int{last_phase});
     std::cout << "phase=" << last_phase << " hp=" << event->hp << " warn=" << warnings << std::endl;
@@ -94,7 +100,7 @@ struct Status : tact::Module<Host, tact::Listen<"MatchPhase">, tact::InPort<int,
   }
 };
 
-struct Tuner : tact::Module<Host, tact::Timer<100>, tact::Depends<tact::Parameter<Host>, Hud>>
+struct Tuner : tact::Module<Host, tact::Timer<100>, tact::Depends<tact::Parameter<Host>>>
 {
   using Module::Module;
   tact::ParamReader params;
@@ -106,12 +112,9 @@ struct Tuner : tact::Module<Host, tact::Timer<100>, tact::Depends<tact::Paramete
   void init() override { initParam(params); }
   void run() override
   {
-    auto & hud = getComponent<Hud>();
-    hud.warn_hp = params.get<int>("hp_warn");
-    if (sample == 0) before = hud.warn_hp;
+    if (sample == 0) before = params.get<int>("hp_warn");
     if (live && sample == 2) getComponent<tact::Parameter<Host>>().set("hp_warn", 80);
     after = params.get<int>("hp_warn");
-    hud.warn_hp = after;
     ++sample;
   }
 };

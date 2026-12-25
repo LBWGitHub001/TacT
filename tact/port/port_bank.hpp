@@ -7,7 +7,9 @@
 #include <typeinfo>
 #include <unordered_map>
 
+#include "tact/core/data/topic.hpp"
 #include "tact/core/diag/format.hpp"
+#include "tact/core/diag/policy.hpp"
 
 namespace tact
 {
@@ -48,18 +50,27 @@ class PortBank
   PortBank() = default;
 
   /// 在组件构造完成后检查接线，避免缺少对端的模块进入阻塞等待。
-  /// @throws std::logic_error 任一已注册 Topic 缺少输入端或输出端
-  void validate_wires() const
+  /// - 缺少输出端：硬错误 `[TACT-E1001]`
+  /// - `StrictOutPort` / `ResponsePort` 缺少输入端：硬错误 `[TACT-E1002]`
+  /// - 普通流式 `OutPort` 缺少输入端：按策略发出 `[TACT-W1011]`
+  void validate_wires(const diag::Policy & policy) const
   {
     for (const auto & [topic, slot] : slots_) {
-      if (slot.in == nullptr || slot.out == nullptr) {
-        const char * code = slot.in == nullptr ? diag::E1002 : diag::E1001;
-        const char * summary =
-          slot.in == nullptr ? "输出缺少输入端" : "输入缺少输出端";
-        diag::fail(code, summary, topic.name());
+      const char * label = slot.topic_label.empty() ? topic.name() : slot.topic_label.c_str();
+      if (slot.out == nullptr) {
+        diag::fail(diag::E1001, "输入缺少输出端", label);
+      }
+      if (slot.in == nullptr) {
+        if (slot.strict_out) {
+          diag::fail(diag::E1002, "输出缺少输入端", label);
+        } else {
+          diag::warn(policy, diag::W1011, "普通输出端口缺少输入端", label);
+        }
       }
     }
   }
+
+  void validate_wires() const { validate_wires(diag::Policy{}); }
 
  private:
   enum class Kind : unsigned char
@@ -70,17 +81,17 @@ class PortBank
   };
 
   template <typename Type, typename Topic>
-  void register_out(TypedOutPort<Type, Topic> & out)
+  void register_out(TypedOutPort<Type, Topic> & out, bool strict = false)
   {
     register_out_impl<Type, Topic, Kind::Stream, TypedInPort<Type, Topic>>(
-      out, diag::format(diag::E1003, "同一 Topic 有多个输出"));
+      out, diag::format(diag::E1003, "同一 Topic 有多个输出"), strict);
   }
 
   template <typename Type, typename Topic>
   void register_out(TypedResponsePort<Type, Topic> & out)
   {
     register_out_impl<Type, Topic, Kind::Reliable, TypedRequestPort<Type, Topic>>(
-      out, diag::format(diag::E1003, "同一 Topic 有多个输出"));
+      out, diag::format(diag::E1003, "同一 Topic 有多个输出"), true);
   }
 
   template <typename Type, typename Topic>
@@ -112,23 +123,27 @@ class PortBank
   template <typename Type, typename Topic>
   void unregister_in(TypedInPort<Type, Topic> & in)
   {
-    unregister_in_impl(in);
+    unregister_in_impl<TypedOutPort<Type, Topic>>(in);
   }
 
   template <typename Type, typename Topic>
   void unregister_in(TypedRequestPort<Type, Topic> & in)
   {
-    unregister_in_impl(in);
+    unregister_in_impl<TypedResponsePort<Type, Topic>>(in);
   }
 
   struct Slot
   {
     std::type_index payload;
     Kind kind = Kind::None;
+    bool strict_out = false;
+    std::string topic_label;
     void * out = nullptr;
     void * in = nullptr;
 
-    explicit Slot(std::type_index payload_type) : payload(payload_type) {}
+    explicit Slot(std::type_index payload_type, std::string label = {})
+        : payload(payload_type), topic_label(std::move(label))
+    {}
   };
 
   template <typename Type, typename Topic>
@@ -137,7 +152,9 @@ class PortBank
     const std::type_index key{typeid(Topic)};
     auto it = slots_.find(key);
     if (it == slots_.end()) {
-      it = slots_.emplace(key, Slot{std::type_index(typeid(Type))}).first;
+      it = slots_.emplace(
+             key, Slot{std::type_index(typeid(Type)), tact::topic_label<Topic>()})
+             .first;
       return it->second;
     }
     if (it->second.payload != std::type_index(typeid(Type))) {
@@ -158,7 +175,7 @@ class PortBank
   }
 
   template <typename Type, typename Topic, Kind K, typename InT, typename OutT>
-  void register_out_impl(OutT & out, std::string dup)
+  void register_out_impl(OutT & out, std::string dup, bool strict)
   {
     Slot & slot = slot_for<Type, Topic>();
     ensure_kind(slot, K);
@@ -166,6 +183,8 @@ class PortBank
       throw std::logic_error(std::move(dup));
     }
     slot.out = &out;
+    slot.strict_out = strict;
+    out.set_connected(slot.in != nullptr);
     if (slot.in != nullptr) {
       static_cast<InT *>(slot.in)->attach(&out);
     }
@@ -181,7 +200,9 @@ class PortBank
     }
     slot.in = &in;
     if (slot.out != nullptr) {
-      in.attach(static_cast<OutT *>(slot.out));
+      auto * out = static_cast<OutT *>(slot.out);
+      out->set_connected(true);
+      in.attach(out);
     }
   }
 
@@ -197,12 +218,13 @@ class PortBank
       static_cast<InT *>(it->second.in)->attach(nullptr);
     }
     it->second.out = nullptr;
+    it->second.strict_out = false;
     if (it->second.in == nullptr) {
       slots_.erase(it);
     }
   }
 
-  template <typename InT>
+  template <typename OutT, typename InT>
   void unregister_in_impl(InT & in)
   {
     using Topic = typename InT::TopicTag;
@@ -210,6 +232,9 @@ class PortBank
     auto it = slots_.find(key);
     if (it == slots_.end() || it->second.in != &in) {
       return;
+    }
+    if (it->second.out != nullptr) {
+      static_cast<OutT *>(it->second.out)->set_connected(false);
     }
     it->second.in = nullptr;
     if (it->second.out == nullptr) {

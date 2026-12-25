@@ -60,15 +60,21 @@ class MemoryBank
   {
     const std::type_info * type = nullptr;
     const std::type_info * topic = nullptr;
+    const std::type_info * mem_type = nullptr;
     std::unique_ptr<void, void (*)(void *)> ptr;
     SlotMeta meta{};
 
     Slot(
       const std::type_info * payload_type,
       const std::type_info * topic_type,
+      const std::type_info * memory_type,
       std::unique_ptr<void, void (*)(void *)> owned,
       SlotMeta slot_meta = {})
-        : type(payload_type), topic(topic_type), ptr(std::move(owned)), meta(slot_meta)
+        : type(payload_type),
+          topic(topic_type),
+          mem_type(memory_type),
+          ptr(std::move(owned)),
+          meta(slot_meta)
     {}
   };
 
@@ -78,7 +84,7 @@ class MemoryBank
   /// @tparam Topic 哪一份量
   /// @param make 第一次申请时才调用的工厂
   /// @return Mem 引用
-  /// @throws std::logic_error 同一 Topic 已用另一种 Type
+  /// @throws std::logic_error 同一 Topic 已用另一种 Type 或不同 Memory 实现类型
   template <typename Mem, typename Type, typename Topic, typename Factory>
   Mem & ensure(Factory && make, SlotMeta meta = {})
   {
@@ -93,11 +99,13 @@ class MemoryBank
         Slot{
           &typeid(Type),
           &typeid(Topic),
+          &typeid(Mem),
           std::unique_ptr<void, void (*)(void *)>(raw, deleter),
           meta});
       return *static_cast<Mem *>(inserted.first->second.ptr.get());
     }
-    if (it->second.type == nullptr || *it->second.type != typeid(Type)) {
+    if (it->second.type == nullptr || *it->second.type != typeid(Type) ||
+        it->second.mem_type == nullptr || *it->second.mem_type != typeid(Mem)) {
       diag::fail(diag::E4001, "约定为同一资源的同名槽声明了不同类型");
     }
     return *static_cast<Mem *>(it->second.ptr.get());

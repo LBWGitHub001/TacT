@@ -239,13 +239,20 @@ struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Ho
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { init_memory&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt;(8); }
 };
 
-<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
+<span class="hljs-keyword">struct</span> Camera : tact::Device&lt;Host, tact::Depends&lt;tact::Parameter&lt;Host&gt;&gt;,
+                               tact::OutPort&lt;Frame, <span class="hljs-string">&quot;RawFrame&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Device::Device;
   tact::GlobalWrite&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;GimbalYaw&quot;</span>&gt; yaw;
+  tact::ParamReader params;
+  tact::ParamRef&lt;<span class="hljs-keyword">int</span>&gt; exposure;
   <span class="hljs-keyword">int</span> published = 0;
-  <span class="hljs-keyword">int</span> exposure = 3;
-  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(yaw); }
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span>
+  {
+    InitBus(yaw);
+    initParam(params);
+    exposure = params.ref&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;exposure&quot;</span>);
+  }
   <span class="hljs-keyword">void</span> replay(Frame frame, std::optional&lt;<span class="hljs-keyword">int</span>&gt; angle)
   {
     <span class="hljs-keyword">if</span> (angle) yaw.put(tact::Timestamp{frame.id}, *angle);
@@ -376,7 +383,6 @@ struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Ho
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
     exposure = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;exposure&quot;</span>);
-    getComponent&lt;Camera&gt;().exposure = exposure;
     <span class="hljs-keyword">if</span> (cut || tick &gt;= count)
     {
       <span class="hljs-keyword">this</span>-&gt;parent().request_stop();
@@ -436,13 +442,20 @@ struct Home : tact::Initial&lt;Host&gt;
   void init() override { init_memory&lt;int, &quot;GimbalYaw&quot;&gt;(8); }
 };
 
-struct Camera : tact::Device&lt;Host, tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
+struct Camera : tact::Device&lt;Host, tact::Depends&lt;tact::Parameter&lt;Host&gt;&gt;,
+                               tact::OutPort&lt;Frame, &quot;RawFrame&quot;&gt;&gt;
 {
   using Device::Device;
   tact::GlobalWrite&lt;int, &quot;GimbalYaw&quot;&gt; yaw;
+  tact::ParamReader params;
+  tact::ParamRef&lt;int&gt; exposure;
   int published = 0;
-  int exposure = 3;
-  void init() override { InitBus(yaw); }
+  void init() override
+  {
+    InitBus(yaw);
+    initParam(params);
+    exposure = params.ref&lt;int&gt;(&quot;exposure&quot;);
+  }
   void replay(Frame frame, std::optional&lt;int&gt; angle)
   {
     if (angle) yaw.put(tact::Timestamp{frame.id}, *angle);
@@ -573,7 +586,6 @@ struct Replay : tact::Module&lt;Host, tact::Timer&lt;200&gt;, tact::Depends&lt;C
   void run() override
   {
     exposure = params.get&lt;int&gt;(&quot;exposure&quot;);
-    getComponent&lt;Camera&gt;().exposure = exposure;
     if (cut || tick &gt;= count)
     {
       this-&gt;parent().request_stop();

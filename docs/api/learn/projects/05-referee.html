@@ -293,18 +293,24 @@ struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Re
   <span class="hljs-keyword">int</span> apply(<span class="hljs-keyword">int</span> phase, <span class="hljs-keyword">int</span> hp) <span class="hljs-keyword">const</span> { <span class="hljs-keyword">return</span> next_phase(phase, hp); }
 };
 
-<span class="hljs-keyword">struct</span> Hud : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;HudEvent&quot;</span>&gt;, tact::InPort&lt;Event, <span class="hljs-string">&quot;HudEvent&quot;</span>&gt;,
-                          tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;&gt;
+<span class="hljs-keyword">struct</span> Hud : tact::Module&lt;Host, tact::Listen&lt;<span class="hljs-string">&quot;HudEvent&quot;</span>&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;&gt;,
+                          tact::InPort&lt;Event, <span class="hljs-string">&quot;HudEvent&quot;</span>&gt;, tact::OutPort&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
   Advance advance{*<span class="hljs-keyword">this</span>};
   tact::LocalRW&lt;<span class="hljs-keyword">int</span>, <span class="hljs-string">&quot;PhaseState&quot;</span>&gt; phase;
+  tact::ParamReader params;
+  tact::ParamRef&lt;<span class="hljs-keyword">int</span>&gt; warn_hp;
   <span class="hljs-keyword">int</span> count = 0;
   <span class="hljs-keyword">int</span> last = 0;
   <span class="hljs-keyword">int</span> last_phase = 0;
   <span class="hljs-keyword">int</span> warnings = 0;
-  <span class="hljs-keyword">int</span> warn_hp = 50;
-  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { InitBus(phase); }
+  <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span>
+  {
+    InitBus(phase);
+    initParam(params);
+    warn_hp = params.ref&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;hp_warn&quot;</span>);
+  }
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
     <span class="hljs-keyword">const</span> Event * event = get&lt;<span class="hljs-string">&quot;HudEvent&quot;</span>&gt;();
@@ -312,7 +318,7 @@ struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Re
     last = hud_code(event-&gt;phase, event-&gt;hp);
     last_phase = advance.apply(event-&gt;phase, event-&gt;hp);
     phase.put(last_phase);
-    <span class="hljs-keyword">if</span> (low_hp(event-&gt;hp, warn_hp)) ++warnings;
+    <span class="hljs-keyword">if</span> (low_hp(event-&gt;hp, *warn_hp)) ++warnings;
     ++count;
     send&lt;<span class="hljs-string">&quot;MatchPhase&quot;</span>&gt;(<span class="hljs-keyword">int</span>{last_phase});
     std::cout &lt;&lt; <span class="hljs-string">&quot;phase=&quot;</span> &lt;&lt; last_phase &lt;&lt; <span class="hljs-string">&quot; hp=&quot;</span> &lt;&lt; event-&gt;hp &lt;&lt; <span class="hljs-string">&quot; warn=&quot;</span> &lt;&lt; warnings &lt;&lt; std::endl;
@@ -343,7 +349,7 @@ struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Re
   }
 };
 
-<span class="hljs-keyword">struct</span> Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;, Hud&gt;&gt;
+<span class="hljs-keyword">struct</span> Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;&gt;&gt;
 {
   <span class="hljs-keyword">using</span> Module::Module;
   tact::ParamReader params;
@@ -355,12 +361,9 @@ struct Application : tact::Application&lt;tact::Parameter&lt;Host&gt;, Probe, Re
   <span class="hljs-keyword">void</span> init() <span class="hljs-keyword">override</span> { initParam(params); }
   <span class="hljs-keyword">void</span> run() <span class="hljs-keyword">override</span>
   {
-    <span class="hljs-keyword">auto</span> &amp; hud = getComponent&lt;Hud&gt;();
-    hud.warn_hp = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;hp_warn&quot;</span>);
-    <span class="hljs-keyword">if</span> (sample == 0) before = hud.warn_hp;
+    <span class="hljs-keyword">if</span> (sample == 0) before = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;hp_warn&quot;</span>);
     <span class="hljs-keyword">if</span> (live &amp;&amp; sample == 2) getComponent&lt;tact::Parameter&lt;Host&gt;&gt;().set(<span class="hljs-string">&quot;hp_warn&quot;</span>, 80);
     after = params.get&lt;<span class="hljs-keyword">int</span>&gt;(<span class="hljs-string">&quot;hp_warn&quot;</span>);
-    hud.warn_hp = after;
     ++sample;
   }
 };
@@ -446,18 +449,24 @@ struct Advance : tact::Process&lt;Hud&gt;
   int apply(int phase, int hp) const { return next_phase(phase, hp); }
 };
 
-struct Hud : tact::Module&lt;Host, tact::Listen&lt;&quot;HudEvent&quot;&gt;, tact::InPort&lt;Event, &quot;HudEvent&quot;&gt;,
-                          tact::OutPort&lt;int, &quot;MatchPhase&quot;&gt;&gt;
+struct Hud : tact::Module&lt;Host, tact::Listen&lt;&quot;HudEvent&quot;&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;&gt;,
+                          tact::InPort&lt;Event, &quot;HudEvent&quot;&gt;, tact::OutPort&lt;int, &quot;MatchPhase&quot;&gt;&gt;
 {
   using Module::Module;
   Advance advance{*this};
   tact::LocalRW&lt;int, &quot;PhaseState&quot;&gt; phase;
+  tact::ParamReader params;
+  tact::ParamRef&lt;int&gt; warn_hp;
   int count = 0;
   int last = 0;
   int last_phase = 0;
   int warnings = 0;
-  int warn_hp = 50;
-  void init() override { InitBus(phase); }
+  void init() override
+  {
+    InitBus(phase);
+    initParam(params);
+    warn_hp = params.ref&lt;int&gt;(&quot;hp_warn&quot;);
+  }
   void run() override
   {
     const Event * event = get&lt;&quot;HudEvent&quot;&gt;();
@@ -465,7 +474,7 @@ struct Hud : tact::Module&lt;Host, tact::Listen&lt;&quot;HudEvent&quot;&gt;, tac
     last = hud_code(event-&gt;phase, event-&gt;hp);
     last_phase = advance.apply(event-&gt;phase, event-&gt;hp);
     phase.put(last_phase);
-    if (low_hp(event-&gt;hp, warn_hp)) ++warnings;
+    if (low_hp(event-&gt;hp, *warn_hp)) ++warnings;
     ++count;
     send&lt;&quot;MatchPhase&quot;&gt;(int{last_phase});
     std::cout &lt;&lt; &quot;phase=&quot; &lt;&lt; last_phase &lt;&lt; &quot; hp=&quot; &lt;&lt; event-&gt;hp &lt;&lt; &quot; warn=&quot; &lt;&lt; warnings &lt;&lt; std::endl;
@@ -496,7 +505,7 @@ struct Status : tact::Module&lt;Host, tact::Listen&lt;&quot;MatchPhase&quot;&gt;
   }
 };
 
-struct Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;, Hud&gt;&gt;
+struct Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;tact::Parameter&lt;Host&gt;&gt;&gt;
 {
   using Module::Module;
   tact::ParamReader params;
@@ -508,12 +517,9 @@ struct Tuner : tact::Module&lt;Host, tact::Timer&lt;100&gt;, tact::Depends&lt;ta
   void init() override { initParam(params); }
   void run() override
   {
-    auto &amp; hud = getComponent&lt;Hud&gt;();
-    hud.warn_hp = params.get&lt;int&gt;(&quot;hp_warn&quot;);
-    if (sample == 0) before = hud.warn_hp;
+    if (sample == 0) before = params.get&lt;int&gt;(&quot;hp_warn&quot;);
     if (live &amp;&amp; sample == 2) getComponent&lt;tact::Parameter&lt;Host&gt;&gt;().set(&quot;hp_warn&quot;, 80);
     after = params.get&lt;int&gt;(&quot;hp_warn&quot;);
-    hud.warn_hp = after;
     ++sample;
   }
 };

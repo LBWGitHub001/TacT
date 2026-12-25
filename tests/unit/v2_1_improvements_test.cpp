@@ -296,4 +296,318 @@ TEST(V21ImprovementsTest, CheckApplicationAcceptsInitialAndTimerModule)
   SUCCEED();
 }
 
+// --- 5. P0 回归测试 ---
+struct UsingExportMod : tact::Module<tact::Application<>, tact::Timer<10>,
+                                     tact::InPort<int, "UsingIn">,
+                                     tact::OutPort<int, "UsingOut">>
+{
+  using Module::Module;
+  int last_peek = 0;
+  int last_consume = 0;
+  void run() override
+  {
+    if (const int * p = peek<"UsingIn">()) last_peek = *p;
+    if (auto h = peek_handle<"UsingIn">()) last_peek = *h;
+    if (const int * c = consume<"UsingIn">()) last_consume = *c;
+    if (auto ch = consume_handle<"UsingIn">()) last_consume = *ch;
+    send<"UsingOut">(int{last_peek});
+  }
+};
+
+struct UsingExportDev : tact::Device<tact::Application<>,
+                                     tact::OutPort<int, "UsingIn">,
+                                     tact::InPort<int, "UsingOut">>
+{
+  using Device::Device;
+  void push(int v) { send<"UsingIn">(int{v}); }
+  int pull_peek() const
+  {
+    const int * p = peek<"UsingOut">();
+    return p ? *p : -1;
+  }
+  int pull_consume()
+  {
+    auto h = consume_handle<"UsingOut">();
+    return h ? *h : -1;
+  }
+};
+
+TEST(V21ImprovementsTest, ComponentUsingExportsWorkForPeekAndConsume)
+{
+  static_assert(requires(UsingExportMod & m) {
+    m.peek<"UsingIn">();
+    m.peek_handle<"UsingIn">();
+    m.consume<"UsingIn">();
+    m.consume_handle<"UsingIn">();
+  });
+  static_assert(requires(UsingExportDev & d) {
+    d.peek<"UsingOut">();
+    d.peek_handle<"UsingOut">();
+    d.consume<"UsingOut">();
+    d.consume_handle<"UsingOut">();
+  });
+
+  tact::Application<> app;
+  UsingExportDev dev(app);
+  UsingExportMod mod(app);
+  app.init();
+
+  dev.push(77);
+  mod.spin_once();
+  EXPECT_EQ(mod.last_peek, 77);
+  EXPECT_EQ(dev.pull_peek(), 77);
+  EXPECT_EQ(dev.pull_consume(), 77);
+  EXPECT_EQ(dev.pull_consume(), -1);
+}
+
+TEST(V21ImprovementsTest, ResponsePortEmptyHandleDoesNotDeadlockAndRequestTakeSafe)
+{
+  tact::Application<> app;
+  tact::ResponsePort<int, "RelVal"> resp;
+  tact::RequestPort<int, "RelVal"> req;
+  resp.bind(app);
+  req.bind(app);
+
+  // 发送空句柄应立即返回，不会死锁。
+  resp.deliver(tact::DataHandle<int>{});
+
+  std::atomic<int> received{0};
+  std::thread consumer([&] {
+    for (int i = 0; i < 50; ) {
+      if (const int * v = req.take()) {
+        if (*v > received.load()) {
+          received.store(*v);
+        }
+        if (*v == 50) break;
+      } else {
+        std::this_thread::yield();
+      }
+      if (received.load() == i + 1) ++i;
+    }
+  });
+  for (int i = 1; i <= 50; ++i) {
+    resp.deliver(int{i});
+  }
+  consumer.join();
+  EXPECT_EQ(received.load(), 50);
+}
+
+TEST(V21ImprovementsTest, ConsumeHandleNoRegressionUnderContention)
+{
+  tact::Application<> app;
+  tact::OutPort<int, "StressVal"> out;
+  tact::InPort<int, "StressVal"> in;
+  out.bind(app);
+  in.bind(app);
+
+  std::atomic<bool> stop{false};
+  std::atomic<int> dup_count{0};
+  std::atomic<int> max_seen{0};
+  std::mutex seen_mu;
+  std::vector<int> seen(501, 0);
+
+  auto worker = [&] {
+    while (!stop.load(std::memory_order_acquire)) {
+      if (auto h = in.consume_handle()) {
+        const int v = *h;
+        if (v >= 1 && v <= 500) {
+          std::lock_guard<std::mutex> lock(seen_mu);
+          if (++seen[v] > 1) {
+            dup_count.fetch_add(1, std::memory_order_relaxed);
+          }
+          if (v > max_seen.load()) max_seen.store(v);
+        }
+      } else {
+        std::this_thread::yield();
+      }
+    }
+  };
+
+  std::thread t1(worker);
+  std::thread t2(worker);
+  std::thread t3(worker);
+  for (int i = 1; i <= 500; ++i) {
+    out.send(int{i});
+    if (i % 5 == 0) std::this_thread::yield();
+  }
+  stop.store(true, std::memory_order_release);
+  t1.join();
+  t2.join();
+  t3.join();
+
+  EXPECT_EQ(dup_count.load(), 0);
+  EXPECT_GT(max_seen.load(), 0);
+}
+
+#ifdef TACT_WITH_TF
+struct InitBusTfWriterDev : tact::Device<tact::Application<>>
+{
+  using Base = tact::Device<tact::Application<>>;
+  using Base::Base;
+  tact::tf::TransformBus<EdgeAB>::WriteOnly tf_w;
+  void init() override { InitBus(tf_w); }
+};
+
+struct InitBusTfViewMod : tact::Module<tact::Application<>, tact::Timer<10>>
+{
+  using Base = tact::Module<tact::Application<>, tact::Timer<10>>;
+  using Base::Base;
+  tact::tf::TfView<tact::tf::TfGraph<EdgeAB>> view;
+  void init() override { InitBus(view); }
+  void run() override {}
+};
+
+TEST(V21ImprovementsTest, InitBusExportsTransformsAndTfSafetyChecks)
+{
+  tact::Application<> app;
+  InitBusTfWriterDev dev(app);
+  InitBusTfViewMod mod(app);
+  dev.init();
+  mod.init();
+
+  const std::string json = app.struct_for_view();
+  EXPECT_NE(json.find("\"transforms\": ["), std::string::npos);
+  EXPECT_NE(json.find("\"writes\": true"), std::string::npos);
+  EXPECT_NE(json.find("\"reads\": true"), std::string::npos);
+
+  // StaticEdge 二次写入应抛异常，避免运行期数据竞争。
+  using StaticAB = tact::tf::StaticEdge<FrameA, FrameB>;
+  tact::GlobalMemoryBank bank;
+  auto ws = tact::tf::transform_writer<StaticAB>(bank);
+  ws.set(tact::tf::Transform::identity());
+  EXPECT_THROW(ws.set(tact::tf::Transform::identity()), std::logic_error);
+
+  // 未初始化 TfView 同帧查询也必须报 E4009。
+  tact::tf::TfView<tact::tf::TfGraph<StaticAB>> unbound;
+  try {
+    (void)unbound.lookup<FrameA, FrameA>(tact::Timestamp{0});
+    FAIL() << "expected E4009";
+  } catch (const std::logic_error & e) {
+    EXPECT_NE(std::string(e.what()).find("TACT-E4009"), std::string::npos);
+  }
+
+  // MemoryBank 同一 Topic 混用不同 Mem 实现类型应报 E4001。
+  tact::GlobalMemoryBank conflict_bank;
+  (void)conflict_bank.memory<tact::tf::Transform, StaticAB>();
+  try {
+    (void)tact::tf::transform_memory<StaticAB>(conflict_bank);
+    FAIL() << "expected E4001";
+  } catch (const std::logic_error & e) {
+    EXPECT_NE(std::string(e.what()).find("TACT-E4001"), std::string::npos);
+  }
+}
+#endif
+
+#ifdef TACT_WITH_YAML
+TEST(V21ImprovementsTest, ParamWatcherLockFreeConcurrentAndQuotedScalars)
+{
+  const std::string yaml_text =
+    "ekf:\n"
+    "  q: 1.0\n"
+    "  r: 2.0\n"
+    "flag_str: \"true\"\n"
+    "num_str: \"1.0\"\n";
+  tact::Application<> app;
+  tact::Parameter<tact::Application<>> param(app, yaml_text);
+  param.init();
+
+  tact::ParamReader reader;
+  reader.table = app.memory<tact::ParamTable, tact::ParamTopic>();
+  EXPECT_EQ(reader.get<std::string>("flag_str"), "true");
+  EXPECT_EQ(reader.get<std::string>("num_str"), "1.0");
+
+  auto watcher = reader.watch("ekf");
+  auto q_ref = reader.ref<double>("ekf.q");
+  ASSERT_TRUE(watcher.changed());
+
+  std::atomic<bool> stop{false};
+  std::thread writer([&] {
+    for (int i = 1; i <= 200; ++i) {
+      param.set("ekf.q", static_cast<double>(i));
+      param.set("ekf.r", static_cast<double>(i) * 2.0);
+    }
+    stop.store(true, std::memory_order_release);
+  });
+
+  int updates = 0;
+  while (!stop.load(std::memory_order_acquire)) {
+    if (watcher.changed()) {
+      const double q = watcher.table().get_as<double>("ekf.q");
+      const double r = watcher.table().get_as<double>("ekf.r");
+      EXPECT_GE(q, 1.0);
+      EXPECT_GE(r, 2.0);
+      EXPECT_GE(*q_ref, 1.0);
+      ++updates;
+    }
+  }
+  writer.join();
+  EXPECT_DOUBLE_EQ(*q_ref, 200.0);
+  EXPECT_GE(updates, 0);
+}
+#endif
+
+struct SiblingLocalA : tact::Module<tact::Application<>, tact::Timer<10>>
+{
+  using Module::Module;
+  tact::LocalRW<int, "SharedName"> local_slot;
+  void init() override { InitBus(local_slot); }
+  void run() override {}
+};
+
+struct SiblingLocalB : tact::Module<tact::Application<>, tact::Timer<10>>
+{
+  using Module::Module;
+  tact::LocalRW<int, "SharedName"> local_slot;
+  void init() override { InitBus(local_slot); }
+  void run() override {}
+};
+
+TEST(V21ImprovementsTest, SiblingLocalBusLinksKeepDistinctHosts)
+{
+  tact::Application<> app;
+  SiblingLocalA a(app);
+  SiblingLocalB b(app);
+  app.init();
+  const std::string json = app.struct_for_view();
+  EXPECT_NE(json.find("\"host\": \"0.0\""), std::string::npos);
+  EXPECT_NE(json.find("\"host\": \"0.1\""), std::string::npos);
+}
+
+struct DepInitial : tact::Initial<tact::Application<>>
+{
+  using Initial::Initial;
+  int order = 0;
+  void init() override { order = 1; }
+};
+
+struct DepDevice : tact::Device<tact::Application<>, tact::Depends<DepInitial>>
+{
+  using Device::Device;
+  int seen = 0;
+  void init() override { seen = getComponent<DepInitial>().order; }
+};
+
+struct DepRouter : tact::Router<tact::Application<>, tact::Depends<DepDevice>>
+{
+  using Router::Router;
+  int seen = 0;
+  void init() override { seen = getComponent<DepDevice>().seen; }
+};
+
+struct DepSecondInitial : tact::Initial<tact::Application<>, tact::Depends<DepRouter>>
+{
+  using Initial::Initial;
+  int seen = 0;
+  void init() override { seen = getComponent<DepRouter>().seen; }
+};
+
+TEST(V21ImprovementsTest, DeviceRouterAndInitialSupportDepends)
+{
+  tact::Application<DepSecondInitial, DepRouter, DepDevice, DepInitial> app;
+  app.init();
+  EXPECT_EQ(app.getComponent<DepDevice>().seen, 1);
+  EXPECT_EQ(app.getComponent<DepRouter>().seen, 1);
+  EXPECT_EQ(app.getComponent<DepSecondInitial>().seen, 1);
+}
+
 }  // namespace

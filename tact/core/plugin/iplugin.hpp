@@ -5,6 +5,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <mutex>
 #include <exception>
@@ -18,6 +19,7 @@
 #include <vector>
 
 #include "tact/core/diag/policy.hpp"
+#include "tact/core/plugin/thread_spec.hpp"
 
 #if defined(__has_include)
 #if __has_include(<cxxabi.h>)
@@ -65,6 +67,7 @@ struct PortInfo
   const std::type_info * topic = nullptr;
   const std::type_info * owner = nullptr;
   const IPlugin * node = nullptr;
+  bool is_strict = false;
 };
 
 /// 某组件调用过的 Create*Bus，不是用户 API。
@@ -274,8 +277,25 @@ class IPlugin
   /// 不要在这里调 `run` / `spin`。递归由 `init_tree()` 做，覆盖时不必调基类。
   virtual void init() {}
 
+  /// 可选拓扑绑定钩子：只执行 InitBus / initTransform / initParam 等纯记账操作，不打开硬件。
+  /// 由 `Application::init_topology()` 或 `init_tree()` 首次执行前自动调用一次。
+  virtual void bind_topology() {}
+
+  /// 递归执行本节点与子树的 `bind_topology()`（每个节点最多执行一次）。
+  void bind_topology_tree()
+  {
+    if (parent_plugin_ != nullptr && !topology_bound_) {
+      bind_topology();
+      topology_bound_ = true;
+    }
+    for (IPlugin * child : children_) {
+      child->bind_topology_tree();
+    }
+  }
+
   /// Project budgets at the root. Individual nodes may suppress a warning locally.
   diag::Policy diagnostics;
+  ThreadSpec thread_spec;
   bool external_event_source = false;
   bool startup_unverified() const { return startup_unverified_; }
 
@@ -290,6 +310,10 @@ class IPlugin
     }
     // 链顶 `Application::init()` 就是本函数的入口，不能再虚调 `init()`，否则递归。
     if (parent_plugin_ != nullptr) {
+      if (!topology_bound_) {
+        bind_topology();
+        topology_bound_ = true;
+      }
       init();
     }
     for (IPlugin * child : children_) {
@@ -508,7 +532,9 @@ class IPlugin
   void mark_global_write()
   {
     for (auto & used : bus_uses_) {
-      if (used.scope == plugin_detail::kBusGlobal && *used.type == typeid(Type) &&
+      if (used.scope != nullptr &&
+          std::string_view(used.scope) == plugin_detail::kBusGlobal &&
+          *used.type == typeid(Type) &&
           *used.topic == typeid(Topic)) {
         used.writes = true;
         return;
@@ -528,8 +554,11 @@ class IPlugin
     bool reads = false,
     bool writes = false)
   {
+    const std::string_view wanted_scope = scope != nullptr ? std::string_view(scope) : std::string_view{};
     for (plugin_detail::BusUse & used : bus_uses_) {
-      if (used.scope == scope && used.topic != nullptr && *used.topic == topic) {
+      const std::string_view cur_scope =
+        used.scope != nullptr ? std::string_view(used.scope) : std::string_view{};
+      if (cur_scope == wanted_scope && used.topic != nullptr && *used.topic == topic) {
         used.reads = used.reads || reads;
         used.writes = used.writes || writes;
         return;
@@ -574,6 +603,7 @@ class IPlugin
       for (IPlugin * child : children_) {
         if (!child->owns_thread()) continue;
         threads.emplace_back([child, this, &finished] {
+          apply_thread_spec(child->thread_spec);
           try {
             child->spin();
           } catch (...) {
@@ -897,6 +927,9 @@ class IPlugin
       text += ", \"symbol\": ";
       text += plugin_detail::json_quote(
         p.topic != nullptr ? plugin_detail::type_label(*p.topic, false) : "?");
+      if (p.is_out) {
+        text += p.is_strict ? ", \"strict\": true" : ", \"strict\": false";
+      }
       text += '}';
       if (i + 1 < ports.size()) {
         text += ',';
@@ -1034,6 +1067,10 @@ class IPlugin
       return it != ids.end() ? it->second : std::string{"?"};
     };
     for (const auto & kv : port_edges) {
+      // 无连接（缺发送端或接收端）的 Port 边不在 StructView 中输出。
+      if (kv.second.from == nullptr || kv.second.to == nullptr) {
+        continue;
+      }
       std::string item = pad2;
       item += "{\"kind\": \"port\", \"topic\": ";
       item += plugin_detail::json_quote(
@@ -1059,17 +1096,30 @@ class IPlugin
       std::vector<const IPlugin *> clients;
     };
     std::unordered_map<std::string, BusEdge> bus_edges;
-    const auto bus_key = [](const char * scope, const std::type_info * topic) {
+    const auto local_host = [](const IPlugin * node) -> const IPlugin * {
+      if (node == nullptr) {
+        return nullptr;
+      }
+      if (std::string_view(node->layer_name()) == "Process" && node->parent_plugin_ != nullptr) {
+        return node->parent_plugin_;
+      }
+      return node;
+    };
+    const auto bus_key = [](const char * scope, const std::type_info * topic, const IPlugin * host) {
       std::string key = scope != nullptr ? scope : "";
       key += '\0';
       key += topic != nullptr ? topic->name() : "";
+      if (scope != nullptr && std::string_view(scope) == plugin_detail::kBusLocal) {
+        key += '\0';
+        key += std::to_string(reinterpret_cast<std::uintptr_t>(host));
+      }
       return key;
     };
     for (const plugin_detail::MemoryInfo & mem : memories) {
       if (mem.scope != nullptr && std::string_view(mem.scope) == plugin_detail::kBusTransform) {
         continue;
       }
-      BusEdge & edge = bus_edges[bus_key(mem.scope, mem.topic)];
+      BusEdge & edge = bus_edges[bus_key(mem.scope, mem.topic, mem.host)];
       edge.scope = mem.scope;
       edge.type = mem.type;
       edge.topic = mem.topic;
@@ -1079,7 +1129,7 @@ class IPlugin
       if (used.scope != nullptr && std::string_view(used.scope) == plugin_detail::kBusTransform) {
         continue;
       }
-      BusEdge & edge = bus_edges[bus_key(used.scope, used.topic)];
+      BusEdge & edge = bus_edges[bus_key(used.scope, used.topic, local_host(used.node))];
       if (edge.topic == nullptr) {
         edge.scope = used.scope;
         edge.type = used.type;
@@ -1195,7 +1245,13 @@ class IPlugin
       }
     }
 
-    if (order.empty()) {
+    std::vector<std::string> connected_order;
+    for (const auto & key : order) {
+      if (!entries[key].clients.empty()) {
+        connected_order.push_back(key);
+      }
+    }
+    if (connected_order.empty()) {
       return;
     }
 
@@ -1210,8 +1266,8 @@ class IPlugin
     text += ",\n";
     text += pad1;
     text += "\"transforms\": [\n";
-    for (std::size_t i = 0; i < order.size(); ++i) {
-      const TfEntry & e = entries[order[i]];
+    for (std::size_t i = 0; i < connected_order.size(); ++i) {
+      const TfEntry & e = entries[connected_order[i]];
       text += pad2;
       text += "{\"topic\": ";
       text += plugin_detail::json_quote(
@@ -1234,7 +1290,7 @@ class IPlugin
         text += "}";
       }
       text += "]}";
-      if (i + 1 < order.size()) {
+      if (i + 1 < connected_order.size()) {
         text += ',';
       }
       text += '\n';
@@ -1280,6 +1336,7 @@ class IPlugin
   std::vector<plugin_detail::BusUse> bus_uses_;
   std::atomic<bool> inited_{false};
   std::atomic<bool> stop_{false};
+  bool topology_bound_ = false;
   bool startup_unverified_ = false;
   bool stop_complete_ = false;
   std::mutex mu_;

@@ -39,82 +39,53 @@ namespace param_detail
 template <typename T>
 struct LiveCell
 {
-  static constexpr bool is_atomic_type =
-    std::is_same_v<T, bool> || std::is_same_v<T, int> || std::is_same_v<T, double>;
-
   LiveCell() = default;
-  explicit LiveCell(const T & init)
-  {
-    if constexpr (is_atomic_type) {
-      atomic_val.store(init, std::memory_order_relaxed);
-    } else {
-      val = init;
-    }
-  }
+  explicit LiveCell(const T & init) : val(init) {}
 
   T load() const
   {
-    if constexpr (is_atomic_type) {
-      return atomic_val.load(std::memory_order_relaxed);
-    } else {
-      std::lock_guard<std::mutex> lock(mu);
-      return val;
-    }
+    std::lock_guard<std::mutex> lock(mu);
+    return val;
   }
 
   void store(const T & v)
   {
-    if constexpr (is_atomic_type) {
-      atomic_val.store(v, std::memory_order_relaxed);
-    } else {
-      std::lock_guard<std::mutex> lock(mu);
-      val = v;
-    }
+    std::lock_guard<std::mutex> lock(mu);
+    val = v;
   }
 
-  std::conditional_t<is_atomic_type, std::atomic<T>, T> atomic_val{};
   mutable std::mutex mu;
   T val{};
 };
 
-struct ParamLiveStore
+template <typename T>
+struct AtomicLiveCell
 {
-  using CellVariant = std::variant<
-    std::unique_ptr<LiveCell<bool>>,
-    std::unique_ptr<LiveCell<int>>,
-    std::unique_ptr<LiveCell<double>>,
-    std::unique_ptr<LiveCell<std::string>>,
-    std::unique_ptr<LiveCell<std::vector<double>>>>;
+  AtomicLiveCell() = default;
+  explicit AtomicLiveCell(T init) : atomic_val(init) {}
 
-  std::map<std::string, CellVariant> cells;
+  T load() const { return atomic_val.load(std::memory_order_acquire); }
+  void store(T v) { atomic_val.store(v, std::memory_order_release); }
 
-  void init_from(const std::map<std::string, ParameterValue> & values)
-  {
-    for (const auto & [k, v] : values) {
-      std::visit(
-        [&](const auto & typed_val) {
-          using V = std::decay_t<decltype(typed_val)>;
-          cells.emplace(k, std::make_unique<LiveCell<V>>(typed_val));
-        },
-        v);
-    }
-  }
+  std::atomic<T> atomic_val{};
+};
 
-  void update(const std::string & key, const ParameterValue & value)
-  {
-    const auto it = cells.find(key);
-    if (it == cells.end()) {
-      return;
-    }
-    std::visit(
-      [&](const auto & typed_val) {
-        using V = std::decay_t<decltype(typed_val)>;
-        if (auto * ptr = std::get_if<std::unique_ptr<LiveCell<V>>>(&it->second)) {
-          (*ptr)->store(typed_val);
-        }
-      },
-      value);
-  }
+template <>
+struct LiveCell<bool> : AtomicLiveCell<bool>
+{
+  using AtomicLiveCell<bool>::AtomicLiveCell;
+};
+
+template <>
+struct LiveCell<int> : AtomicLiveCell<int>
+{
+  using AtomicLiveCell<int>::AtomicLiveCell;
+};
+
+template <>
+struct LiveCell<double> : AtomicLiveCell<double>
+{
+  using AtomicLiveCell<double>::AtomicLiveCell;
 };
 
 inline std::string normalize_prefix(std::string prefix)
@@ -138,6 +109,61 @@ inline void for_each_prefix(const std::string & key, Fn && fn)
     fn(key);
   }
 }
+
+struct ParamLiveStore
+{
+  using CellVariant = std::variant<
+    std::unique_ptr<LiveCell<bool>>,
+    std::unique_ptr<LiveCell<int>>,
+    std::unique_ptr<LiveCell<double>>,
+    std::unique_ptr<LiveCell<std::string>>,
+    std::unique_ptr<LiveCell<std::vector<double>>>>;
+
+  std::map<std::string, CellVariant> cells;
+  std::unordered_map<std::string, std::unique_ptr<std::atomic<std::uint64_t>>> prefix_gens;
+
+  void init_from(const std::map<std::string, ParameterValue> & values)
+  {
+    for (const auto & [k, v] : values) {
+      std::visit(
+        [&](const auto & typed_val) {
+          using V = std::decay_t<decltype(typed_val)>;
+          cells.emplace(k, std::make_unique<LiveCell<V>>(typed_val));
+        },
+        v);
+      for_each_prefix(k, [&](const std::string & p) {
+        prefix_gens.try_emplace(p, std::make_unique<std::atomic<std::uint64_t>>(1));
+      });
+    }
+  }
+
+  void update(const std::string & key, const ParameterValue & value)
+  {
+    const auto it = cells.find(key);
+    if (it == cells.end()) {
+      return;
+    }
+    std::visit(
+      [&](const auto & typed_val) {
+        using V = std::decay_t<decltype(typed_val)>;
+        if (auto * ptr = std::get_if<std::unique_ptr<LiveCell<V>>>(&it->second)) {
+          (*ptr)->store(typed_val);
+        }
+      },
+      value);
+    for_each_prefix(key, [&](const std::string & p) {
+      if (const auto pit = prefix_gens.find(p); pit != prefix_gens.end() && pit->second) {
+        pit->second->fetch_add(1, std::memory_order_release);
+      }
+    });
+  }
+
+  const std::atomic<std::uint64_t> * find_prefix_gen(const std::string & norm_prefix) const
+  {
+    const auto it = prefix_gens.find(norm_prefix);
+    return it == prefix_gens.end() ? nullptr : it->second.get();
+  }
+};
 
 }  // namespace param_detail
 
@@ -231,12 +257,9 @@ public:
     return it->second;
   }
 
-  /// 改已有键的值。类型必须与建表时相同。
-  ///
-  /// @param key 点号路径
-  /// @param value 新值
-  /// @throws std::runtime_error 键不存在或类型改变
-  void set(const std::string & key, ParameterValue value)
+  /// 仅更新当前快照内容（不推进 live_store_ 原子槽位与前缀版本号）。
+  /// 供 `Parameter::set` 先发布快照再同步 live_store_，防止读者观察到短暂撕裂。
+  void set_snapshot_only(const std::string & key, ParameterValue value)
   {
     const auto it = values_.find(key);
     if (it == values_.end()) {
@@ -247,12 +270,32 @@ public:
     }
     it->second = std::move(value);
     ++generation_;
-    if (live_store_) {
-      live_store_->update(key, it->second);
-    }
     param_detail::for_each_prefix(key, [&](const std::string & p) {
       ++prefix_generations_[p];
     });
+  }
+
+  /// 将当前快照中 `key` 的值推送到稳定原子槽位并 release 递增前缀版本号。
+  void publish_live(const std::string & key) const
+  {
+    if (!live_store_) {
+      return;
+    }
+    const auto it = values_.find(key);
+    if (it != values_.end()) {
+      live_store_->update(key, it->second);
+    }
+  }
+
+  /// 改已有键的值。类型必须与建表时相同。
+  ///
+  /// @param key 点号路径
+  /// @param value 新值
+  /// @throws std::runtime_error 键不存在或类型改变
+  void set(const std::string & key, ParameterValue value)
+  {
+    set_snapshot_only(key, std::move(value));
+    publish_live(key);
   }
 
   /// @param key 点号路径
@@ -319,6 +362,21 @@ public:
     return it->second;
   }
 
+  /// 获取指定前缀对应的稳定原子版本号槽位（供 ParamWatcher 实现真正无锁读取）。
+  std::pair<std::shared_ptr<const param_detail::ParamLiveStore>, const std::atomic<std::uint64_t> *>
+  live_prefix_gen(const std::string & prefix) const
+  {
+    const std::string norm = param_detail::normalize_prefix(prefix);
+    if (!live_store_) {
+      diag::fail_runtime(diag::E5005, "参数表实时槽位未初始化", prefix);
+    }
+    const auto * cell = live_store_->find_prefix_gen(norm);
+    if (cell == nullptr) {
+      diag::fail_runtime(diag::E5002, "监听的参数前缀不存在", prefix);
+    }
+    return {live_store_, cell};
+  }
+
   /// @return 成功 `set` 的次数。组装侧用它判断要不要写回算法对象。
   std::uint64_t generation() const { return generation_; }
 
@@ -351,6 +409,10 @@ private:
   static ParameterValue parse_scalar(const YAML::Node & node)
   {
     const std::string text = node.Scalar();
+    // 显式引号包裹的标量在 yaml-cpp 中 Tag() 为 "!"，应保留为字符串。
+    if (node.Tag() == "!") {
+      return text;
+    }
     if (is_bool_scalar(text)) {
       return node.as<bool>();
     }
@@ -399,21 +461,98 @@ private:
   }
 };
 
-/// 可选参数约束。加载后调用 `apply` 检查必需键、类型和数值范围。
+/// 可选参数约束。加载后调用 `apply`，或挂到 `Parameter` 上在运行期 `set()` 时拦截越界值。
 class ParamSchema
 {
  public:
-  ParamSchema & require_double(std::string key, double lo, double hi)
+  ParamSchema & require_bool(std::string key)
   {
-    if (!(lo <= hi)) diag::fail_runtime(diag::E5006, "参数范围无效", key);
-    add({std::move(key), 2, lo, hi});
+    add({std::move(key), 0});
     return *this;
   }
 
   ParamSchema & require_int(std::string key)
   {
-    add({std::move(key), 1, 0, 0});
+    add({std::move(key), 1});
     return *this;
+  }
+
+  ParamSchema & require_int(std::string key, int lo, int hi)
+  {
+    if (!(lo <= hi)) diag::fail_runtime(diag::E5006, "参数范围无效", key);
+    Rule rule{std::move(key), 1};
+    rule.has_range = true;
+    rule.int_lo = lo;
+    rule.int_hi = hi;
+    add(std::move(rule));
+    return *this;
+  }
+
+  ParamSchema & require_double(std::string key)
+  {
+    add({std::move(key), 2});
+    return *this;
+  }
+
+  ParamSchema & require_double(std::string key, double lo, double hi)
+  {
+    if (!(lo <= hi)) diag::fail_runtime(diag::E5006, "参数范围无效", key);
+    Rule rule{std::move(key), 2};
+    rule.has_range = true;
+    rule.lo = lo;
+    rule.hi = hi;
+    add(std::move(rule));
+    return *this;
+  }
+
+  ParamSchema & require_string(std::string key)
+  {
+    add({std::move(key), 3});
+    return *this;
+  }
+
+  ParamSchema & require_vector(std::string key)
+  {
+    add({std::move(key), 4});
+    return *this;
+  }
+
+  ParamSchema & require_vector(std::string key, std::size_t expected_size)
+  {
+    Rule rule{std::move(key), 4};
+    rule.has_size = true;
+    rule.expected_size = expected_size;
+    add(std::move(rule));
+    return *this;
+  }
+
+  /// 对单个键值执行已声明规则校验（未在 schema 中约束的键放行）。
+  void validate_value(const std::string & key, const ParameterValue & value) const
+  {
+    for (const Rule & rule : rules_) {
+      if (rule.key != key) {
+        continue;
+      }
+      if (value.index() != rule.type_index) {
+        diag::fail_runtime(diag::E5003, "实际类型与读取类型不同", key);
+      }
+      if (rule.type_index == 1 && rule.has_range) {
+        const int v = std::get<int>(value);
+        if (!(v >= rule.int_lo && v <= rule.int_hi)) {
+          diag::fail_runtime(diag::E5006, "参数值超出已声明范围", key);
+        }
+      } else if (rule.type_index == 2 && rule.has_range) {
+        const double v = std::get<double>(value);
+        if (!(v >= rule.lo && v <= rule.hi)) {
+          diag::fail_runtime(diag::E5006, "参数值超出已声明范围", key);
+        }
+      } else if (rule.type_index == 4 && rule.has_size) {
+        const auto & vec = std::get<std::vector<double>>(value);
+        if (vec.size() != rule.expected_size) {
+          diag::fail_runtime(diag::E5006, "向量参数长度与声明不符", key);
+        }
+      }
+    }
   }
 
   void apply(const ParamTable & table) const
@@ -422,16 +561,7 @@ class ParamSchema
       if (!table.contains(rule.key)) {
         diag::fail_runtime(diag::E5002, "必需键不存在", rule.key);
       }
-      const ParameterValue & stored = table.get(rule.key);
-      if (stored.index() != rule.type_index) {
-        diag::fail_runtime(diag::E5003, "实际类型与读取类型不同", rule.key);
-      }
-      if (rule.type_index == 2) {
-        const double v = std::get<double>(stored);
-        if (!(v >= rule.lo && v <= rule.hi)) {
-          diag::fail_runtime(diag::E5006, "参数值超出已声明范围", rule.key);
-        }
-      }
+      validate_value(rule.key, table.get(rule.key));
     }
   }
 
@@ -440,8 +570,13 @@ class ParamSchema
   {
     std::string key;
     std::size_t type_index = 0;
+    bool has_range = false;
     double lo = 0;
     double hi = 0;
+    int int_lo = 0;
+    int int_hi = 0;
+    bool has_size = false;
+    std::size_t expected_size = 0;
   };
   void add(Rule next)
   {
@@ -509,27 +644,25 @@ class ParamReader
     ParamWatcher(GlobalBus<ParamTable, ParamTopic>::ReadOnly tbl, std::string prefix)
         : table_(tbl), prefix_(param_detail::normalize_prefix(std::move(prefix)))
     {
-      // 构造时 fail-fast 校验前缀存在
+      // 构造时 fail-fast 校验前缀存在，并绑定稳定原子版本号槽位。
       const auto * snapshot = table_.latest();
       if (!snapshot) {
         diag::fail(diag::E5005, "参数提供者尚未发布，请检查 Parameter 和初始化顺序");
       }
-      (void)snapshot->prefix_generation(prefix_);
+      auto [store, gen_cell] = snapshot->live_prefix_gen(prefix_);
+      store_ = std::move(store);
+      gen_cell_ = gen_cell;
     }
 
-    bool bound() const noexcept { return table_.bound(); }
+    bool bound() const noexcept { return table_.bound() && gen_cell_ != nullptr; }
 
-    /// 检查所监听前缀下的参数是否发生变化。首次调用必返回 true。
+    /// 检查所监听前缀下的参数是否发生变化（无锁原子整数比较）。首次调用必返回 true。
     bool changed()
     {
-      if (!table_.bound()) {
+      if (!bound()) {
         diag::fail_runtime(diag::E5004, "ParamWatcher 尚未绑定");
       }
-      const auto * snapshot = table_.latest();
-      if (!snapshot) {
-        diag::fail(diag::E5005, "参数提供者尚未发布，请检查 Parameter 和初始化顺序");
-      }
-      const std::uint64_t cur = snapshot->prefix_generation(prefix_);
+      const std::uint64_t cur = gen_cell_->load(std::memory_order_acquire);
       if (cur == last_gen_) {
         return false;
       }
@@ -552,6 +685,8 @@ class ParamReader
    private:
     GlobalBus<ParamTable, ParamTopic>::ReadOnly table_;
     std::string prefix_;
+    std::shared_ptr<const param_detail::ParamLiveStore> store_;
+    const std::atomic<std::uint64_t> * gen_cell_ = nullptr;
     std::uint64_t last_gen_ = 0;
   };
 

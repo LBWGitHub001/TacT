@@ -12,6 +12,7 @@
 #include "tact/core/data/data_handle.hpp"
 #include "tact/core/data/topic.hpp"
 #include "tact/core/plugin/iplugin.hpp"
+#include "tact/core/port/doorbell.hpp"
 
 namespace tact
 {
@@ -81,6 +82,33 @@ class enable_port : public port_capability, public Ports...
 
  public:
   using PortsTuple = std::tuple<Ports...>;
+
+  /// 按 Topic 类型判断对应输出端是否已连接订阅者。
+  template <typename Topic>
+  bool has_subscriber() const noexcept
+  {
+    using StreamPort = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::StreamOut, Ports...>::type;
+    if constexpr (!std::is_void_v<StreamPort>) {
+      return static_cast<const StreamPort &>(*this).has_subscriber();
+    } else {
+      using ReliablePort = typename enable_port_detail::FindPort<
+        Topic, enable_port_detail::FindKind::ReliableOut, Ports...>::type;
+      if constexpr (!std::is_void_v<ReliablePort>) {
+        return static_cast<const ReliablePort &>(*this).has_subscriber();
+      } else {
+        static_assert(!std::is_void_v<ReliablePort>, "[TACT-E1009] 写入未声明的输出");
+        return false;
+      }
+    }
+  }
+
+  /// 按编译期名字判断对应输出端是否已连接订阅者。
+  template <FixedString Name>
+  bool has_subscriber() const noexcept
+  {
+    return has_subscriber<Topic<Name>>();
+  }
 
   /// 按 Topic 类型写入对应 OutPort（覆盖）。内部与泛型组件使用。
   template <typename Topic, typename Value>
@@ -264,7 +292,16 @@ class enable_port : public port_capability, public Ports...
         static_assert(!std::is_void_v<Port>, "[TACT-E1009] 写入未声明的输出");
       }
     } else {
-      static_cast<Port &>(*this).deliver(std::forward<Value>(value));
+      using Payload = typename check_detail::PortPayload<Port>::type;
+      if constexpr (
+        !std::is_constructible_v<Payload, Value> &&
+        !std::is_constructible_v<DataHandle<Payload>, Value>) {
+        static_assert(
+          std::is_constructible_v<Payload, Value>,
+          "[TACT-E1010] 发送值不能按端口契约构造载荷");
+      } else {
+        static_cast<Port &>(*this).deliver(std::forward<Value>(value));
+      }
     }
   }
 
@@ -378,6 +415,17 @@ class enable_port : public port_capability, public Ports...
     wait_for_input<Topic<Name>>();
   }
 
+  /// 把多输入触发器共享门铃挂接到指定入端。
+  template <typename Topic>
+  void attach_port_doorbell(Doorbell * db)
+  {
+    using Port = typename enable_port_detail::FindPort<
+      Topic, enable_port_detail::FindKind::AnyIn, Ports...>::type;
+    if constexpr (!std::is_void_v<Port>) {
+      static_cast<Port &>(*this).set_doorbell(db);
+    }
+  }
+
   /// 叫醒各端口上正在 wait_until 的线程。
   void request_port_stop()
   {
@@ -398,7 +446,11 @@ class enable_port : public port_capability, public Ports...
   static void emit_port(std::vector<plugin_detail::PortInfo> & out)
   {
     out.push_back(plugin_detail::PortInfo{
-      check_detail::is_out_port_v<Port>, &typeid(typename Port::TopicTag), nullptr});
+      check_detail::is_out_port_v<Port>,
+      &typeid(typename Port::TopicTag),
+      nullptr,
+      nullptr,
+      check_detail::is_strict_out_port_v<Port>});
   }
 
   std::uint64_t last_input_generation_ = 0;

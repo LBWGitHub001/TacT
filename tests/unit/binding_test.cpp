@@ -16,7 +16,7 @@ template <typename Port>
 class BindingTest : public testing::Test {};
 
 using Ports =
-    testing::Types<tact::TypedInPort<int, Topic>, tact::TypedOutPort<int, Topic>,
+    testing::Types<tact::TypedInPort<int, Topic>, tact::TypedStrictOutPort<int, Topic>,
                    tact::TypedRequestPort<int, Topic>,
                    tact::TypedResponsePort<int, Topic>>;
 TYPED_TEST_SUITE(BindingTest, Ports);

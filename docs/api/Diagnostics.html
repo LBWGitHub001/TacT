@@ -60,7 +60,7 @@
 <h2 id="简要总结">简要总结</h2>
 <p>TacT 2.0 的诊断目标是让使用者能回答三个问题：<strong>哪个组件出了问题、违反了什么约定、下一步改哪里</strong>。能从完整声明确定的错误在编译时拦截。依赖实际装配、配置和设备的条件在启动时检查。运行后用数据定位阻塞、丢帧和性能瓶颈。</p>
 <h2 id="budgets">实际装配和告警预算</h2>
-<p>68 个编号构成诊断目录，实际检测范围见下表与覆盖矩阵。可选告警目前有 W1001、W1004、W1006、W2002、W2004、W2005、W2009。其余 W 编号为规划项。</p>
+<p>69 个编号构成诊断目录，实际检测范围见下表与覆盖矩阵。可选告警目前有 W1001、W1004、W1006、W1011、W2002、W2004、W2005、W2009。其余 W 编号为规划项。</p>
 <p>在所有子组件完成 init 后，Application 按实例沿 Listen 指定的输入反向查找生产者。遇到已发布的版本就停止追踪，重复遇到同一等待节点则报 E6001。普通数据输入不参与这条等待链。</p>
 <p>在 Application 声明的组件中用 static constexpr bool initial_event = true 声明启动事件。此声明只影响编译期分析，init 必须真的发送。SDK 回调可在相应模块设置 external_event_source = true，此时 app.startup_unverified() 返回 true。外部事件是否到达仍需验证。</p>
 <p>在 app.init() 前配置 app.diagnostics，运行中不要修改策略。OFF 关闭可选告警，DEBUG 输出到标准错误流，STRICT 默认将运行与启动告警升级为异常。escalate 非空时只升级列出的编号。suppress 优先，模块自身可豁免 W1004 和 W2002。W1001 是编译器的弃用提示，受编译选项控制。</p>
@@ -547,6 +547,11 @@ app.spin();</code></pre>
 <td id="TACT-W1010"><a href="#TACT-W1010">TACT-W1010</a> <small>规划中</small></td>
 <td>高频任务依赖同步等待或可靠交付</td>
 <td>测量等待时间，确认下游是否必须逐条确认</td>
+</tr>
+<tr>
+<td id="TACT-W1011"><a href="#TACT-W1011">TACT-W1011</a></td>
+<td>普通输出端口缺少输入端</td>
+<td>若需强制订阅请改用 <code>StrictOutPort</code>，否则可用 <code>has_subscriber</code> 跳过无订阅计算</td>
 </tr>
 </tbody>
 </table></div>

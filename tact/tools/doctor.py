@@ -91,7 +91,7 @@ MUST_IMPL = [
     "TACT-E5008",
     "TACT-E3002", "TACT-E3009", "TACT-E5001", "TACT-E5005", "TACT-E5006", "TACT-E5007",
     "TACT-W1001", "TACT-W1004", "TACT-W1006", "TACT-W2002", "TACT-W2004",
-    "TACT-W2005", "TACT-W2009", "TACT-E6001",
+    "TACT-W2005", "TACT-W2009", "TACT-E6001", "TACT-W1011",
 ]
 
 
@@ -105,8 +105,8 @@ def referenced_codes() -> set[str]:
 def cmd_check() -> int:
     catalog = load_catalog()
     codes = [e["code"] for e in catalog]
-    if len(codes) != 68 or len(set(codes)) != 68:
-        print("目录必须恰好 68 个不重复编号", file=sys.stderr)
+    if len(codes) != 69 or len(set(codes)) != 69:
+        print("目录必须恰好 69 个不重复编号", file=sys.stderr)
         return 1
     entries = re.findall(r'\{([EW]\d{4}), "([^"]*)", "([^"]*)"\}',
                          (ROOT / "tact/core/diag/catalog.hpp").read_text())
@@ -120,7 +120,7 @@ def cmd_check() -> int:
         print("必验实现缺失: " + ", ".join(missing_required), file=sys.stderr)
         return 1
     print(
-        f"catalog 68; required_impl {len(MUST_IMPL)}; referenced {len(implemented)}"
+        f"catalog 69; required_impl {len(MUST_IMPL)}; referenced {len(implemented)}"
     )
     return 0
 
@@ -197,7 +197,7 @@ def cmd_graph(path: str, as_json: bool) -> int:
     stack = [data] if "children" in data else data.get("nodes", data.get("components"))
     if not isinstance(stack, list) or not stack:
         raise ValueError("缺少非空节点数组")
-    ids, ports = set(), {}
+    ids, ports, strict_out = set(), {}, {}
     while stack:
         node = stack.pop()
         if not isinstance(node, dict) or not isinstance(node.get("id"), str) or not node["id"]:
@@ -216,14 +216,29 @@ def cmd_graph(path: str, as_json: bool) -> int:
             if not isinstance(topic, str) or not topic or topic == "?":
                 raise ValueError("无效 Topic")
             ports.setdefault(topic, []).append(port["dir"])
+            if port["dir"] == "out":
+                # 未提供 strict 字段的旧 JSON 默认视为严格，以兼容既有检查。
+                strict_out[topic] = bool(port.get("strict", True))
     issues = {}
     for topic, directions in ports.items():
         ins, outs = directions.count("in"), directions.count("out")
         if ins != 1 or outs != 1:
-            issues[topic] = ("TACT-E1003" if outs > 1 else "TACT-E1004" if ins > 1 else
-                             "TACT-E1001" if not outs else "TACT-E1002")
-    return emit({"status": "error" if issues else "ok" if ports else "unverified",
-                 "nodes": len(ids), "codes": sorted(set(issues.values())), "issues": issues,
+            if outs > 1:
+                issues[topic] = "TACT-E1003"
+            elif ins > 1:
+                issues[topic] = "TACT-E1004"
+            elif not outs:
+                issues[topic] = "TACT-E1001"
+            elif strict_out.get(topic, True):
+                issues[topic] = "TACT-E1002"
+            else:
+                issues[topic] = "TACT-W1011"
+    all_codes = sorted(set(issues.values()))
+    has_error = any(c.startswith("TACT-E") for c in all_codes)
+    has_warning = any(c.startswith("TACT-W") for c in all_codes)
+    status = "error" if has_error else "warning" if has_warning else "ok" if ports else "unverified"
+    return emit({"status": status,
+                 "nodes": len(ids), "codes": all_codes, "issues": issues,
                  "reason": "仅检查端口配对，等待关系未验证"}, as_json)
 
 

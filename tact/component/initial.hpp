@@ -1,8 +1,11 @@
 #ifndef TACT_COMPONENT_INITIAL_HPP
 #define TACT_COMPONENT_INITIAL_HPP
 
+#include <tuple>
+
 #include "tact/core/data/timestamp.hpp"
 #include "tact/core/data/topic.hpp"
+#include "tact/core/plugin/dependencies.hpp"
 #include "tact/core/plugin/enable_bus.hpp"
 #include "tact/core/plugin/plugin.hpp"
 
@@ -19,16 +22,26 @@ namespace tact
 /// `CreateGlobalBus` 绑访问口，运行期 `put` 仍可用，但不能指定初值。
 ///
 /// @tparam Parent 上层（通常是 Application）
-template <typename Parent>
-class Initial : public Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>, Global>>,
-                public enable_bus_init<Initial<Parent>>
+/// @tparam Entries 可选的 `Depends<...>` 依赖声明
+template <typename Parent, typename... Entries>
+class Initial : public Plugin<
+                  Parent,
+                  layer::Initial,
+                  enable_bus<Initial<Parent, Entries...>, Global>>,
+                public assembly_detail::ModuleAccess<Entries...>,
+                public enable_bus_init<Initial<Parent, Entries...>>
 {
-  using Base = Plugin<Parent, layer::Initial, enable_bus<Initial<Parent>, Global>>;
+  static_assert(
+    std::tuple_size_v<typename assembly_detail::ModulePorts<Entries...>::Port::PortsTuple> == 0,
+    "[TACT-E3005] Initial 声明不允许的运行能力");
+
+  using Base = Plugin<Parent, layer::Initial, enable_bus<Initial<Parent, Entries...>, Global>>;
 
  public:
-  using GlobalAccess = enable_bus<Initial<Parent>, Global>;
-  using enable_bus_init<Initial<Parent>>::InitBus;
-  using enable_bus_init<Initial<Parent>>::initParam;
+  using GlobalAccess = enable_bus<Initial<Parent, Entries...>, Global>;
+  using enable_bus_init<Initial<Parent, Entries...>>::InitBus;
+  using enable_bus_init<Initial<Parent, Entries...>>::initParam;
+  using enable_bus_init<Initial<Parent, Entries...>>::initTransform;
 
   /// @param parent 装配根
   explicit Initial(Parent & parent) : Base(parent) {}

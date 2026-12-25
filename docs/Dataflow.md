@@ -41,7 +41,7 @@ flowchart TB
   DetRun -->|"ArmorObservations"| AimRun
 ```
 
-- 实线：相同 Topic 的一个 `OutPort<T, Topic>` 与一个 `InPort<T, Topic>` 配成 Wire（1-1）。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
+- 实线：相同 Topic 的发送端（`OutPort` / `StrictOutPort`）与接收端（`InPort`）配成 Wire（单播）。`InPort` / `RequestPort` 必须有发送端（`TACT-E1001`）；`StrictOutPort` / `ResponsePort` 必须有接收端（`TACT-E1002`）；默认流式 `OutPort` 允许无接收端（启动报 `TACT-W1011`），生产者可用 `has_subscriber<"Topic">()` 跳过无订阅计算。`check_application` 编译期校验；运行时登记到该 Application 的 PortBank。用户不写 `connect()`、不写 Wire。
 - 相机既给检测又给录制：两个 Topic（`RawImage`、`RecordImage`），两次显式 `send`，不是一条线扇出。相机没有 GlobalBus，不写 GlobalMemory。
 - 有 GlobalBus 能力的组件在 `init()` 里 `CREATE_GLOBAL_BUS(slot)`，指针绑到那份 GlobalMemory；带时间戳，读时查表。
 - LocalBus：`init()` 里 `CREATE_LOCAL_BUS(slot)`；当前槽，不查时间。

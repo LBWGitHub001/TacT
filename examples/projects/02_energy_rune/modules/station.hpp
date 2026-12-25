@@ -1,6 +1,7 @@
 #ifndef TACT_PROJECTS_02_ENERGY_RUNE_MODULES_STATION_HPP
 #define TACT_PROJECTS_02_ENERGY_RUNE_MODULES_STATION_HPP
 
+#include <atomic>
 #include <cstddef>
 #include <iostream>
 #include <utility>
@@ -44,19 +45,20 @@ struct Window : tact::Process<Predictor>
   int compute(const Face & face, bool large) const { return predict_window(face.speed, large); }
 };
 
-struct Predictor : tact::Module<Host, tact::Signal, tact::InPort<Face, "SelectedFace">,
+struct Predictor : tact::Module<Host, tact::Listen<"SelectedFace">, tact::InPort<Face, "SelectedFace">,
                                 tact::OutPort<Hit, "HitWindow">>
 {
   using Module::Module;
   Window window{*this};
-  tact::LocalRW<int, "RuneMode"> mode;
+  tact::GlobalRead<int, "RuneMode"> mode;
   int predicted = 0;
   void init() override { InitBus(mode); }
   void run() override
   {
     const Face * face = get<"SelectedFace">();
     if (!face) return;
-    const bool large = mode.get_or(0) != 0;
+    const int * m = mode.latest();
+    const bool large = m != nullptr && *m != 0;
     ++predicted;
     send<"HitWindow">(Hit{face->id, window.compute(*face, large)});
   }
@@ -64,15 +66,15 @@ struct Predictor : tact::Module<Host, tact::Signal, tact::InPort<Face, "Selected
 
 struct PairTrigger : tact::Signal
 {
-  int pulses = 0;
+  std::atomic<int> pulses{0};
   void pulse()
   {
-    if (++pulses % 2 == 0) notify();
+    if ((pulses.fetch_add(1, std::memory_order_relaxed) + 1) % 2 == 0) notify();
   }
 };
 
 struct Striker : tact::Module<Host, PairTrigger, tact::InPort<Hit, "HitWindow">,
-                              tact::OutPort<Hit, "ActivatePulse">>
+                              tact::ResponsePort<Hit, "ActivatePulse">>
 {
   using Module::Module;
   int hits = 0;
@@ -84,20 +86,21 @@ struct Striker : tact::Module<Host, PairTrigger, tact::InPort<Hit, "HitWindow">,
     if (!hit || !activation_ready(hit->window, hits)) return;
     last_window = hit->window;
     ++hits;
-    send<"ActivatePulse">(Hit{hit->id, hit->window});
+    deliver<"ActivatePulse">(Hit{hit->id, hit->window});
     std::cout << "hit id=" << hit->id << " window=" << hit->window << " hits=" << hits << std::endl;
     if (hits >= limit) this->parent().request_stop();
   }
 };
 
-struct Activator : tact::Module<Host, tact::Listen<"ActivatePulse">, tact::InPort<Hit, "ActivatePulse">>
+struct Activator : tact::Module<Host, tact::Listen<"ActivatePulse">,
+                                tact::RequestPort<Hit, "ActivatePulse">>
 {
   using Module::Module;
   int activations = 0;
   int last = 0;
   void run() override
   {
-    const Hit * hit = get<"ActivatePulse">();
+    const Hit * hit = take<"ActivatePulse">();
     if (!hit) return;
     last = hit->window;
     ++activations;
@@ -105,11 +108,11 @@ struct Activator : tact::Module<Host, tact::Listen<"ActivatePulse">, tact::InPor
 };
 
 struct Driver : tact::Module<Host, tact::Timer<120>,
-                             tact::Depends<SmallSource, LargeSource, Select, Predictor, Striker>,
+                             tact::Depends<SmallSource, LargeSource, Select, Striker>,
                              tact::OutPort<tact::SelectorControl, "RuneSelection">>
 {
   using Module::Module;
-  tact::LocalRW<int, "RuneMode"> mode;
+  tact::GlobalWrite<int, "RuneMode"> mode;
   int tick = 0;
   int limit = 8;
   bool large = false;
@@ -121,12 +124,11 @@ struct Driver : tact::Module<Host, tact::Timer<120>,
       this->parent().request_stop();
       return;
     }
-    mode.put(large ? 1 : 0);
+    mode.put(tact::Timestamp{tick}, large ? 1 : 0);
     getComponent<SmallSource>().replay({10 + tick, 6});
     getComponent<LargeSource>().replay({20 + tick, 16});
     send<"RuneSelection">(tact::SelectorControl{large ? std::size_t{1} : std::size_t{0}});
     getComponent<Select>().run();
-    getComponent<Predictor>().run();
     getComponent<Striker>().pulse();
     getComponent<Striker>().pulse();
     ++tick;

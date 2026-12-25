@@ -40,11 +40,22 @@ class TypedInPort : public IPort<Type, Topic>
 
   ~TypedInPort()
   {
+    TypedOutPort<Type, Topic> * out = nullptr;
+    Doorbell * db = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      out = out_;
+      db = doorbell_;
+      out_ = nullptr;
+      doorbell_ = nullptr;
+    }
+    if (out != nullptr && db != nullptr) {
+      out->set_doorbell(nullptr);
+    }
     if (bank_ != nullptr) {
       bank_->unregister_in(*this);
       bank_ = nullptr;
     }
-    out_ = nullptr;
   }
 
   /// @return 当前载荷（粘性读取，保持最新值，不推进 consume 游标）；尚未到达或未配对为空
@@ -81,24 +92,7 @@ class TypedInPort : public IPort<Type, Topic>
 #endif
     auto sample = out->snapshot();
 #if TACT_RUNTIME_STATS
-    stats_.on_consume(last_consumed_, sample.generation);
-    if (sample.generation != 0 && sample.generation != last_consumed_) {
-      last_consumed_ = sample.generation;
-#if !defined(TACT_DIAGNOSTICS_OFF)
-      if (policy_ && policy_->max_skip_ratio < 1.0) {
-        const auto reads = stats_.consume_count.load();
-        const auto skips = stats_.skip_count.load();
-        const bool high = reads >= policy_->min_consumes &&
-          double(skips) / double(reads + skips) > policy_->max_skip_ratio;
-        const bool emit = high && !reported_;
-        reported_ = high;
-        if (emit) {
-          stats_lock.unlock();
-          diag::warn(*policy_, diag::W2004, "跳过更新比例超过 max_skip_ratio", topic_label<Topic>());
-        }
-      }
-#endif
-    }
+    record_stats_locked(stats_lock, sample.generation);
 #endif
     return std::move(sample.handle);
   }
@@ -106,20 +100,19 @@ class TypedInPort : public IPort<Type, Topic>
   /// 消费一次当前最新代载荷的句柄：同一 generation 仅返回一次，新帧到达前返回空句柄。
   DataHandle<Type> consume_handle()
   {
-    TypedOutPort<Type, Topic> * out = nullptr;
-    {
-      std::lock_guard<std::mutex> lock(mu_);
-      out = out_;
-    }
+    std::unique_lock<std::mutex> lock(mu_);
+    TypedOutPort<Type, Topic> * out = out_;
     if (out == nullptr) {
       return {};
     }
     auto sample = out->snapshot();
-    std::lock_guard<std::mutex> lock(mu_);
-    if (sample.generation == 0 || sample.generation == last_taken_) {
+    if (sample.generation == 0 || sample.generation <= last_taken_) {
       return {};
     }
     last_taken_ = sample.generation;
+#if TACT_RUNTIME_STATS
+    record_stats_locked(lock, sample.generation);
+#endif
     return std::move(sample.handle);
   }
 
@@ -169,11 +162,34 @@ class TypedInPort : public IPort<Type, Topic>
 
   void attach(TypedOutPort<Type, Topic> * out)
   {
+    TypedOutPort<Type, Topic> * old_out = nullptr;
+    Doorbell * db = nullptr;
     {
       std::lock_guard<std::mutex> lock(mu_);
+      old_out = out_;
+      db = doorbell_;
       out_ = out;
     }
+    if (old_out != nullptr && old_out != out && db != nullptr) {
+      old_out->set_doorbell(nullptr);
+    }
+    if (out != nullptr && db != nullptr) {
+      out->set_doorbell(db);
+    }
     cv_.notify_all();
+  }
+
+  void set_doorbell(Doorbell * db)
+  {
+    TypedOutPort<Type, Topic> * out = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      doorbell_ = db;
+      out = out_;
+    }
+    if (out != nullptr) {
+      out->set_doorbell(db);
+    }
   }
 
   void wait_until(std::uint64_t last)
@@ -207,8 +223,35 @@ class TypedInPort : public IPort<Type, Topic>
   }
 
  private:
+#if TACT_RUNTIME_STATS
+  void record_stats_locked(std::unique_lock<std::mutex> & lock, std::uint64_t generation) const
+  {
+    stats_.on_consume(last_consumed_, generation);
+    if (generation != 0 && generation != last_consumed_) {
+      last_consumed_ = generation;
+#if !defined(TACT_DIAGNOSTICS_OFF)
+      if (policy_ && policy_->max_skip_ratio < 1.0) {
+        const auto reads = stats_.consume_count.load();
+        const auto skips = stats_.skip_count.load();
+        const bool high = reads >= policy_->min_consumes &&
+          double(skips) / double(reads + skips) > policy_->max_skip_ratio;
+        const bool emit = high && !reported_;
+        reported_ = high;
+        if (emit) {
+          lock.unlock();
+          diag::warn(*policy_, diag::W2004, "跳过更新比例超过 max_skip_ratio", topic_label<Topic>());
+        }
+      }
+#else
+      (void)lock;
+#endif
+    }
+  }
+#endif
+
   PortBank * bank_ = nullptr;
   TypedOutPort<Type, Topic> * out_ = nullptr;
+  Doorbell * doorbell_ = nullptr;
   mutable detail::ReaderPins<Type> readers_;
   mutable std::mutex mu_;
   std::condition_variable cv_;

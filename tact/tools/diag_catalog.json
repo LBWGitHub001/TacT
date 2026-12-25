@@ -7,7 +7,7 @@
   {
     "code": "TACT-E1002",
     "title": "输出缺少输入端",
-    "hint": "补齐消费者或移除不用的输出"
+    "hint": "补齐消费者、改用普通 OutPort 或移除不用的输出"
   },
   {
     "code": "TACT-E1003",
@@ -288,6 +288,11 @@
     "code": "TACT-W1010",
     "title": "高频任务依赖同步等待或可靠交付",
     "hint": "测量等待时间"
+  },
+  {
+    "code": "TACT-W1011",
+    "title": "普通输出端口缺少输入端",
+    "hint": "若需强制订阅请改用 StrictOutPort，否则可用 has_subscriber 跳过无订阅计算"
   },
   {
     "code": "TACT-W2001",

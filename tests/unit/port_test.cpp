@@ -250,12 +250,91 @@ TEST(Port, DeliverStopUnblocks)
 
 TEST(Port, ApplicationInitRejectsMissingPeer)
 {
-  FakeApp app;
-  OutA out(app);
-  EXPECT_THROW(app.init(), std::logic_error);
+  static_assert(tact::check_application<OutA>());
 
-  InA in(app);
-  EXPECT_NO_THROW(app.init());
+  // 默认流式 OutPort 允许无订阅者：启动不抛错并输出 TACT-W1011。
+  {
+    FakeApp app;
+    OutA out(app);
+    EXPECT_FALSE(out.has_subscriber<TopicA>());
+#if !defined(TACT_DIAGNOSTICS_OFF) && !defined(TACT_DIAGNOSTICS_STRICT)
+    testing::internal::CaptureStderr();
+    EXPECT_NO_THROW(app.init());
+    EXPECT_NE(testing::internal::GetCapturedStderr().find("TACT-W1011"), std::string::npos);
+#elif defined(TACT_DIAGNOSTICS_STRICT)
+    EXPECT_THROW(app.init(), std::logic_error);
+#else
+    EXPECT_NO_THROW(app.init());
+#endif
+    {
+      InA in(app);
+      EXPECT_TRUE(out.has_subscriber<TopicA>());
+    }
+    EXPECT_FALSE(out.has_subscriber<TopicA>());
+  }
+
+  // StrictOutPort 缺少订阅者：启动期硬错误 TACT-E1002。
+  {
+    struct StrictOutA : tact::Module<
+                          FakeApp,
+                          tact::SelfTrigger,
+                          tact::TypedStrictOutPort<int, TopicA>>
+    {
+      using Module::Module;
+    };
+    static_assert(tact::check_application<StrictOutA, InA>());
+
+    FakeApp app;
+    StrictOutA out(app);
+    EXPECT_THROW(
+      {
+        try {
+          app.init();
+        } catch (const std::logic_error & e) {
+          EXPECT_NE(std::string(e.what()).find("TACT-E1002"), std::string::npos);
+          throw;
+        }
+      },
+      std::logic_error);
+    InA in(app);
+    EXPECT_TRUE(out.has_subscriber<TopicA>());
+    EXPECT_NO_THROW(app.init());
+    out.send<TopicA>(42);
+    ASSERT_NE(in.get<TopicA>(), nullptr);
+    EXPECT_EQ(*in.get<TopicA>(), 42);
+  }
+
+  // ResponsePort 缺少 RequestPort：启动期硬错误 TACT-E1002。
+  {
+    FakeApp app;
+    RespA resp(app);
+    EXPECT_THROW(
+      {
+        try {
+          app.init();
+        } catch (const std::logic_error & e) {
+          EXPECT_NE(std::string(e.what()).find("TACT-E1002"), std::string::npos);
+          throw;
+        }
+      },
+      std::logic_error);
+  }
+
+  // InPort 缺少 OutPort：启动期硬错误 TACT-E1001。
+  {
+    FakeApp app;
+    InA in(app);
+    EXPECT_THROW(
+      {
+        try {
+          app.init();
+        } catch (const std::logic_error & e) {
+          EXPECT_NE(std::string(e.what()).find("TACT-E1001"), std::string::npos);
+          throw;
+        }
+      },
+      std::logic_error);
+  }
 }
 
 TEST(Port, SelfTriggerSenderStopUnblocksDeliver)

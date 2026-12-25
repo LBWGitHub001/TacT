@@ -45,6 +45,31 @@ constexpr bool has_in_topic()
   return (port_is_in_topic<Topic, Ports>() || ... || false);
 }
 
+template <typename Drive, typename... Ports>
+constexpr bool check_single_drive_topic()
+{
+  if constexpr (!has_in_topic<Drive, Ports...>()) {
+    constexpr bool as_out = (
+      (is_out_port_v<Ports> && std::is_same_v<typename PortTopic<Ports>::type, Drive>) || ...);
+    if constexpr (as_out) {
+      static_assert(!as_out, "[TACT-E2003] Listen 指向输出端");
+    } else {
+      static_assert(as_out, "[TACT-E2002] Listen 指定的名字在本组件不存在");
+    }
+    return false;
+  }
+  return true;
+}
+
+template <typename Tuple, typename... Ports>
+struct CheckDriveTopicsTuple;
+
+template <typename... Drives, typename... Ports>
+struct CheckDriveTopicsTuple<std::tuple<Drives...>, Ports...>
+{
+  static constexpr bool value = (check_single_drive_topic<Drives, Ports...>() && ...);
+};
+
 template <typename Trig, typename... Ports>
 constexpr bool module_pack_ok()
 {
@@ -52,16 +77,9 @@ constexpr bool module_pack_ok()
   static_assert((is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
   static_assert(ports_unique<Ports...>(), "[TACT-E1007] 同一组件重复声明 Topic");
   if constexpr (has_drive_topic_v<Trig>) {
-    using Drive = typename Trig::DriveTopic;
-    if constexpr (!has_in_topic<Drive, Ports...>()) {
-      constexpr bool as_out = (
-        (is_out_port_v<Ports> && std::is_same_v<typename PortTopic<Ports>::type, Drive>) || ...);
-      if constexpr (as_out) {
-        static_assert(!as_out, "[TACT-E2003] Listen 指向输出端");
-      } else {
-        static_assert(as_out, "[TACT-E2002] Listen 指定的名字在本组件不存在");
-      }
-    }
+    (void)check_single_drive_topic<typename Trig::DriveTopic, Ports...>();
+  } else if constexpr (has_drive_topics_v<Trig>) {
+    (void)CheckDriveTopicsTuple<typename Trig::DriveTopics, Ports...>::value;
   }
   return true;
 }

@@ -89,7 +89,7 @@ struct alignas(16) Transform
 };
 
 /// 坐标系查询结果（按值返回，零堆分配）。
-struct LookupResult
+struct [[nodiscard]] LookupResult
 {
   TfStatus status = TfStatus::NotInitialized;
   Transform value{};

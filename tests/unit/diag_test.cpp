@@ -12,8 +12,9 @@
 
 TEST(Diagnostics, CatalogHasSixtyEightEntries)
 {
-  EXPECT_EQ(tact::diag::kCatalogSize, 68u);
+  EXPECT_EQ(tact::diag::kCatalogSize, 69u);
   EXPECT_NE(tact::diag::find("TACT-E1005"), nullptr);
+  EXPECT_NE(tact::diag::find("TACT-W1011"), nullptr);
   EXPECT_EQ(tact::diag::find("TACT-E0000"), nullptr);
 }
 

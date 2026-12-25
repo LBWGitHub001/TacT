@@ -72,10 +72,14 @@ class SignalTrigger : public ITrigger
   }
 
   /// @return 是否发生过 notify；测试用
-  bool notified() const { return notified_; }
+  bool notified() const
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    return notified_;
+  }
 
  private:
-  std::mutex mu_;
+  mutable std::mutex mu_;
   std::condition_variable cv_;
   bool pending_ = false;
   bool notified_ = false;

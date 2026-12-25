@@ -361,7 +361,7 @@ using Application =
       <span class="hljs-keyword">const</span> <span class="hljs-keyword">int</span> right_stamp = swap ? stamp + 1 : stamp;
       getComponent&lt;RightCamera&gt;().replay({tick, right_stamp, 12 + tick + seed});
     }
-    getComponent&lt;Fusion&gt;().run();
+    getComponent&lt;Fusion&gt;().notify();
     ++tick;
   }
 };
@@ -510,7 +510,7 @@ struct Replay : tact::Module&lt;Host, tact::Timer&lt;120&gt;,
       const int right_stamp = swap ? stamp + 1 : stamp;
       getComponent&lt;RightCamera&gt;().replay({tick, right_stamp, 12 + tick + seed});
     }
-    getComponent&lt;Fusion&gt;().run();
+    getComponent&lt;Fusion&gt;().notify();
     ++tick;
   }
 };

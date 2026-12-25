@@ -89,7 +89,7 @@ Application 负责组合、初始化和停止组件。数值算法留在 Methods
 | 请求与响应 | `DoubleRequest`、`DoubleResponse` | 请求执行什么操作，哪条是回复？ |
 | 共享与局部状态 | `GimbalPose`、`ChassisState`、`AimTrackerState` | 读取的是哪一份状态？ |
 
-命名风格由评审把关。编译期 Topic 区分大小写，改名会改变类型。迁移时同步更新发送端、接收端、输入触发器、路由模板和测试。对同一应用中的每个 Port Topic，使用接线检查确认恰好一入一出、载荷类型一致、交付方式匹配。Bus 可以有多个访问者。
+命名风格由评审把关。编译期 Topic 区分大小写，改名会改变类型。迁移时同步更新发送端、接收端、输入触发器、路由模板和测试。对同一应用中的每个 Port Topic，使用接线检查确认至多一入一出、载荷类型一致、交付方式匹配；所有输入端及 `StrictOutPort`/`ResponsePort` 必须配对，默认流式 `OutPort` 无订阅者时启动报 `TACT-W1011`（可用 `has_subscriber<"Topic">()` 避免无订阅开销）。Bus 可以有多个访问者。
 
 ## 5. 面对新需求，改哪一层
 

@@ -13,6 +13,9 @@
 - `GlobalBus` / `GlobalRead` / `GlobalRW` 新增 `latest_handle()`；所有总线句柄补齐 `bound()`；`InitBus` 支持直接绑定 `TransformBus` 句柄。
 - `ParamTable` / `ParamReader` 新增双模式热调参：`ParamRef<T>`（`ref<T>(key)` 类指针原子句柄，零代码热调参）与 `ParamWatcher`（`watch(prefix)` 按点号前缀局部版本号，安全成组热重载）。
 - `check_application` 兼容无 `PortsTuple` 的合法组件（如 `Initial`），同时继续编译期拒绝非 TacT 类型。
+- 新增 `StrictOutPort<T, "Name">`（强制要求订阅者，缺端报 `TACT-E1002`）与 `has_subscriber<"Name">()`；默认流式 `OutPort` 放宽为 `1 → 0/1`，无订阅者时启动报 `TACT-W1011`（诊断目录扩展至 69 项）。
+- StructView 自动隐藏无连接的端口、残缺 Port 边与无客户端连接的 TF 条目。
+- 新增 P1 实时特性：`FixedRateTimer`、`ThreadSpec`、`ListenAny`/`ListenAll`、`ParamSchema` 运行期范围护栏、`Timestamp` 时钟算术原语、`Application::init_topology()` 与 `spin_with_signals()`，并补齐 CMake `install`/`export` 打包支持。
 
 ### Changed (Breaking)
 

@@ -8,6 +8,8 @@
 #include <yaml-cpp/yaml.h>
 
 #include <cstdint>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -45,6 +47,20 @@ public:
   /// @param source 配置文件路径，或带换行的 YAML 文本
   Parameter(Parent & parent, std::string source) : Base(parent), source_(std::move(source)) {}
 
+  /// @param parent 装配根
+  /// @param source 配置文件路径，或带换行的 YAML 文本
+  /// @param schema 启动与运行期 `set()` 共用的参数约束
+  Parameter(Parent & parent, std::string source, ParamSchema schema)
+      : Base(parent), source_(std::move(source)), schema_(std::move(schema))
+  {}
+
+  /// 挂载或更新参数约束，随后 `init()` 与每次 `set()` 都会自动校验。
+  void set_schema(ParamSchema schema)
+  {
+    std::lock_guard<std::mutex> lock(set_mu_);
+    schema_ = std::move(schema);
+  }
+
   /// 载入 YAML、展平，建槽并写入时间戳 0 的初值。
   ///
   /// @throws YAML::Exception 文件打不开或语法错误
@@ -56,21 +72,33 @@ public:
     } else {
       node = YAML::LoadFile(source_);
     }
+    ParamTable initial = ParamTable::from_yaml(node);
+    if (schema_) {
+      schema_->apply(initial);
+    }
     this->InitBus(table);
-    table.put(Timestamp{0}, ParamTable::from_yaml(node));
+    table.put(Timestamp{0}, std::move(initial));
     this->template mark_global_write<ParamTable, Topic<"ParamTopic">>();
   }
 
-  /// 改已有键并发布新快照。键必须已经在表里，类型必须与建表时相同。
+  /// 改已有键并发布新快照。键必须已经在表里，类型必须与建表时相同；线程安全。
+  /// 若挂载了 `ParamSchema`，会先校验类型/范围/长度，失败时原快照与 `ParamRef` 不受影响。
   ///
   /// @param key 点号路径
   /// @param value 与当前存储类型相同的新值
-  /// @throws std::runtime_error 键不存在或类型改变
+  /// @throws std::runtime_error 键不存在、类型改变或超出 schema 约束
   void set(const std::string & key, ParameterValue value)
   {
+    std::lock_guard<std::mutex> lock(set_mu_);
+    if (schema_) {
+      schema_->validate_value(key, value);
+    }
     ParamTable next = table.value();
-    next.set(key, std::move(value));
-    table.put(Timestamp{++seq_}, std::move(next));
+    next.set_snapshot_only(key, std::move(value));
+    // 先发布新快照，再更新 live 槽位并 release 递增原子前缀版本号，
+    // 确保 ParamWatcher::changed() 返回 true 后读取 watcher.table() 必见新快照。
+    table.put(Timestamp{++seq_}, next);
+    next.publish_live(key);
   }
 
 private:
@@ -78,6 +106,8 @@ private:
   const char * view_role() const override { return "Parameter"; }
 
   std::string source_;
+  std::optional<ParamSchema> schema_;
+  mutable std::mutex set_mu_;
   std::int64_t seq_ = 0;
 };
 

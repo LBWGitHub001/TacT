@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "tact/core/check/check_module.hpp"
+#include "tact/core/plugin/dependencies.hpp"
 #include "tact/core/plugin/enable_port.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "tact/port/ports.hpp"
@@ -17,21 +18,32 @@ namespace tact
 /// 持续跑须由带 `enable_thread` 的 Module 在 `run()` 里调用本对象的 `run()`。
 ///
 /// @tparam Parent 上层（通常是 Application）
-/// @tparam Ports InPort / OutPort 列表
+/// @tparam Ports InPort / OutPort / Depends 列表
 template <typename Parent, typename... Ports>
-class Router : public Plugin<Parent, layer::Router, enable_port<Ports...>>
+class Router : public Plugin<
+                 Parent,
+                 layer::Router,
+                 typename assembly_detail::ModulePorts<Ports...>::Port>,
+               public assembly_detail::ModuleAccess<Ports...>
 {
-  static_assert((check_detail::is_port_v<Ports> && ... && true), "Ports 必须是端口类型");
-  static_assert(check_detail::ports_unique<Ports...>(), "[TACT-E1007] 同一组件重复声明 Topic");
+  static_assert(assembly_detail::ModulePorts<Ports...>::check_ports(), "Router 契约不满足");
 
-  using Base = Plugin<Parent, layer::Router, enable_port<Ports...>>;
+  using Base = Plugin<
+    Parent,
+    layer::Router,
+    typename assembly_detail::ModulePorts<Ports...>::Port>;
 
  public:
-  using Port = enable_port<Ports...>;
+  using Port = typename assembly_detail::ModulePorts<Ports...>::Port;
   using PortsTuple = typename Port::PortsTuple;
+  using Port::consume;
+  using Port::consume_handle;
   using Port::deliver;
   using Port::get;
   using Port::handle;
+  using Port::has_subscriber;
+  using Port::peek;
+  using Port::peek_handle;
   using Port::send;
   using Port::take;
 

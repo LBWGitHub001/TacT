@@ -30,13 +30,20 @@ struct Home : tact::Initial<Host>
   void init() override { init_memory<int, "GimbalYaw">(8); }
 };
 
-struct Camera : tact::Device<Host, tact::OutPort<Frame, "RawFrame">>
+struct Camera : tact::Device<Host, tact::Depends<tact::Parameter<Host>>,
+                               tact::OutPort<Frame, "RawFrame">>
 {
   using Device::Device;
   tact::GlobalWrite<int, "GimbalYaw"> yaw;
+  tact::ParamReader params;
+  tact::ParamRef<int> exposure;
   int published = 0;
-  int exposure = 3;
-  void init() override { InitBus(yaw); }
+  void init() override
+  {
+    InitBus(yaw);
+    initParam(params);
+    exposure = params.ref<int>("exposure");
+  }
   void replay(Frame frame, std::optional<int> angle)
   {
     if (angle) yaw.put(tact::Timestamp{frame.id}, *angle);
@@ -167,7 +174,6 @@ struct Replay : tact::Module<Host, tact::Timer<200>, tact::Depends<Camera, Split
   void run() override
   {
     exposure = params.get<int>("exposure");
-    getComponent<Camera>().exposure = exposure;
     if (cut || tick >= count)
     {
       this->parent().request_stop();

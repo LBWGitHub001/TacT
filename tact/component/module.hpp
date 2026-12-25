@@ -57,13 +57,19 @@ class Module : public Plugin<
   using TriggerBase = enable_trigger<Module<Parent, Trig, Ports...>, Trig>;
   using GlobalAccess = enable_bus<Module<Parent, Trig, Ports...>, Global>;
   using LocalAccess = enable_bus<Module<Parent, Trig, Ports...>, Local>;
+  using Port::consume;
+  using Port::consume_handle;
   using Port::deliver;
   using Port::get;
   using Port::handle;
+  using Port::has_subscriber;
+  using Port::peek;
+  using Port::peek_handle;
   using Port::send;
   using Port::take;
   using enable_bus_init<Module<Parent, Trig, Ports...>>::InitBus;
   using enable_bus_init<Module<Parent, Trig, Ports...>>::initParam;
+  using enable_bus_init<Module<Parent, Trig, Ports...>>::initTransform;
 
   /// @param parent 直接上层
   explicit Module(Parent & parent) : Base(parent)
@@ -73,6 +79,9 @@ class Module : public Plugin<
       "[TACT-E3002] Module 挂载层级非法");
     // mixin 端口构造时 parent_ 还没赋值，必须在基类构造完成后才登记。
     this->Port::install_ports(this->highest());
+    if constexpr (has_drive_topics_v<Trig> && valid_drive) {
+      this->TriggerBase::bind_drive_doorbells();
+    }
   }
   Module(const Module &) = delete;
   Module & operator=(const Module &) = delete;
@@ -131,6 +140,8 @@ class Module : public Plugin<
   {
     if constexpr (has_drive_topic_v<Trig> && valid_drive) {
       if (this->TriggerBase::input_generation() == 0) return &typeid(typename Trig::DriveTopic);
+    } else if constexpr (has_drive_topics_v<Trig> && valid_drive) {
+      return this->TriggerBase::pending_drive_topic();
     }
     return nullptr;
   }
@@ -154,11 +165,22 @@ class Module : public Plugin<
   }
 
  private:
+  template <typename Tuple>
+  static constexpr bool all_inputs(Tuple *);
+
+  template <typename... Ts>
+  static constexpr bool all_inputs(std::tuple<Ts...> *)
+  {
+    return (assembly_detail::ModulePorts<Ports...>::template has_input<Ts>() && ...);
+  }
+
   // module_pack_ok already diagnoses invalid Listen declarations. Avoid
   // instantiating two additional port queries for the same bad input.
   static constexpr bool valid_drive = [] {
     if constexpr (has_drive_topic_v<Trig>)
       return assembly_detail::ModulePorts<Ports...>::template has_input<typename Trig::DriveTopic>();
+    else if constexpr (has_drive_topics_v<Trig>)
+      return all_inputs(static_cast<typename Trig::DriveTopics *>(nullptr));
     return true;
   }();
 
@@ -169,6 +191,13 @@ class Module : public Plugin<
   static std::enable_if_t<has_drive_topic_v<T>, const char *> trigger_label(T *)
   {
     return "InputTrigger";
+  }
+
+  template <typename T>
+  static std::enable_if_t<has_drive_topics_v<T> && !has_drive_topic_v<T>, const char *>
+  trigger_label(T *)
+  {
+    return T::wait_all ? "InputAllTrigger" : "InputAnyTrigger";
   }
 };
 

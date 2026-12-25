@@ -19,7 +19,11 @@
 int main(int argc, char * argv[])
 {
   TACT_DUMP_NS::Application app;
+#ifdef TACT_DUMP_TOPOLOGY_ONLY
+  app.init_topology();
+#else
   app.init();
+#endif
   const std::string json = app.struct_for_view();
   if (argc >= 2) {
     std::ofstream out(argv[1]);

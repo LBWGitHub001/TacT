@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "tact/core/data/timestamp.hpp"
+#include "tact/core/diag/format.hpp"
 #include "tact/core/memory/memory_bank.hpp"
 #include "tact/core/plugin/iplugin.hpp"
 #include "tact/tf/tf_graph.hpp"
@@ -36,7 +37,13 @@ class TfView<TfGraph<Edges...>>
     bound_ = true;
   }
 
-  /// 供 `initTransform(tf_view)` 绑定并自动向 StructView 登记所有边的读取关系。
+  /// 供 `InitBus` 绑定（无 StructView 记账）。
+  void bind_from(GlobalMemoryBank & bank)
+  {
+    init(bank);
+  }
+
+  /// 供 `initTransform(tf_view)` / `InitBus(tf_view)` 绑定并自动向 StructView 登记所有边的读取关系。
   void bind_from(GlobalMemoryBank & bank, IPlugin & client)
   {
     init(bank);
@@ -51,6 +58,9 @@ class TfView<TfGraph<Edges...>>
   template <typename From, typename To>
   LookupResult lookup(Timestamp t) const
   {
+    if (!bound_) {
+      diag::fail(diag::E4009, "TfView 尚未初始化");
+    }
     constexpr auto plan = graph_type::template find_path<From, To>();
     if constexpr (plan.length == 0) {
       return LookupResult{TfStatus::Ok, Transform::identity()};
@@ -65,6 +75,9 @@ class TfView<TfGraph<Edges...>>
   template <typename From, typename To>
   LookupResult latest() const
   {
+    if (!bound_) {
+      diag::fail(diag::E4009, "TfView 尚未初始化");
+    }
     constexpr auto plan = graph_type::template find_path<From, To>();
     if constexpr (plan.length == 0) {
       return LookupResult{TfStatus::Ok, Transform::identity()};

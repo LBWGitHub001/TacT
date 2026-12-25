@@ -4,13 +4,13 @@
 
 **Topics Are Compile-time Types.**
 
-RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。版本 **2.0.0**。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。端口写法是 `tact::InPort<T, "Name">`，触发写法是 `tact::Listen<"Name">`。
+RoboMaster 机载视觉用的单进程计算框架。头文件库，C++20。版本 **2.1.0**。热路径按编译期类型访问，不按 Topic 名字查找。命名空间 `tact`。端口写法是 `tact::InPort<T, "Name">` / `tact::OutPort<T, "Name">` / `tact::StrictOutPort<T, "Name">`，触发写法是 `tact::Listen<"Name">`。
 
 公理与定义见 [docs/Axioms.md](docs/Axioms.md)。装配单位都是组件：`Application` → `Module` | `Device` | `Router` | `Initial`；**Process 只挂 Module，与 Module 不平级。** 数据走三条路：
 
 | 路 | 用户写的类型 | 用途 |
 |----|----------------|------|
-| 直连 | `InPort` / `OutPort` | Module 之间 1-1 传当前帧。同一 Topic 恰好一对，无记忆 |
+| 直连 | `InPort` / `OutPort` / `StrictOutPort` | Module 之间单播传当前帧。`InPort` 与 `StrictOutPort` 必须配对；普通 `OutPort` 允许无订阅（启动报 `TACT-W1011`），可用 `has_subscriber<"Name">()` 跳过无订阅计算 |
 | 跨 Module 存储 | `GlobalBus<Type, Topic> *` | 坐标系、底盘等。带时间戳，`at(t)` 精确匹配 |
 | 模块内存储 | `LocalBus<Type, Topic> *` | 状态机等。只保留当前值 |
 

@@ -10,7 +10,7 @@
 #include "tact/core/plugin/dependencies.hpp"
 #include "tact/core/plugin/plugin.hpp"
 #include "tact/port/enable_wire.hpp"
-#ifdef TACT_RUNTIME
+#if defined(TACT_RUNTIME) || defined(__unix__) || defined(__APPLE__)
 #include "tact/component/exiter.hpp"
 #endif
 
@@ -38,6 +38,15 @@ class Application : public Plugin<
   Application(const Application &) = delete;
   Application & operator=(const Application &) = delete;
 
+  /// 只执行装配校验、接线检查与 `bind_topology()`，不触发硬件 `init()`。
+  /// 供构建期 StructView 导出在无硬件环境下运行。
+  void init_topology()
+  {
+    validate_assembly();
+    this->validate_wires(this->diagnostics);
+    this->bind_topology_tree();
+  }
+
   /// 串行初始化整棵组件树。必须在 `run` / `spin` / `spin_once` 之前调用。
   ///
   /// 覆盖 `IPlugin::init`：本函数走 `init_tree()`，链顶不再虚调自己。
@@ -46,7 +55,7 @@ class Application : public Plugin<
   void init() override
   {
     validate_assembly();
-    this->validate_wires();
+    this->validate_wires(this->diagnostics);
     this->init_tree();
   }
 
@@ -71,6 +80,24 @@ class Application : public Plugin<
     this->spin_threaded_children();
 #endif
   }
+
+#if defined(__unix__) || defined(__APPLE__)
+  /// 在本调用期间临时启用 SIGINT / SIGTERM 优雅停机（无需 `-DTACT_RUNTIME=1`）。
+  /// 不会修改 Application 构造时的进程信号掩码，不影响结构图导出与普通单元测试。
+  void spin_with_signals()
+  {
+    validate_assembly();
+    Exiter local_exiter;
+    local_exiter.listen(*this);
+    try {
+      this->spin_threaded_children();
+    } catch (...) {
+      local_exiter.join();
+      throw;
+    }
+    local_exiter.join();
+  }
+#endif
 
  private:
   virtual void validate_assembly() const {}

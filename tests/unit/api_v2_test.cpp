@@ -62,12 +62,12 @@ static_assert(tact::check_application<Camera, Detector, Controller>());
 TEST(Version, PublicConstants)
 {
   EXPECT_EQ(tact::version::major, 2);
-  EXPECT_EQ(tact::version::minor, 0);
+  EXPECT_EQ(tact::version::minor, 1);
   EXPECT_EQ(tact::version::patch, 0);
-  EXPECT_STREQ(tact::version::string, "2.0.0");
+  EXPECT_STREQ(tact::version::string, "2.1.0");
+  EXPECT_TRUE(tact::version::at_least(2, 1, 0));
   EXPECT_TRUE(tact::version::at_least(2, 0, 0));
-  EXPECT_TRUE(tact::version::at_least(1, 9, 9));
-  EXPECT_FALSE(tact::version::at_least(2, 0, 1));
+  EXPECT_FALSE(tact::version::at_least(2, 1, 1));
 }
 
 TEST(ApiV2, LiteralTopicListenAndLocalBus)

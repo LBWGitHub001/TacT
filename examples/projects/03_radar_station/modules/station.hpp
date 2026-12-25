@@ -128,7 +128,7 @@ struct Replay : tact::Module<Host, tact::Timer<120>,
       const int right_stamp = swap ? stamp + 1 : stamp;
       getComponent<RightCamera>().replay({tick, right_stamp, 12 + tick + seed});
     }
-    getComponent<Fusion>().run();
+    getComponent<Fusion>().notify();
     ++tick;
   }
 };

@@ -75,7 +75,7 @@ Trigger 契约类留在 core（`ITrigger` / `SelfTrigger` / `SignalTrigger`）�
 
 数据三条路：
 
-- **直连**：Module 经 `enable_port` 公开继承 `InPort<Type, Topic>` / `OutPort<Type, Topic>`。Application 按 Topic 接成 **Wire**。数据直接转移，**不保留历史，慢消费者可能跳帧**。不进 Memory。入口是 `run`。
+- **直连**：Module 经 `enable_port` 公开继承 `InPort<Type, Topic>` / `OutPort<Type, Topic>` / `StrictOutPort<Type, Topic>`。Application 按 Topic 接成 **Wire**。数据直接转移，**不保留历史，慢消费者可能跳帧**。不进 Memory。入口是 `run`。默认 `OutPort` 允许无订阅者（启动报 `TACT-W1011`），强依赖消费者的出口使用 `StrictOutPort`（缺订阅者报 `TACT-E1002`）。
 - **跨 Module 存储**：有 GlobalBus 能力的组件写 `GlobalBus<Type, Topic> *`。`init()` 里 `host.CreateGlobalBus<Type, Topic>()`，落到 App 的 `enable_memory<Global>`。查时间可能有损失。带初值用 Initial 的 `init_memory`。
 - **模块内存储**：有 LocalBus 能力的组件写 `LocalBus<Type, Topic> *`。`init()` 里 `host.CreateLocalBus<Type, Topic>()`，落到 Module 的 `enable_memory<Local>`。Local **也是 Bus**，作用域不同。
 

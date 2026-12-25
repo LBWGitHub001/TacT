@@ -35,6 +35,15 @@ TEST(ConfigPath, FirstNonOptionIsPath)
     tact::config_path(static_cast<int>(argv.size()), argv.data(), "cfg.yaml"), "configs/a.yaml");
 }
 
+TEST(ConfigPath, MultipleOperandsReturnsFirst)
+{
+  std::vector<std::string> args = {"app", "configs/first.yaml", "configs/second.yaml"};
+  auto argv = argv_from(args);
+  EXPECT_EQ(
+    tact::config_path(static_cast<int>(argv.size()), argv.data(), "cfg.yaml"),
+    "configs/first.yaml");
+}
+
 TEST(ConfigPath, HelpReturnsEmpty)
 {
   std::vector<std::string> args = {"app", "-h"};

@@ -41,6 +41,14 @@ class DoctorTest(unittest.TestCase):
             nodes = [dict(id="a", ports=[dict(dir="out", topic="X")])]
             path.write_text(json.dumps(dict(nodes=nodes)))
             self.assertIn("TACT-E1002", self.invoke("graph", path).stdout)
+            strict_nodes = [dict(id="a", ports=[dict(dir="out", topic="X", strict=True)])]
+            path.write_text(json.dumps(dict(nodes=strict_nodes)))
+            self.assertIn("TACT-E1002", self.invoke("graph", path).stdout)
+            opt_nodes = [dict(id="a", ports=[dict(dir="out", topic="X", strict=False)])]
+            path.write_text(json.dumps(dict(nodes=opt_nodes)))
+            opt_res = self.invoke("graph", path)
+            self.assertIn("TACT-W1011", opt_res.stdout)
+            self.assertEqual(opt_res.returncode, 0)
             nodes.append(dict(id="b", ports=[dict(dir="in", topic="X")]))
             path.write_text(json.dumps(dict(nodes=nodes)))
             self.assertEqual(self.invoke("graph", path).returncode, 0)
